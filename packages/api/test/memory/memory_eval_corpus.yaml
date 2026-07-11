@@ -93,6 +93,6 @@ queries:
     note: "Chinese query for memory storage — needs semantic match"
 
   - id: S-02
-    query: "how does the cat communication work"
+    query: "how does the agent communication work"
     expected_anchors: [F088]
     note: "English paraphrase — FTS might miss, embedding should catch"

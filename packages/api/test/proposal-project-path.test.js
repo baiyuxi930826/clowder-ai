@@ -3,8 +3,8 @@
  * F128 projectPath ownership contract — propose + approve (route-level, in-memory store).
  *
  * Root cause this pins: a child thread created with projectPath `default` has no project
- * ownership, so cats invoked in it fall back to the runtime process cwd (the sanctuary).
- * The fix lets the cat pin projectPath at propose time and the user re-home it at approve
+ * ownership, so agents invoked in it fall back to the runtime process cwd (the sanctuary).
+ * The fix lets the agent pin projectPath at propose time and the user re-home it at approve
  * time, with fail-loud validation (砚砚 review push-back #1: an invalid explicit path must
  * 400, never silently fall back to source/default).
  *

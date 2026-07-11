@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
-import type { SignalArticleStatus, SignalTier } from '@cat-cafe/shared';
+import type { SignalArticleStatus, SignalTier } from '@agent-studio/shared';
 import { parse as parseYaml } from 'yaml';
 import { asRecord, exists, normalizeDate, pickNumber, pickString } from './shared.js';
 

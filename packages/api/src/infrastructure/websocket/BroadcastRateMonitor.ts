@@ -3,7 +3,7 @@
  *
  * 背景：Phase A bug report (`docs/bug-report/2026-04-27-stream-event-delivery-lag/`)
  * 截图含黄色警告 "in-process app-server event stream lagged; dropped 32 events"。
- * grep 实证此字面不在 cat-cafe codebase / node_modules 任意 dep 里 —— likely
+ * grep 实证此字面不在 agent-studio codebase / node_modules 任意 dep 里 —— likely
  * 历史 instrumentation 或外部 (Antigravity IDE / browser extension) 来源。AC-C3 的
  * 字面源追溯到此结论。
  *

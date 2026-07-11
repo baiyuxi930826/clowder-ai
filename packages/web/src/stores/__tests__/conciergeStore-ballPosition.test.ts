@@ -173,11 +173,11 @@ describe('fetchConfig loads ballPosition', () => {
         config: {
           enabled: true,
           muted: false,
-          displayName: '猫猫球',
+          displayName: '任务球',
           personaTone: '温暖',
-          dutyCatProfileId: 'opus',
+          dutyAgentProfileId: 'opus',
           proactivePolicy: 'quiet-badge',
-          skin: 'ragdoll-v1',
+          skin: 'studio-mark-v1',
           ballPosition: { x: 42, y: 84 },
         },
       }),
@@ -193,11 +193,11 @@ describe('fetchConfig loads ballPosition', () => {
         config: {
           enabled: true,
           muted: false,
-          displayName: '猫猫球',
+          displayName: '任务球',
           personaTone: '温暖',
-          dutyCatProfileId: 'opus',
+          dutyAgentProfileId: 'opus',
           proactivePolicy: 'quiet-badge',
-          skin: 'ragdoll-v1',
+          skin: 'studio-mark-v1',
           // no ballPosition field
         },
       }),
@@ -239,7 +239,7 @@ describe('relay state machine (R-review P1 fix)', () => {
 
   it('onRelayDispatched decrements pendingRelayCount WITHOUT incrementing unseenResultCount', () => {
     // R-review R3: dispatch success → handoff → idle (NOT found).
-    // Spec §0: found badge waits for target cat's cross_post reply.
+    // Spec §0: found badge waits for target agent's cross_post reply.
     useConciergeStore.getState().onRelayDispatching();
     useConciergeStore.getState().onRelayDispatched();
     expect(useConciergeStore.getState().pendingRelayCount).toBe(0);
@@ -298,7 +298,7 @@ describe('relay state machine (R-review P1 fix)', () => {
   });
 
   it('Phase B lifecycle: dispatching → handoff → received → found → seen → idle', async () => {
-    // Phase B: when target cat's reply arrives, found badge shows.
+    // Phase B: when target agent's reply arrives, found badge shows.
     const { projectBallState } = await import('../conciergeStore');
     const getInputs = () => {
       const s = useConciergeStore.getState();

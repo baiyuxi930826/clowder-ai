@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/services/whisper-server.sh
-# Start local Whisper ASR server for Clowder AI voice input (MLX backend).
+# Start local Whisper ASR server for Baiyuxi Agent Studio voice input (MLX backend).
 #
 # Usage:
 #   ./scripts/services/whisper-server.sh                                            # default: large-v3-turbo
@@ -12,14 +12,14 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ -- bash parameter expansion doesnt tilde-expand
 # (codex P2 3264135134; matches python-resolve.sh install-time fix).
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 export PYTHONUNBUFFERED="${PYTHONUNBUFFERED:-1}"
 echo "[start] wrapper entered: service=whisper-stt script=$0"
 
@@ -27,7 +27,7 @@ echo "[start] wrapper entered: service=whisper-stt script=$0"
 source "$SCRIPT_DIR/proxy-env.sh"
 normalize_socks_proxy_env
 
-VENV_DIR="${CAT_CAFE_HOME}/whisper-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/whisper-venv"
 MODEL="${WHISPER_MODEL:-${1:-}}"
 API_SCRIPT="$SCRIPT_DIR/whisper-api.py"
 if [ -z "$MODEL" ]; then
@@ -35,7 +35,7 @@ if [ -z "$MODEL" ]; then
   exit 1
 fi
 PORT="${WHISPER_PORT:-9876}"
-echo "[start] resolved runtime: CAT_CAFE_HOME=$CAT_CAFE_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
+echo "[start] resolved runtime: AGENT_STUDIO_HOME=$AGENT_STUDIO_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
 
 if [ ! -d "$VENV_DIR" ]; then
   echo "[start] venv not found: $VENV_DIR -- auto-installing..." >&2

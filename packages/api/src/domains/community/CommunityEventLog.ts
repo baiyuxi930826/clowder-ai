@@ -19,8 +19,8 @@
  *   See RedisRuntimeSessionStore for the established pattern.
  */
 
-import type { CommunityEvent } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { CommunityEvent } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { CommunityKeys } from './community-keys.js';
 
 // ---------------------------------------------------------------------------

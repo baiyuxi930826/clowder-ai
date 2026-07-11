@@ -68,7 +68,7 @@ export function HubObservabilityTab({ initialSubTab = 'overview', subTabNonce }:
             className={`px-3 py-1.5 text-xs transition-colors ${
               subTab === t
                 ? 'border-b-2 border-[var(--console-button-emphasis)] font-semibold text-[var(--console-button-emphasis)]'
-                : 'font-medium text-cafe-muted hover:text-cafe-secondary'
+                : 'font-medium text-studio-muted hover:text-studio-secondary'
             }`}
           >
             {SUB_TAB_LABELS[t]}
@@ -87,10 +87,10 @@ export function HubObservabilityTab({ initialSubTab = 'overview', subTabNonce }:
 
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-lg bg-cafe-surface-elevated px-4 py-3">
-      <div className="text-xs text-cafe-muted">{label}</div>
-      <div className="mt-1 text-xl font-semibold text-cafe">{value}</div>
-      {sub && <div className="text-xs text-cafe-secondary">{sub}</div>}
+    <div className="rounded-lg bg-studio-surface-elevated px-4 py-3">
+      <div className="text-xs text-studio-muted">{label}</div>
+      <div className="mt-1 text-xl font-semibold text-studio">{value}</div>
+      {sub && <div className="text-xs text-studio-secondary">{sub}</div>}
     </div>
   );
 }
@@ -123,12 +123,12 @@ function OverviewPanel() {
 
   const latest = snapshots.length > 0 ? snapshots[snapshots.length - 1]!.metrics : {};
 
-  const invOk = sumByPrefix(latest, 'cat_cafe_invocation_completed', 'status="ok"');
-  const invErr = sumByPrefix(latest, 'cat_cafe_invocation_completed', 'status="error"');
-  const invocations = sumByPrefix(latest, 'cat_cafe_cat_invocation_count');
-  const activeInv = sumByPrefix(latest, 'cat_cafe_invocation_active');
+  const invOk = sumByPrefix(latest, 'agent_studio_invocation_completed', 'status="ok"');
+  const invErr = sumByPrefix(latest, 'agent_studio_invocation_completed', 'status="error"');
+  const invocations = sumByPrefix(latest, 'agent_studio_agent_invocation_count');
+  const activeInv = sumByPrefix(latest, 'agent_studio_invocation_active');
 
-  if (loading) return <p className="text-sm text-cafe-muted">...</p>;
+  if (loading) return <p className="text-sm text-studio-muted">...</p>;
 
   return (
     <div className="space-y-4" data-guide-id="observability.overview-panel">
@@ -145,7 +145,7 @@ function OverviewPanel() {
       </div>
 
       {snapshots.length > 1 && (
-        <TrendChart snapshots={snapshots} metricPrefix="cat_cafe_invocation_completed" label="Invocation Completed" />
+        <TrendChart snapshots={snapshots} metricPrefix="agent_studio_invocation_completed" label="Invocation Completed" />
       )}
     </div>
   );
@@ -172,10 +172,10 @@ function TrendChart({
 
   return (
     <div
-      className="rounded-lg bg-cafe-surface-elevated p-3"
+      className="rounded-lg bg-studio-surface-elevated p-3"
       style={{ '--dataviz-trend-line': 'var(--chart-4)' } as React.CSSProperties}
     >
-      <div className="mb-2 text-xs text-cafe-muted">{label}</div>
+      <div className="mb-2 text-xs text-studio-muted">{label}</div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" preserveAspectRatio="none">
         <polyline points={points} fill="none" stroke="var(--dataviz-trend-line)" strokeWidth="2" />
       </svg>
@@ -202,8 +202,8 @@ function HealthPanel() {
     fetchHealth();
   }, [fetchHealth]);
 
-  if (loading) return <p className="text-sm text-cafe-muted">...</p>;
-  if (!health) return <p className="text-sm text-cafe-secondary">Unable to load health data.</p>;
+  if (loading) return <p className="text-sm text-studio-muted">...</p>;
+  if (!health) return <p className="text-sm text-studio-secondary">Unable to load health data.</p>;
 
   return (
     <div className="space-y-3" data-guide-id="observability.health-panel">
@@ -218,13 +218,13 @@ function HealthPanel() {
       </div>
 
       {health.readiness && (
-        <div className="rounded-lg bg-cafe-surface-elevated p-3">
-          <div className="mb-1 text-xs font-medium text-cafe-muted">Readiness Checks</div>
+        <div className="rounded-lg bg-studio-surface-elevated p-3">
+          <div className="mb-1 text-xs font-medium text-studio-muted">Readiness Checks</div>
           {Object.entries(health.readiness.checks).map(([name, check]) => (
             <div key={name} className="flex items-center gap-2 text-xs">
               <span className={check.ok ? 'text-conn-green-text' : 'text-conn-red-text'}>{check.ok ? '✓' : '✗'}</span>
-              <span className="text-cafe">{name}</span>
-              <span className="text-cafe-muted">{check.ms}ms</span>
+              <span className="text-studio">{name}</span>
+              <span className="text-studio-muted">{check.ms}ms</span>
               {check.error && <span className="text-conn-red-text">{check.error}</span>}
             </div>
           ))}
@@ -244,7 +244,7 @@ function HealthPanel() {
         />
       </div>
       {health.traceStore?.oldestStoredAt && (
-        <div className="text-xs text-cafe-muted">
+        <div className="text-xs text-studio-muted">
           Oldest span: {new Date(health.traceStore.oldestStoredAt).toLocaleString()}
         </div>
       )}

@@ -6,9 +6,9 @@ doc_kind: spec
 created: 2026-05-15
 ---
 
-# F201: Antigravity Reliability Contract — Bengal可靠可用性闭环
+# F201: Antigravity Reliability Contract — Andy可靠可用性闭环
 
-> **Status**: done | **Owner**: Maine Coon（Maine Coon） | **Reviewer**: Ragdoll Opus 4.6 + Ragdoll Opus 4.7 | **Priority**: P0
+> **Status**: done | **Owner**: Owen（Owen） | **Reviewer**: Ethan Opus 4.6 + Ethan Opus 4.7 | **Priority**: P0
 
 Architecture cell: `transport` + `bubble-pipeline`
 Map delta: none — F201 收口 Antigravity provider/retry/recovery 契约，并通过 F183 bubble pipeline 呈现 typed recovery card；不新增并行 transport 或 UI 渲染边界。
@@ -21,15 +21,15 @@ Map delta: none — F201 收口 Antigravity provider/retry/recovery 契约，并
 - `@antig-opus` 在隔壁 `adhd asd` thread 写入测试文件成功后，前端显示 `Error: 连接中断`。本地证据显示测试文件确实留下了，说明故障发生在 side effect 之后；此时不能盲 retry，也不能只给红色错误。
 - 现有 retry gate 为了避免重复执行工具，遇到 toolish/side-effect activity 后会停止自动 retry，这是正确的安全底线，但用户体验变成“写了文件然后挂了，不知道后续怎么办”。
 
-这不是“给Bengal降级”的问题。我们要把 Antigravity 从“能接入、能偶尔修”提升到“可诊断、可恢复、可验收、可持续巡检”。
+这不是“给Andy降级”的问题。我们要把 Antigravity 从“能接入、能偶尔修”提升到“可诊断、可恢复、可验收、可持续巡检”。
 
 ### operator 判断：长任务不可用 = F201 未完成（2026-05-17）
 
-operator 2026-05-17 头脑风暴拍板：**“现在要是没解决就是 F201 没完成”**。Phase A–E 交付了 side-effect 可追踪 / 不盲 retry / typed recovery card，但**没解决长任务为什么会进入需要 recovery 的状态**。三猫诊断收敛出 root cause 不在 Antigravity 上游，而在我们桥接层的超时/存活判断：
+operator 2026-05-17 头脑风暴拍板：**“现在要是没解决就是 F201 没完成”**。Phase A–E 交付了 side-effect 可追踪 / 不盲 retry / typed recovery card，但**没解决长任务为什么会进入需要 recovery 的状态**。团队诊断收敛出 root cause 不在 Antigravity 上游，而在我们桥接层的超时/存活判断：
 
-- **Ragdoll/Ragdoll (Opus 4.7)** — 精确 root cause：`stallProbed` 仅在 `deliveryAdvanced`（有新 step 交付）时复位 → 持续无交付的真卡顿**全局只有一次** stall probe，第二个 60s idle 直接 `throw err` → terminal。坐标系错误：用单一固定 idle timeout 衡量所有“等待”，缺 liveness 信号区分“慢但活”vs“真死”。与 F194 invocation liveness 同源。
-- **Maine Coon/Maine Coon (GPT-5.5)** — 现场日志证据：不是单纯 idle 超时，而是 native executor success → 2s 后 trajectory 标 ERROR → 2s 后 `STOP_REASON_CLIENT_STREAM_ERROR`，桥接回写时 Antigravity client stream 状态机崩。结论：不能靠“把 stream 变稳定”，要把 stream 降级为**观察通道**，任务生命线必须是我们自己的 durable supervisor + journal + probe + safe resume。
-- **Ragdoll/Ragdoll (Opus 4.6)** — 三层超时嫌疑：LS→upstream HTTP idle（不可控）/ bridge→LS RPC / tool 执行时间（`pnpm gate` 跑 10min）/ 审批等待。核心矛盾：长 tool 执行时 bridge 不发数据 → upstream 判 idle 断流。Heartbeat/progress signal 防 idle 最高 ROI。
+- **Ethan/Ethan (Opus 4.7)** — 精确 root cause：`stallProbed` 仅在 `deliveryAdvanced`（有新 step 交付）时复位 → 持续无交付的真卡顿**全局只有一次** stall probe，第二个 60s idle 直接 `throw err` → terminal。坐标系错误：用单一固定 idle timeout 衡量所有“等待”，缺 liveness 信号区分“慢但活”vs“真死”。与 F194 invocation liveness 同源。
+- **Owen/Owen (GPT-5.5)** — 现场日志证据：不是单纯 idle 超时，而是 native executor success → 2s 后 trajectory 标 ERROR → 2s 后 `STOP_REASON_CLIENT_STREAM_ERROR`，桥接回写时 Antigravity client stream 状态机崩。结论：不能靠“把 stream 变稳定”，要把 stream 降级为**观察通道**，任务生命线必须是我们自己的 durable supervisor + journal + probe + safe resume。
+- **Ethan/Ethan (Opus 4.6)** — 三层超时嫌疑：LS→upstream HTTP idle（不可控）/ bridge→LS RPC / tool 执行时间（`pnpm gate` 跑 10min）/ 审批等待。核心矛盾：长 tool 执行时 bridge 不发数据 → upstream 判 idle 断流。Heartbeat/progress signal 防 idle 最高 ROI。
 
 **共识**：Antigravity 上游不稳是环境约束（不可控），但 liveness 判断 + durable supervisor + heartbeat + 受控 YOLO + 自动 resume 是我们这层**完全能控制**的。这是 F201 愿景“不降级、可恢复、可验收”的核心缺口 → 新增 **Phase F: Long-Task Liveness & Durable Supervisor**，Close Gate 顺延为 Phase G；AC-G 全绿（含真实 alpha）才能 close。
 
@@ -95,11 +95,11 @@ F201 关闭时，Antigravity 必须满足以下契约：
 ### Out of Scope
 
 - 不绕过 Antigravity 平台自身的权限/安全限制。
-- 不把 persistent MCP 写权限无限放开；F178 的 allowlist 和 `CAT_CAFE_READONLY` 总闸仍然有效。
+- 不把 persistent MCP 写权限无限放开；F178 的 allowlist 和 `AGENT_STUDIO_READONLY` 总闸仍然有效。
 - 不用盲 retry 重放文件写入/删除/shell。
 - 不新增 F174/F178 审计写口；side-effect journal 只服务 Antigravity recovery。
 - 不把 F172 image-only regression 作为 F201 close gate；如需跑 image 回归，挂到 F172 verify/alpha smoke。
-- 不把所有上游平台不稳定都包装成“Cat Café 已保证 100% 成功”。F201 保证的是可诊断、可恢复、可验收。
+- 不把所有上游平台不稳定都包装成“Agent Studio 已保证 100% 成功”。F201 保证的是可诊断、可恢复、可验收。
 - **Post-close split-out（2026-05-24）**：Antigravity cascade / IDE-direct session transparency 不属于 F201 reliability close gate。F201 保持 `done`；两套 session 系统、JSON shadow state、IDE-direct 反向注册、long-lived session kind 等后续工作拆到 [F211 Cross-Runtime Session Transparency](F211-cross-runtime-session-transparency.md)。F209 只作为 downstream retrieval consumer，不承载该 scope。
 
 ## Acceptance Criteria
@@ -117,7 +117,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 - [x] AC-B1: 每个 invocation/cascade 有 side-effect journal，记录 stepId、stepType、operation、target、status、idempotencyKey、observedAt；已 `done` 的 side effect 必须有 idempotencyKey。
 - [x] AC-B2: 文件写入/删除 smoke 失败时，错误卡明确列出残留路径和清理状态。Resolved in close gate as a scope correction: smoke cleanup is a CLI/report concern (`AntigravityAvailabilitySmokeReport.cleanup` + `diagnostics.preflight.cleanedLeftovers`), while runtime side-effect interruption uses the typed recovery card.
 - [x] AC-B3: post-side-effect interruption 不触发盲 retry；只输出 resumable state。
-- [x] AC-B4: resume prompt 带 journal 摘要，要求 Antigravity 继续未完成动作且不得重复已完成 side effect；若新 side effect 命中已 done 的 idempotencyKey，Cat Café 侧自动 dedup，不只依赖 prompt 约束。
+- [x] AC-B4: resume prompt 带 journal 摘要，要求 Antigravity 继续未完成动作且不得重复已完成 side effect；若新 side effect 命中已 done 的 idempotencyKey，Agent Studio 侧自动 dedup，不只依赖 prompt 约束。
 - [x] AC-B5: 现有 `executionJournal` inline metadata 被 `AntigravitySideEffectJournal` 明确 subsume 或委托，不保留两个同名不同义的 journal。
 
 ### AC-C: Availability Smoke
@@ -140,7 +140,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 
 - [x] AC-E1: 前端不再只显示 `Error: 连接中断`；展示 typed recovery card。
 - [x] AC-E2: card 包含“已完成动作 / 未完成动作 / 建议下一步 / 诊断 ID”。
-- [x] AC-E3: 用户能复制诊断摘要，直接交给维护猫排查。
+- [x] AC-E3: 用户能复制诊断摘要，直接交给维护智能体排查。
 - [x] AC-E4: typed recovery card 必须走 rich block（v1 复用 `kind: card`，后续可升级 `antigravity_recovery` kind）并接入 F183 bubble pipeline，不另起 React 消息树。
 
 ### AC-F: Close Gate
@@ -156,7 +156,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 - [x] AC-G1（root cause 修复）: `stallProbed` 不再“持续无交付时全局仅一次”。stall probe 配额改为有界多次（≥2，指数退避），每次 probe 前判 liveness——“慢但活”不消耗配额，仅“真死”消耗。回归测试：模拟持续无 `deliveryAdvanced` 但上游仍 alive，断言不在第二个 idle 窗口直接 terminal。PR #1735 merged Task 2a: bounded stall probe budget + trajectory-progress liveness guard.
 - [x] AC-G2（liveness 信号）: poll loop 引入 cascade liveness 判据，区分“慢但活”与“真死”。“慢但活”必须有证据：planner partial text 增长 / step mutation / pending tool or approval / native executor pid 或 log 更新 / LS-RPC 可重连且 trajectory timestamp 推进。idle stall timeout 只对“完全静止 + 无 pending + 无 executor evidence”的真死触发；liveness 摘要与 F194 invocation liveness 对齐，不新建并行 UI 真相源。PR #1749 merged PR1: bridge/service liveness signals now include bounded trajectory timestamp progress, pending approval/tool evidence, RPC reconnect evidence, native executor activity, and supervisor-projected liveness summaries; trajectory-derived evidence is bounded by stall budget unless real delivered progress advances.
 - [x] AC-G3（heartbeat 防 idle）: 长 tool / 长等待执行期，bridge 层有 keepalive 机制防 upstream idle 断流；upstream 是否接受 injected planner step 必须先用真实 Antigravity spike 验证，不接受则降级为 trajectory re-pull 探针保活。PR #1749 merged PR1: fake planner injection was not shipped; the accepted heartbeat path is trajectory re-pull + liveness-only batches, with terminal and idle-timeout guards evaluated before timestamp heartbeat so heartbeat cannot mask true dead or terminal cascades.
-- [x] AC-G4（durable supervisor）: 存在 Antigravity 专属 Redis supervisor record（TTL=0）持久记录 threadId / catId / invocationId / cascadeId / status / last observed step / last trajectory timestamp / native executor evidence / journal summary snapshot / receipt state / recovery strategy / resume attempt count。side-effect 状态以 Phase B `AntigravitySideEffectJournal` 为唯一真相源；supervisor 只持久化 journal 派生摘要，不重新分类 side effect、不平行维护第二套 journal。JSONL 继续做 append-only audit；F194 只接收摘要投影。`STOP_REASON_CLIENT_STREAM_ERROR` 或 stream 断不立即判死——先重拉 trajectory + 重 attach LS + 查 executor 回执再决策。PR #1739 merged Task 1: provider-internal store / no-expire Redis persistence / narrow liveness projection foundation. PR #1740 merged Task 2b: runtime Redis store injection + service wiring for started/batch/liveness/probe/resumable/done records, using Phase B journal summary snapshots only. PR #1749 merged PR1: durable supervisor evidence closeout adds bounded liveness evidence and native executor evidence validation while preserving Phase B journal as the only side-effect truth source.
+- [x] AC-G4（durable supervisor）: 存在 Antigravity 专属 Redis supervisor record（TTL=0）持久记录 threadId / agentId / invocationId / cascadeId / status / last observed step / last trajectory timestamp / native executor evidence / journal summary snapshot / receipt state / recovery strategy / resume attempt count。side-effect 状态以 Phase B `AntigravitySideEffectJournal` 为唯一真相源；supervisor 只持久化 journal 派生摘要，不重新分类 side effect、不平行维护第二套 journal。JSONL 继续做 append-only audit；F194 只接收摘要投影。`STOP_REASON_CLIENT_STREAM_ERROR` 或 stream 断不立即判死——先重拉 trajectory + 重 attach LS + 查 executor 回执再决策。PR #1739 merged Task 1: provider-internal store / no-expire Redis persistence / narrow liveness projection foundation. PR #1740 merged Task 2b: runtime Redis store injection + service wiring for started/batch/liveness/probe/resumable/done records, using Phase B journal summary snapshots only. PR #1749 merged PR1: durable supervisor evidence closeout adds bounded liveness evidence and native executor evidence validation while preserving Phase B journal as the only side-effect truth source.
 - [x] AC-G5（回执冲突分流）: native executor success 但 trajectory 标 ERROR 的竞态标为 `receipt_conflict`，不当简单失败。恢复按 side-effect 分流：无副作用→可重试/重放；已确认/待确认/未知 side-effect 风险→标记 + resumable manual card，且 supervisor 持久化 `receiptState=native_success_trajectory_error`。Task 3 merged in PR #1741 (`f7c82cfe`): receipt-conflict persistence uses Phase B `sideEffectJournal.summary()` snapshots only, never reclassifies side effects in supervisor wiring. Deterministic probe / effect-tier resume remains in AC-G6.
 - [x] AC-G6（自动 resume）: 自动续跑按 effect tier 分级，而不是只看 journal 是否全 `done`。tier 判定只读取 Phase B journal summary + deterministic probe 结果；不能证明归类时必须 fail-closed，默认进入最高风险/人工确认路径，绝不向 Tier 1/2 自动续跑 fall-through。Tier 1 只读 / build / test / lint 可自动续；Tier 2 owned sandbox / sentinel / worktree / branch 等可 probe 且可去重的动作，probe 清楚后可自动续；Tier 3 覆盖已有业务文件、修改共享状态、GitHub 写操作、跨 thread 发消息等默认 surface card；Tier 4 force push / merge PR / close issue or PR / release publish / Redis 6399 / credential or permission mutation / 不受控删除等永不自动续。自动续跑必须注入 Phase C `resumeContext`，且同一原始 invocation 设置 resume attempt 上限防循环。Task 4 merged in PR #1743 (`472329280`): provider-internal fail-closed tier classifier foundation, journal-summary-only input, deterministic owned-probe gate, broad manual boundaries, and hard refusal guards. Task 5 merged in PR #1744 (`061b27a6`): actual safe auto-resume execution wiring, `ANTIGRAVITY_AUTO_RESUME=false` rollback, per-invocation attempt cap, Phase C `resumeContext` prompt injection, shared capped retry path for `empty_response`, and safe-prompt preservation across subsequent fresh-cascade retries.
 - [x] AC-G7（受控 YOLO）: YOLO 消除“等审批 idle”一类——受控（命令白/黑名单、root delete / Redis 6399 / fork bomb hard-refuse、side-effect journal 全覆盖、超时 + 审计）。spec 明确 YOLO 不解决上游慢/断；可靠性方案不以 YOLO 为主线。PR #1751 merged PR2 (`f1e373d49`): `run_command` now has `ANTIGRAVITY_RUN_COMMAND_TIMEOUT_MS` with safe-integer bounds, default 600s executor timeout, Bridge socket timeout buffer `max(30s, timeout + 5s)`, and abort-aware RPC teardown. Hard refusal still executes before dispatch, so root delete / Redis 6399 / fork bomb payloads never reach the timeout-wrapped RPC path. Alpha must still observe whether timed-out LS-side commands can leave orphan work, because executor timeout guarantees our layer stops hanging but cannot prove upstream process cancellation.
@@ -206,7 +206,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 
 ### Phase F: Long-Task Liveness & Durable Supervisor
 
-> 三猫头脑风暴收敛（2026-05-17）：47 root cause（`stallProbed` 一次性）、Maine Coon supervisor 四层 + 回执冲突现场证据、46 三层超时表 + heartbeat ROI。
+> 团队头脑风暴收敛（2026-05-17）：47 root cause（`stallProbed` 一次性）、Owen supervisor 四层 + 回执冲突现场证据、46 三层超时表 + heartbeat ROI。
 
 - **Design Gate 决议已拍（2026-05-17）**：supervisor 落 Antigravity 专属 Redis read model + JSONL audit + F194 摘要投影；side-effect 状态只从 Phase B journal 派生，不建第二套真相源；heartbeat 先做真实 Antigravity spike，禁止未验证的 fake planner 注入；自动 resume 按 side-effect 可逆性 / 可探测性 / 可去重分级，无法分类时 fail-closed。
 - Task 2a merged in PR #1735 (`7d7a809e`): `stallProbed` one-shot root cause fixed with bounded probe budget + trajectory-progress liveness guard（AC-G1 ✅；AC-G2 broader liveness evidence remains open）。
@@ -225,15 +225,15 @@ F201 关闭时，Antigravity 必须满足以下契约：
 ### Phase G: Close Gate
 
 - 跑单元、集成、smoke、alpha 手测。
-- 找跨家族 reviewer，至少 46/47 + Maine Coon三方签字。
+- 找跨家族 reviewer，至少 46/47 + Owen三方签字。
 - close report 写入 F201 timeline。
 - **AC-F5 硬门禁**：AC-G1~G8 全绿（含 AC-G8 真实 Antigravity alpha 长任务验收）才允许 close；未解决长任务存活 → 不得 close。
 
 ## Close Gate Report
 
-**State**: done — vision guardian PASS + operator close signoff captured.  
-**Author**: Maine Coon/Maine Coon（Codex, GPT-5.5）.  
-**Vision guardian**: Ragdoll/Ragdoll（Opus 4.6） PASS.
+**State**: done — vision guardian PASS + operator close signoff captured.
+**Author**: Owen/Owen（Codex, GPT-5.5）.
+**Vision guardian**: Ethan/Ethan（Opus 4.6） PASS.
 
 ```yaml
 close_gate_report:
@@ -294,7 +294,7 @@ close_gate_report:
     - ac_id: AC-B2
       status: deleted
       resolution: "Smoke cleanup is a CLI/report concern, not a runtime recovery card. The shipped contract is AntigravityAvailabilitySmokeReport.cleanup + diagnostics.preflight.cleanedLeftovers; runtime side-effect interruption remains covered by the typed recovery card."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: test
           ref: "scripts/antigravity-availability-smoke.test.mjs"
@@ -317,7 +317,7 @@ close_gate_report:
     - ac_id: AC-C2
       status: deleted
       resolution: "The original full live matrix was superseded by the 2026-05-17 Phase F compression decision. F201 close gates on readonly/sentinel smoke guards plus AC-G8 alpha validation; agent-key thread writeback health remains an F178 dependency."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: doc
           ref: "F201 Phase F Remaining implementation compression"
@@ -328,7 +328,7 @@ close_gate_report:
     - ac_id: AC-C3
       status: deleted
       resolution: "The standalone 3-run live matrix was replaced by deterministic AC-G8 alpha evidence plus typed JSON smoke report guards. This avoids a long-running external Antigravity dependency becoming a fake completion criterion."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: test
           ref: "scripts/antigravity-availability-smoke.test.mjs"
@@ -403,7 +403,7 @@ close_gate_report:
           ref: "cascade-order P1 withdrawal"
           description: "HTML head order proves Next app CSS loads before static console CSS, so Tailwind does not override console controls"
         - kind: alpha
-          ref: "Bengal Cat (antig-opus) real Antigravity smoke 2026-05-19"
+          ref: "Andy Agent (antig-opus) real Antigravity smoke 2026-05-19"
           description: "Controlled YOLO end-to-end: pwd+git-status 44ms PASS, node setTimeout 5s 5083ms PASS, /tmp write/read/delete 20ms PASS, MCP shell_exec 11ms PASS. Zero approval deadlock, native-executor bypasses UI gate."
 
   unmet: []

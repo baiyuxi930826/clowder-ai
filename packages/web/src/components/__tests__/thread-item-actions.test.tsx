@@ -3,24 +3,24 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThreadItem } from '@/components/ThreadSidebar/ThreadItem';
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 
-vi.mock('@/components/ThreadCatStatus', () => ({
-  ThreadCatStatus: () => null,
+vi.mock('@/components/ThreadAgentStatus', () => ({
+  ThreadAgentStatus: () => null,
 }));
 
-vi.mock('@/components/ThreadSidebar/ThreadCatSettings', () => ({
-  ThreadCatSettings: ({
+vi.mock('@/components/ThreadSidebar/ThreadAgentSettings', () => ({
+  ThreadAgentSettings: ({
     triggerIcon,
     triggerLabel,
     triggerRole,
@@ -31,9 +31,9 @@ vi.mock('@/components/ThreadSidebar/ThreadCatSettings', () => ({
   }) =>
     React.createElement(
       'button',
-      { role: triggerRole, title: '设置默认猫猫', type: 'button' },
+      { role: triggerRole, title: '设置默认角色', type: 'button' },
       triggerIcon,
-      React.createElement('span', null, triggerLabel ?? '设置默认猫猫'),
+      React.createElement('span', null, triggerLabel ?? '设置默认角色'),
     ),
 }));
 
@@ -59,8 +59,8 @@ vi.mock('@/components/icons/HubIcon', () => ({
   HubIcon: () => React.createElement('span', null, 'hub'),
 }));
 
-vi.mock('@/components/icons/PawIcon', () => ({
-  PawIcon: () => React.createElement('span', null, 'paw'),
+vi.mock('@/components/icons/StatusDotIcon', () => ({
+  StatusDotIcon: () => React.createElement('span', null, 'status'),
 }));
 
 vi.mock('@/components/ThreadSidebar/thread-utils', () => ({
@@ -106,9 +106,9 @@ describe('ThreadItem actions', () => {
           onRename: vi.fn(),
           onTogglePin: vi.fn(),
           onToggleFavorite: vi.fn(),
-          onUpdatePreferredCats: vi.fn(),
+          onUpdatePreferredAgents: vi.fn(),
           onUpdateLabels: vi.fn(),
-          projectPath: '/projects/cat-cafe',
+          projectPath: '/projects/agent-studio',
           isPinned: false,
           isFavorited: false,
         }),
@@ -128,7 +128,7 @@ describe('ThreadItem actions', () => {
     expect(buttonByTitle('更多操作')).not.toBeNull();
     expect(buttonByTitle('更多操作')?.className).not.toContain('opacity-0');
 
-    expect(buttonByTitle('设置默认猫猫')).toBeNull();
+    expect(buttonByTitle('设置默认角色')).toBeNull();
     expect(buttonByTitle('重命名对话')).toBeNull();
     expect(buttonByTitle('导出对话')).toBeNull();
     expect(buttonByTitle('标签管理')).toBeNull();
@@ -139,7 +139,7 @@ describe('ThreadItem actions', () => {
     renderThread();
 
     const item = container.querySelector('[data-thread-id="thread-1"]');
-    expect(item?.getAttribute('title')).toContain('路径: /projects/cat-cafe');
+    expect(item?.getAttribute('title')).toContain('路径: /projects/agent-studio');
   });
 
   it('shows secondary actions inside the more menu', () => {
@@ -150,7 +150,7 @@ describe('ThreadItem actions', () => {
     });
 
     const menu = container.querySelector('[role="menu"]');
-    expect(menu?.textContent).toContain('设置默认猫猫');
+    expect(menu?.textContent).toContain('设置默认角色');
     expect(menu?.textContent).toContain('重命名对话');
     expect(menu?.textContent).toContain('导出对话');
     expect(menu?.textContent).toContain('标签管理');
@@ -167,7 +167,7 @@ describe('ThreadItem actions', () => {
     const menu = container.querySelector('[role="menu"]');
     expect(menu).not.toBeNull();
 
-    for (const label of ['设置默认猫猫', '重命名对话', '导出对话', '标签管理', '收藏']) {
+    for (const label of ['设置默认角色', '重命名对话', '导出对话', '标签管理', '收藏']) {
       const item = Array.from(menu!.querySelectorAll('[role="menuitem"]')).find((el) =>
         el.textContent?.includes(label),
       );

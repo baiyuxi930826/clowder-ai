@@ -4,7 +4,7 @@ import type {
   MarketplaceSearchQuery,
   MarketplaceSearchResult,
   McpTransport,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 
 export interface ClaudeCatalogEntry {
   id: string;
@@ -35,7 +35,7 @@ export class ClaudeMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async search(query: MarketplaceSearchQuery): Promise<MarketplaceSearchResult[]> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const q = query.query.toLowerCase();
     return catalog
       .filter(
@@ -46,7 +46,7 @@ export class ClaudeMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async buildInstallPlan(artifactId: string): Promise<InstallPlan> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const entry = catalog.find((e) => e.id === artifactId);
     if (!entry) throw new Error(`Claude artifact "${artifactId}" not found`);
 
@@ -68,7 +68,7 @@ export class ClaudeMarketplaceAdapter implements MarketplaceAdapter {
     };
   }
 
-  private async getCatalog(): Promise<ClaudeCatalogEntry[]> {
+  private async getAgentalog(): Promise<ClaudeCatalogEntry[]> {
     if (!this.cachedCatalog) {
       this.cachedCatalog = await this.catalogLoader();
     }

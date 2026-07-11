@@ -25,11 +25,11 @@ const DEFAULT_SIZE = 200;
 const MIN_SIZE = 50;
 const MAX_SIZE = 500;
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
-const STORAGE_KEY = 'cat-cafe:debug:ring-buffer';
+const STORAGE_KEY = 'agent-studio:debug:ring-buffer';
 
 declare global {
   interface Window {
-    __catCafeDebug?: DebugWindowApi;
+    __agentStudioDebug?: DebugWindowApi;
   }
 }
 
@@ -65,8 +65,8 @@ function clearTtlTimer() {
 
 function removeWindowApi() {
   if (typeof window === 'undefined') return;
-  if (!window.__catCafeDebug) return;
-  delete window.__catCafeDebug;
+  if (!window.__agentStudioDebug) return;
+  delete window.__agentStudioDebug;
 }
 
 function resetToDisabled() {
@@ -117,7 +117,7 @@ function sanitizeEvent(input: DebugEventInput): StoredDebugEvent {
         key === 'reason' ||
         key === 'routeThreadId' ||
         key === 'storeThreadId' ||
-        key === 'catId' ||
+        key === 'agentId' ||
         key === 'actorId' ||
         key === 'messageId' ||
         key === 'existingMessageId' ||
@@ -284,9 +284,9 @@ export function isDebugEnabled(): boolean {
 export function ensureWindowDebugApi() {
   if (typeof window === 'undefined') return;
   if (!enabled) return;
-  if (window.__catCafeDebug) return;
+  if (window.__agentStudioDebug) return;
 
-  window.__catCafeDebug = {
+  window.__agentStudioDebug = {
     configure: (input: DebugConfigureInput) => {
       const status = configureDebug(input);
       if (!status.enabled) {

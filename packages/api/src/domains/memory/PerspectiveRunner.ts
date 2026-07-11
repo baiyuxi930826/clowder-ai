@@ -27,7 +27,7 @@ export interface PerspectiveRunnerDeps {
 type PerspectiveGraphResolveResult = Awaited<ReturnType<NonNullable<PerspectiveRunnerDeps['resolveGraph']>>>;
 
 export interface PerspectiveRunOptions {
-  actorCatId: string;
+  actorAgentId: string;
   inputs?: Record<string, unknown>;
 }
 
@@ -46,7 +46,7 @@ export class PerspectiveRunner {
       runId: this.randomId(),
       planId: plan.id,
       startedAt,
-      actorCatId: options.actorCatId,
+      actorAgentId: options.actorAgentId,
       effectiveInputs: { ...(plan.defaults ?? {}), ...(options.inputs ?? {}) },
       steps: [],
       candidateAnchors: [],

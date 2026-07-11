@@ -2,7 +2,7 @@
  * Limb Types — F126 四肢控制面
  *
  * 四肢节点的类型定义：接口、能力、状态、权限。
- * 猫猫是灵魂议会的议员，四肢是外部设备/节点。
+ * 智能体是灵魂议会的议员，四肢是外部设备/节点。
  */
 
 // ─── Node Status ─────────────────────────────────────────────
@@ -29,9 +29,9 @@ export interface LimbCapability {
 
 // ─── Access Policy (Phase A schema 预留, Phase B 实现) ────────
 
-/** 三维权限条目: catId × nodeId × capability */
+/** 三维权限条目: agentId × nodeId × capability */
 export interface LimbAccessEntry {
-  catId: string;
+  agentId: string;
   nodeId: string;
   capability: string;
   authLevel: LimbAuthLevel;
@@ -51,7 +51,7 @@ export interface LimbInvokeResult {
  * ILimbNode — 所有四肢必须实现的接口
  *
  * 四肢是外部设备/节点（iPhone, Windows 机, Mac Mini, Watch 等），
- * 不是猫猫 Provider（AgentService 不变）。
+ * 不是智能体 Provider（AgentService 不变）。
  */
 export interface ILimbNode {
   /** 节点唯一 ID */
@@ -80,7 +80,7 @@ export interface LimbLease {
   leaseId: string;
   nodeId: string;
   capability: string;
-  catId: string;
+  agentId: string;
   acquiredAt: number;
   expiresAt: number;
   renewCount: number;
@@ -93,7 +93,7 @@ export interface LimbActionLogEntry {
   requestId: string;
   invocationId: string;
   leaseId: string | null;
-  catId: string;
+  agentId: string;
   nodeId: string;
   capability: string;
   command: string;

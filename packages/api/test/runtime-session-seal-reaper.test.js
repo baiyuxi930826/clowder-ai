@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
 
 async function loadModules() {
-  const reaper = await import('../dist/domains/cats/services/runtime-session/RuntimeSessionSealReaper.js');
-  const store = await import('../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js');
+  const reaper = await import('../dist/domains/agents/services/runtime-session/RuntimeSessionSealReaper.js');
+  const store = await import('../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js');
   return { ...reaper, ...store };
 }
 
@@ -13,12 +13,12 @@ function metadataFor(sessionId, overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: `cascade-${sessionId}`,
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
-    surface: 'cat-cafe-dispatch',
+    surface: 'agent-studio-dispatch',
     identityHistory: [
       {
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'session_init',

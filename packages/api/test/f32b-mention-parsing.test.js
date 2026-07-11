@@ -3,22 +3,22 @@
  * Tests longest-match-first + token boundary + consumed interval algorithm
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { catRegistry, createCatId } from '@cat-cafe/shared';
+import { agentRegistry, createAgentId } from '@agent-studio/shared';
 
-const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
-const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
-const { ROUTE_CONTROL_TAGS } = await import('../dist/domains/cats/services/context/IntentParser.js');
+const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
+const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
+const { ROUTE_CONTROL_TAGS } = await import('../dist/domains/agents/services/context/IntentParser.js');
 
 /** Minimal mock service that yields text + done */
-function createMockService(catId) {
+function createMockService(agentId) {
   return {
-    catId: createCatId(catId),
+    agentId: createAgentId(agentId),
     invoke: async function* (prompt) {
-      yield { type: 'text', catId: createCatId(catId), content: `[${catId}] ${prompt}`, timestamp: Date.now() };
-      yield { type: 'done', catId: createCatId(catId), timestamp: Date.now() };
+      yield { type: 'text', agentId: createAgentId(agentId), content: `[${agentId}] ${prompt}`, timestamp: Date.now() };
+      yield { type: 'done', agentId: createAgentId(agentId), timestamp: Date.now() };
     },
   };
 }
@@ -57,35 +57,35 @@ function createMockThreadStore() {
   return {
     get: () => null,
     getParticipants: (threadId) => participants.get(threadId) ?? [],
-    addParticipants: (threadId, cats) => {
+    addParticipants: (threadId, agents) => {
       const existing = participants.get(threadId) ?? [];
-      const merged = [...new Set([...existing, ...cats])];
+      const merged = [...new Set([...existing, ...agents])];
       participants.set(threadId, merged);
       // Track activity
       const now = Date.now();
-      for (const catId of cats) {
-        const key = `${threadId}:${catId}`;
+      for (const agentId of agents) {
+        const key = `${threadId}:${agentId}`;
         const existing = activity.get(key) ?? { lastMessageAt: 0, messageCount: 0 };
         activity.set(key, { lastMessageAt: now, messageCount: existing.messageCount + 1 });
       }
     },
     // F032 P1-2: Return participants with activity
     getParticipantsWithActivity: (threadId) => {
-      const cats = participants.get(threadId) ?? [];
-      return cats
-        .map((catId) => {
-          const key = `${threadId}:${catId}`;
+      const agents = participants.get(threadId) ?? [];
+      return agents
+        .map((agentId) => {
+          const key = `${threadId}:${agentId}`;
           const data = activity.get(key) ?? { lastMessageAt: 0, messageCount: 0 };
-          return { catId, lastMessageAt: data.lastMessageAt, messageCount: data.messageCount };
+          return { agentId, lastMessageAt: data.lastMessageAt, messageCount: data.messageCount };
         })
         .sort((a, b) => b.lastMessageAt - a.lastMessageAt);
     },
-    updateParticipantActivity: (threadId, catId) => {
-      const cats = participants.get(threadId) ?? [];
-      if (!cats.includes(catId)) {
-        participants.set(threadId, [...cats, catId]);
+    updateParticipantActivity: (threadId, agentId) => {
+      const agents = participants.get(threadId) ?? [];
+      if (!agents.includes(agentId)) {
+        participants.set(threadId, [...agents, agentId]);
       }
-      const key = `${threadId}:${catId}`;
+      const key = `${threadId}:${agentId}`;
       const existing = activity.get(key) ?? { lastMessageAt: 0, messageCount: 0 };
       activity.set(key, { lastMessageAt: Date.now(), messageCount: existing.messageCount + 1 });
     },
@@ -93,21 +93,21 @@ function createMockThreadStore() {
   };
 }
 
-// Register variant cats for testing
-const variantCatConfigs = {
+// Register variant agents for testing
+const variantAgentConfigs = {
   'opus-45': {
-    id: createCatId('opus-45'),
+    id: createAgentId('opus-45'),
     name: 'opus-45',
-    displayName: '布偶猫 4.5',
+    displayName: 'Lead Architect 4.5',
     avatar: '/avatars/opus.png',
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-    mentionPatterns: ['@opus-45', '@布偶猫4.5'],
+    mentionPatterns: ['@opus-45', '@Lead Architect4.5'],
     provider: 'anthropic',
     defaultModel: 'claude-sonnet-4-5-20250929',
     mcpSupport: true,
     roleDescription: '主架构师',
     personality: '快速',
-    breedId: 'ragdoll',
+    roleId: 'lead-architect',
   },
 };
 
@@ -115,16 +115,16 @@ const variantCatConfigs = {
 let _registeredVariants = false;
 
 before(() => {
-  for (const [id, config] of Object.entries(variantCatConfigs)) {
-    if (!catRegistry.has(id)) {
-      catRegistry.register(id, config);
+  for (const [id, config] of Object.entries(variantAgentConfigs)) {
+    if (!agentRegistry.has(id)) {
+      agentRegistry.register(id, config);
       _registeredVariants = true;
     }
   }
 });
 
 after(() => {
-  // catRegistry has no unregister API, but since tests run in isolation this is fine
+  // agentRegistry has no unregister API, but since tests run in isolation this is fine
 });
 
 describe('F32-b: parseMentions (longest-match-first)', () => {
@@ -146,105 +146,105 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
 
   it('line-start @opus-45 routes to opus-45 only, not both opus and opus-45', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('@opus-45 帮我写个函数', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('@opus-45 帮我写个函数', 'test-thread');
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['opus-45']);
+    assert.deepEqual(targetAgents.map(String), ['opus-45']);
   });
 
   it('line-start @opus routes to opus only, not opus-45', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('@opus 帮我看看', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('@opus 帮我看看', 'test-thread');
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
   });
 
   it('multiple line-start mentions → two distinct targets', async () => {
     const router = await createVariantRouter();
-    const { targetCats } = await router.resolveTargetsAndIntent('@opus\n@opus-45 一起来讨论', 'test-thread');
-    assert.equal(targetCats.length, 2);
-    assert.ok(targetCats.map(String).includes('opus'));
-    assert.ok(targetCats.map(String).includes('opus-45'));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@opus\n@opus-45 一起来讨论', 'test-thread');
+    assert.equal(targetAgents.length, 2);
+    assert.ok(targetAgents.map(String).includes('opus'));
+    assert.ok(targetAgents.map(String).includes('opus-45'));
   });
 
-  it('line-start @布偶猫4.5 routes to opus-45 (Chinese variant mention)', async () => {
+  it('line-start @Lead Architect4.5 routes to opus-45 (Chinese variant mention)', async () => {
     const router = await createVariantRouter();
-    const { targetCats } = await router.resolveTargetsAndIntent('@布偶猫4.5 来帮忙', 'test-thread');
-    assert.deepEqual(targetCats.map(String), ['opus-45']);
+    const { targetAgents } = await router.resolveTargetsAndIntent('@Lead Architect4.5 来帮忙', 'test-thread');
+    assert.deepEqual(targetAgents.map(String), ['opus-45']);
   });
 
   it('token boundary: line-start @opus-45x does not match (no boundary after)', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('@opus-45x 不是猫猫', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('@opus-45x 不是智能体', 'test-thread');
     assert.equal(hasMentions, false);
     // Should fall through to default (opus) since no valid mention found
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
   });
 
   it('token boundary: line-start @opus-45, (with comma) matches', async () => {
     const router = await createVariantRouter();
-    const { targetCats } = await router.resolveTargetsAndIntent('@opus-45，帮我看看代码', 'test-thread');
-    assert.deepEqual(targetCats.map(String), ['opus-45']);
+    const { targetAgents } = await router.resolveTargetsAndIntent('@opus-45，帮我看看代码', 'test-thread');
+    assert.deepEqual(targetAgents.map(String), ['opus-45']);
   });
 
   it('preserves first-occurrence ordering', async () => {
     const router = await createVariantRouter();
-    const { targetCats } = await router.resolveTargetsAndIntent('@codex\n@opus 来看看', 'test-thread');
-    assert.deepEqual(targetCats.map(String), ['codex', 'opus']);
+    const { targetAgents } = await router.resolveTargetsAndIntent('@codex\n@opus 来看看', 'test-thread');
+    assert.deepEqual(targetAgents.map(String), ['codex', 'opus']);
   });
 
-  it('earliest position wins when same cat has short+long alias (cloud P1 regression)', async () => {
+  it('earliest position wins when same agent has short+long alias (cloud P1 regression)', async () => {
     const router = await createVariantRouter();
-    // @布偶 (short alias, early) → opus, @codex (mid), @布偶猫 (long alias, late) → opus
-    // Longest-first processing sees @布偶猫 first (later position), but opus should
-    // resolve to the earliest occurrence (@布偶 at position 0), not the longest match.
-    const { targetCats } = await router.resolveTargetsAndIntent('@布偶\n@codex\n@布偶猫 的方案', 'test-thread');
+    // @Ethan (short alias, early) → opus, @codex (mid), @Lead Architect (long alias, late) → opus
+    // Longest-first processing sees @Lead Architect first (later position), but opus should
+    // resolve to the earliest occurrence (@Ethan at position 0), not the longest match.
+    const { targetAgents } = await router.resolveTargetsAndIntent('@Ethan\n@codex\n@Lead Architect 的方案', 'test-thread');
     // opus should come first (earliest mention), codex second
-    assert.deepEqual(targetCats.map(String), ['opus', 'codex']);
+    assert.deepEqual(targetAgents.map(String), ['opus', 'codex']);
   });
 
   it('bracket delimiters after a line-start mention count as token boundary (cloud P2 regression)', async () => {
     const router = await createVariantRouter();
     // @codex) — parenthesis after mention should be a valid boundary
     const r1 = await router.resolveTargetsAndIntent('@codex)', 'test-thread');
-    assert.deepEqual(r1.targetCats.map(String), ['codex']);
+    assert.deepEqual(r1.targetAgents.map(String), ['codex']);
 
-    // @布偶猫] — square bracket
-    const r2 = await router.resolveTargetsAndIntent('@布偶猫]', 'test-thread');
-    assert.deepEqual(r2.targetCats.map(String), ['opus']);
+    // @Lead Architect] — square bracket
+    const r2 = await router.resolveTargetsAndIntent('@Lead Architect]', 'test-thread');
+    assert.deepEqual(r2.targetAgents.map(String), ['opus']);
 
     // @opus> — angle bracket
     const r3 = await router.resolveTargetsAndIntent('@opus>', 'test-thread');
-    assert.deepEqual(r3.targetCats.map(String), ['opus']);
+    assert.deepEqual(r3.targetAgents.map(String), ['opus']);
   });
 
   it('CJK fullwidth brackets after a line-start mention count as token boundary (R3 P1 regression)', async () => {
     const router = await createVariantRouter();
     // @codex） — fullwidth parenthesis
     const r1 = await router.resolveTargetsAndIntent('@codex）', 'test-thread');
-    assert.deepEqual(r1.targetCats.map(String), ['codex']);
+    assert.deepEqual(r1.targetAgents.map(String), ['codex']);
 
-    // @缅因猫】 — fullwidth square bracket
-    const r2 = await router.resolveTargetsAndIntent('@缅因猫】', 'test-thread');
-    assert.deepEqual(r2.targetCats.map(String), ['codex']);
+    // @Code Reviewer】 — fullwidth square bracket
+    const r2 = await router.resolveTargetsAndIntent('@Code Reviewer】', 'test-thread');
+    assert.deepEqual(r2.targetAgents.map(String), ['codex']);
 
     // @opus》 — fullwidth angle bracket
     const r3 = await router.resolveTargetsAndIntent('@opus》', 'test-thread');
-    assert.deepEqual(r3.targetCats.map(String), ['opus']);
+    assert.deepEqual(r3.targetAgents.map(String), ['opus']);
 
-    // @布偶猫」 — corner bracket (common in Japanese/traditional Chinese)
-    const r4 = await router.resolveTargetsAndIntent('@布偶猫」', 'test-thread');
-    assert.deepEqual(r4.targetCats.map(String), ['opus']);
+    // @Lead Architect」 — corner bracket (common in Japanese/traditional Chinese)
+    const r4 = await router.resolveTargetsAndIntent('@Lead Architect」', 'test-thread');
+    assert.deepEqual(r4.targetAgents.map(String), ['opus']);
   });
 
   it('quoted @mentions are inert user text, not routing targets', async () => {
     const router = await createVariantRouter();
     const content =
-      '我花了一下午手动复制粘贴："@布偶猫，你的设计稿好了，传给缅因猫 review 一下。""@缅因猫，上面那个设计你看一下。""@暹罗猫，交互部分你也出个方案？"';
+      '我花了一下午手动复制粘贴："@Lead Architect，你的设计稿好了，传给Code Reviewer review 一下。""@Code Reviewer，上面那个设计你看一下。""@Frontend Designer，交互部分你也出个方案？"';
 
-    const { targetCats, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(content, 'test-thread');
+    const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(content, 'test-thread');
 
     assert.equal(hasMentions, false);
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
     assert.deepEqual(routing_warnings, []);
   });
 
@@ -254,56 +254,56 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
       '他说：“请 @codex 看看这个实现。” 正文里没有召唤',
       "他说 'please @codex review this' 正文里没有召唤",
     ]) {
-      const { targetCats, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
+      const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
         content,
         'test-thread',
       );
 
       assert.equal(hasMentions, false, content);
-      assert.deepEqual(targetCats.map(String), ['opus'], content);
+      assert.deepEqual(targetAgents.map(String), ['opus'], content);
       assert.deepEqual(routing_warnings, [], content);
     }
   });
 
   it('user inline @codex routes to codex instead of default or last-replier fallback', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('请 @codex 看看这个', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('请 @codex 看看这个', 'test-thread');
 
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['codex']);
+    assert.deepEqual(targetAgents.map(String), ['codex']);
   });
 
   it('word apostrophes do not make real inline @mentions inert', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(
       "it's @codex's turn to review",
       'test-thread',
     );
 
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['codex']);
+    assert.deepEqual(targetAgents.map(String), ['codex']);
   });
 
   it('user inline mentions preserve first-occurrence ordering', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(
       '请 @codex 和 @opus-45 一起看这个',
       'test-thread',
     );
 
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['codex', 'opus-45']);
+    assert.deepEqual(targetAgents.map(String), ['codex', 'opus-45']);
   });
 
   it('email-like inline @handles are inert user text, not routing targets', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(
       '请发到 foo@codex.com 归档',
       'test-thread',
     );
 
     assert.equal(hasMentions, false);
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
   });
 
   it('domain-suffixed inline @handles are inert user text, not routing targets', async () => {
@@ -315,13 +315,13 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
       '请发到 张三@ghostcat.com 归档',
       '请发到 dev+@ghostcat.com 归档',
     ]) {
-      const { targetCats, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
+      const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
         content,
         'test-thread',
       );
 
       assert.equal(hasMentions, false, content);
-      assert.deepEqual(targetCats.map(String), ['opus'], content);
+      assert.deepEqual(targetAgents.map(String), ['opus'], content);
       assert.deepEqual(routing_warnings, [], content);
     }
   });
@@ -335,26 +335,26 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
       '链接是【x.com/@codex】',
       '链接是（www.example.com/@codex）',
     ]) {
-      const { targetCats, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
+      const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
         content,
         'test-thread',
       );
 
       assert.equal(hasMentions, false, content);
-      assert.deepEqual(targetCats.map(String), ['opus'], content);
+      assert.deepEqual(targetAgents.map(String), ['opus'], content);
       assert.deepEqual(routing_warnings, [], content);
     }
   });
 
   it('inline-code @mentions are inert user text, not routing targets', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(
       '请检查 `@codex` 这个示例 token',
       'test-thread',
     );
 
     assert.equal(hasMentions, false);
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
   });
 
   it('CRLF blockquote @mentions are inert user text, not routing targets', async () => {
@@ -372,10 +372,10 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
       '> 引用靠近行尾 @codex',
       '正文继续',
     ].join('\r\n');
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(content, 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(content, 'test-thread');
 
     assert.equal(hasMentions, false);
-    assert.deepEqual(targetCats.map(String), ['opus']);
+    assert.deepEqual(targetAgents.map(String), ['opus']);
   });
 
   it('quoted group @mentions are inert user text, not routing targets', async () => {
@@ -394,44 +394,44 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
       '正文继续',
     ].join('\r\n');
     for (const content of ['> @all', '```\n@thread\n```', crlfBlockquote]) {
-      const { targetCats, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
+      const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
         content,
         'test-thread',
       );
 
       assert.equal(hasMentions, false, content);
-      assert.deepEqual(targetCats.map(String), ['opus'], content);
+      assert.deepEqual(targetAgents.map(String), ['opus'], content);
       assert.deepEqual(routing_warnings, [], content);
     }
   });
 
   it('markdown-prefixed group @mentions still route', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('- @all 大家看一下', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('- @all 大家看一下', 'test-thread');
 
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String).sort(), ['codex', 'gemini', 'opus', 'opus-45']);
+    assert.deepEqual(targetAgents.map(String).sort(), ['codex', 'gemini', 'opus', 'opus-45']);
   });
 
   it('markdown-prefixed line-start mention still routes', async () => {
     const router = await createVariantRouter();
-    const { targetCats, hasMentions } = await router.resolveTargetsAndIntent('- @codex 看一下', 'test-thread');
+    const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent('- @codex 看一下', 'test-thread');
 
     assert.equal(hasMentions, true);
-    assert.deepEqual(targetCats.map(String), ['codex']);
+    assert.deepEqual(targetAgents.map(String), ['codex']);
   });
 
   it('all IntentParser route-control tags allow line-start mention routing', async () => {
     const router = await createVariantRouter();
 
     for (const tag of ROUTE_CONTROL_TAGS) {
-      const { targetCats, hasMentions } = await router.resolveTargetsAndIntent(
+      const { targetAgents, hasMentions } = await router.resolveTargetsAndIntent(
         `#${tag} @codex 看一下`,
         `test-thread-${tag}`,
       );
 
       assert.equal(hasMentions, true, `#${tag} should preserve route-line @mention routing`);
-      assert.deepEqual(targetCats.map(String), ['codex']);
+      assert.deepEqual(targetAgents.map(String), ['codex']);
     }
   });
 });

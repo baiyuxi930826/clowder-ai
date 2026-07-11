@@ -3,7 +3,7 @@
  * F128 Phase AA — source attribution + crossPost metadata in seed message.
  *
  * Covers:
- *   AC-AA4: Seed message catId = proposal.sourceCatId (not null / not approver)
+ *   AC-AA4: Seed message agentId = proposal.sourceAgentId (not null / not approver)
  *   AC-AA5: Seed message extra.crossPost = { sourceThreadId, sourceInvocationId }
  *   AC-AA1: Default reportingMode is now 'final-only' (header-level, validated
  *           in proposal-enrich-header.test.js; this file validates dispatch
@@ -14,16 +14,16 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 Phase AA — seed message source attribution', () => {
-  test('AC-AA4: seed message catId = sourceCatId (proposing cat, not approver)', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+  test('AC-AA4: seed message agentId = sourceAgentId (proposing agent, not approver)', async () => {
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -37,14 +37,14 @@ describe('F128 Phase AA — seed message source attribution', () => {
       queueProcessorOverride: queueProcessor,
     });
     const source = await ctx.threadStore.create('alice', 'Source');
-    // Cat 'codex' proposes, user 'alice' approves
+    // Agent 'codex' proposes, user 'alice' approves
     const { proposalId } = JSON.parse(
       (
         await ctx.propose({
           userId: 'alice',
-          catId: 'codex',
+          agentId: 'codex',
           threadId: source.id,
-          body: { initialMessage: 'Discussing architecture', preferredCats: ['opus'] },
+          body: { initialMessage: 'Discussing architecture', preferredAgents: ['opus'] },
         })
       ).body,
     );
@@ -57,20 +57,20 @@ describe('F128 Phase AA — seed message source attribution', () => {
     assert.ok(entries.length > 0, 'message was enqueued');
     const stored = await ctx.messageStore.getById(entries[0].messageId);
 
-    // AC-AA4: the seed message author should be the proposing cat, not the approver
+    // AC-AA4: the seed message author should be the proposing agent, not the approver
     assert.equal(
-      stored.catId,
+      stored.agentId,
       'codex',
-      'AC-AA4: seed message catId must be proposal.sourceCatId (codex), not null or the approving user',
+      'AC-AA4: seed message agentId must be proposal.sourceAgentId (codex), not null or the approving user',
     );
   });
 
   test('AC-AA5: seed message has extra.crossPost with sourceThreadId + sourceInvocationId', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -88,9 +88,9 @@ describe('F128 Phase AA — seed message source attribution', () => {
       (
         await ctx.propose({
           userId: 'alice',
-          catId: 'codex',
+          agentId: 'codex',
           threadId: source.id,
-          body: { initialMessage: 'Research task', preferredCats: ['opus'] },
+          body: { initialMessage: 'Research task', preferredAgents: ['opus'] },
         })
       ).body,
     );
@@ -115,9 +115,9 @@ describe('F128 Phase AA — seed message source attribution', () => {
     );
   });
 
-  test('AC-AA4 fallback: no-router path still attributes to source cat', async () => {
+  test('AC-AA4 fallback: no-router path still attributes to source agent', async () => {
     // When router/invocationQueue/queueProcessor are unavailable (fallback path),
-    // the seed message must still carry sourceCatId attribution.
+    // the seed message must still carry sourceAgentId attribution.
     const ctx = await createProposalTestContext({
       // No router/queue overrides → hits the fallback path in dispatch
     });
@@ -126,9 +126,9 @@ describe('F128 Phase AA — seed message source attribution', () => {
       (
         await ctx.propose({
           userId: 'alice',
-          catId: 'codex',
+          agentId: 'codex',
           threadId: source.id,
-          body: { initialMessage: 'Quick note', preferredCats: ['opus'] },
+          body: { initialMessage: 'Quick note', preferredAgents: ['opus'] },
         })
       ).body,
     );
@@ -143,9 +143,9 @@ describe('F128 Phase AA — seed message source attribution', () => {
     const seedMsg = messages.find((m) => m.content.includes('Quick note'));
     assert.ok(seedMsg, 'seed message must exist in the thread');
     assert.equal(
-      seedMsg.catId,
+      seedMsg.agentId,
       'codex',
-      'AC-AA4 fallback: even without router, seed message catId must be sourceCatId',
+      'AC-AA4 fallback: even without router, seed message agentId must be sourceAgentId',
     );
     assert.ok(
       seedMsg.extra?.crossPost?.sourceThreadId,

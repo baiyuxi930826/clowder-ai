@@ -21,7 +21,7 @@ const POLL_ERROR_BACKOFF_MS = 3_000;
 const POLL_MAX_BACKOFF_MS = 60_000;
 // BUG-5 (2026-03-25): iLink context_token supports multiple sendmessage calls.
 // Previous BUG-3 "single-use token" conclusion was a misdiagnosis — see F137 spec.
-/** Debounce window for aggregating multi-cat replies into one outbound message (ms) */
+/** Debounce window for aggregating multi-agent replies into one outbound message (ms) */
 const WEIXIN_REPLY_DEBOUNCE_MS = 3_000;
 /** Typing keepalive interval (ms) — openclaw v2 uses 5s */
 const TYPING_KEEPALIVE_MS = 5_000;
@@ -47,7 +47,7 @@ const CONTENT_DEDUP_MAX_ENTRIES = 10_000;
  * - `playtime-encode`: send `{ media, encode_type: 6, playtime }` — confirmed broken (encode_type is poison).
  * - `metadata`: send all SILK fields — confirmed broken (voice "completely gone").
  *
- * Runtime-configurable via WEIXIN_VOICE_ITEM_MODE so co-creator can A/B test without code changes.
+ * Runtime-configurable via WEIXIN_VOICE_ITEM_MODE so the owner can A/B test without code changes.
  * Default audio delivery stays on file_item attachment because native voice_item is unreliable.
  */
 const VOICE_ITEM_MODES = ['minimal', 'playtime', 'playtime-sec', 'playtime-encode', 'metadata'] as const;
@@ -91,7 +91,7 @@ function getWeixinVoiceItemMode(log?: FastifyBaseLogger): WeixinVoiceItemMode {
 }
 
 function generateClientId(): string {
-  return `cat-cafe-weixin-${crypto.randomUUID()}`;
+  return `agent-studio-weixin-${crypto.randomUUID()}`;
 }
 
 // ── iLink Bot API types ──
@@ -754,12 +754,12 @@ export class WeixinAdapter implements IOutboundAdapter {
     try {
       const plainContent = WeixinAdapter.stripMarkdownForWeixin(merged);
       // BUG-5: iLink context_token supports multiple sendmessage calls (verified 2026-03-25).
-      // Token is NOT consumed after first send — retain for subsequent cat replies.
+      // Token is NOT consumed after first send — retain for subsequent agent replies.
       // Previous BUG-3 "single-use" assumption was a misdiagnosis.
       await this.sendMessageApi(externalChatId, plainContent, boundToken);
 
       // Token intentionally NOT consumed/deleted — allows relay chain A→B→C
-      // to deliver each cat's reply as a separate WeChat message.
+      // to deliver each agent's reply as a separate WeChat message.
       this.stopTyping(externalChatId);
       this.log.info(
         { chatId: externalChatId, textLen: plainContent.length, tokenHash },
@@ -947,7 +947,7 @@ export class WeixinAdapter implements IOutboundAdapter {
       const buf = Buffer.from(await res.arrayBuffer());
       const { randomUUID } = await import('node:crypto');
       const ext = extname(new URL(downloadUrl).pathname) || '.tmp';
-      const tempPath = join(tmpdir(), `cat-cafe-weixin-dl-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
+      const tempPath = join(tmpdir(), `agent-studio-weixin-dl-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
       await writeFile(tempPath, buf);
       this.log.info(
         { url: downloadUrl.slice(0, 80), tempPath, size: buf.length },
@@ -964,7 +964,7 @@ export class WeixinAdapter implements IOutboundAdapter {
     if (url.startsWith('https://') || url.startsWith('http://')) return url;
     if (url.startsWith('/uploads/') || url.startsWith('/api/connector-media/') || url.startsWith('/api/tts/audio/')) {
       const apiBase = (
-        process.env.CAT_CAFE_API_URL ??
+        process.env.AGENT_STUDIO_API_URL ??
         process.env.NEXT_PUBLIC_API_URL ??
         'http://localhost:3004'
       ).replace(/\/$/, '');
@@ -996,7 +996,7 @@ export class WeixinAdapter implements IOutboundAdapter {
       // Write raw SILK output — do NOT append 0xFFFF EOS marker.
       // Evidence: inbound WeChat SILK has no EOS marker and ends exactly at last frame.
       // The 0xFFFF bytes are read as int16LE frame-size = -1, which crashes WeChat's decoder.
-      const silkPath = join(tmpdir(), `cat-cafe-weixin-${Date.now()}.silk`);
+      const silkPath = join(tmpdir(), `agent-studio-weixin-${Date.now()}.silk`);
       await writeFile(silkPath, Buffer.from(result.data));
       this.log.info(
         { wavPath, silkPath, duration: result.duration, sampleRate: parsed.sampleRate },

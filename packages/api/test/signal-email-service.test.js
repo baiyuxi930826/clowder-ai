@@ -15,12 +15,12 @@ function createNotificationsConfig(overrides = {}) {
           port: 587,
           secure: false,
           auth: {
-            user: 'cat-cafe@example.com',
+            user: 'agent-studio@example.com',
             pass: 'app-password',
           },
         },
         to: 'owner@example.com',
-        from: 'Clowder AI Signals <noreply@example.com>',
+        from: 'Baiyuxi Agent Studio Signals <noreply@example.com>',
       },
       in_app: {
         enabled: true,
@@ -85,7 +85,7 @@ describe('signal email service', () => {
     });
 
     const result = await service.sendDailyDigest({
-      subject: '🐱 Clowder AI 信号日报 - 2026-02-19',
+      subject: '▶ Baiyuxi Agent Studio 信号日报 - 2026-02-19',
       html: '<h1>Digest</h1>',
       text: 'Digest',
     });
@@ -93,9 +93,9 @@ describe('signal email service', () => {
     assert.equal(result.status, 'sent');
     assert.equal(result.messageId, 'msg_123');
     assert.equal(sendMailCalls.length, 1);
-    assert.equal(sendMailCalls[0].from, 'Clowder AI Signals <noreply@example.com>');
+    assert.equal(sendMailCalls[0].from, 'Baiyuxi Agent Studio Signals <noreply@example.com>');
     assert.equal(sendMailCalls[0].to, 'owner@example.com');
-    assert.equal(sendMailCalls[0].subject, '🐱 Clowder AI 信号日报 - 2026-02-19');
+    assert.equal(sendMailCalls[0].subject, '▶ Baiyuxi Agent Studio 信号日报 - 2026-02-19');
     assert.equal(sendMailCalls[0].html, '<h1>Digest</h1>');
     assert.equal(sendMailCalls[0].text, 'Digest');
   });

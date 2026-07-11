@@ -1,13 +1,13 @@
 /**
  * F168 Phase C — C2.2: NarratorDriver
  *
- * Wakes the narrator cat (resolved via RoleResolver, never hardcoded) to produce a
+ * Wakes the narrator agent (resolved via RoleResolver, never hardcoded) to produce a
  * DirectionCard TriageEntry with narrative + evidence + route recommendation.
  *
- * Design (SPIKE-1 decision — wakeCatFn path, GameNarratorDriver same mechanism):
- * - spawnNarrator() fire-and-forgets via the injected WakeCatFn to the configured
+ * Design (SPIKE-1 decision — wakeAgentFn path, GameNarratorDriver same mechanism):
+ * - spawnNarrator() fire-and-forgets via the injected WakeAgentFn to the configured
  *   narrator ops thread.
- * - The narrator cat (gemini35 by default) wakes with a structured briefing, uses MCP
+ * - The narrator agent (gemini35 by default) wakes with a structured briefing, uses MCP
  *   tools to search evidence, then POSTs to /triage-complete to submit its TriageEntry.
  * - NarratorDriver itself NEVER touches case.state (INV-1) — it is just the spawn trigger.
  *
@@ -18,21 +18,21 @@
  *   INV-4/5/6: via RoleResolver.resolve('narrator') fail-closed contract
  */
 
-import { createCatId, type RoleResolver } from '@cat-cafe/shared';
+import { createAgentId, type RoleResolver } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 
-import type { WakeCatFn } from '../cats/services/game/GameNarratorDriver.js';
+import type { WakeAgentFn } from '../agents/services/game/GameNarratorDriver.js';
 
 export interface NarratorDriverDeps {
   /** Injected role resolver — engine's ONLY dependency on the roster (INV-6). */
   readonly roleResolver: RoleResolver;
   /**
-   * Thread where the narrator cat works. Configured at deployment; this is the
+   * Thread where the narrator agent works. Configured at deployment; this is the
    * community ops / F168 narrator thread ID (not a per-case thread).
    */
   readonly narratorThreadId: string;
-  /** Proven production mechanism: GameNarratorDriver.WakeCatFn (SPIKE-1 candidate a). */
-  readonly wakeCat: WakeCatFn;
+  /** Proven production mechanism: GameNarratorDriver.WakeAgentFn (SPIKE-1 candidate a). */
+  readonly wakeAgent: WakeAgentFn;
   readonly log: Pick<FastifyBaseLogger, 'info' | 'warn' | 'error'>;
 }
 
@@ -40,7 +40,7 @@ export interface NarratorDriverDeps {
 export interface NarratorSpawnParams {
   /** Internal community issue ID — narrator needs this to call POST /triage-complete. */
   readonly caseId: string;
-  /** Canonical subject key for the case (e.g. 'issue:clowder-ai#912'). */
+  /** Canonical subject key for the case (e.g. 'issue:baiyuxi-agent-studio#912'). */
   readonly subjectKey: string;
   /**
    * Source event ID of the trigger event (e.g. 'dispatch:{id}:{at}').
@@ -58,7 +58,7 @@ const NARRATOR_TIMEOUT_MS = 5 * 60_000; // 5 min
  * NarratorDriver — thin spawn coordinator.
  *
  * Resolves the narrator role executor, builds a structured briefing, and fires
- * the WakeCatFn. Never owns case state. Idempotent by sourceEventId.
+ * the WakeAgentFn. Never owns case state. Idempotent by sourceEventId.
  */
 export class NarratorDriver {
   readonly #deps: NarratorDriverDeps;
@@ -71,11 +71,11 @@ export class NarratorDriver {
 
   /**
    * Spawn the narrator for a community case event. Fire-and-forget safe: a rejection
-   * from wakeCat is caught and logged (never propagates to the caller — dispatch must not
+   * from wakeAgent is caught and logged (never propagates to the caller — dispatch must not
    * be blocked by narrator infrastructure failures).
    */
   async spawnNarrator(params: NarratorSpawnParams): Promise<void> {
-    const { roleResolver, narratorThreadId, wakeCat, log } = this.#deps;
+    const { roleResolver, narratorThreadId, wakeAgent, log } = this.#deps;
     const { caseId, subjectKey, sourceEventId, briefingContext } = params;
 
     // INV-3: idempotent by sourceEventId
@@ -100,30 +100,30 @@ export class NarratorDriver {
     const briefing = buildNarratorBriefing({ caseId, subjectKey, sourceEventId, briefingContext });
 
     try {
-      await wakeCat({
+      await wakeAgent({
         threadId: narratorThreadId,
-        catId: createCatId(executor.catId),
+        agentId: createAgentId(executor.agentId),
         briefing,
         timeoutMs: NARRATOR_TIMEOUT_MS,
       });
 
       log.info(
-        { subjectKey, sourceEventId, catId: executor.catId, narratorThreadId },
+        { subjectKey, sourceEventId, agentId: executor.agentId, narratorThreadId },
         '[F168] NarratorDriver: narrator spawned ✓',
       );
     } catch (err) {
-      // Fire-and-forget: wakeCat failure is logged but NEVER rethrown.
+      // Fire-and-forget: wakeAgent failure is logged but NEVER rethrown.
       // Case stays in triaged state — logged only; no dead-letter mechanism yet.
       log.error(
-        { subjectKey, sourceEventId, catId: executor.catId, err },
-        '[F168] NarratorDriver: wakeCat failed — narrator not spawned (case stays triaged)',
+        { subjectKey, sourceEventId, agentId: executor.agentId, err },
+        '[F168] NarratorDriver: wakeAgent failed — narrator not spawned (case stays triaged)',
       );
     }
   }
 }
 
 /**
- * Build the structured briefing delivered to the narrator cat.
+ * Build the structured briefing delivered to the narrator agent.
  *
  * The briefing is self-contained so the narrator needs no additional MCP calls just to
  * understand WHAT to triage — it can spend its MCP budget on EVIDENCE search.
@@ -143,7 +143,7 @@ Event: ${sourceEventId}
 Context: ${briefingContext}
 
 你的任务（narrator 角色，capabilities: triage + route-recommend + public-reply）：
-1. 用 cat_cafe_search_evidence 搜证（相关 feat / issue / PR / decisions），填 evidenceRefs
+1. 用 agent_studio_search_evidence 搜证（相关 feat / issue / PR / decisions），填 evidenceRefs
 2. 用一句话说清楚这个 issue 在说什么（narrative 字段）
 3. 给出路由建议（routeRecommendation: existing-thread / new-thread / decline）
 4. 推荐谁接（recommendedOwnerRole，默认 case-owner）
@@ -151,7 +151,7 @@ Context: ${briefingContext}
 
 提交 payload 格式（JSON body，所有字段必填除非标注 optional）：
 {
-  "catId": "<你的 catId>",
+  "agentId": "<你的 agentId>",
   "verdict": "WELCOME | NEEDS-DISCUSSION | POLITELY-DECLINE",
   "questions": [
     {"id": "Q1", "result": "PASS | WARN | FAIL | UNKNOWN"},
@@ -168,6 +168,6 @@ Context: ${briefingContext}
 }
 
 ⚠️ 禁止：改 case.state / 写代码 / 合 PR / 开 worktree（capabilities 受限 INV-2）
-⚠️ 幂等：已有同 catId entry 则不重复提交
+⚠️ 幂等：已有同 agentId entry 则不重复提交
 `;
 }

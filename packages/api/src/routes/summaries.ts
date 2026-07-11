@@ -7,11 +7,11 @@
  * DELETE /api/summaries/:id     → 删除 (204)
  */
 
-import type { CatId, CreateSummaryInput } from '@cat-cafe/shared';
-import { catIdSchema } from '@cat-cafe/shared';
+import type { AgentId, CreateSummaryInput } from '@agent-studio/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { ISummaryStore } from '../domains/cats/services/stores/ports/SummaryStore.js';
+import type { ISummaryStore } from '../domains/agents/services/stores/ports/SummaryStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 export interface SummariesRoutesOptions {
@@ -24,7 +24,7 @@ const createSchema = z.object({
   topic: z.string().min(1).max(200),
   conclusions: z.array(z.string().min(1)).min(1).max(20),
   openQuestions: z.array(z.string().min(1)).max(20).default([]),
-  createdBy: z.union([catIdSchema(), z.literal('user')]),
+  createdBy: z.union([agentIdSchema(), z.literal('user')]),
 });
 
 export const summariesRoutes: FastifyPluginAsync<SummariesRoutesOptions> = async (app, opts) => {
@@ -43,11 +43,11 @@ export const summariesRoutes: FastifyPluginAsync<SummariesRoutesOptions> = async
       topic: result.data.topic,
       conclusions: result.data.conclusions,
       openQuestions: result.data.openQuestions,
-      createdBy: result.data.createdBy as CatId | 'user',
+      createdBy: result.data.createdBy as AgentId | 'user',
     };
     const summary = await summaryStore.create(input);
 
-    // Auto-summary disabled (clowder-ai#343): no longer broadcast to chat flow.
+    // Auto-summary disabled (baiyuxi-agent-studio#343): no longer broadcast to chat flow.
     // Summary is still persisted for memory infrastructure / future Thread Recap.
 
     reply.status(201);

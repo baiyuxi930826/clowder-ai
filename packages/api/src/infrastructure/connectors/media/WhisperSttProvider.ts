@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ISttProvider, SttTranscribeRequest, SttTranscribeResult } from '@cat-cafe/shared';
+import type { ISttProvider, SttTranscribeRequest, SttTranscribeResult } from '@agent-studio/shared';
 import { normalizeLoopbackUrl } from '../../../domains/services/loopback-url.js';
 import { getServiceConfig } from '../../../domains/services/service-config.js';
 import { getServiceManifest, resolveServiceEndpoint } from '../../../domains/services/service-manifest.js';

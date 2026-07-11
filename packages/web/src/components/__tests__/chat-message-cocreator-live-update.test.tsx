@@ -1,7 +1,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { primeCoCreatorConfigCache, resetCoCreatorConfigCacheForTest } from '@/hooks/useCoCreatorConfig';
 import type { ChatMessage as ChatMessageType } from '@/stores/chatStore';
 
@@ -19,8 +19,8 @@ vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/ConnectorBubble', () => ({ ConnectorBubble: () => null }));
 vi.mock('@/components/EvidencePanel', () => ({ EvidencePanel: () => null }));
@@ -34,7 +34,7 @@ vi.mock('@/components/rich/RichBlocks', () => ({ RichBlocks: () => null }));
 describe('ChatMessage owner live update', () => {
   let container: HTMLDivElement;
   let root: Root;
-  let ChatMessage: React.FC<{ message: ChatMessageType; getCatById: (id: string) => CatData | undefined }>;
+  let ChatMessage: React.FC<{ message: ChatMessageType; getAgentById: (id: string) => AgentData | undefined }>;
 
   beforeAll(async () => {
     (globalThis as { React?: typeof React }).React = React;
@@ -80,7 +80,7 @@ describe('ChatMessage owner live update', () => {
             timestamp: Date.now(),
             contentBlocks: [],
           },
-          getCatById: (() => undefined) as never,
+          getAgentById: (() => undefined) as never,
         }),
       );
     });

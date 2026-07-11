@@ -14,7 +14,7 @@ function baseRecord(overrides = {}) {
   return {
     type: 'scaffold',
     trigger: 'human_brake',
-    cat: 'cat-opus',
+    agent: 'agent-opus',
     threadId: 'thread_a',
     messageId: 'msg_1',
     timestamp: 1000,
@@ -63,7 +63,7 @@ describe('GET /api/memory/events (F227 PR-1)', () => {
 
   it('filters by trigger query param', async () => {
     mark(baseRecord({ trigger: 'human_brake', messageId: 'm1' }));
-    mark(baseRecord({ trigger: 'cat_brake', messageId: 'm2' }));
+    mark(baseRecord({ trigger: 'agent_brake', messageId: 'm2' }));
 
     const res = await app.inject({ method: 'GET', url: '/api/memory/events?trigger=human_brake' });
     assert.equal(res.statusCode, 200);
@@ -72,12 +72,12 @@ describe('GET /api/memory/events (F227 PR-1)', () => {
     assert.equal(body.events[0].trigger, 'human_brake');
   });
 
-  it('filters by threadId + cat (AND)', async () => {
-    mark(baseRecord({ cat: 'cat-opus', threadId: 'thread_a', messageId: 'm1' }));
-    mark(baseRecord({ cat: 'cat-codex', threadId: 'thread_a', messageId: 'm2' }));
-    mark(baseRecord({ cat: 'cat-opus', threadId: 'thread_b', messageId: 'm3' }));
+  it('filters by threadId + agent (AND)', async () => {
+    mark(baseRecord({ agent: 'agent-opus', threadId: 'thread_a', messageId: 'm1' }));
+    mark(baseRecord({ agent: 'agent-codex', threadId: 'thread_a', messageId: 'm2' }));
+    mark(baseRecord({ agent: 'agent-opus', threadId: 'thread_b', messageId: 'm3' }));
 
-    const res = await app.inject({ method: 'GET', url: '/api/memory/events?cat=cat-opus&threadId=thread_a' });
+    const res = await app.inject({ method: 'GET', url: '/api/memory/events?agent=agent-opus&threadId=thread_a' });
     const body = res.json();
     assert.equal(body.events.length, 1);
     assert.equal(body.events[0].messageId, 'm1');
@@ -232,7 +232,7 @@ describe('Event Memory routes — auth gate (F227 砚砚 P1)', () => {
   const fakeCallbackRegistry = {
     verify: async (invocationId, token) =>
       token === 'good-token'
-        ? { ok: true, record: { invocationId, threadId: 't', userId: 'u', catId: 'opus' } }
+        ? { ok: true, record: { invocationId, threadId: 't', userId: 'u', agentId: 'opus' } }
         : { ok: false, reason: 'invalid_token' },
   };
 
@@ -312,7 +312,7 @@ describe('POST /api/memory/events/backfill (F227 PR-2 Task 7)', () => {
           threadId: 't1',
           content: '这是脚手架 @opus',
           timestamp: 100,
-          catId: null,
+          agentId: null,
           userId: 'default-user',
           mentions: ['opus'],
         },
@@ -321,7 +321,7 @@ describe('POST /api/memory/events/backfill (F227 PR-2 Task 7)', () => {
           threadId: 't1',
           content: '今天天气不错',
           timestamp: 200,
-          catId: null,
+          agentId: null,
           userId: 'default-user',
           mentions: [],
         },

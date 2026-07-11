@@ -8,32 +8,32 @@ import { describe, test } from 'node:test';
 
 describe('F117: deliveryStatus + isDelivered', () => {
   test('isDelivered returns true for legacy messages (no deliveryStatus)', async () => {
-    const { isDelivered } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { isDelivered } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const msg = { deliveryStatus: undefined };
     assert.equal(isDelivered(msg), true);
   });
 
   test('isDelivered returns true for deliveryStatus="delivered"', async () => {
-    const { isDelivered } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { isDelivered } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     assert.equal(isDelivered({ deliveryStatus: 'delivered' }), true);
   });
 
   test('isDelivered returns false for deliveryStatus="queued"', async () => {
-    const { isDelivered } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { isDelivered } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     assert.equal(isDelivered({ deliveryStatus: 'queued' }), false);
   });
 
   test('isDelivered returns false for deliveryStatus="canceled"', async () => {
-    const { isDelivered } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { isDelivered } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     assert.equal(isDelivered({ deliveryStatus: 'canceled' }), false);
   });
 
   test('markCanceled sets deliveryStatus to canceled', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'queued msg',
       mentions: [],
       timestamp: Date.now(),
@@ -44,17 +44,17 @@ describe('F117: deliveryStatus + isDelivered', () => {
   });
 
   test('markCanceled returns null for nonexistent message', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     assert.equal(store.markCanceled('nonexistent'), null);
   });
 
   test('markDelivered sets both deliveredAt and deliveryStatus', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'queued msg',
       mentions: [],
       timestamp: Date.now(),
@@ -67,11 +67,11 @@ describe('F117: deliveryStatus + isDelivered', () => {
   });
 
   test('markDelivered is no-op for legacy messages (deliveryStatus=undefined)', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'immediate msg',
       mentions: [],
       timestamp: Date.now() - 60_000,
@@ -86,11 +86,11 @@ describe('F117: deliveryStatus + isDelivered', () => {
   });
 
   test('markDelivered is no-op for already-delivered messages', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'already delivered',
       mentions: [],
       timestamp: Date.now(),
@@ -109,16 +109,16 @@ describe('F117: deliveryStatus + isDelivered', () => {
 // AC-A3: History API filters by deliveryStatus
 describe('F117: getByThread filters undelivered messages', () => {
   test('getByThread excludes queued and canceled messages', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const now = Date.now();
 
     // legacy message (no deliveryStatus) — should appear
-    store.append({ userId: 'u1', catId: null, content: 'legacy', mentions: [], timestamp: now });
+    store.append({ userId: 'u1', agentId: null, content: 'legacy', mentions: [], timestamp: now });
     // delivered message — should appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'delivered',
       mentions: [],
       timestamp: now + 1,
@@ -127,7 +127,7 @@ describe('F117: getByThread filters undelivered messages', () => {
     // queued message — should NOT appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'queued',
       mentions: [],
       timestamp: now + 2,
@@ -136,7 +136,7 @@ describe('F117: getByThread filters undelivered messages', () => {
     // canceled message — should NOT appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'canceled',
       mentions: [],
       timestamp: now + 3,
@@ -155,13 +155,13 @@ describe('F117: getByThread filters undelivered messages', () => {
 // P1-1: getByThreadAfter must also filter undelivered (review R1)
 describe('F117: getByThreadAfter filters undelivered messages', () => {
   test('getByThreadAfter excludes queued and canceled messages', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const now = Date.now();
 
     const m1 = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'delivered',
       mentions: [],
       timestamp: now,
@@ -169,7 +169,7 @@ describe('F117: getByThreadAfter filters undelivered messages', () => {
     });
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'queued',
       mentions: [],
       timestamp: now + 1,
@@ -177,7 +177,7 @@ describe('F117: getByThreadAfter filters undelivered messages', () => {
     });
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'canceled',
       mentions: [],
       timestamp: now + 2,
@@ -185,7 +185,7 @@ describe('F117: getByThreadAfter filters undelivered messages', () => {
     });
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'legacy',
       mentions: [],
       timestamp: now + 3,
@@ -203,7 +203,7 @@ describe('F117: getByThreadAfter filters undelivered messages', () => {
 // AC-A4: ContextAssembler filters undelivered messages
 describe('F117: assembleContext filters undelivered messages', () => {
   test('assembleContext excludes queued and canceled messages', async () => {
-    const { assembleContext } = await import('../dist/domains/cats/services/context/ContextAssembler.js');
+    const { assembleContext } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const now = Date.now();
 
     const messages = [
@@ -211,7 +211,7 @@ describe('F117: assembleContext filters undelivered messages', () => {
         id: 'm1',
         threadId: 'default',
         userId: 'u1',
-        catId: null,
+        agentId: null,
         content: 'visible msg',
         mentions: [],
         timestamp: now,
@@ -220,7 +220,7 @@ describe('F117: assembleContext filters undelivered messages', () => {
         id: 'm2',
         threadId: 'default',
         userId: 'u1',
-        catId: null,
+        agentId: null,
         content: 'queued msg',
         mentions: [],
         timestamp: now + 1,
@@ -230,7 +230,7 @@ describe('F117: assembleContext filters undelivered messages', () => {
         id: 'm3',
         threadId: 'default',
         userId: 'u1',
-        catId: null,
+        agentId: null,
         content: 'canceled msg',
         mentions: [],
         timestamp: now + 2,
@@ -240,7 +240,7 @@ describe('F117: assembleContext filters undelivered messages', () => {
         id: 'm4',
         threadId: 'default',
         userId: 'u1',
-        catId: null,
+        agentId: null,
         content: 'delivered msg',
         mentions: [],
         timestamp: now + 3,
@@ -260,14 +260,14 @@ describe('F117: assembleContext filters undelivered messages', () => {
 // AC-A9: getMentionsFor filters undelivered messages
 describe('F117: getMentionsFor filters undelivered messages', () => {
   test('getMentionsFor excludes queued and canceled mentions', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const now = Date.now();
 
     // delivered mention — should appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: '@gpt52 delivered',
       mentions: ['gpt52'],
       timestamp: now,
@@ -276,7 +276,7 @@ describe('F117: getMentionsFor filters undelivered messages', () => {
     // queued mention — should NOT appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: '@gpt52 queued',
       mentions: ['gpt52'],
       timestamp: now + 1,
@@ -285,14 +285,14 @@ describe('F117: getMentionsFor filters undelivered messages', () => {
     // canceled mention — should NOT appear
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: '@gpt52 canceled',
       mentions: ['gpt52'],
       timestamp: now + 2,
       deliveryStatus: 'canceled',
     });
     // legacy mention (no deliveryStatus) — should appear
-    store.append({ userId: 'u1', catId: null, content: '@gpt52 legacy', mentions: ['gpt52'], timestamp: now + 3 });
+    store.append({ userId: 'u1', agentId: null, content: '@gpt52 legacy', mentions: ['gpt52'], timestamp: now + 3 });
 
     const mentions = store.getMentionsFor('gpt52', 50, 'u1');
     const contents = mentions.map((m) => m.content);
@@ -303,13 +303,13 @@ describe('F117: getMentionsFor filters undelivered messages', () => {
   });
 
   test('getRecentMentionsFor excludes queued and canceled mentions', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const now = Date.now();
 
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: '@gpt52 delivered',
       mentions: ['gpt52'],
       timestamp: now,
@@ -317,7 +317,7 @@ describe('F117: getMentionsFor filters undelivered messages', () => {
     });
     store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: '@gpt52 queued',
       mentions: ['gpt52'],
       timestamp: now + 1,
@@ -333,14 +333,14 @@ describe('F117: getMentionsFor filters undelivered messages', () => {
 // AC-A5: messages_delivered event payload includes full message data
 describe('F117: messages_delivered payload includes message data', () => {
   test('markDelivered returns full StoredMessage with deliveryStatus=delivered', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
     const now = Date.now();
 
     const msg = store.append({
       userId: 'u1',
-      catId: null,
-      content: 'hello cat',
+      agentId: null,
+      content: 'hello agent',
       mentions: ['gpt52'],
       timestamp: now,
       deliveryStatus: 'queued',
@@ -351,8 +351,8 @@ describe('F117: messages_delivered payload includes message data', () => {
     // Must return full message data needed for frontend bubble rendering
     assert.ok(delivered, 'markDelivered should return the message');
     assert.equal(delivered.id, msg.id);
-    assert.equal(delivered.content, 'hello cat');
-    assert.equal(delivered.catId, null);
+    assert.equal(delivered.content, 'hello agent');
+    assert.equal(delivered.agentId, null);
     assert.equal(delivered.timestamp, now);
     assert.equal(delivered.deliveryStatus, 'delivered');
     assert.equal(delivered.deliveredAt, now + 100);
@@ -364,16 +364,16 @@ describe('F117: messages_delivered payload includes message data', () => {
 // AC-A8: Integration regression — queue send → cancel → invisible everywhere
 describe('F117: integration regression', () => {
   test('queue send → cancel → history/context/mentions all clean', async () => {
-    const { MessageStore, isDelivered } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { assembleContext } = await import('../dist/domains/cats/services/context/ContextAssembler.js');
+    const { MessageStore, isDelivered } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { assembleContext } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const store = new MessageStore();
     const now = Date.now();
 
     // Simulate queue send
     const queuedMsg = store.append({
       userId: 'u1',
-      catId: null,
-      content: '@gpt52 嘿嘿大猫猫喵',
+      agentId: null,
+      content: '@gpt52 这条排队消息会取消',
       mentions: ['gpt52'],
       timestamp: now,
       deliveryStatus: 'queued',
@@ -384,16 +384,16 @@ describe('F117: integration regression', () => {
 
     // History should not include it
     const history = store.getByThread('default', 50, 'u1');
-    assert.ok(!history.some((m) => m.content.includes('嘿嘿大猫猫喵')), 'queued msg not in history');
+    assert.ok(!history.some((m) => m.content.includes('这条排队消息会取消')), 'queued msg not in history');
 
     // Context should not include it
     const allMsgs = store.getByThread('default', 50, 'u1');
     const ctx = assembleContext(allMsgs);
-    assert.ok(!ctx.contextText.includes('嘿嘿大猫猫喵'), 'queued msg not in context');
+    assert.ok(!ctx.contextText.includes('这条排队消息会取消'), 'queued msg not in context');
 
     // Mentions should not include it
     const mentions = store.getMentionsFor('gpt52', 50, 'u1');
-    assert.ok(!mentions.some((m) => m.content.includes('嘿嘿大猫猫喵')), 'queued msg not in mentions');
+    assert.ok(!mentions.some((m) => m.content.includes('这条排队消息会取消')), 'queued msg not in mentions');
 
     // Simulate cancel
     store.markCanceled(queuedMsg.id);
@@ -401,9 +401,9 @@ describe('F117: integration regression', () => {
 
     // After cancel: still invisible
     const historyAfter = store.getByThread('default', 50, 'u1');
-    assert.ok(!historyAfter.some((m) => m.content.includes('嘿嘿大猫猫喵')), 'canceled msg not in history');
+    assert.ok(!historyAfter.some((m) => m.content.includes('这条排队消息会取消')), 'canceled msg not in history');
 
     const mentionsAfter = store.getMentionsFor('gpt52', 50, 'u1');
-    assert.ok(!mentionsAfter.some((m) => m.content.includes('嘿嘿大猫猫喵')), 'canceled msg not in mentions');
+    assert.ok(!mentionsAfter.some((m) => m.content.includes('这条排队消息会取消')), 'canceled msg not in mentions');
   });
 });

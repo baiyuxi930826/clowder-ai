@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const withTestHome = resolve(__dirname, '../scripts/with-test-home.sh');
 
 test('with-test-home forces NODE_ENV=test even when outer shell is production', () => {
-  const result = spawnSync('bash', [withTestHome, 'node', '-p', 'process.env.NODE_ENV'], {
+  const result = spawnSync('bash', [withTestHome, process.execPath, '-p', 'process.env.NODE_ENV'], {
     cwd: resolve(__dirname, '..'),
     env: {
       ...process.env,
@@ -21,8 +21,8 @@ test('with-test-home forces NODE_ENV=test even when outer shell is production', 
   assert.equal(result.stdout.trim(), 'test');
 });
 
-test('with-test-home strips runtime default cat override from outer shell', () => {
-  const result = spawnSync('bash', [withTestHome, 'node', '-p', 'process.env.DEFAULT_CAT_ID ?? ""'], {
+test('with-test-home strips runtime default agent override from outer shell', () => {
+  const result = spawnSync('bash', [withTestHome, process.execPath, '-p', 'process.env.DEFAULT_CAT_ID ?? ""'], {
     cwd: resolve(__dirname, '..'),
     env: {
       ...process.env,

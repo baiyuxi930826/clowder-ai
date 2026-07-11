@@ -1,6 +1,6 @@
 /**
  * Session Chain MCP Tools — F24 Phase D + F98
- * Tools for cats to read sealed session transcripts.
+ * Tools for agents to read sealed session transcripts.
  *
  * Tools:
  * - list_session_chain: List sessions for a thread
@@ -14,22 +14,22 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 function resolveToolUserId(): string {
-  return process.env['CAT_CAFE_USER_ID'] ?? 'default-user';
+  return process.env['AGENT_STUDIO_USER_ID'] ?? 'default-user';
 }
 
-function resolveToolCatId(): string | undefined {
-  return process.env['CAT_CAFE_CAT_ID'];
+function resolveToolAgentId(): string | undefined {
+  return process.env['AGENT_STUDIO_AGENT_ID'];
 }
 
 function buildAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
-    'x-cat-cafe-user': resolveToolUserId(),
+    'x-agent-studio-user': resolveToolUserId(),
   };
-  const catId = resolveToolCatId();
-  if (catId) headers['x-cat-id'] = catId;
+  const agentId = resolveToolAgentId();
+  if (agentId) headers['x-agent-id'] = agentId;
   return headers;
 }
 
@@ -37,17 +37,17 @@ function buildAuthHeaders(): Record<string, string> {
 
 export const listSessionChainInputSchema = {
   threadId: z.string().min(1).describe('Thread ID'),
-  catId: z.string().optional().describe('Filter by cat ID (any valid registered catId)'),
+  agentId: z.string().optional().describe('Filter by agent ID (any valid registered agentId)'),
   limit: z.number().int().min(1).max(100).optional().describe('Max results'),
 };
 
 export async function handleListSessionChain(input: {
   threadId: string;
-  catId?: string | undefined;
+  agentId?: string | undefined;
   limit?: number | undefined;
 }): Promise<ToolResult> {
   const params = new URLSearchParams();
-  if (input.catId) params.set('catId', input.catId);
+  if (input.agentId) params.set('agentId', input.agentId);
 
   const url = `${API_URL}/api/threads/${input.threadId}/sessions?${params.toString()}`;
 
@@ -247,7 +247,7 @@ export async function handleReadInvocationDetail(input: {
 export const sessionSearchInputSchema = {
   threadId: z.string().min(1).describe('Thread ID to search within'),
   query: z.string().min(1).max(500).describe('Search query'),
-  cats: z.string().optional().describe('Comma-separated cat IDs to filter'),
+  agents: z.string().optional().describe('Comma-separated agent IDs to filter'),
   limit: z.number().int().min(1).max(50).optional().describe('Max results (default 10)'),
   scope: z.enum(['digests', 'transcripts', 'both']).optional().describe('Search scope (default both)'),
 };
@@ -255,12 +255,12 @@ export const sessionSearchInputSchema = {
 export async function handleSessionSearch(input: {
   threadId: string;
   query: string;
-  cats?: string | undefined;
+  agents?: string | undefined;
   limit?: number | undefined;
   scope?: string | undefined;
 }): Promise<ToolResult> {
   const params = new URLSearchParams({ q: input.query });
-  if (input.cats) params.set('cats', input.cats);
+  if (input.agents) params.set('agents', input.agents);
   if (input.limit != null) params.set('limit', String(input.limit));
   if (input.scope) params.set('scope', input.scope);
 
@@ -313,17 +313,17 @@ export async function handleSessionSearch(input: {
 
 export const sessionChainTools = [
   {
-    name: 'cat_cafe_list_session_chain',
+    name: 'agent_studio_list_session_chain',
     description:
-      'List session chain for a thread. Shows session IDs, sequence numbers, status, and context health for each cat. ' +
-      'Use when you need to find a specific session ID to drill into (e.g. "what did a specific cat do in thread X?"). ' +
+      'List session chain for a thread. Shows session IDs, sequence numbers, status, and context health for each agent. ' +
+      'Use when you need to find a specific session ID to drill into (e.g. "what did a specific agent do in thread X?"). ' +
       'WORKFLOW: list_session_chain → read_session_digest (overview first) → read_session_events (detail). ' +
-      'TIP: Filter by catId to narrow results when a thread has many sessions from different cats.',
+      'TIP: Filter by agentId to narrow results when a thread has many sessions from different agents.',
     inputSchema: listSessionChainInputSchema,
     handler: handleListSessionChain,
   },
   {
-    name: 'cat_cafe_read_session_events',
+    name: 'agent_studio_read_session_events',
     description:
       'Read events from a sealed session transcript. Supports view modes: raw (default, full events), chat (role/content pairs), handoff (per-invocation summaries). Pagination via cursor. ' +
       'VIEW SELECTION: ' +
@@ -336,7 +336,7 @@ export const sessionChainTools = [
     handler: handleReadSessionEvents,
   },
   {
-    name: 'cat_cafe_read_session_digest',
+    name: 'agent_studio_read_session_digest',
     description:
       'Read the extractive digest of a sealed session. Contains tool names, files touched, errors, and timing info. ' +
       'ALWAYS start here before reading full events — the digest gives you a quick overview ' +
@@ -348,7 +348,7 @@ export const sessionChainTools = [
     handler: handleReadSessionDigest,
   },
   {
-    name: 'cat_cafe_read_invocation_detail',
+    name: 'agent_studio_read_invocation_detail',
     description:
       'Read all events for a specific invocation within a sealed session. ' +
       'Use AFTER search_evidence or read_session_events (handoff view) returns an invocationId you want to inspect. ' +
@@ -358,5 +358,5 @@ export const sessionChainTools = [
     inputSchema: readInvocationDetailInputSchema,
     handler: handleReadInvocationDetail,
   },
-  // D15: cat_cafe_session_search removed — superseded by search_evidence unified entry point
+  // D15: agent_studio_session_search removed — superseded by search_evidence unified entry point
 ] as const;

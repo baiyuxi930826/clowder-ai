@@ -4,16 +4,16 @@ related_features: [F202, F137, F132, F190]
 topics: [plugin-framework, weixin-mp, wechat, official-account, publishing, content-channel]
 doc_kind: spec
 created: 2026-05-17
-community_pr: https://github.com/zts212653/clowder-ai/pull/688
+community_pr: https://github.com/baiyuxi930826/clowder-ai/pull/688
 ---
 
 # F204: Weixin MP Publisher Plugin — 微信公众号文章发布插件
 
-> **Status**: review | **Owner**: community @mindfn + Cat Cafe maintainers | **Priority**: P1
+> **Status**: review | **Owner**: community @mindfn + Agent Studio maintainers | **Priority**: P1
 
 ## Source
 
-- Community PR: [clowder-ai #688](https://github.com/zts212653/clowder-ai/pull/688)
+- Community PR: [clowder-ai #688](https://github.com/baiyuxi930826/clowder-ai/pull/688)
 - PR author: `mindfn`
 - Depends on: [F202 Plugin Framework](./F202-plugin-framework.md)
 - Related, not replacement: [F137 WeChat Personal Gateway](./F137-weixin-personal-gateway.md), [F132 DingTalk + WeCom Chat Gateway](./F132-dingtalk-wecom-gateway.md)
@@ -66,4 +66,4 @@ Expected scope:
 
 Welcome as a separate feature under F204. The current PR should keep F202 as a dependency and remove stale framework anchors before merge review.
 
-[Maine Coon/GPT-5.5🐾]
+[Owen/GPT-5.5]

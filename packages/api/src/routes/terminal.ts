@@ -44,7 +44,7 @@ export const terminalRoutes: FastifyPluginAsync<TerminalRouteOpts> = async (app,
     if (req.headers.upgrade?.toLowerCase() === 'websocket') return;
     if (!resolveUserId(req)) {
       reply.status(401);
-      return reply.send({ error: 'Identity required (session cookie or X-Cat-Cafe-User header)' });
+      return reply.send({ error: 'Identity required (session cookie or X-Agent-Studio-User header)' });
     }
   });
 
@@ -58,7 +58,7 @@ export const terminalRoutes: FastifyPluginAsync<TerminalRouteOpts> = async (app,
     Body: { worktreeId: string; cols?: number; rows?: number };
   }>('/api/terminal/sessions', async (req, reply) => {
     if (!tmuxGateway)
-      return reply.status(503).send({ error: 'Terminal not available (CAT_CAFE_TMUX_AGENT not enabled)' });
+      return reply.status(503).send({ error: 'Terminal not available (AGENT_STUDIO_TMUX_AGENT not enabled)' });
     const { worktreeId, cols = 80, rows = 24 } = req.body;
     const userId = resolveUserId(req) as string; // preHandler guarantees non-null
 
@@ -305,7 +305,7 @@ export const terminalRoutes: FastifyPluginAsync<TerminalRouteOpts> = async (app,
   });
 
   // F198 Phase C AC-C4: GET /api/agent-sessions — lists daemon job state snapshots
-  // P1-2: scope to Cat-Café registered sessions only (prevents leaking unrelated daemon jobs)
+  // P1-2: scope to Agent Studio registered sessions only (prevents leaking unrelated daemon jobs)
   app.get('/api/agent-sessions', async () => {
     const all = await readAgentSessions();
     if (!agentPaneRegistry) return all;
@@ -322,7 +322,7 @@ export const terminalRoutes: FastifyPluginAsync<TerminalRouteOpts> = async (app,
       active: true,
       invocationId: session.invocationId,
       daemonShortId: session.daemonShortId,
-      catId: session.catId,
+      agentId: session.agentId,
       threadId: session.threadId,
       status: session.status,
       startedAt: session.startedAt,

@@ -8,17 +8,17 @@ created: 2026-06-11
 
 # F232: Thread Artifacts Panel — Thread 产物视图
 
-> **Status**: in-progress（Phase A 全部 merged；**Phase B foundation merged PR #2285 + grouping merged PR #2288 + cat filter merged PR #2290**（AC-B1 ✅）；视觉待 alpha）| **Owner**: Ragdoll Opus-4.8 | **Priority**: P1
+> **Status**: in-progress（Phase A 全部 merged；**Phase B foundation merged PR #2285 + grouping merged PR #2288 + agent filter merged PR #2290**（AC-B1 ✅）；视觉待 alpha）| **Owner**: Ethan Opus-4.8 | **Priority**: P1
 
 ## Why
 
 operator experience（2026-06-11）：
 
-> "我经常遇到我想要看 **这个 thread 的某个产物**！但是忘记名字是啥了！在我们的 workspace 里搜半天 or 这时候只能喊猫来…… 这个能力好像 codex app claude app 之类都有的"
+> "我经常遇到我想要看 **这个 thread 的某个产物**！但是忘记名字是啥了！在我们的 workspace 里搜半天 or 这时候只能喊智能体来…… 这个能力好像 codex app claude app 之类都有的"
 
-一个 thread 跑下来会产出一堆东西——图、文档、代码改动、PR、语音——但它们**散在消息流、`/uploads/`、git、PR 各处，没有一张按 thread 聚合的清单**。operator想回看某个产物时，只能翻聊天记录、在 workspace 里搜半天、或者喊猫帮找，全靠记名字。
+一个 thread 跑下来会产出一堆东西——图、文档、代码改动、PR、语音——但它们**散在消息流、`/uploads/`、git、PR 各处，没有一张按 thread 聚合的清单**。operator想回看某个产物时，只能翻聊天记录、在 workspace 里搜半天、或者喊智能体帮找，全靠记名字。
 
-**价值**：让operator不用记名字、不用搜半天、不用喊猫——点开一个 thread 就能浏览 / 筛选 / 搜索 / **点击直接看到产物内容**。这是 Claude/ChatGPT 的 artifacts 面板的"thread 级"加强版（他们只管"对话里生成的可编辑文档"，我们产物类型更多：代码、PR、设计稿、语音都算）。
+**价值**：让operator不用记名字、不用搜半天、不用喊智能体——点开一个 thread 就能浏览 / 筛选 / 搜索 / **点击直接看到产物内容**。这是 Claude/ChatGPT 的 artifacts 面板的"thread 级"加强版（他们只管"对话里生成的可编辑文档"，我们产物类型更多：代码、PR、设计稿、语音都算）。
 
 **🎯 核心愿景澄清（2026-06-12 operator dogfood 后明确）**：产物系统的灵魂是「**点一下就看到内容**」，不是「列一张清单告诉你有这些产物」。operator experience——"我想打开 backlog 我能点击打开 …… 现在这个只是我能看到有这个，但是我点击看不了他的内容"。即：**产物列表只是入口，点击产物按类型直接打开/查看内容才是价值落点**——docs/md 看正文、图看图、代码看 diff、语音播放、PR 打开。这也是operator想"和 workspace 整合"的真正本质：**复用 workspace「点文件看内容」的能力**（`FileContentRenderer` / `WorkspaceTree`），不是 UI 摆哪里的问题。mockup 每个产物项本就设计了类型化 action（打开/下载/查看 diff/播放）；Phase A 首版实现简化成"列表 + 外部 url 打开"，把这个核心丢了——是 Phase A.1 必补的灵魂缺口。
 
@@ -32,7 +32,7 @@ operator experience（2026-06-11）：
 | 生成的 PDF/DOCX、AI 图 | `/uploads/` 文件系统 + rich file/media_gallery block | ⚠️ 通过 rich block 间接 |
 | 改动的代码文件 + PR | session digest `filesTouched` + task store（`pr_tracking`，支持 threadId 过滤） | ✅ PR 可查；文件可推导 |
 
-- **已有地基**：`packages/api/src/domains/cats/services/agents/routing/artifact-tracking.ts`（F148）已经会追踪 PR / 文件 / 文档 / plan 并去重排序——但只**喂猫做冷启动 context**（`MAX_ARTIFACTS = 5`），不暴露 API、不含 rich blocks、不聚合成 thread 视图。
+- **已有地基**：`packages/api/src/domains/agents/services/agents/routing/artifact-tracking.ts`（F148）已经会追踪 PR / 文件 / 文档 / plan 并去重排序——但只**喂智能体做冷启动 context**（`MAX_ARTIFACTS = 5`），不暴露 API、不含 rich blocks、不聚合成 thread 视图。
 - **缺口**：① 一个"按 threadId 聚合所有产物"的查询 / API ② 一个 UI 面板入口。grep 确认**无任何** `list_thread_artifacts` / thread 产物面板入口（数据层 ~80% 现成，查询层 ~5%，UI 层 0%）。
 
 ## What
@@ -41,7 +41,7 @@ operator experience（2026-06-11）：
 
 点开任意 thread → 右侧「产物」面板，自动列出该 thread 产生的所有产物，按类型筛选 / 搜索，**点击产物按类型直接查看内容**（不只跳回原消息）。
 
-- **后端**：`GET /api/threads/:threadId/artifacts` —— 聚合 rich blocks（`file` / `media_gallery` / `diff` / `audio`）+ `pr_tracking` tasks + file ledger，去重 / 按 effective order time 倒序、按 userId scoped（system thread 隔离）。返回 `{ type, name, catId, createdAt, sourceMessageId, url?, ref? }`。
+- **后端**：`GET /api/threads/:threadId/artifacts` —— 聚合 rich blocks（`file` / `media_gallery` / `diff` / `audio`）+ `pr_tracking` tasks + file ledger，去重 / 按 effective order time 倒序、按 userId scoped（system thread 隔离）。返回 `{ type, name, agentId, createdAt, sourceMessageId, url?, ref? }`。
 - **前端交互核心（愿景落点）**：每个产物项**点击按类型打开/查看内容**——
   - docs / md / log / 文本文件 → **复用 `FileContentRenderer` 在 panel 内看正文**（operator backlog 例子）
   - 图 → 看图；代码 → 查看 diff；语音 → 播放；PR → 打开 PR
@@ -59,19 +59,19 @@ operator dogfood 发现（2026-06-12）：产物面板**漏了视频类型**。�
 
 ### Phase B: 全局产物中心（未来扩展）
 
-把聚合 scope 从"单 thread"放开到"全部"——独立页面，跨所有 thread 按名字 / 类型 / 时间 / 哪只猫做的搜产物，顺带解决"在 workspace 里搜半天"。**Phase A 的聚合管线就是 Phase B 的地基**，不重写。
+把聚合 scope 从"单 thread"放开到"全部"——独立页面，跨所有 thread 按名字 / 类型 / 时间 / 哪只智能体做的搜产物，顺带解决"在 workspace 里搜半天"。**Phase A 的聚合管线就是 Phase B 的地基**，不重写。
 
 ## Acceptance Criteria
 
 <!-- 立项愿景硬度自检（F216→F219）：每条 AC ① trace 回 Why 的某诉求 ② 非作者可复核（命令/数字/截图）。 -->
 
 ### Phase A（Thread 内产物视图）✅ merged PR #2247（视觉待 alpha 验收）
-- [x] AC-A1: `GET /api/threads/:threadId/artifacts` 返回该 thread 全部产物（rich blocks + 生成文件 + PR），按时间倒序，每项含 `type / name / catId / createdAt / sourceMessageId`。有 test 覆盖。（trace: "搜半天找不到" → 一次聚合拿全）
+- [x] AC-A1: `GET /api/threads/:threadId/artifacts` 返回该 thread 全部产物（rich blocks + 生成文件 + PR），按时间倒序，每项含 `type / name / agentId / createdAt / sourceMessageId`。有 test 覆盖。（trace: "搜半天找不到" → 一次聚合拿全）
 - [x] AC-A2: 产物可按类型筛选（图 / 文件 / 代码·PR / 语音 / 全部），各类计数与列表一致。（trace: "忘记名字" → 按类型缩小范围）
 - [x] AC-A3: thread 内产物名搜索（子串匹配，不用记全名），命中实时过滤。（trace: operator experience"忘记名字是啥了"）
 - [x] AC-A4: 每个产物可「跳回原消息」（`sourceMessageId` 锚点跳转），定位到生成它的对话位置。jump-with-load（planTeleport）覆盖窗口外老产物（cloud R4 修复）。（trace: "想看这个 thread 的某个产物"→ 找到还能回现场）
-- [ ] AC-A5: 前端右侧抽屉面板，视觉对齐低保真设计稿（assets/F232/），图标用 inline SVG（**禁 emoji**，家规），≤3 张实现截图 + "需求→截图"映射表。**（前端面板 + inline SVG 已交付；视觉对齐验证 + 实现截图/映射表待 alpha 验收 — Maine Coon final review 已确认其余 AC + 全部 cloud finding 修复）**
-  - **opus-47 愿景守护独立发现（alpha 前应补，复用现有 utility ≤30 行）**：① 时间维度缺失—`createdAt` 在 DTO 有但 UI 未渲染相对时间（mockup "刚刚/1小时前/昨天"）；② `catId` 显示原始字符串（如 "opus-47"）未复用项目昵称映射 utility（MessageNavigator/ThreadItem/SessionEventsViewer 已有）。
+- [ ] AC-A5: 前端右侧抽屉面板，视觉对齐低保真设计稿（assets/F232/），图标用 inline SVG（**禁 emoji**，家规），≤3 张实现截图 + "需求→截图"映射表。**（前端面板 + inline SVG 已交付；视觉对齐验证 + 实现截图/映射表待 alpha 验收 — Owen final review 已确认其余 AC + 全部 cloud finding 修复）**
+  - **opus-47 愿景守护独立发现（alpha 前应补，复用现有 utility ≤30 行）**：① 时间维度缺失—`createdAt` 在 DTO 有但 UI 未渲染相对时间（mockup "刚刚/1小时前/昨天"）；② `agentId` 显示原始字符串（如 "opus-47"）未复用项目昵称映射 utility（MessageNavigator/ThreadItem/SessionEventsViewer 已有）。
   - **其他 mockup-vs-实现 gap（入 Phase A.1 / 随 Phase B）**：PR 状态显示丢失（`task.status` 未透传，mockup "已合入"绿勾）、类型化 action（audio「播放」/diff「查看 diff」mockup 有，实现统一「打开」）、Phase B footer 入口未占位。
 - [x] AC-A6: 聚合查询有 **Redis-backed 测试**覆盖（in-memory store 测不到索引/分页差异，LL `feedback_inmemory_store_tests_miss_redis_behavior`）。
 - [x] **AC-A7（愿景核心 · Phase A.1）✅ merged PR #2259**: 点击产物**按类型直接查看内容**——docs/md/log/文本 复用 `FileContentRenderer`/`CodeViewer`/`MarkdownContent` 在 panel 内看正文（operator backlog 例子）、图看图、代码看 diff、语音播放、PR 打开。（trace: operator 2026-06-12 "我点击看不了他的内容" → 点产物就能看内容，不只列清单——这是 F232 的灵魂）。云端 5 轮 review 硬化：分类 allowlist 防二进制误判文本、uploads 跨域 fetch 带 credentials、workspace markdown basePath 解析相对引用。
@@ -83,8 +83,8 @@ operator dogfood 发现（2026-06-12）：产物面板**漏了视频类型**。�
 ### Phase A.2（视频产物 panel 内播放）✅ merged PR #2269
 - [x] **AC-A9**: 视频产物点击在 panel 内播放（`<video controls>`），不再只「下载」。跨层改动：shared `ThreadArtifactType` 加 `'video'` + aggregator 识别视频源（mimeType 优先，扩展名 fallback）+ `classifyArtifactView` video 分支 + `ArtifactDetailView` video 渲染 + 类型筛选/图标补 video。7 个新测试覆盖（aggregator 4 + classify 2 + mimeType 优先级 1）。（trace: operator 2026-06-12 "忘记考虑视频之类的东西了" → 图/音/视频在 panel 内查看能力对齐 AC-A7 愿景）
 
-### Phase B（全局产物中心）🚧 foundation merged PR #2285 + grouping merged PR #2288 + cat filter merged PR #2290（tooltip/Redis 优化待 follow-up）
-- [x] AC-B1: 全局产物搜索页，跨 thread 按名字 / 类型 / 时间 / 猫聚合检索。**Foundation slice merged**：`[当前对话] [全局]` scope toggle + `GET /api/artifacts` 全局聚合 API + `useGlobalArtifacts` hook + thread badge + cross-thread teleport。**Grouping slice merged (PR #2288)**：三种分组模式（时间/对话/猫）可切换 chips + 可折叠分组 section + stable group id（P1 duplicate-label fix）+ 18 单元测试。**Cat filter + server-side query merged (PR #2290)**：`extractCatChips()` + `filterByCat()` 纯函数 + cat chip UI + `GET /api/artifacts?type=X&cat=X&q=keyword` server-side filtering + null catId→'—' sentinel 归一化（P1 fix）+ duplicate query param defense（cloud P2 fix）+ 11 web 测试 + 13 API 测试。**待 follow-up**：tooltip（OQ-B1）、Redis 索引优化（OQ-B2）。
+### Phase B（全局产物中心）🚧 foundation merged PR #2285 + grouping merged PR #2288 + agent filter merged PR #2290（tooltip/Redis 优化待 follow-up）
+- [x] AC-B1: 全局产物搜索页，跨 thread 按名字 / 类型 / 时间 / 智能体聚合检索。**Foundation slice merged**：`[当前对话] [全局]` scope toggle + `GET /api/artifacts` 全局聚合 API + `useGlobalArtifacts` hook + thread badge + cross-thread teleport。**Grouping slice merged (PR #2288)**：三种分组模式（时间/对话/智能体）可切换 chips + 可折叠分组 section + stable group id（P1 duplicate-label fix）+ 18 单元测试。**Agent filter + server-side query merged (PR #2290)**：`extractCatChips()` + `filterByCat()` 纯函数 + agent chip UI + `GET /api/artifacts?type=X&agent=X&q=keyword` server-side filtering + null agentId→'—' sentinel 归一化（P1 fix）+ duplicate query param defense（cloud P2 fix）+ 11 web 测试 + 13 API 测试。**待 follow-up**：tooltip（OQ-B1）、Redis 索引优化（OQ-B2）。
 - [x] AC-B2: 复用 Phase A 聚合管线，不重写采集层。（`GET /api/artifacts` 内部调 `aggregateThreadArtifacts()` per-thread，flatten + sort）
 
 ## Dependencies
@@ -116,7 +116,7 @@ operator dogfood 发现（2026-06-12）：产物面板**漏了视频类型**。�
 ## Design Gate
 
 - **UX（前端）**：✅ 低保真 wireframe 已出 + operator 确认（"我觉得ok了"，2026-06-11）。Architecture cell / design-in-context 截图映射 / Redis 测试契约在 `writing-plans` 前补齐。
-- **Architecture cell**: 待 writing-plans 前确认（候选 threads / cats-messaging surface）；Map delta: update required（新增 artifacts 聚合 endpoint + thread 抽屉面板）。
+- **Architecture cell**: 待 writing-plans 前确认（候选 threads / agents-messaging surface）；Map delta: update required（新增 artifacts 聚合 endpoint + thread 抽屉面板）。
 - **Eval Contract**: 不触发（产品 feature，非 harness/skill/MCP/shared-rules）。
 
 ## Review Gate

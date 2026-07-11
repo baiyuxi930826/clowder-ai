@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
 const FIXTURES = join(import.meta.dirname, '__fixtures__');
-const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-cats');
+const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-agents');
 const MALICIOUS_INJECTION = join(FIXTURES, 'malicious-packs', 'prompt-injection');
 const MALICIOUS_CAPS = join(FIXTURES, 'malicious-packs', 'capabilities-present');
 
@@ -37,7 +37,7 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     const { PackSecurityGuard } = await import('../dist/domains/packs/PackSecurityGuard.js');
     const { PackLoader } = await import('../dist/domains/packs/PackLoader.js');
     const { PackCompiler } = await import('../dist/domains/packs/PackCompiler.js');
-    const { buildSystemPrompt } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildSystemPrompt } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
     // 1. Install via PackLoader (AC-A4)
     const storeDir = await createTmpDir();
@@ -46,7 +46,7 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     const loader = new PackLoader(store, guard);
 
     const manifest = await loader.add(VALID_PACK);
-    assert.equal(manifest.name, 'quant-cats'); // AC-A1: schema works
+    assert.equal(manifest.name, 'quant-agents'); // AC-A1: schema works
     assert.equal(manifest.packType, 'domain');
 
     // 2. List installed packs (AC-A5)
@@ -54,12 +54,12 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     assert.equal(list.length, 1);
 
     // 3. Compile pack (AC-A3)
-    const pack = await store.get('quant-cats');
+    const pack = await store.get('quant-agents');
     assert.ok(pack);
     const compiler = new PackCompiler();
     const blocks = await compiler.compile(pack);
 
-    assert.equal(blocks.packName, 'quant-cats');
+    assert.equal(blocks.packName, 'quant-agents');
     assert.ok(blocks.guardrailBlock);
     assert.ok(blocks.defaultsBlock);
     assert.ok(blocks.masksBlock);
@@ -68,7 +68,7 @@ describe('F129 End-to-End: Pack Pipeline', () => {
 
     // 4. Inject into SystemPromptBuilder (AC-A6 dual-track)
     const prompt = buildSystemPrompt({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -92,7 +92,7 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     assert.ok(prompt.includes('hybrid'), 'World driver resolver type should be present');
 
     // Core identity still present (not overwritten by pack)
-    assert.ok(prompt.includes('布偶猫'), 'Core identity must survive pack injection');
+    assert.ok(prompt.includes('Lead Architect'), 'Core identity must survive pack injection');
 
     // No raw YAML in prompt
     assert.ok(!prompt.includes('constraints:'), 'No raw YAML keys in prompt');
@@ -156,7 +156,7 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     const { PackSecurityGuard } = await import('../dist/domains/packs/PackSecurityGuard.js');
     const { PackLoader } = await import('../dist/domains/packs/PackLoader.js');
     const { PackCompiler } = await import('../dist/domains/packs/PackCompiler.js');
-    const { buildSystemPrompt } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildSystemPrompt } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
@@ -164,19 +164,19 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     const loader = new PackLoader(store, guard);
 
     await loader.add(VALID_PACK);
-    const pack = await store.get('quant-cats');
+    const pack = await store.get('quant-agents');
     const compiler = new PackCompiler();
     const blocks = await compiler.compile(pack);
 
     const prompt = buildSystemPrompt({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
       packBlocks: blocks,
     });
 
-    const identityPos = prompt.indexOf('布偶猫');
+    const identityPos = prompt.indexOf('Lead Architect');
     const masksPos = prompt.indexOf('角色叠加');
     const govPos = prompt.indexOf('家规');
     const guardrailPos = prompt.indexOf('硬约束');
@@ -200,11 +200,11 @@ describe('F129 End-to-End: Pack Pipeline', () => {
     const loader = new PackLoader(store, guard);
 
     await loader.add(VALID_PACK);
-    assert.ok(await store.has('quant-cats'));
+    assert.ok(await store.has('quant-agents'));
 
-    const removed = await loader.remove('quant-cats');
+    const removed = await loader.remove('quant-agents');
     assert.ok(removed);
-    assert.ok(!(await store.has('quant-cats')));
+    assert.ok(!(await store.has('quant-agents')));
     assert.equal((await loader.list()).length, 0);
   });
 });
@@ -223,39 +223,39 @@ describe('AC-B1: Coding World dogfood pack', () => {
     const { PackLoader } = await import('../dist/domains/packs/PackLoader.js');
     const { PackCompiler } = await import('../dist/domains/packs/PackCompiler.js');
 
-    const catConfig = {
+    const agentConfig = {
       roster: {
-        opus: { family: 'ragdoll', roles: ['architect'], available: true },
-        codex: { family: 'maine-coon', roles: ['reviewer'], available: true },
+        opus: { family: 'lead-architect', roles: ['architect'], available: true },
+        codex: { family: 'code-reviewer', roles: ['reviewer'], available: true },
       },
-      breeds: [
+      roles: [
         {
-          id: 'ragdoll',
-          catId: 'opus',
-          displayName: '布偶猫',
+          id: 'lead-architect',
+          agentId: 'opus',
+          displayName: 'Lead Architect',
           defaultVariantId: 'v1',
           variants: [
             { id: 'v1', roleDescription: 'System architect', personality: 'Deep thinker', strengths: ['architecture'] },
           ],
         },
         {
-          id: 'maine-coon',
-          catId: 'codex',
-          displayName: '缅因猫',
+          id: 'code-reviewer',
+          agentId: 'codex',
+          displayName: 'Code Reviewer',
           defaultVariantId: 'v1',
           variants: [{ id: 'v1', roleDescription: 'Code reviewer', personality: 'Thorough', strengths: ['security'] }],
         },
       ],
     };
     const sharedRules =
-      '## 铁律\n\n### 铁律 1: production data boundary\n不碰 6399\n\n## 首要原则\n\n### P1: Final State\n直达最终形态\n\n## 世界观\n\n### W1: Agents\n猫猫是 Agent\n\n## 操作规则\n\n### §1 交接\n五件套';
+      '## 铁律\n\n### 铁律 1: production data boundary\n不碰 6399\n\n## 首要原则\n\n### P1: Final State\n直达最终形态\n\n## 世界观\n\n### W1: Agents\n智能体是 Agent\n\n## 操作规则\n\n### §1 交接\n五件套';
     const skills = 'skills:\n  tdd:\n    description: TDD\n    triggers: ["test"]\n    sop_step: 2\n';
 
     // 1. Export
     const exportDir = await createTmpDir();
     const exporter = new PackExporter();
     const result = await exporter.exportPack({
-      catConfig,
+      agentConfig,
       sharedRulesContent: sharedRules,
       skillsManifestContent: skills,
       outputDir: exportDir,

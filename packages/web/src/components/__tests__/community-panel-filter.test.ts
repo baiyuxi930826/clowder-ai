@@ -26,7 +26,7 @@ const MOCK_BOARD = {
       state: 'discussing',
       replyState: 'replied',
       assignedThreadId: 'thread-abc',
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       updatedAt: Date.now(),
     },
     {
@@ -38,7 +38,7 @@ const MOCK_BOARD = {
       state: 'unreplied',
       replyState: 'unreplied',
       assignedThreadId: null,
-      assignedCatId: null,
+      assignedAgentId: null,
       updatedAt: Date.now(),
     },
     {
@@ -50,7 +50,7 @@ const MOCK_BOARD = {
       state: 'accepted',
       replyState: 'replied',
       assignedThreadId: 'thread-xyz',
-      assignedCatId: 'codex',
+      assignedAgentId: 'codex',
       updatedAt: Date.now(),
     },
   ],
@@ -111,7 +111,7 @@ describe('CommunityPanel filtering (C7)', () => {
     expect(issueRows[0].getAttribute('data-testid')).toBe('issue-row-iss-2');
   });
 
-  it('renders cat filter dropdown', async () => {
+  it('renders agent filter dropdown', async () => {
     await React.act(async () => {
       root.render(React.createElement(CommunityPanel));
     });
@@ -119,11 +119,11 @@ describe('CommunityPanel filtering (C7)', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
 
-    const filter = container.querySelector('[data-testid="cat-filter"]') as HTMLSelectElement;
+    const filter = container.querySelector('[data-testid="agent-filter"]') as HTMLSelectElement;
     expect(filter).toBeTruthy();
   });
 
-  it("filtering by cat shows only that cat's issues", async () => {
+  it("filtering by agent shows only that agent's issues", async () => {
     await React.act(async () => {
       root.render(React.createElement(CommunityPanel));
     });
@@ -131,7 +131,7 @@ describe('CommunityPanel filtering (C7)', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
 
-    const filter = container.querySelector('[data-testid="cat-filter"]') as HTMLSelectElement;
+    const filter = container.querySelector('[data-testid="agent-filter"]') as HTMLSelectElement;
 
     await React.act(async () => {
       filter.value = 'opus';

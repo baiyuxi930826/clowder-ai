@@ -15,7 +15,7 @@ const colorStyles: Record<StripTone, string> = {
   success: 'bg-conn-emerald-bg text-conn-emerald-text',
   warn: 'bg-conn-amber-bg text-conn-amber-text',
   error: 'bg-conn-red-bg text-conn-red-text',
-  muted: 'text-cafe-muted',
+  muted: 'text-studio-muted',
 };
 
 const borderedColorStyles: Record<StripTone, string> = {
@@ -23,7 +23,7 @@ const borderedColorStyles: Record<StripTone, string> = {
   success: 'border border-conn-emerald-ring bg-conn-emerald-bg text-conn-emerald-text',
   warn: 'border border-conn-amber-ring bg-conn-amber-bg text-conn-amber-text',
   error: 'border border-conn-red-ring bg-conn-red-bg text-conn-red-text',
-  muted: 'border border-[var(--console-border-soft)] text-cafe-muted',
+  muted: 'border border-[var(--console-border-soft)] text-studio-muted',
 };
 
 export function SettingsStatusStrip({ tone, size = 'sm', bordered, actions, children }: SettingsStatusStripProps) {

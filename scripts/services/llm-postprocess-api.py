@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LLM post-processing server for Cat Cafe voice input.
+LLM post-processing server for Agent Studio voice input.
 Backends: mlx-lm/mlx-vlm (macOS GPU) -> transformers+torch (CPU/CUDA).
 Pipeline: Whisper ASR -> **LLM post-edit** -> term dictionary -> filler removal
 """
@@ -25,7 +25,7 @@ MAX_INPUT_CHARS = 2000
 
 log = logging.getLogger("llm-postprocess")
 
-app = FastAPI(title="Cat Cafe LLM Post-Process Server")
+app = FastAPI(title="Agent Studio LLM Post-Process Server")
 
 # NOTE: deliberately no __CATCAFE_SIDECAR_READY__ marker emit here.
 # Unlike embed/whisper/tts which finish model load synchronously in main()
@@ -51,7 +51,7 @@ _generate_lock = asyncio.Lock()
 SYSTEM_PROMPT = (
     "你是语音转文字后处理器。你的唯一任务是修正输入文本中的语音识别错误。\n"
     "规则：\n"
-    "1. 修正同音字/谐音错误（如「先先」→「宪宪」，「免因猫」→「缅因猫」）\n"
+    "1. 修正同音字/谐音错误（如「先先」→「宪宪」，「免因角色」→「Code Reviewer」）\n"
     "2. 修正明显的断句和标点问题\n"
     "3. 保留原意、原始语序和说话风格\n"
     "4. 不要添加、删除或改写任何内容\n"
@@ -259,7 +259,7 @@ async def _startup_load():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Cat Cafe LLM Post-Process Server")
+    parser = argparse.ArgumentParser(description="Agent Studio LLM Post-Process Server")
     parser.add_argument(
         "--model",
         required=True,
@@ -276,7 +276,7 @@ def main():
     signal.signal(signal.SIGTERM, handle_sigterm)
 
     model_ref["path"] = args.model
-    log.info("=== Cat Cafe LLM Post-Process Server ===")
+    log.info("=== Agent Studio LLM Post-Process Server ===")
     log.info("Model: %s | Port: %d", args.model, args.port)
 
     uvicorn.run(app, host="127.0.0.1", port=args.port)

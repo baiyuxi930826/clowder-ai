@@ -14,8 +14,8 @@ schemaVersion: 1
 id: F209/f209-phase-d-orientation
 title: F209 Phase D Orientation
 featureIds: [F209]
-ownerCatId: codex
-intent: Orient a fresh cat on F209 Phase D evidence.
+ownerAgentId: codex
+intent: Orient a fresh agent on F209 Phase D evidence.
 steps:
   - id: search-f209-spec
     type: search_evidence

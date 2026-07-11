@@ -12,9 +12,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -49,7 +49,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     origin?: string;
@@ -64,9 +64,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -89,8 +89,8 @@ const storeState = {
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
   currentThreadId: 'thread-1',
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId?: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId?: string }>,
 };
 
 let captured: ReturnType<typeof useAgentMessages> | undefined;
@@ -127,7 +127,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     root = createRoot(container);
     captured = undefined;
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.activeInvocations = {};
     resetSharedReplacedInvocations();
     vi.clearAllMocks();
@@ -145,26 +145,26 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
       root.render(React.createElement(Harness));
     });
 
-    // Simulate: a streaming message exists (cat is responding)
+    // Simulate: a streaming message exists (agent is responding)
     const streamMsgId = 'msg-stream-opus';
     storeState.messages.push({
       id: streamMsgId,
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'I am streaming...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-1' } },
       timestamp: Date.now() - 1000,
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-1' } };
 
     // Simulate: callback text message arrives (post_message)
     const callbackMsgId = 'msg-callback-opus';
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Here are your options:',
         origin: 'callback',
         messageId: callbackMsgId,
@@ -175,7 +175,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: callbackMsgId,
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Here are your options:',
       origin: 'callback',
       timestamp: Date.now(),
@@ -186,7 +186,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'rich_block', block: testBlock }),
       });
     });
@@ -208,19 +208,19 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-stream-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-1' } },
       timestamp: Date.now() - 1000,
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-1' } };
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         messageId: 'msg-callback-opus',
@@ -235,7 +235,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-callback-opus',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         isStreaming: false,
@@ -252,19 +252,19 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-stream-finalized',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
       isStreaming: false,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-2' } },
       timestamp: Date.now() - 1000,
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-2' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-2' } };
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         messageId: 'msg-callback-final',
@@ -278,7 +278,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-callback-final',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         isStreaming: false,
@@ -295,19 +295,19 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-stream-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-3' } },
       timestamp: Date.now() - 1000,
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-3' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-3' } };
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         messageId: 'msg-callback-opus',
@@ -319,7 +319,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: ' late chunk',
         origin: 'stream',
       });
@@ -330,7 +330,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-callback-opus',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         isStreaming: false,
@@ -344,7 +344,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     // flow MUST fail-open (legacy /api/messages emits invocationless agent_messages,
     // permanent suppression breaks them). The callback content is still protected via
     // deterministic bubble id (A.3) + store hard-merge by id — late stream chunks
-    // create a NEW bubble (deriveBubbleId fallback `msg-{ts}-{catId}`) instead of
+    // create a NEW bubble (deriveBubbleId fallback `msg-{ts}-{agentId}`) instead of
     // patching the callback bubble. So fail-open trades a small "extra ghost bubble"
     // risk for unblocking the legitimate invocationless flow.
     act(() => {
@@ -354,19 +354,19 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-stream-old',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-old' } },
       timestamp: Date.now() - 1000,
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-old' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-old' } };
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final answer',
         origin: 'callback',
         messageId: 'msg-callback-old',
@@ -374,13 +374,13 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     });
 
     // Invocation slot is gone — fail-open semantics now allow unlabeled chunks through.
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     vi.clearAllMocks();
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'stale unlabeled chunk from old invocation',
         origin: 'stream',
       });
@@ -396,13 +396,13 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     const appendToCallbackCalls = mockAppendToMessage.mock.calls.filter((call) => call[0] === 'msg-callback-old');
     expect(appendToCallbackCalls).toEqual([]);
 
-    storeState.catInvocations = { opus: { invocationId: 'inv-new' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-new' } };
     vi.clearAllMocks();
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'verified new invocation first chunk',
         origin: 'stream',
       });
@@ -428,20 +428,20 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-stream-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'streaming...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-1' } },
       timestamp: Date.now(),
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-1' } };
 
     const testBlock = { id: 'block-2', kind: 'card', v: 1, title: 'test' };
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'rich_block', block: testBlock }),
       });
     });
@@ -480,14 +480,14 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'rich_block', block: testBlock }),
       });
     });
 
     expect(storeState.messages).toEqual([
       expect.objectContaining({
-        catId: 'codex',
+        agentId: 'codex',
         origin: 'stream',
         isStreaming: true,
         content: '',
@@ -504,7 +504,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'command finished',
         origin: 'callback',
         messageId: 'msg-callback-codex',
@@ -514,7 +514,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-callback-codex',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'command finished',
         origin: 'callback',
         isStreaming: false,
@@ -557,7 +557,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'rich_block', block: { id: 'block-explicit', kind: 'card', v: 1 } }),
         invocationId: 'inv-explicit',
       });
@@ -571,7 +571,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'command finished with explicit id',
         origin: 'callback',
         messageId: 'msg-callback-explicit',
@@ -591,7 +591,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         invocationId: 'inv-explicit',
         isFinal: true,
       });
@@ -600,7 +600,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-callback-explicit',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'command finished with explicit id',
         origin: 'callback',
         isStreaming: false,
@@ -624,7 +624,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'cb-old',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Old callback',
       origin: 'callback',
       timestamp: Date.now() - 5000,
@@ -634,21 +634,21 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'stream-now',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Currently streaming...',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-2' } },
       timestamp: Date.now(),
     });
-    storeState.catInvocations = { opus: { invocationId: 'inv-2' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-2' } };
 
     // Rich block from CLI stream (e.g. codex-event-transform image extraction), no messageId
     const testBlock = { id: 'block-stream', kind: 'media_gallery', v: 1, items: [] };
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'rich_block', block: testBlock }),
       });
     });
@@ -670,7 +670,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: explicitMsgId,
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'target message',
       origin: 'callback',
       timestamp: Date.now(),
@@ -680,7 +680,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'rich_block', block: testBlock, messageId: explicitMsgId }),
       });
     });
@@ -700,7 +700,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-voice-stream',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: '🎵 已发！',
       isStreaming: true,
       origin: 'stream',
@@ -711,7 +711,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-voice',
         isFinal: true,
       });
@@ -724,7 +724,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'rich_block', block: voiceBlock }),
       });
     });
@@ -751,7 +751,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     storeState.messages.push({
       id: 'msg-old-voice-stream',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'old voice done',
       isStreaming: true,
       origin: 'stream',
@@ -762,7 +762,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-old-voice',
         isFinal: true,
       });
@@ -774,7 +774,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-new-voice',
         content: JSON.stringify({ type: 'rich_block', block: newVoiceBlock }),
       });
@@ -786,7 +786,7 @@ describe('useAgentMessages rich_block correlation (Bug A)', () => {
     expect(mockAddMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'msg-inv-new-voice-opus',
-        catId: 'opus',
+        agentId: 'opus',
         extra: { stream: { invocationId: 'inv-new-voice' } },
       }),
     );

@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type CapabilityBoardItem, CapabilitySection } from '@/components/capability-board-ui';
 
-describe('CapabilitySection cat-cafe skill mounts', () => {
+describe('CapabilitySection agent-studio skill mounts', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -28,13 +28,13 @@ describe('CapabilitySection cat-cafe skill mounts', () => {
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   });
 
-  it('shows Kimi alongside Claude-family mount badges for cat-cafe skills', () => {
+  it('shows Kimi alongside Claude-family mount badges for agent-studio skills', () => {
     const item: CapabilityBoardItem = {
-      id: 'cross-cat-handoff',
+      id: 'cross-agent-handoff',
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: true,
-      cats: { codex: true },
+      agents: { codex: true },
       description: '协作技能',
       triggers: ['handoff'],
       mounts: { claude: true, codex: false, gemini: true, kimi: true },
@@ -45,9 +45,9 @@ describe('CapabilitySection cat-cafe skill mounts', () => {
         React.createElement(CapabilitySection, {
           icon: null,
           title: '协作',
-          subtitle: 'Clowder AI Skills',
+          subtitle: 'Baiyuxi Agent Studio Skills',
           items: [item],
-          catFamilies: [],
+          agentFamilies: [],
           toggling: null,
           onToggle: () => {},
         }),

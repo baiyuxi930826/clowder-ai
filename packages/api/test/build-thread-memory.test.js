@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildThreadMemory } from '../dist/domains/cats/services/session/buildThreadMemory.js';
+import { buildThreadMemory } from '../dist/domains/agents/services/session/buildThreadMemory.js';
 
 describe('buildThreadMemory', () => {
   const baseDigest = {
     v: 1,
     sessionId: 's1',
     threadId: 't1',
-    catId: 'opus',
+    agentId: 'opus',
     seq: 0,
     time: { createdAt: 1000000, sealedAt: 1060000 },
     invocations: [{ toolNames: ['Edit', 'Read', 'Grep'] }],
@@ -153,7 +153,7 @@ describe('Phase D: product-oriented formatSessionLine (AC-D1)', () => {
     v: 1,
     sessionId: 's-d1',
     threadId: 't-d1',
-    catId: 'opus',
+    agentId: 'opus',
     seq: 0,
     time: { createdAt: 1000000, sealedAt: 1060000 },
     invocations: [{ toolNames: ['Edit'] }],
@@ -242,7 +242,7 @@ describe('VG-3: buildThreadMemory with DecisionSignals', () => {
     v: 1,
     sessionId: 's1',
     threadId: 't1',
-    catId: 'opus',
+    agentId: 'opus',
     seq: 0,
     time: { createdAt: 1000000, sealedAt: 1060000 },
     invocations: [],
@@ -400,11 +400,11 @@ describe('VG-3: buildThreadMemory with DecisionSignals', () => {
       summary: 'Session #1',
       sessionsIncorporated: 1,
       updatedAt: Date.now(),
-      recentArtifacts: [{ type: 'pr', ref: 'cat-cafe#1293', label: 'PR #1293', updatedAt: 3000, updatedBy: 'codex' }],
+      recentArtifacts: [{ type: 'pr', ref: 'agent-studio#1293', label: 'PR #1293', updatedAt: 3000, updatedBy: 'codex' }],
     };
     const result = buildThreadMemory(existing, { ...baseDigest, seq: 1 }, 3000);
     assert.equal(result.recentArtifacts?.length, 1);
-    assert.equal(result.recentArtifacts?.[0].ref, 'cat-cafe#1293');
+    assert.equal(result.recentArtifacts?.[0].ref, 'agent-studio#1293');
   });
 
   it('AC-H2: backward compat — old memory without recentArtifacts produces no field', () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
 import { collect, createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 describe('AntigravityAgentService (Bridge) — native executors', () => {
@@ -8,7 +8,7 @@ describe('AntigravityAgentService (Bridge) — native executors', () => {
     const bridge = createMockBridge();
     const controller = new AbortController();
     controller.abort();
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test', { signal: controller.signal }));
 
     assert.equal(bridge.sendMessage.mock.callCount(), 0);
@@ -32,7 +32,7 @@ describe('AntigravityAgentService (Bridge) — native executors', () => {
     };
     const bridge = createMockBridge({ steps: [waitingStep, textStep] });
     bridge.nativeExecuteAndPush = mock.fn(async () => true);
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     await collect(service.invoke('do it', { workingDirectory: '/tmp' }));
 
     assert.ok(bridge.nativeExecuteAndPush.mock.callCount() >= 1, 'should dispatch at least once');
@@ -75,7 +75,7 @@ describe('AntigravityAgentService (Bridge) — native executors', () => {
       };
     };
     bridge.nativeExecuteAndPush = mock.fn(async () => true);
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     await collect(service.invoke('hello', { workingDirectory: '/tmp' }));
 
     assert.equal(
@@ -86,7 +86,7 @@ describe('AntigravityAgentService (Bridge) — native executors', () => {
   });
 
   test('auto-attaches default executors when service constructs its own bridge', () => {
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro' });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro' });
     const bridge = service['bridge'];
     assert.ok(bridge['executorRegistry'], 'executor registry should be attached');
     assert.ok(bridge['executorAudit'], 'audit sink should be attached');
@@ -121,7 +121,7 @@ describe('AntigravityAgentService (Bridge) — native executors', () => {
       };
     };
     bridge.nativeExecuteAndPush = mock.fn(async () => true);
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     await collect(service.invoke('test', { workingDirectory: '/tmp' }));
 
     const runCmdCalls = bridge.nativeExecuteAndPush.mock.calls.filter(

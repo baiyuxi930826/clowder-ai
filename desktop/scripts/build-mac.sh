@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# build-mac.sh — Produces macOS DMG installers for Clowder AI.
+# build-mac.sh — Produces macOS DMG installers for Baiyuxi Agent Studio.
 #
 # Mirrors desktop/scripts/build-desktop.ps1 for macOS. Outputs two DMGs
 # (arm64 + x64) under dist/:
-#   CatCafe-0.10.1-arm64.dmg
-#   CatCafe-0.10.1-x64.dmg
+#   AgentStudio-0.10.1-arm64.dmg
+#   AgentStudio-0.10.1-x64.dmg
 #
 # Prerequisites on the build machine:
 #   - macOS 13+ (Xcode Command Line Tools: xcode-select --install)
@@ -83,10 +83,10 @@ if [[ $SKIP_DEPLOY -eq 0 ]]; then
   mkdir -p "$DEPLOY_ROOT"
   cd "$PROJECT_ROOT"
   for pkg in api web mcp-server; do
-    echo "  Deploying @cat-cafe/$pkg ..."
-    CAT_CAFE_SKIP_NODE_RUNTIME_GUARD=1 \
-      pnpm --filter "@cat-cafe/$pkg" --prod --config.node-linker=hoisted deploy "${DEPLOY_ROOT}/${pkg}" \
-      || die "pnpm deploy @cat-cafe/$pkg failed"
+    echo "  Deploying @agent-studio/$pkg ..."
+    AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD=1 \
+      pnpm --filter "@agent-studio/$pkg" --prod --config.node-linker=hoisted deploy "${DEPLOY_ROOT}/${pkg}" \
+      || die "pnpm deploy @agent-studio/$pkg failed"
   done
   # Web's .next build output is outside the package's "files" field,
   # so pnpm deploy doesn't copy it. Inject manually.
@@ -258,7 +258,7 @@ for arch in "${ARCHS[@]}"; do
     x64) app_dir="${DESKTOP_DIR}/dist/mac" ;;
     *) continue ;;
   esac
-  app_bundle="${app_dir}/Clowder AI.app"
+  app_bundle="${app_dir}/Baiyuxi Agent Studio.app"
   if [[ -d "$app_bundle" ]]; then
     echo "  Ad-hoc signing ${arch} bundle ..."
     codesign -s - --deep --force "$app_bundle" || die "codesign ${arch} failed"
@@ -280,18 +280,18 @@ for arch in "${ARCHS[@]}"; do
     x64) app_dir="${DESKTOP_DIR}/dist/mac" ;;
     *) die "Unsupported macOS arch: ${arch}" ;;
   esac
-  dmg_name="CatCafe-${VERSION}-${arch}.dmg"
+  dmg_name="AgentStudio-${VERSION}-${arch}.dmg"
   dmg_out="${DIST_DIR}/${dmg_name}"
   if [[ ! -d "$app_dir" ]]; then
     die "Expected app bundle directory not found for ${arch}: ${app_dir}"
   fi
   # Stage .app + /Applications symlink in a temp directory for the DMG.
   dmg_staging="$(mktemp -d)"
-  cp -R "${app_dir}/Clowder AI.app" "$dmg_staging/"
+  cp -R "${app_dir}/Baiyuxi Agent Studio.app" "$dmg_staging/"
   ln -s /Applications "$dmg_staging/Applications"
   echo "  Creating ${dmg_name} via hdiutil ..."
   rm -f "$dmg_out"
-  hdiutil create -volname "Clowder AI" -srcfolder "$dmg_staging" -ov -format UDZO "$dmg_out" \
+  hdiutil create -volname "Baiyuxi Agent Studio" -srcfolder "$dmg_staging" -ov -format UDZO "$dmg_out" \
     || die "hdiutil create failed for ${arch}"
   rm -rf "$dmg_staging"
   ok "Created ${dmg_name}"
@@ -300,7 +300,7 @@ done
 echo ""
 echo "  ========================================"
 echo "  Installer(s) ready!"
-for dmg in "${DIST_DIR}"/CatCafe-*-*.dmg; do
+for dmg in "${DIST_DIR}"/AgentStudio-*-*.dmg; do
   [[ -f "$dmg" ]] || continue
   size_mb="$(stat -f "%z" "$dmg" 2>/dev/null | awk '{printf "%.2f", $1/1024/1024}')"
   echo "  $(basename "$dmg")  (${size_mb} MB)"

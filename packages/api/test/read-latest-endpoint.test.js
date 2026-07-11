@@ -14,8 +14,8 @@ describe('POST /api/threads/:id/read/latest', () => {
   let readStateStore;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     threadStore = new ThreadStore();
@@ -61,7 +61,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/nonexistent/read/latest',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -72,7 +72,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -85,7 +85,7 @@ describe('POST /api/threads/:id/read/latest', () => {
 
     messageStore.append({
       userId: 'alice',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'first',
       mentions: [],
       timestamp: 1000,
@@ -93,7 +93,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     });
     const msg2 = messageStore.append({
       userId: 'alice',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'second (latest)',
       mentions: [],
       timestamp: 2000,
@@ -103,7 +103,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -115,7 +115,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const thread = threadStore.create('alice', 'Thread');
     messageStore.append({
       userId: 'alice',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: 1000,
@@ -126,7 +126,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res1 = await app.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(JSON.parse(res1.body).advanced, true);
 
@@ -134,14 +134,14 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res2 = await app.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(JSON.parse(res2.body).advanced, false);
   });
 
   it('returns 501 when readStateStore is not available', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     const noReadApp = Fastify();
@@ -154,14 +154,14 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res = await noReadApp.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 501);
     await noReadApp.close();
   });
 
   it('returns 501 when messageStore is not available', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     const noMsgApp = Fastify();
@@ -174,7 +174,7 @@ describe('POST /api/threads/:id/read/latest', () => {
     const res = await noMsgApp.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/read/latest`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 501);
     await noMsgApp.close();

@@ -20,7 +20,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('publishes images found in a codex generated_images session directory', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');
@@ -46,7 +46,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('returns empty array when session directory does not exist', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');
@@ -63,7 +63,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('returns empty array when session directory is empty', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');
@@ -83,7 +83,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('skips non-image files in the session directory', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');
@@ -107,7 +107,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('publishes multiple images and each gets a unique publication key', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');
@@ -131,7 +131,7 @@ describe('scanAndPublishCodexImages', () => {
 
   it('returns only newly published images — second scan of same session returns empty', async () => {
     const { scanAndPublishCodexImages } = await import(
-      '../dist/domains/cats/services/agents/providers/codex-image-scanner.js'
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
     );
 
     const codexHome = await makeTempDir('codex-home-');

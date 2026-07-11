@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { generateHandoffDigest } from '../dist/domains/cats/services/session/HandoffDigestGenerator.js';
+import { generateHandoffDigest } from '../dist/domains/agents/services/session/HandoffDigestGenerator.js';
 
 describe('HandoffDigestGenerator', () => {
   // Shared test data
@@ -19,7 +19,7 @@ describe('HandoffDigestGenerator', () => {
     v: 1,
     sessionId: 'sess1',
     threadId: 'thread1',
-    catId: 'opus',
+    agentId: 'opus',
     seq: 3,
     time: { createdAt: 1709700000000, sealedAt: 1709700060000 },
     invocations: [{ toolNames: ['Read', 'Edit'] }],

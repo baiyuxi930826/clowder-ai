@@ -50,7 +50,7 @@ test('redacts caller-provided child HOME path before colon-delimited errors', ()
 
 test('redacts high-entropy temp HOME path before entropy fallback', () => {
   const originalHome = process.env.HOME;
-  const home = '/tmp/cat-cafe-test-home-aB3xZ9pQ7nM2vL5kR8tY4wU6';
+  const home = '/tmp/agent-studio-test-home-aB3xZ9pQ7nM2vL5kR8tY4wU6';
   try {
     process.env.HOME = home;
     const input = `Error: ENOENT ${home}/foo/bar`;

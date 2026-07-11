@@ -22,13 +22,13 @@ describe('MCP Callback Tools', () => {
     // shared-rules §19 (LL-054): closed loopback port — defense-in-depth.
     // If a test forgets to override fetch, ECONNREFUSED keeps requests off
     // the runtime callback endpoint.
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:1';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-invocation';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-token';
-    process.env.CAT_CAFE_CALLBACK_RETRY_DELAYS_MS = '0,0,0';
-    outboxDir = join(tmpdir(), `cat-cafe-mcp-outbox-test-${Date.now()}-${Math.random()}`);
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:1';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-invocation';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-token';
+    process.env.AGENT_STUDIO_CALLBACK_RETRY_DELAYS_MS = '0,0,0';
+    outboxDir = join(tmpdir(), `agent-studio-mcp-outbox-test-${Date.now()}-${Math.random()}`);
     mkdirSync(outboxDir, { recursive: true });
-    process.env.CAT_CAFE_CALLBACK_OUTBOX_DIR = outboxDir;
+    process.env.AGENT_STUDIO_CALLBACK_OUTBOX_DIR = outboxDir;
 
     // Save original fetch
     originalFetch = globalThis.fetch;
@@ -68,12 +68,12 @@ describe('MCP Callback Tools', () => {
       };
     };
 
-    const result = await handlePostMessage({ content: 'Hello from cat!' });
+    const result = await handlePostMessage({ content: 'Hello from agent!' });
 
     assert.equal(result.isError, undefined);
     assert.ok(capturedUrl.includes('/api/callbacks/post-message'));
     const body = JSON.parse(capturedOptions.body);
-    assert.equal(body.content, 'Hello from cat!');
+    assert.equal(body.content, 'Hello from agent!');
     // F174 Phase F (AC-F2): first-party MCP client stopped dual-writing creds.
     // Headers are now the only place creds appear.
     assert.equal(body.invocationId, undefined, 'creds must NOT be dual-written to body');
@@ -85,15 +85,15 @@ describe('MCP Callback Tools', () => {
   test('handlePostMessage forwards threadId for agent-key callers (F178)', async () => {
     // F193 KD-1: principal detection follows buildAuthHeaders precedence —
     // if env has BOTH invocation_id AND callback_token, request is
-    // invocation-token regardless of input.agentKeyCatId. To exercise the
+    // invocation-token regardless of input.agentKeyAgentId. To exercise the
     // agent-key path, MUST unset invocation env vars (closing 砚砚 review P1).
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-    delete process.env.CAT_CAFE_AGENT_KEY_FILE;
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
     const agentKeyFile = join(outboxDir, 'antigravity-agent-key.secret');
     writeFileSync(agentKeyFile, 'test-agent-key\n', { mode: 0o600 });
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ antigravity: agentKeyFile });
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ antigravity: agentKeyFile });
     const { handlePostMessage } = await import('../dist/tools/callback-tools.js');
 
     let capturedOptions;
@@ -108,7 +108,7 @@ describe('MCP Callback Tools', () => {
     const result = await handlePostMessage({
       content: 'cross-thread ping',
       threadId: 'thread-123',
-      agentKeyCatId: 'antigravity', // F178 agent-key path
+      agentKeyAgentId: 'antigravity', // F178 agent-key path
     });
 
     assert.equal(result.isError, undefined);
@@ -119,9 +119,9 @@ describe('MCP Callback Tools', () => {
   test('handlePostMessage returns error when env vars missing', async () => {
     const { handlePostMessage } = await import('../dist/tools/callback-tools.js');
 
-    delete process.env.CAT_CAFE_API_URL;
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_API_URL;
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
 
     const result = await handlePostMessage({ content: 'Hello' });
 
@@ -218,7 +218,7 @@ describe('MCP Callback Tools', () => {
     assert.ok(!capturedUrl.includes('limit='));
   });
 
-  test('handleGetThreadContext forwards catId/keyword filters', async () => {
+  test('handleGetThreadContext forwards agentId/keyword filters', async () => {
     const { handleGetThreadContext } = await import('../dist/tools/callback-tools.js');
 
     let capturedUrl;
@@ -233,7 +233,7 @@ describe('MCP Callback Tools', () => {
     const result = await handleGetThreadContext({
       limit: 20,
       threadId: 'thread-42',
-      catId: 'user',
+      agentId: 'user',
       keyword: 'redis lock',
     });
 
@@ -241,7 +241,7 @@ describe('MCP Callback Tools', () => {
     assert.ok(capturedUrl.includes('/api/callbacks/thread-context'));
     assert.ok(capturedUrl.includes('limit=20'));
     assert.ok(capturedUrl.includes('threadId=thread-42'));
-    assert.ok(capturedUrl.includes('catId=user'));
+    assert.ok(capturedUrl.includes('agentId=user'));
     assert.ok(capturedUrl.includes('keyword=redis+lock'));
   });
 
@@ -315,7 +315,7 @@ describe('MCP Callback Tools', () => {
       threadId: 'thread-cross',
       content: 'hello from another thread',
       // F193 AC-A4: cross_post requires routing creds at MCP layer
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
 
     assert.equal(result.isError, undefined);
@@ -325,7 +325,7 @@ describe('MCP Callback Tools', () => {
     assert.equal(body.content, 'hello from another thread');
   });
 
-  test('handleListTasks forwards threadId/catId/status filters', async () => {
+  test('handleListTasks forwards threadId/agentId/status filters', async () => {
     const { handleListTasks } = await import('../dist/tools/callback-tools.js');
 
     let capturedUrl;
@@ -339,14 +339,14 @@ describe('MCP Callback Tools', () => {
 
     const result = await handleListTasks({
       threadId: 'thread-42',
-      catId: 'codex',
+      agentId: 'codex',
       status: 'blocked',
     });
 
     assert.equal(result.isError, undefined);
     assert.ok(capturedUrl.includes('/api/callbacks/list-tasks'));
     assert.ok(capturedUrl.includes('threadId=thread-42'));
-    assert.ok(capturedUrl.includes('catId=codex'));
+    assert.ok(capturedUrl.includes('agentId=codex'));
     assert.ok(capturedUrl.includes('status=blocked'));
   });
 
@@ -386,15 +386,15 @@ describe('MCP Callback Tools', () => {
             featId: 'F193',
             name: 'Cross Thread Comm',
             status: 'in-progress',
-            owner: '布偶猫',
-            ownerCatId: 'opus',
+            owner: 'Lead Architect',
+            ownerAgentId: 'opus',
             threadIds: ['thread-f193'],
             suggestedAction: {
               type: 'cross_post',
               threadId: 'thread-f193',
               featureId: 'F193',
-              ownerCatId: 'opus',
-              targetCats: ['opus'],
+              ownerAgentId: 'opus',
+              targetAgents: ['opus'],
               reason: 'F193 is owned by opus; dispatch findings to the owning thread.',
               source: 'feat_index',
             },
@@ -408,8 +408,8 @@ describe('MCP Callback Tools', () => {
     assert.equal(result.isError, undefined);
     const text = result.content[0].text;
     assert.ok(text.includes('F193 — Cross Thread Comm'));
-    assert.ok(text.includes('owner: 布偶猫 (opus)'));
-    assert.ok(text.includes('cat_cafe_cross_post_message(threadId="thread-f193", targetCats=["opus"]'));
+    assert.ok(text.includes('owner: Lead Architect (opus)'));
+    assert.ok(text.includes('agent_studio_cross_post_message(threadId="thread-f193", targetAgents=["opus"]'));
     assert.ok(text.includes('reason: F193 is owned by opus'));
   });
 
@@ -451,14 +451,14 @@ describe('MCP Callback Tools', () => {
             featId: 'F194',
             name: 'Owner Only Feature',
             status: 'spec',
-            owner: '布偶猫',
-            ownerCatId: 'opus',
+            owner: 'Lead Architect',
+            ownerAgentId: 'opus',
             threadIds: [],
             suggestedAction: {
               type: 'cross_post',
               featureId: 'F194',
-              ownerCatId: 'opus',
-              targetCats: ['opus'],
+              ownerAgentId: 'opus',
+              targetAgents: ['opus'],
               reason: 'F194 is owned by opus; find the feature thread before dispatching findings.',
               source: 'feat_index',
             },
@@ -472,8 +472,8 @@ describe('MCP Callback Tools', () => {
     assert.equal(result.isError, undefined);
     const text = result.content[0].text;
     assert.ok(text.includes('F194 — Owner Only Feature'));
-    assert.ok(text.includes('owner: 布偶猫 (opus)'));
-    assert.ok(text.includes('cat_cafe_cross_post_message(threadId="<feature-thread-id>", targetCats=["opus"]'), text);
+    assert.ok(text.includes('owner: Lead Architect (opus)'));
+    assert.ok(text.includes('agent_studio_cross_post_message(threadId="<feature-thread-id>", targetAgents=["opus"]'), text);
     assert.ok(text.includes('routing: find the feature thread before sending'));
     assert.ok(text.includes('reason: F194 is owned by opus'));
   });
@@ -508,7 +508,7 @@ describe('MCP Callback Tools', () => {
     assert.equal(result.isError, true);
     assert.ok(text.includes('这次 post-message 调用失败'));
     assert.ok(!text.includes('token 已过期'));
-    assert.ok(text.includes('直接在你的回复文本里另起一行写 @猫名'));
+    assert.ok(text.includes('直接在你的回复文本里另起一行写 @Agent 名称'));
   });
 
   test('adds reason-typed credential hint on expired callback failure with @mention', async () => {
@@ -532,7 +532,7 @@ describe('MCP Callback Tools', () => {
 
     assert.equal(result.isError, true);
     assert.ok(text.includes('callback 凭证已过期'));
-    assert.ok(text.includes('直接在你的回复文本里另起一行写 @猫名'));
+    assert.ok(text.includes('直接在你的回复文本里另起一行写 @Agent 名称'));
   });
 
   test('adds invalid_token-specific hint on token mismatch with @mention', async () => {
@@ -573,7 +573,7 @@ describe('MCP Callback Tools', () => {
       query: 'phase 5 bank policy',
       limit: 4,
       budget: 'high',
-      tags: 'project:cat-cafe,kind:decision',
+      tags: 'project:agent-studio,kind:decision',
     });
 
     assert.equal(result.isError, undefined);
@@ -581,7 +581,7 @@ describe('MCP Callback Tools', () => {
     assert.ok(capturedUrl.includes('q=phase+5+bank+policy'));
     assert.ok(capturedUrl.includes('limit=4'));
     assert.ok(capturedUrl.includes('budget=high'));
-    assert.ok(capturedUrl.includes('tags=project%3Acat-cafe%2Ckind%3Adecision'));
+    assert.ok(capturedUrl.includes('tags=project%3Aagent-studio%2Ckind%3Adecision'));
   });
 
   test('handleReflectProject posts query to callback reflect endpoint', async () => {
@@ -731,7 +731,7 @@ describe('MCP Callback Tools', () => {
   });
 
   test('flushes at most configured outbox batch size per post', async () => {
-    process.env.CAT_CAFE_CALLBACK_OUTBOX_MAX_FLUSH_BATCH = '2';
+    process.env.AGENT_STUDIO_CALLBACK_OUTBOX_MAX_FLUSH_BATCH = '2';
     const { handlePostMessage } = await import('../dist/tools/callback-tools.js');
 
     const seed = (queuedAt, id, content) => {
@@ -870,9 +870,9 @@ describe('MCP Callback Tools', () => {
   test('handleRequestPermission returns error when env vars missing', async () => {
     const { handleRequestPermission } = await import('../dist/tools/callback-tools.js');
 
-    delete process.env.CAT_CAFE_API_URL;
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_API_URL;
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
 
     const result = await handleRequestPermission({
       action: 'git_commit',
@@ -884,7 +884,7 @@ describe('MCP Callback Tools', () => {
   });
 
   test('drops retryable outbox entry when attempts reached max threshold', async () => {
-    process.env.CAT_CAFE_CALLBACK_OUTBOX_MAX_ATTEMPTS = '2';
+    process.env.AGENT_STUDIO_CALLBACK_OUTBOX_MAX_ATTEMPTS = '2';
     const { handlePostMessage } = await import('../dist/tools/callback-tools.js');
 
     const stale = {
@@ -1010,16 +1010,16 @@ describe('MCP Callback Tools', () => {
   test('handleCreateRichBlock requires threadId for shared Antigravity agent-key auth', async () => {
     const { handleCreateRichBlock } = await import('../dist/tools/callback-tools.js');
 
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ gemini25: join(outboxDir, 'missing.secret') });
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ gemini25: join(outboxDir, 'missing.secret') });
 
     globalThis.fetch = async () => {
       throw new Error('fetch must not be called without threadId');
     };
 
     const block = JSON.stringify({ id: 'agent-rb-missing-thread', kind: 'card', v: 1, title: 'Missing Thread' });
-    const result = await handleCreateRichBlock({ block, agentKeyCatId: 'gemini25' });
+    const result = await handleCreateRichBlock({ block, agentKeyAgentId: 'gemini25' });
 
     assert.equal(result.isError, true);
     assert.match(result.content[0].text, /threadId is required/);
@@ -1028,11 +1028,11 @@ describe('MCP Callback Tools', () => {
   test('handleCreateRichBlock routes shared Antigravity agent-key calls through post_message Route B', async () => {
     const { handleCreateRichBlock } = await import('../dist/tools/callback-tools.js');
 
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
     const keyPath = join(outboxDir, 'gemini25.secret');
     writeFileSync(keyPath, 'gemini25-agent-key');
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ gemini25: keyPath });
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ gemini25: keyPath });
 
     let capturedUrl;
     let capturedHeaders;
@@ -1048,7 +1048,7 @@ describe('MCP Callback Tools', () => {
     };
 
     const block = JSON.stringify({ id: 'agent-rb-1', kind: 'card', v: 1, title: 'Agent Rich Block' });
-    const result = await handleCreateRichBlock({ block, threadId: 'thread-agent-rich', agentKeyCatId: 'gemini25' });
+    const result = await handleCreateRichBlock({ block, threadId: 'thread-agent-rich', agentKeyAgentId: 'gemini25' });
 
     assert.equal(result.isError, undefined);
     assert.ok(capturedUrl.includes('/api/callbacks/post-message'));
@@ -1061,9 +1061,9 @@ describe('MCP Callback Tools', () => {
   test('handleCreateRichBlock rejects malformed agent-key rich blocks before Route B', async () => {
     const { handleCreateRichBlock } = await import('../dist/tools/callback-tools.js');
 
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ gemini25: join(outboxDir, 'missing.secret') });
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ gemini25: join(outboxDir, 'missing.secret') });
 
     globalThis.fetch = async () => {
       throw new Error('fetch must not be called for invalid rich block payloads');
@@ -1078,7 +1078,7 @@ describe('MCP Callback Tools', () => {
       const result = await handleCreateRichBlock({
         block: JSON.stringify(malformed),
         threadId: 'thread-agent-rich',
-        agentKeyCatId: 'gemini25',
+        agentKeyAgentId: 'gemini25',
       });
 
       assert.equal(result.isError, true);
@@ -1366,7 +1366,7 @@ describe('MCP Callback Tools', () => {
 
   // ---- handleRegisterPrTracking payload semantics ----
 
-  test('handleRegisterPrTracking omits catId from body when not provided', async () => {
+  test('handleRegisterPrTracking omits agentId from body when not provided', async () => {
     const { handleRegisterPrTracking } = await import('../dist/tools/callback-tools.js');
 
     let capturedOptions;
@@ -1375,17 +1375,17 @@ describe('MCP Callback Tools', () => {
       return { ok: true, json: async () => ({ status: 'ok' }) };
     };
 
-    await handleRegisterPrTracking({ repoFullName: 'zts212653/cat-cafe', prNumber: 832 });
+    await handleRegisterPrTracking({ repoFullName: 'baiyuxi930826/agent-studio', prNumber: 832 });
 
     const body = JSON.parse(capturedOptions.body);
-    assert.equal(body.repoFullName, 'zts212653/cat-cafe');
+    assert.equal(body.repoFullName, 'baiyuxi930826/agent-studio');
     assert.equal(body.prNumber, 832);
-    assert.equal(body.catId, undefined, 'catId must not appear in body when omitted');
+    assert.equal(body.agentId, undefined, 'agentId must not appear in body when omitted');
     assert.equal(capturedOptions.headers['x-invocation-id'], 'test-invocation');
     assert.equal(capturedOptions.headers['x-callback-token'], 'test-token');
   });
 
-  test('handleRegisterPrTracking forwards catId when provided (backward compat)', async () => {
+  test('handleRegisterPrTracking forwards agentId when provided (backward compat)', async () => {
     const { handleRegisterPrTracking } = await import('../dist/tools/callback-tools.js');
 
     let capturedOptions;
@@ -1394,57 +1394,57 @@ describe('MCP Callback Tools', () => {
       return { ok: true, json: async () => ({ status: 'ok' }) };
     };
 
-    await handleRegisterPrTracking({ repoFullName: 'zts212653/cat-cafe', prNumber: 100, catId: 'opus' });
+    await handleRegisterPrTracking({ repoFullName: 'baiyuxi930826/agent-studio', prNumber: 100, agentId: 'opus' });
 
     const body = JSON.parse(capturedOptions.body);
-    assert.equal(body.catId, 'opus', 'catId must be forwarded when caller provides it');
-    assert.equal(body.repoFullName, 'zts212653/cat-cafe');
+    assert.equal(body.agentId, 'opus', 'agentId must be forwarded when caller provides it');
+    assert.equal(body.repoFullName, 'baiyuxi930826/agent-studio');
     assert.equal(body.prNumber, 100);
   });
 
-  // ── F182 KD-6: formatCatRoutingErrorPrefix unit tests ──────────────────────
+  // ── F182 KD-6: formatAgentRoutingErrorPrefix unit tests ──────────────────────
 
-  test('KD-6: formatCatRoutingErrorPrefix cat_disabled — fixed prefix + alternatives', async () => {
-    const { formatCatRoutingErrorPrefix } = await import('../dist/tools/callback-tools.js');
+  test('KD-6: formatAgentRoutingErrorPrefix agent_disabled — fixed prefix + alternatives', async () => {
+    const { formatAgentRoutingErrorPrefix } = await import('../dist/tools/callback-tools.js');
 
-    const result = formatCatRoutingErrorPrefix({
-      kind: 'cat_disabled',
-      catId: 'antigravity',
+    const result = formatAgentRoutingErrorPrefix({
+      kind: 'agent_disabled',
+      agentId: 'antigravity',
       alternatives: [
-        { mention: '@opus', displayName: '布偶猫' },
-        { mention: '@antig-opus', displayName: '反重力布偶猫' },
+        { mention: '@opus', displayName: 'Lead Architect' },
+        { mention: '@antig-opus', displayName: '反重力Lead Architect' },
       ],
     });
 
-    assert.ok(result.startsWith('Cat routing failed [kind=cat_disabled]'), `unexpected prefix: ${result}`);
+    assert.ok(result.startsWith('Agent routing failed [kind=agent_disabled]'), `unexpected prefix: ${result}`);
     assert.ok(result.includes('target=@antigravity'), `missing target: ${result}`);
     assert.ok(result.includes('disabled.'), `missing disabled marker: ${result}`);
     assert.ok(result.includes('Alternatives:'), `missing alternatives: ${result}`);
     assert.ok(result.includes('@opus'), `missing @opus in alternatives: ${result}`);
   });
 
-  test('KD-6: formatCatRoutingErrorPrefix cat_not_found — not found marker', async () => {
-    const { formatCatRoutingErrorPrefix } = await import('../dist/tools/callback-tools.js');
+  test('KD-6: formatAgentRoutingErrorPrefix agent_not_found — not found marker', async () => {
+    const { formatAgentRoutingErrorPrefix } = await import('../dist/tools/callback-tools.js');
 
-    const result = formatCatRoutingErrorPrefix({
-      kind: 'cat_not_found',
+    const result = formatAgentRoutingErrorPrefix({
+      kind: 'agent_not_found',
       mention: '@xyzunknown',
       alternatives: [],
     });
 
-    assert.ok(result.includes('[kind=cat_not_found]'), `missing kind: ${result}`);
+    assert.ok(result.includes('[kind=agent_not_found]'), `missing kind: ${result}`);
     assert.ok(result.includes('target=@xyzunknown'), `missing target: ${result}`);
     assert.ok(result.includes('not found.'), `missing not found marker: ${result}`);
   });
 
-  test('KD-6: callbackPost wraps 400 CatRoutingError with human prefix + JSON dual-track', async () => {
+  test('KD-6: callbackPost wraps 400 AgentRoutingError with human prefix + JSON dual-track', async () => {
     const { callbackPost } = await import('../dist/tools/callback-tools.js');
 
     const routingError = {
-      kind: 'cat_disabled',
-      catId: 'antigravity',
-      displayName: '反重力猫',
-      alternatives: [{ mention: '@opus', displayName: '布偶猫' }],
+      kind: 'agent_disabled',
+      agentId: 'antigravity',
+      displayName: '反重力智能体',
+      alternatives: [{ mention: '@opus', displayName: 'Lead Architect' }],
     };
 
     globalThis.fetch = async () => ({
@@ -1455,16 +1455,16 @@ describe('MCP Callback Tools', () => {
 
     const result = await callbackPost('/api/callbacks/create-task', {
       title: 'test',
-      ownerCatId: 'antigravity',
+      ownerAgentId: 'antigravity',
     });
 
     assert.equal(result.isError, true);
     const text = result.content[0].text;
     assert.ok(
-      text.startsWith('Cat routing failed [kind=cat_disabled]'),
+      text.startsWith('Agent routing failed [kind=agent_disabled]'),
       `should start with prefix: ${text.slice(0, 80)}`,
     );
     assert.ok(text.includes('@antigravity'), `should include target: ${text.slice(0, 120)}`);
-    assert.ok(text.includes('"kind":"cat_disabled"'), `should include raw JSON: ${text.slice(0, 200)}`);
+    assert.ok(text.includes('"kind":"agent_disabled"'), `should include raw JSON: ${text.slice(0, 200)}`);
   });
 });

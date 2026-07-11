@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CatInvocationInfo, ChatMessage } from '../../stores/chat-types';
+import type { AgentInvocationInfo, ChatMessage } from '../../stores/chat-types';
 import { mergeReplaceHydrationMessages } from '../useChatHistory';
 import {
   HISTORY_TURN_ID,
@@ -83,7 +83,7 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
     expect(result.stats.preservedLocalCount).toBe(0);
   });
 
-  it('drops terminal residue when only another cat claims the shared parent invocation', () => {
+  it('drops terminal residue when only another agent claims the shared parent invocation', () => {
     const history: ChatMessage[] = [makeHistoryMessage()];
     const current: ChatMessage[] = [
       makeLocalResidue({
@@ -95,11 +95,11 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
         },
       }),
     ];
-    const currentCatInvocations: Record<string, CatInvocationInfo> = {
+    const currentAgentInvocations: Record<string, AgentInvocationInfo> = {
       opus48: { invocationId: PARENT_INVOCATION_ID, turnInvocationId: '9ab9233d-8784-4472-a492-opus48turn' },
     };
 
-    const result = mergeReplaceHydrationMessages(history, current, currentCatInvocations);
+    const result = mergeReplaceHydrationMessages(history, current, currentAgentInvocations);
 
     expect(result.messages.map((msg) => msg.id)).toEqual(['0001781577227533-000193-f22d6fb6']);
     expect(result.stats.preservedLocalCount).toBe(0);
@@ -125,15 +125,15 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
         extra: {
           systemKind: 'a2a_routing',
           a2aRouting: {
-            fromCatId: 'opus48',
-            targetCatId: 'codex',
+            fromAgentId: 'opus48',
+            targetAgentId: 'codex',
             invocationId: NEXT_PARENT_INVOCATION_ID,
           },
         },
       }),
       makeMsg({
-        id: '0001781577150000-000151-other-cat-unrelated-parent',
-        catId: 'opus48',
+        id: '0001781577150000-000151-other-agent-unrelated-parent',
+        agentId: 'opus48',
         content: 'unrelated parallel assistant turn',
         timestamp: 1781577150000,
         toolEvents: undefined,
@@ -151,7 +151,7 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
 
     expect(result.messages.map((msg) => msg.id).sort()).toEqual([
       '0001781577000000-000120-persisted-residue',
-      '0001781577150000-000151-other-cat-unrelated-parent',
+      '0001781577150000-000151-other-agent-unrelated-parent',
       'a2a-1781577100000-unrelated-parent',
     ]);
     expect(result.stats.preservedLocalCount).toBe(0);
@@ -160,11 +160,11 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
   it('drops terminal residue when only a stale turnInvocationId remains after done cleared the parent invocation', () => {
     const history: ChatMessage[] = [makeHistoryMessage()];
     const current: ChatMessage[] = [makeLocalResidue()];
-    const currentCatInvocations: Record<string, CatInvocationInfo> = {
+    const currentAgentInvocations: Record<string, AgentInvocationInfo> = {
       codex: { invocationId: undefined, turnInvocationId: RESIDUE_TURN_ID },
     };
 
-    const result = mergeReplaceHydrationMessages(history, current, currentCatInvocations);
+    const result = mergeReplaceHydrationMessages(history, current, currentAgentInvocations);
 
     expect(result.messages.map((msg) => msg.id)).toEqual(['0001781577227533-000193-f22d6fb6']);
     expect(result.stats.preservedLocalCount).toBe(0);
@@ -173,11 +173,11 @@ describe('mergeReplaceHydrationMessages — stream residue drop cases', () => {
   it('drops terminal residue when a later parent is active with the residue turn left behind', () => {
     const history: ChatMessage[] = [makeHistoryMessage()];
     const current: ChatMessage[] = [makeLocalResidue()];
-    const currentCatInvocations: Record<string, CatInvocationInfo> = {
+    const currentAgentInvocations: Record<string, AgentInvocationInfo> = {
       codex: { invocationId: NEXT_PARENT_INVOCATION_ID, turnInvocationId: RESIDUE_TURN_ID },
     };
 
-    const result = mergeReplaceHydrationMessages(history, current, currentCatInvocations);
+    const result = mergeReplaceHydrationMessages(history, current, currentAgentInvocations);
 
     expect(result.messages.map((msg) => msg.id)).toEqual(['0001781577227533-000193-f22d6fb6']);
     expect(result.stats.preservedLocalCount).toBe(0);

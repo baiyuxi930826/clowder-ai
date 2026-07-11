@@ -88,7 +88,7 @@ describe('HandoffProposalCard (F225 P1-2 — buttons no longer inert)', () => {
       ...handoffBlock,
       fields: [
         { label: '封印 session', value: 'sess_2' },
-        { label: 'worktree', value: 'cat-cafe-f225' },
+        { label: 'worktree', value: 'agent-studio-f225' },
         { label: '已完成', value: '- **wired A**\n- wired B' },
         { label: '下一步', value: '1. wire C\n2. wire D' },
       ],
@@ -96,7 +96,7 @@ describe('HandoffProposalCard (F225 P1-2 — buttons no longer inert)', () => {
     act(() => root.render(<HandoffProposalCard block={richBlock} />));
 
     expect(container.textContent).toContain('sess_2');
-    expect(container.textContent).toContain('cat-cafe-f225');
+    expect(container.textContent).toContain('agent-studio-f225');
     expect(container.textContent).toContain('已完成');
     expect(container.textContent).toContain('下一步');
     expect(container.querySelector('strong')?.textContent).toBe('wired A');

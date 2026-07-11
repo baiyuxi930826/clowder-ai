@@ -5,7 +5,7 @@
  * a validated signal record that can be appended to an episode.
  *
  * - Permission Cancel: built when user denies a tool call
- * - Proposal Reject: built when user rejects a cat's proposal (F128 thread / F225 handoff)
+ * - Proposal Reject: built when user rejects a agent's proposal (F128 thread / F225 handoff)
  * - Magic Word: built when operator uses a magic word
  * - A1 World Truth: built when merge/revert/test/build events occur
  */
@@ -41,7 +41,7 @@ export interface BuildPermissionCancelInput {
   toolName: string;
   paramsSummary?: string;
   reason?: CancelReason;
-  catId: string;
+  agentId: string;
   threadId: string;
   sessionId?: string;
 }
@@ -53,7 +53,7 @@ export function buildPermissionCancelSignal(input: BuildPermissionCancelInput): 
     paramsSummary: truncate(input.paramsSummary, MAX_SUMMARY_LEN),
     reason: input.reason ?? 'skip',
     timestamp: isoNow(),
-    catId: input.catId,
+    agentId: input.agentId,
     threadId: input.threadId,
     sessionId: input.sessionId,
   });
@@ -64,7 +64,7 @@ export function buildPermissionCancelSignal(input: BuildPermissionCancelInput): 
 export interface BuildProposalRejectInput {
   proposalId: string;
   proposalType: ProposalRejectType;
-  catId: string;
+  agentId: string;
   threadId: string;
   proposalTitle?: string;
   rejectionReason?: string;
@@ -75,7 +75,7 @@ export function buildProposalRejectSignal(input: BuildProposalRejectInput): Prop
     type: 'proposal_reject',
     proposalId: input.proposalId,
     proposalType: input.proposalType,
-    catId: input.catId,
+    agentId: input.agentId,
     threadId: input.threadId,
     proposalTitle: truncate(input.proposalTitle, MAX_SUMMARY_LEN),
     rejectionReason: truncate(input.rejectionReason, MAX_SUMMARY_LEN),
@@ -87,7 +87,7 @@ export function buildProposalRejectSignal(input: BuildProposalRejectInput): Prop
 
 export interface BuildMagicWordInput {
   word: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   precedingMessageSummary?: string;
   followingMessageSummary?: string;
@@ -101,7 +101,7 @@ export function buildMagicWordSignal(input: BuildMagicWordInput): MagicWordRecor
     word: input.word,
     timestamp: isoNow(),
     threadId: input.threadId,
-    catId: input.catId,
+    agentId: input.agentId,
     precedingMessageSummary: truncate(input.precedingMessageSummary, MAX_SUMMARY_LEN),
     followingMessageSummary: truncate(input.followingMessageSummary, MAX_SUMMARY_LEN),
   });
@@ -112,7 +112,7 @@ export function buildMagicWordSignal(input: BuildMagicWordInput): MagicWordRecor
 export interface BuildMagicWordRefInput {
   eventId: string;
   word: string;
-  catId: string;
+  agentId: string;
   threadId: string;
 }
 
@@ -123,7 +123,7 @@ export function buildMagicWordRefSignal(input: BuildMagicWordRefInput): MagicWor
     word: input.word,
     timestamp: isoNow(),
     threadId: input.threadId,
-    catId: input.catId,
+    agentId: input.agentId,
   });
 }
 

@@ -4,7 +4,7 @@ import {
   extractRichFromText,
   isValidRichBlock,
   normalizeRichBlock,
-} from '../dist/domains/cats/services/agents/routing/rich-block-extract.js';
+} from '../dist/domains/agents/services/agents/routing/rich-block-extract.js';
 
 describe('extractRichFromText', () => {
   it('returns original text when no cc_rich blocks', () => {
@@ -196,7 +196,7 @@ describe('isValidRichBlock', () => {
         id: 'b1',
         kind: 'media_gallery',
         v: 1,
-        items: [{ url: 'A cute cat with blue eyes sitting in a box' }],
+        items: [{ url: 'A cute agent with blue eyes sitting in a box' }],
       }),
       false,
     );
@@ -415,14 +415,14 @@ describe('extractRichFromText bare JSON tolerance', () => {
 describe('extractRichFromText F34-b audio voice messages', () => {
   it('extracts text-only audio block from cc_rich fenced block', () => {
     const input = `\`\`\`cc_rich
-{"v":1,"blocks":[{"id":"a1","kind":"audio","v":1,"text":"Hello, I am the cat"}]}
+{"v":1,"blocks":[{"id":"a1","kind":"audio","v":1,"text":"Hello, I am the agent"}]}
 \`\`\``;
     const result = extractRichFromText(input);
     assert.equal(result.blocks.length, 1);
     const block = result.blocks[0];
     assert.equal(block.kind, 'audio');
     assert.equal(block.id, 'a1');
-    assert.equal(block.text, 'Hello, I am the cat');
+    assert.equal(block.text, 'Hello, I am the agent');
     assert.equal(block.url, undefined, 'no url present — pending synthesis');
   });
 

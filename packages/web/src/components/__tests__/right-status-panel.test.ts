@@ -6,7 +6,7 @@ import { RightStatusPanel, type RightStatusPanelProps } from '@/components/Right
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: '布偶猫',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -17,7 +17,7 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: '缅因猫',
+    displayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -28,15 +28,15 @@ const TEST_CATS = [
   },
 ];
 
-vi.mock('@/hooks/useCatData', () => ({
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}（${cat.variantLabel}）` : cat.displayName,
-  useCatData: () => ({
-    cats: TEST_CATS,
+vi.mock('@/hooks/useAgentData', () => ({
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,
+  useAgentData: () => ({
+    agents: TEST_CATS,
     isLoading: false,
     hasFetched: true,
-    getCatById: (id: string) => TEST_CATS.find((cat) => cat.id === id),
-    getCatsByBreed: () => new Map(),
+    getAgentById: (id: string) => TEST_CATS.find((agent) => agent.id === id),
+    getAgentsByRole: () => new Map(),
     refresh: async () => TEST_CATS,
   }),
 }));
@@ -46,15 +46,15 @@ function render(props: RightStatusPanelProps): string {
 }
 
 describe('RightStatusPanel', () => {
-  it('renders status title, mode, and active cats', () => {
+  it('renders status title, mode, and active agents', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus', 'codex'],
-      catStatuses: {
+      targetAgents: ['opus', 'codex'],
+      agentStatuses: {
         opus: 'streaming',
         codex: 'done',
       },
-      catInvocations: {},
+      agentInvocations: {},
       threadId: 'test-thread',
       messageSummary: {
         total: 12,
@@ -68,25 +68,25 @@ describe('RightStatusPanel', () => {
     expect(html).toContain('状态栏');
     expect(html).toContain('当前模式');
     expect(html).toContain('执行');
-    expect(html).toContain('猫猫状态');
+    expect(html).toContain('角色状态');
     expect(html).toContain('消息统计');
-    expect(html).toContain('布偶猫');
-    expect(html).toContain('缅因猫');
+    expect(html).toContain('Ethan（任务主控与实现）');
+    expect(html).toContain('Owen（验证与审查）');
     expect(html).toContain('12');
   });
 
-  it('AC-Z15 R7: ideate mode preserves targetCats UNION across all panels (cloud Codex P2)', () => {
-    // co-creator alpha catch + cloud Codex round-3 P2: ideate 多猫场景下 ParallelStatusBar
-    // 用 UNION 显示，但 RightStatusPanel/MobileStatusSheet 用 slot-first，cat 完成清 slot 后
+  it('AC-Z15 R7: ideate mode preserves targetAgents UNION across all panels (cloud Codex P2)', () => {
+    // co-creator alpha catch + cloud Codex round-3 P2: ideate 多角色场景下 ParallelStatusBar
+    // 用 UNION 显示，但 RightStatusPanel/MobileStatusSheet 用 slot-first，agent 完成清 slot 后
     // 卡片消失 → 跨 panel state coherence regression（顶部双卡，侧边/移动端单卡）。
-    // 修法：所有 panel 都把 intentMode 传给 deriveActiveCats，UNION 全程一致。
+    // 修法：所有 panel 都把 intentMode 传给 deriveActiveAgents，UNION 全程一致。
     const html = render({
       intentMode: 'ideate',
-      targetCats: ['opus', 'codex'],
-      catStatuses: { opus: 'streaming', codex: 'done' },
-      catInvocations: {},
+      targetAgents: ['opus', 'codex'],
+      agentStatuses: { opus: 'streaming', codex: 'done' },
+      agentInvocations: {},
       activeInvocations: {
-        'inv-opus-1': { catId: 'opus', mode: 'ideate' },
+        'inv-opus-1': { agentId: 'opus', mode: 'ideate' },
         // codex slot 已清（完成），但 ideate UNION 应保留卡片
       },
       hasActiveInvocation: true,
@@ -100,20 +100,20 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    // GREEN after R7: ideate UNION → 两只猫都在
+    // GREEN after R7: ideate UNION → 两个角色都在
     // RED before R7: slot-first → 只剩 opus，codex 卡片掉了
-    expect(html).toContain('布偶猫');
-    expect(html).toContain('缅因猫');
+    expect(html).toContain('Ethan（任务主控与实现）');
+    expect(html).toContain('Owen（验证与审查）');
   });
 
-  it('prefers activeInvocations over stale targetCats when provided by ChatContainer', () => {
+  it('prefers activeInvocations over stale targetAgents when provided by ChatContainer', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['codex'],
-      catStatuses: { codex: 'pending', dare: 'streaming' },
-      catInvocations: {},
+      targetAgents: ['codex'],
+      agentStatuses: { codex: 'pending', dare: 'streaming' },
+      agentInvocations: {},
       activeInvocations: {
-        'inv-dare-1': { catId: 'dare', mode: 'execute' },
+        'inv-dare-1': { agentId: 'dare', mode: 'execute' },
       },
       hasActiveInvocation: true,
       threadId: 'thread-slot-priority',
@@ -127,15 +127,15 @@ describe('RightStatusPanel', () => {
     });
 
     expect(html).toContain('dare');
-    expect(html).not.toContain('缅因猫');
+    expect(html).not.toContain('Owen（验证与审查）');
   });
 
-  it('shows "空闲" when no target cats', () => {
+  it('shows "空闲" when no target agents', () => {
     const html = render({
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       threadId: 'test-thread',
       messageSummary: {
         total: 0,
@@ -149,14 +149,14 @@ describe('RightStatusPanel', () => {
     expect(html).toContain('空闲');
   });
 
-  it('renders copyable invocation and session ids in active cats', () => {
+  it('renders copyable invocation and session ids in active agents', () => {
     const invocationId = 'inv-1234567890abcdef';
     const sessionId = 'sess-1234567890abcdef';
     const html = render({
       intentMode: 'execute',
-      targetCats: ['codex'],
-      catStatuses: { codex: 'streaming' },
-      catInvocations: {
+      targetAgents: ['codex'],
+      agentStatuses: { codex: 'streaming' },
+      agentInvocations: {
         codex: {
           invocationId,
           sessionId,
@@ -173,19 +173,19 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫状态');
+    expect(html).toContain('角色状态');
     // IDs are now behind a collapsible toggle (default collapsed in SSR)
     expect(html).toContain('▸ IDs');
-    // The cat name and invocation section still render
-    expect(html).toContain('缅因猫');
+    // The agent name and invocation section still render
+    expect(html).toContain('Owen（验证与审查）');
   });
 
-  it('shows history cats that are not in current targetCats', () => {
+  it('shows history agents that are not in current targetAgents', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming' },
-      catInvocations: {
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming' },
+      agentInvocations: {
         opus: { startedAt: Date.now() },
         codex: { startedAt: Date.now() - 60000, durationMs: 5000 },
       },
@@ -199,17 +199,17 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫状态');
+    expect(html).toContain('角色状态');
     expect(html).toContain('历史参与');
-    expect(html).toContain('布偶猫');
+    expect(html).toContain('Ethan（任务主控与实现）');
   });
 
-  it('shows non-target cat in 猫猫状态 when it has task progress', () => {
+  it('shows non-target agent in 角色状态 when it has task progress', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming', codex: 'pending' },
-      catInvocations: {
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming', codex: 'pending' },
+      agentInvocations: {
         opus: { startedAt: Date.now() },
         codex: {
           startedAt: Date.now() - 120000,
@@ -230,19 +230,19 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫状态');
-    expect(html).toContain('缅因猫');
-    // F055: task progress now in 猫猫祟祟 panel, not in 猫猫状态
-    expect(html).toContain('猫猫祟祟');
+    expect(html).toContain('角色状态');
+    expect(html).toContain('Owen（验证与审查）');
+    // F055: task progress now in Agent祟祟 panel, not in 角色状态
+    expect(html).toContain('Agent祟祟');
     expect(html).toContain('Reviewing PR');
   });
 
-  it('keeps completed snapshots out of 猫猫状态', () => {
+  it('keeps completed snapshots out of 角色状态', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming', codex: 'done' },
-      catInvocations: {
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming', codex: 'done' },
+      agentInvocations: {
         opus: { startedAt: Date.now() },
         codex: {
           startedAt: Date.now() - 120000,
@@ -263,19 +263,19 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫状态');
-    expect(html).toContain('布偶猫');
-    // F055: completed plan folds in 猫猫祟祟
-    expect(html).toContain('猫猫祟祟');
+    expect(html).toContain('角色状态');
+    expect(html).toContain('Ethan（任务主控与实现）');
+    // F055: completed plan folds in Agent祟祟
+    expect(html).toContain('Agent祟祟');
     expect(html).toContain('已完成 (1)');
   });
 
-  it('keeps interrupted snapshots in 猫猫祟祟 with continue action', () => {
+  it('keeps interrupted snapshots in Agent祟祟 with continue action', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming', codex: 'done' },
-      catInvocations: {
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming', codex: 'done' },
+      agentInvocations: {
         opus: { startedAt: Date.now() },
         codex: {
           startedAt: Date.now() - 120000,
@@ -296,18 +296,18 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫祟祟');
-    expect(html).toContain('缅因猫');
+    expect(html).toContain('Agent祟祟');
+    expect(html).toContain('Owen（验证与审查）');
     expect(html).toContain('已中断');
     expect(html).toContain('继续');
   });
 
-  it('renders task progress in 猫猫祟祟 panel', () => {
+  it('renders task progress in Agent祟祟 panel', () => {
     const html = render({
       intentMode: 'execute',
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming' },
-      catInvocations: {
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming' },
+      agentInvocations: {
         opus: {
           startedAt: Date.now(),
           taskProgress: {
@@ -330,20 +330,20 @@ describe('RightStatusPanel', () => {
       },
     });
 
-    expect(html).toContain('猫猫祟祟');
+    expect(html).toContain('Agent祟祟');
     expect(html).toContain('1/3');
     expect(html).toContain('Fix auth bug');
     expect(html).toContain('Adding caching');
     expect(html).toContain('Write tests');
   });
 
-  // clowder-ai#28: resize width prop regression tests
+  // baiyuxi-agent-studio#28: resize width prop regression tests
   it('renders with custom width via style attribute', () => {
     const html = render({
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       threadId: 'test-thread',
       messageSummary: { total: 0, assistant: 0, system: 0, evidence: 0, followup: 0 },
       width: 350,
@@ -355,9 +355,9 @@ describe('RightStatusPanel', () => {
   it('falls back to 288px when width is omitted', () => {
     const html = render({
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       threadId: 'test-thread',
       messageSummary: { total: 0, assistant: 0, system: 0, evidence: 0, followup: 0 },
     });

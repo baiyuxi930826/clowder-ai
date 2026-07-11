@@ -17,20 +17,20 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 USER_REDIS_SCRIPT="${SCRIPT_DIR}/user-redis.sh"
 PORT="${USER_REDIS_PORT:-6401}"
 PROFILE="${USER_REDIS_PROFILE:-user}"
-LOCAL_BACKUP_DIR="${USER_REDIS_BACKUP_DIR:-$HOME/.cat-cafe/redis-backups/${PROFILE}}"
+LOCAL_BACKUP_DIR="${USER_REDIS_BACKUP_DIR:-$HOME/.agent-studio/redis-backups/${PROFILE}}"
 ICLOUD_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
-DEFAULT_OFFSITE_ROOT="$HOME/.cat-cafe/redis-offsite-backups"
+DEFAULT_OFFSITE_ROOT="$HOME/.agent-studio/redis-offsite-backups"
 if [[ -d "$ICLOUD_ROOT" ]]; then
-  DEFAULT_OFFSITE_ROOT="$ICLOUD_ROOT/CatCafeRedisBackups"
+  DEFAULT_OFFSITE_ROOT="$ICLOUD_ROOT/AgentStudioRedisBackups"
 fi
 OFFSITE_DIR="${USER_REDIS_OFFSITE_DIR:-$DEFAULT_OFFSITE_ROOT/${PROFILE}}"
 INTERVAL_MINUTES="${USER_REDIS_BACKUP_INTERVAL_MINUTES:-60}"
 OFFSITE_KEEP="${USER_REDIS_OFFSITE_KEEP:-120}"
 OFFSITE_STRICT="${USER_REDIS_OFFSITE_STRICT:-0}"
-AGENT_LABEL="${USER_REDIS_BACKUP_AGENT_LABEL:-com.catcafe.redis.user.backup}"
+AGENT_LABEL="${USER_REDIS_BACKUP_AGENT_LABEL:-com.agentstudio.redis.user.backup}"
 LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="${LAUNCH_AGENTS_DIR}/${AGENT_LABEL}.plist"
-LOG_DIR="$HOME/.cat-cafe/logs"
+LOG_DIR="$HOME/.agent-studio/logs"
 OUT_LOG="${LOG_DIR}/${AGENT_LABEL}.out.log"
 ERR_LOG="${LOG_DIR}/${AGENT_LABEL}.err.log"
 UID_NUM="$(id -u)"
@@ -160,7 +160,7 @@ write_plist() {
     exit 2
   fi
 
-  cat > "$PLIST_PATH" <<EOF
+  agent > "$PLIST_PATH" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -264,7 +264,7 @@ case "$ACTION" in
     uninstall_job
     ;;
   *)
-    cat <<EOF
+    sed -n '1,$p' <<EOF
 Usage: ./scripts/user-redis-autobackup.sh <install|run|status|uninstall>
 EOF
     exit 2

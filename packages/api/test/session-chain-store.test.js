@@ -1,6 +1,6 @@
 /**
  * SessionChainStore Tests (in-memory)
- * F24: Thread → N Sessions per cat, context health tracking.
+ * F24: Thread → N Sessions per agent, context health tracking.
  */
 
 import assert from 'node:assert/strict';
@@ -8,14 +8,14 @@ import { describe, test } from 'node:test';
 
 describe('SessionChainStore', () => {
   async function createStore() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     return new SessionChainStore();
   }
 
   const BASE_INPUT = {
     cliSessionId: 'cli-sess-1',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -26,7 +26,7 @@ describe('SessionChainStore', () => {
     assert.ok(record.id.length > 0, 'should have an id');
     assert.equal(record.cliSessionId, 'cli-sess-1');
     assert.equal(record.threadId, 'thread-1');
-    assert.equal(record.catId, 'opus');
+    assert.equal(record.agentId, 'opus');
     assert.equal(record.userId, 'user-1');
     assert.equal(record.seq, 0, 'first session should be seq 0');
     assert.equal(record.status, 'active');
@@ -35,7 +35,7 @@ describe('SessionChainStore', () => {
     assert.equal(record.createdAt, record.updatedAt);
   });
 
-  test('create() auto-increments seq for same cat+thread', async () => {
+  test('create() auto-increments seq for same agent+thread', async () => {
     const store = await createStore();
     const r0 = store.create(BASE_INPUT);
     // Seal the first so a second can be created
@@ -47,10 +47,10 @@ describe('SessionChainStore', () => {
     assert.notEqual(r0.id, r1.id);
   });
 
-  test('create() different cat starts at seq 0', async () => {
+  test('create() different agent starts at seq 0', async () => {
     const store = await createStore();
     store.create(BASE_INPUT);
-    const codexRecord = store.create({ ...BASE_INPUT, catId: 'codex', cliSessionId: 'cli-codex-1' });
+    const codexRecord = store.create({ ...BASE_INPUT, agentId: 'codex', cliSessionId: 'cli-codex-1' });
 
     assert.equal(codexRecord.seq, 0);
   });
@@ -62,7 +62,7 @@ describe('SessionChainStore', () => {
 
     assert.ok(found);
     assert.equal(found.id, created.id);
-    assert.equal(found.catId, 'opus');
+    assert.equal(found.agentId, 'opus');
   });
 
   test('get() returns null for non-existent id', async () => {
@@ -70,7 +70,7 @@ describe('SessionChainStore', () => {
     assert.equal(store.get('non-existent'), null);
   });
 
-  test('getActive() returns active session for cat+thread', async () => {
+  test('getActive() returns active session for agent+thread', async () => {
     const store = await createStore();
     const created = store.create(BASE_INPUT);
     const active = store.getActive('opus', 'thread-1');
@@ -109,25 +109,25 @@ describe('SessionChainStore', () => {
     assert.equal(chain[2].id, r2.id);
   });
 
-  test('getChain() returns empty for unknown cat+thread', async () => {
+  test('getChain() returns empty for unknown agent+thread', async () => {
     const store = await createStore();
     const chain = store.getChain('opus', 'no-such-thread');
     assert.deepEqual(chain, []);
   });
 
-  test('getChainByThread() returns all cats sessions for a thread', async () => {
+  test('getChainByThread() returns all agents sessions for a thread', async () => {
     const store = await createStore();
     store.create(BASE_INPUT);
-    store.create({ ...BASE_INPUT, catId: 'codex', cliSessionId: 'cli-codex-1' });
-    store.create({ ...BASE_INPUT, catId: 'gemini', cliSessionId: 'cli-gemini-1' });
+    store.create({ ...BASE_INPUT, agentId: 'codex', cliSessionId: 'cli-codex-1' });
+    store.create({ ...BASE_INPUT, agentId: 'gemini', cliSessionId: 'cli-gemini-1' });
 
     const all = store.getChainByThread('thread-1');
     assert.equal(all.length, 3);
-    // Sorted by catId then seq
-    const catIds = all.map((r) => r.catId);
-    assert.ok(catIds.includes('opus'));
-    assert.ok(catIds.includes('codex'));
-    assert.ok(catIds.includes('gemini'));
+    // Sorted by agentId then seq
+    const agentIds = all.map((r) => r.agentId);
+    assert.ok(agentIds.includes('opus'));
+    assert.ok(agentIds.includes('codex'));
+    assert.ok(agentIds.includes('gemini'));
   });
 
   test('getChainByThread() returns empty for unknown thread', async () => {
@@ -226,7 +226,7 @@ describe('SessionChainStore', () => {
     assert.equal(store.size, 0);
     store.create(BASE_INPUT);
     assert.equal(store.size, 1);
-    store.create({ ...BASE_INPUT, catId: 'codex', cliSessionId: 'cli-codex-1' });
+    store.create({ ...BASE_INPUT, agentId: 'codex', cliSessionId: 'cli-codex-1' });
     assert.equal(store.size, 2);
   });
 
@@ -258,7 +258,7 @@ describe('SessionChainStore', () => {
     const active = store.create({
       cliSessionId: 'cli-active',
       threadId: 'thread-A',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
 
@@ -267,7 +267,7 @@ describe('SessionChainStore', () => {
       store.create({
         cliSessionId: `cli-fill-${i}`,
         threadId: 'thread-fill',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
     }
@@ -290,7 +290,7 @@ describe('SessionChainStore', () => {
       store.create({
         cliSessionId: `cli-${i}`,
         threadId: `thread-${i}`,
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
     }
@@ -302,7 +302,7 @@ describe('SessionChainStore', () => {
         store.create({
           cliSessionId: 'cli-overflow',
           threadId: 'thread-overflow',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         }),
       (err) => {

@@ -7,13 +7,13 @@ const {
   completeCapsuleForSeal,
   formatContinuationPrompt,
   isCollaborationContinuityCapsuleV1,
-} = await import('../dist/domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js');
+} = await import('../dist/domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js');
 
 describe('CollaborationContinuityCapsule', () => {
   it('builds route capsule from structured state without model prose', () => {
     const partial = buildCapsuleFromRouteState({
       threadId: 'thread-1',
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'serial',
       chainIndex: 2,
       chainTotal: 3,
@@ -27,7 +27,7 @@ describe('CollaborationContinuityCapsule', () => {
     assert.deepEqual(partial, {
       v: 1,
       threadId: 'thread-1',
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'serial',
       chainIndex: 2,
       chainTotal: 3,
@@ -44,7 +44,7 @@ describe('CollaborationContinuityCapsule', () => {
   it('completes and validates a seal capsule', () => {
     const partial = buildCapsuleFromRouteState({
       threadId: 'thread-1',
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       a2aEnabled: false,
     });
@@ -68,7 +68,7 @@ describe('CollaborationContinuityCapsule', () => {
   it('completes compact capsule from route state without requiring a sealed digest', () => {
     const partial = buildCapsuleFromRouteState({
       threadId: 'thread-compact',
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 2,
@@ -92,7 +92,7 @@ describe('CollaborationContinuityCapsule', () => {
       completeCapsuleForCompact({
         v: 1,
         threadId: 'thread-compact',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'serial',
         a2aEnabled: true,
         ballState: 'in_progress',
@@ -107,7 +107,7 @@ describe('CollaborationContinuityCapsule', () => {
     const sealed = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-compact',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         a2aEnabled: false,
       }),
@@ -125,7 +125,7 @@ describe('CollaborationContinuityCapsule', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -147,7 +147,7 @@ describe('CollaborationContinuityCapsule', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         a2aEnabled: true,
       }),

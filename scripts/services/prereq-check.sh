@@ -7,7 +7,7 @@ PYTHON3=""
 # Delegate to the shared resolver (python-resolve.sh) so all service install
 # scripts pick interpreters the same way: prefer system Python 3.12+, then
 # reuse uv / pyenv / brew if the user already has them, finally fall back
-# to a project-owned interpreter under ~/.cat-cafe/python/. We never
+# to a project-owned interpreter under ~/.agent-studio/python/. We never
 # auto-install uv / pyenv on the user's system; that's their choice.
 check_python3() {
   local resolver_dir
@@ -24,10 +24,10 @@ check_python3() {
 
 check_disk_space() {
   local required_gb="${1:-2}"
-  # CAT_CAFE_HOME exported by python-resolve.sh -- falls back to legacy
-  # ${HOME}/.cat-cafe only if the resolver hasn't been sourced yet (e.g.
+  # AGENT_STUDIO_HOME exported by python-resolve.sh -- falls back to legacy
+  # ${HOME}/.agent-studio only if the resolver hasn't been sourced yet (e.g.
   # check_disk_space called from a context without check_python3 above it).
-  local target_dir="${CAT_CAFE_HOME:-${HOME}/.cat-cafe}"
+  local target_dir="${AGENT_STUDIO_HOME:-${HOME}/.agent-studio}"
   mkdir -p "$target_dir" 2>/dev/null || true
   local avail_kb
   if [ "$(uname -s)" = "Darwin" ]; then
@@ -402,8 +402,8 @@ check_network() {
   # consumes -- no second urllib.getproxies() call inside Python.
   if [ -z "${HTTP_PROXY:-}${HTTPS_PROXY:-}" ] && [ -n "$sys_proxy_candidate" ]; then
     if [ "${hf_mode:-}" = "proxy" ] || [ "${hf_mirror_mode:-}" = "proxy" ]; then
-      export _CATCAFE_HF_PROXY_FOR_DOWNLOAD="$sys_proxy_candidate"
-      echo "  HF model download step will use system proxy: ${_CATCAFE_HF_PROXY_FOR_DOWNLOAD} (per-process injection, does not affect pip)"
+      export _AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD="$sys_proxy_candidate"
+      echo "  HF model download step will use system proxy: ${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD} (per-process injection, does not affect pip)"
     fi
   fi
 

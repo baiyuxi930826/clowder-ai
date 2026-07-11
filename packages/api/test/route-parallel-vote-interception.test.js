@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-function createVoteService(catId, option) {
+function createVoteService(agentId, option) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: `[VOTE:${option}]`, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: `[VOTE:${option}]`, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -26,7 +26,7 @@ function createDeps(services, threadStore) {
       apiUrl: 'http://127.0.0.1:3004',
     },
     messageStore: {
-      append: async () => ({ id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 }),
+      append: async () => ({ id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 }),
       getRecent: () => [],
       getMentionsFor: () => [],
       getBefore: () => [],
@@ -39,7 +39,7 @@ function createDeps(services, threadStore) {
 
 describe('routeParallel vote interception', () => {
   test('captures [VOTE:xxx] and updates active vote state', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     let state = {
       v: 1,
@@ -82,7 +82,7 @@ describe('routeParallel vote interception', () => {
   });
 
   test('auto-close persists separate connector message with vote-result source', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     let state = {
       v: 1,
@@ -133,8 +133,8 @@ describe('routeParallel vote interception', () => {
     assert.equal(connectorMsgs[0].userId, 'user1');
   });
 
-  test('ignores votes from non-designated cats', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  test('ignores votes from non-designated agents', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     let state = {
       v: 1,

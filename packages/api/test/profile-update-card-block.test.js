@@ -6,14 +6,14 @@ describe('buildProfileUpdateCardBlock', () => {
   const proposal = {
     proposalId: 'prop_1',
     status: 'pending',
-    sourceCatId: 'codex',
+    sourceAgentId: 'codex',
     sourceThreadId: 'thread_1',
     targetLayer: 'primer',
     targetPath: 'relationship/codex-primer.md',
     beforeContent: 'OLD relationship notes',
     afterContent: 'NEW relationship notes',
     rationale: 'landy prefers concise updates',
-    signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+    signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
     createdBy: 'alice',
     createdAt: 1,
   };
@@ -42,7 +42,7 @@ describe('buildProfileUpdateCardBlock', () => {
     const card = mod.buildProfileUpdateCardBlock(proposal);
     const provField = card.fields.find((f) => /来源|source/i.test(f.label));
     assert.ok(provField, 'has a provenance field');
-    assert.ok(/cat-declared/.test(provField.value));
+    assert.ok(/agent-declared/.test(provField.value));
   });
 
   it('P2: lengthens Markdown fences when primer content contains backticks', async () => {

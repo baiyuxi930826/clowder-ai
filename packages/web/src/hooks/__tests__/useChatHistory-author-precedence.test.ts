@@ -42,9 +42,9 @@ describe('useChatHistory author precedence (cross-thread)', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -68,13 +68,13 @@ describe('useChatHistory author precedence (cross-thread)', () => {
     apiFetchMock.mockReset();
   });
 
-  it('treats messages with catId as assistant even when backend type is user', async () => {
+  it('treats messages with agentId as assistant even when backend type is user', async () => {
     apiFetchMock.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/api/messages')) {
         return Promise.resolve(
           new Response(
             JSON.stringify({
-              messages: [{ id: 'm1', type: 'user', catId: 'gpt52', content: 'cross-post', timestamp: ts }],
+              messages: [{ id: 'm1', type: 'user', agentId: 'gpt52', content: 'cross-post', timestamp: ts }],
               hasMore: false,
             }),
             { status: 200 },
@@ -103,7 +103,7 @@ describe('useChatHistory author precedence (cross-thread)', () => {
     expect(state.messages).toHaveLength(1);
     expect(state.messages[0]).toMatchObject({
       id: 'm1',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       type: 'assistant',
     });
   });

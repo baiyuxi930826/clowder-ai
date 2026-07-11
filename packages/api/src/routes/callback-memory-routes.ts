@@ -95,7 +95,7 @@ export async function registerCallbackMemoryRoutes(
     try {
       await deps.markerQueue.submit({
         content,
-        source: `callback:${record.catId}:${record.invocationId}`,
+        source: `callback:${record.agentId}:${record.invocationId}`,
         status: 'captured',
       });
       return { status: 'ok' };

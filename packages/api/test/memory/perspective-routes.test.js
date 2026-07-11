@@ -12,8 +12,8 @@ schemaVersion: 1
 id: F209/f209-phase-d-orientation
 title: F209 Phase D Orientation
 featureIds: [F209]
-ownerCatId: codex
-intent: Orient a fresh cat on F209 Phase D evidence.
+ownerAgentId: codex
+intent: Orient a fresh agent on F209 Phase D evidence.
 steps:
   - id: search-f209
     type: search_evidence
@@ -43,7 +43,7 @@ schemaVersion: 1
 id: F209/graph-orientation
 title: F209 Graph Orientation
 featureIds: [F209]
-ownerCatId: codex
+ownerAgentId: codex
 intent: Resolve F209 graph anchor.
 steps:
   - id: resolve-f209
@@ -65,7 +65,7 @@ schemaVersion: 1
 id: F209/graph-open
 title: F209 Graph Open
 featureIds: [F209]
-ownerCatId: codex
+ownerAgentId: codex
 intent: Resolve F209 graph anchor and open the produced route.
 steps:
   - id: resolve-f209
@@ -103,14 +103,14 @@ function evidenceItem(anchor) {
     updatedAt: '2026-05-24T00:00:00.000Z',
     sourcePath: 'docs/features/F209-evidence-recall-optimization.md',
     drillDown: {
-      tool: 'cat_cafe_read_file_slice',
+      tool: 'agent_studio_read_file_slice',
       params: { path: 'docs/features/F209-evidence-recall-optimization.md', startLine: '200', endLine: '220' },
       hint: 'open F209 Phase D feature slice',
     },
   };
 }
 
-function graphCatalog(manifest = { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }) {
+function graphCatalog(manifest = { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }) {
   return {
     list: () => [manifest],
     get: (id) => (id === manifest.id ? manifest : undefined),
@@ -180,7 +180,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorCatId=codex',
+      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -189,11 +189,11 @@ describe('perspectiveRoutes', () => {
     const body = res.json();
     assert.equal(body.planId, 'F209/f209-phase-d-orientation');
     assert.equal(body.runId, 'run-route-fixed');
-    assert.equal(body.actorCatId, 'codex');
+    assert.equal(body.actorAgentId, 'codex');
     assert.equal(body.steps[0].id, 'search-f209');
     assert.equal(body.steps[0].hitCount, 1);
     assert.equal(body.candidateAnchors[0].anchor, 'docs/features/F209-evidence-recall-optimization.md');
-    assert.equal(body.openedAnchors[0].tool, 'cat_cafe_read_file_slice');
+    assert.equal(body.openedAnchors[0].tool, 'agent_studio_read_file_slice');
     assert.equal('conclusion' in body, false);
     assert.equal('storedResults' in body, false);
   });
@@ -205,7 +205,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/missing/run?actorCatId=codex',
+      url: '/api/perspectives/F209/missing/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -225,7 +225,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/invalid/run?actorCatId=codex',
+      url: '/api/perspectives/F209/invalid/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -242,7 +242,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorCatId=codex',
+      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorAgentId=codex',
     });
     const after = readFileSync(planPath, 'utf-8');
 
@@ -259,7 +259,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorCatId=codex',
+      url: '/api/perspectives/F209/f209-phase-d-orientation/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -267,7 +267,7 @@ describe('perspectiveRoutes', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.openedAnchors[0].status, 'route_identified');
-    assert.equal(body.openedAnchors[0].tool, 'cat_cafe_read_file_slice');
+    assert.equal(body.openedAnchors[0].tool, 'agent_studio_read_file_slice');
     assert.equal(body.openedAnchors[0].content, 'open F209 Phase D feature slice');
   });
 
@@ -284,7 +284,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/graph-orientation/run?actorCatId=codex',
+      url: '/api/perspectives/F209/graph-orientation/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -303,12 +303,12 @@ describe('perspectiveRoutes', () => {
     const app = await buildApp(root, {
       openAnchor: undefined,
       graphCatalog: graphCatalog(),
-      graphStores: new Map([['project:cat-cafe', graphStore([evidenceItem('F209')])]]),
+      graphStores: new Map([['project:agent-studio', graphStore([evidenceItem('F209')])]]),
     });
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/graph-open/run?actorCatId=codex',
+      url: '/api/perspectives/F209/graph-open/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -318,7 +318,7 @@ describe('perspectiveRoutes', () => {
     assert.equal(body.steps[0].status, 'ok');
     assert.equal(body.steps[1].status, 'ok');
     assert.equal(body.openedAnchors[0].status, 'route_identified');
-    assert.equal(body.openedAnchors[0].tool, 'cat_cafe_read_file_slice');
+    assert.equal(body.openedAnchors[0].tool, 'agent_studio_read_file_slice');
     assert.equal(
       body.openedAnchors[0].content,
       '打开文件切片：read_file_slice(path="docs/features/F209-evidence-recall-optimization.md", startLine=1, endLine=120)',
@@ -342,7 +342,7 @@ describe('perspectiveRoutes', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/perspectives/F209/graph-open/run?actorCatId=codex',
+      url: '/api/perspectives/F209/graph-open/run?actorAgentId=codex',
     });
 
     rmSync(root, { recursive: true, force: true });
@@ -352,10 +352,10 @@ describe('perspectiveRoutes', () => {
     assert.equal(body.steps[0].status, 'ok');
     assert.equal(body.steps[1].status, 'ok');
     assert.equal(body.openedAnchors[0].status, 'route_identified');
-    assert.equal(body.openedAnchors[0].tool, 'cat_cafe_read_file_slice');
+    assert.equal(body.openedAnchors[0].tool, 'agent_studio_read_file_slice');
     assert.equal(
       body.openedAnchors[0].content,
-      '打开文件切片：read_file_slice(path="cat-cafe://collection/world%3Aexternal/docs/guide.md", startLine=1, endLine=120)',
+      '打开文件切片：read_file_slice(path="agent-studio://collection/world%3Aexternal/docs/guide.md", startLine=1, endLine=120)',
     );
     assert.deepEqual(body.warnings, []);
   });

@@ -1,6 +1,6 @@
 /**
  * #573: route-serial must persist messages with the OUTER parentInvocationId
- * (cat-cafe's invocation tracker id), not the INNER ownInvocationId (claude/codex
+ * (agent-studio's invocation tracker id), not the INNER ownInvocationId (claude/codex
  * CLI's own session UUID from invocation_created event).
  *
  * Background: socket broadcasts (QueueProcessor:761) tag events with parentInvocationId.
@@ -13,18 +13,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createMockServiceWithInvocationCreated(catId, text, innerInvocationId) {
+function createMockServiceWithInvocationCreated(agentId, text, innerInvocationId) {
   return {
     async *invoke() {
       // CLI emits invocation_created system_info with its own inner invocationId.
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: innerInvocationId }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -79,10 +79,10 @@ function createMockDeps(services, appendCalls) {
 
 describe('#573: route-serial parentInvocationId vs ownInvocationId', () => {
   it('persists message with parentInvocationId when both options.parentInvocationId and CLI invocation_created are set', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const innerCliInvocationId = 'cli-inner-uuid-bc758bd1';
-    const outerParentInvocationId = 'cat-cafe-outer-a25e3bd9';
+    const outerParentInvocationId = 'agent-studio-outer-a25e3bd9';
 
     const deps = createMockDeps(
       { opus: createMockServiceWithInvocationCreated('opus', '回答', innerCliInvocationId) },
@@ -112,9 +112,9 @@ describe('#573: route-serial parentInvocationId vs ownInvocationId', () => {
   });
 
   it('falls back to ownInvocationId when parentInvocationId is not provided', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
-    // Note: invokeSingleCat overrides our mock invocation_created with its own from
+    // Note: invokeSingleAgent overrides our mock invocation_created with its own from
     // registry.create(). So the actual ownInvocationId persisted is the registry-created
     // id, not what our mock service yields. This test verifies the fallback path executes
     // (extra.stream.invocationId is set) when no parentInvocationId is provided.

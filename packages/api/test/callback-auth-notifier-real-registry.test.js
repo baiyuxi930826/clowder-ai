@@ -12,10 +12,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 async function buildRealRegistryApp({ ttlMs = 1, notifier }) {
-  const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+  const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
   const { registerCallbackAuthHook } = await import('../dist/routes/callback-auth-prehandler.js');
   const registry = new InvocationRegistry({ ttlMs });
   const app = Fastify({ logger: false });
@@ -52,7 +52,7 @@ describe('P1 regression — expired actually surfaces with real InvocationRegist
     assert.equal(calls.length, 1, '砚砚 P1: notifier MUST receive expired event (was 0 in original PR)');
     assert.equal(calls[0].reason, 'expired');
     assert.equal(calls[0].threadId, 'thread-real-1');
-    assert.equal(calls[0].catId, 'opus');
+    assert.equal(calls[0].agentId, 'opus');
     assert.equal(calls[0].userId, 'user-real-1');
     assert.equal(calls[0].tool, 'post-message');
     await app.close();
@@ -79,7 +79,7 @@ describe('P1 regression — expired actually surfaces with real InvocationRegist
     assert.equal(calls.length, 1);
     assert.equal(calls[0].reason, 'invalid_token');
     assert.equal(calls[0].threadId, 'thread-real-2');
-    assert.equal(calls[0].catId, 'codex');
+    assert.equal(calls[0].agentId, 'codex');
     await app.close();
   });
 
@@ -125,7 +125,7 @@ describe('P1 regression — message source classifies as connector on reload (F1
     const notifier = new CallbackAuthSystemMessageNotifier({ messageStore, socketManager });
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -140,9 +140,9 @@ describe('P1 regression — message source classifies as connector on reload (F1
     );
     assert.equal(msg.source.connector, 'callback-auth');
     // Mirror the timeline-classifier rule from messages.ts:1209:
-    //   catId truthy → assistant/system; catId null → source ? 'connector' : 'user'/'system'
-    // With our source set, catId=null + source=callback-auth → 'connector'.
-    const derivedTimelineType = msg.catId ? 'assistant' : msg.source ? 'connector' : 'user';
+    //   agentId truthy → assistant/system; agentId null → source ? 'connector' : 'user'/'system'
+    // With our source set, agentId=null + source=callback-auth → 'connector'.
+    const derivedTimelineType = msg.agentId ? 'assistant' : msg.source ? 'connector' : 'user';
     assert.equal(derivedTimelineType, 'connector', 'reload classification is connector (not user)');
 
     // Live socket broadcast also carries source so the live and reloaded

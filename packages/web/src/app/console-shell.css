@@ -2,12 +2,108 @@
  * F056 Phase E — console-shell.css 类规则（.console-* selectors）
  *
  * console-* token 定义见 console-tokens.css。本文件只持类规则，
- * 颜色全部 var(--console-*) / var(--cafe-*)，单一真相源 theme-tokens.css。
+ * 颜色全部 var(--console-*) / var(--studio-*)，单一真相源 theme-tokens.css。
  */
 
 .console-shell {
-  background: var(--console-shell-bg);
-  color: var(--cafe-text);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--console-border-soft) 28%, transparent) 1px, transparent 1px),
+    linear-gradient(180deg, color-mix(in srgb, var(--console-border-soft) 24%, transparent) 1px, transparent 1px),
+    var(--console-shell-bg);
+  background-size: 30px 30px, 30px 30px, auto;
+  color: var(--studio-text);
+}
+
+.console-topbar {
+  background: color-mix(in oklch, var(--console-shell-bg) 74%, var(--console-panel-bg) 26%);
+  border-bottom: 1px solid var(--console-border-soft);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--console-card-bg) 56%, transparent);
+}
+
+.console-sidebar {
+  background: var(--console-panel-bg);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--console-border-soft) 58%, transparent);
+}
+
+.console-sidebar-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--console-border-soft) 78%, transparent);
+}
+
+.console-composer {
+  background: color-mix(in oklch, var(--console-shell-bg) 74%, var(--console-panel-bg) 26%);
+  border-top: 1px solid var(--console-border-soft);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--console-card-bg) 52%, transparent);
+}
+
+.console-icon-button {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  color: var(--studio-text-muted);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.console-icon-button:hover {
+  color: var(--studio-accent);
+  background: var(--console-hover-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 16%, transparent);
+}
+
+.console-icon-button[data-active="true"] {
+  color: var(--studio-accent);
+  background: color-mix(in srgb, var(--studio-accent) 13%, var(--console-card-bg) 87%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 22%, transparent);
+}
+
+.console-message-bubble {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 44%, transparent);
+}
+
+.console-message-bubble:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 14%, var(--console-border-soft) 86%),
+    var(--console-shadow-soft);
+}
+
+.console-chat-textarea {
+  min-inline-size: 0;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--console-card-bg) 76%, transparent);
+}
+
+.console-composer [data-testid="chat-input-composer-row"] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.console-chat-textarea:focus {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 14%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--studio-accent) 12%, transparent);
+}
+
+.console-empty-state {
+  max-inline-size: min(36rem, 100%);
+  background: color-mix(in oklch, var(--console-card-bg) 82%, transparent);
+  border-radius: 0.625rem;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 62%, transparent),
+    var(--console-shadow-soft);
+}
+
+@media (max-width: 640px) {
+  .console-empty-state {
+    max-inline-size: calc(100dvw - 5.25rem);
+  }
+
+  .console-composer [data-testid="chat-input-composer-row"] {
+    inline-size: calc(100dvw - 3.25rem);
+  }
 }
 
 .console-panel,
@@ -50,7 +146,7 @@
 }
 
 .console-card {
-  /* border already set in combined rule above */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 50%, transparent);
 }
 
 .console-list-card {
@@ -109,7 +205,7 @@
   background: color-mix(in srgb, var(--console-pill-bg) 94%, transparent);
   border-radius: 999px;
   padding: 0.35rem 0.7rem;
-  color: var(--cafe-text-secondary);
+  color: var(--studio-text-secondary);
   font-size: var(--console-font-label);
   font-weight: 600;
   line-height: 1;
@@ -144,7 +240,7 @@
 .console-nav-item {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--cafe-text);
+  color: var(--studio-text);
 }
 
 .console-nav-item[data-active="true"] {
@@ -157,12 +253,12 @@
 
 .console-nav-icon {
   background: color-mix(in srgb, var(--console-pill-bg) 82%, transparent);
-  color: color-mix(in srgb, var(--settings-accent, var(--cafe-interactive)) 68%, var(--cafe-text) 32%);
+  color: color-mix(in srgb, var(--settings-accent, var(--studio-interactive)) 68%, var(--studio-text) 32%);
 }
 
 .console-nav-item[data-active="true"] .console-nav-icon {
-  background: color-mix(in srgb, var(--settings-accent, var(--cafe-accent)) 14%, var(--console-card-bg) 86%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--settings-accent, var(--cafe-accent)) 16%, transparent);
+  background: color-mix(in srgb, var(--settings-accent, var(--studio-accent)) 14%, var(--console-card-bg) 86%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--settings-accent, var(--studio-accent)) 16%, transparent);
 }
 
 .console-search-field {
@@ -171,41 +267,42 @@
 }
 
 .console-search-field:focus-within {
-  border-color: color-mix(in srgb, var(--cafe-accent) 34%, var(--console-border-soft) 66%);
+  border-color: color-mix(in srgb, var(--studio-accent) 34%, var(--console-border-soft) 66%);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--cafe-accent) 18%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--studio-accent) 18%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .console-activity-rail {
   background: var(--console-rail-bg);
-  box-shadow: none;
+  box-shadow: var(--console-rail-shadow);
   backdrop-filter: none;
 }
 
 .console-activity-button {
   border: 1px solid transparent;
-  color: color-mix(in srgb, var(--item-accent, var(--cafe-interactive)) 62%, var(--cafe-text) 38%);
+  color: color-mix(in srgb, var(--item-accent, var(--studio-interactive)) 62%, var(--studio-text) 38%);
   background: transparent;
 }
 
 .console-activity-button:hover {
-  background: color-mix(in srgb, var(--item-accent, var(--cafe-accent)) 10%, var(--console-card-bg) 90%);
+  background: color-mix(in srgb, var(--item-accent, var(--studio-accent)) 10%, var(--console-card-bg) 90%);
 }
 
 .console-activity-button[data-active="true"] {
-  color: var(--item-accent, var(--cafe-accent));
-  background: color-mix(in srgb, var(--item-accent, var(--cafe-accent)) 10%, transparent);
+  color: var(--item-accent, var(--studio-accent));
+  background: color-mix(in srgb, var(--item-accent, var(--studio-accent)) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--item-accent, var(--studio-accent)) 18%, transparent);
 }
 
 .console-activity-pill {
-  background: color-mix(in srgb, var(--item-accent, var(--cafe-accent)) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--item-accent, var(--cafe-accent)) 16%, transparent);
+  background: color-mix(in srgb, var(--item-accent, var(--studio-accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--item-accent, var(--studio-accent)) 16%, transparent);
 }
 
 .console-activity-indicator {
-  background: var(--item-accent, var(--cafe-accent));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--item-accent, var(--cafe-accent)) 30%, transparent);
+  background: var(--item-accent, var(--studio-accent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--item-accent, var(--studio-accent)) 30%, transparent);
 }
 
 .session-corner-arcs {
@@ -250,8 +347,8 @@
   border-radius: 3px;
   background: linear-gradient(
     to right,
-    var(--cafe-accent) 0%,
-    var(--cafe-accent) var(--range-fill, 0%),
+    var(--studio-accent) 0%,
+    var(--studio-accent) var(--range-fill, 0%),
     var(--console-border-soft) var(--range-fill, 0%),
     var(--console-border-soft) 100%
   );
@@ -264,7 +361,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--cafe-accent);
+  background: var(--studio-accent);
   border: 2px solid var(--console-card-bg);
   box-shadow: var(--shadow-elevation-1);
   cursor: pointer;
@@ -280,14 +377,14 @@
 .console-range-slider::-moz-range-progress {
   height: 6px;
   border-radius: 3px;
-  background: var(--cafe-accent);
+  background: var(--studio-accent);
 }
 
 .console-range-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--cafe-accent);
+  background: var(--studio-accent);
   border: 2px solid var(--console-card-bg);
   box-shadow: var(--shadow-elevation-1);
   cursor: pointer;
@@ -295,8 +392,11 @@
 
 /* ── Chat container scrollbar — visible thin scrollbar for position context ── */
 [data-chat-container] {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--console-card-bg) 20%, transparent), transparent 18rem),
+    transparent;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--cafe-text-muted) 72%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--studio-text-muted) 72%, transparent) transparent;
 }
 [data-chat-container]::-webkit-scrollbar {
   width: 10px;
@@ -305,13 +405,13 @@
   background: transparent;
 }
 [data-chat-container]::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--cafe-text-muted) 72%, transparent);
+  background-color: color-mix(in srgb, var(--studio-text-muted) 72%, transparent);
   background-clip: content-box;
   border: 3px solid transparent;
   border-radius: 999px;
 }
 [data-chat-container]::-webkit-scrollbar-thumb:hover {
-  background-color: var(--cafe-text-muted);
+  background-color: var(--studio-text-muted);
 }
 
 /* ── Divider primitives — single source of truth for section separators ── */

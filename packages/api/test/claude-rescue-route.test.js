@@ -1,9 +1,9 @@
 // @ts-check
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 describe('claude rescue routes', () => {
   async function buildApp(overrides = {}) {

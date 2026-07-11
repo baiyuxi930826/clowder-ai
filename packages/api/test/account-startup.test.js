@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
+describe('accountStartupHook (baiyuxi-agent-studio#340 fail-fast)', () => {
   let globalRoot;
   let projectRoot;
   let previousGlobalRoot;
@@ -13,18 +13,18 @@ describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
   beforeEach(async () => {
     globalRoot = await mkdtemp(join(tmpdir(), 'acct-startup-'));
     projectRoot = await mkdtemp(join(tmpdir(), 'acct-startup-proj-'));
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     previousHome = process.env.HOME;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
-    // Isolate homedir so the homedir migration doesn't pick up real ~/.cat-cafe/ files
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
+    // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
     process.env.HOME = globalRoot;
-    await mkdir(join(globalRoot, '.cat-cafe'), { recursive: true });
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(globalRoot, '.agent-studio'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
   });
 
   afterEach(async () => {
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     if (previousHome === undefined) delete process.env.HOME;
     else process.env.HOME = previousHome;
     await rm(globalRoot, { recursive: true, force: true });
@@ -60,14 +60,14 @@ describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
 
     const catalog = {
       version: 2,
-      breeds: [],
+      roles: [],
       roster: {},
       reviewPolicy: {},
       accounts: {
         'custom-ant': { authType: 'api_key' },
       },
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(catalog), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog), 'utf-8');
 
     const result = accountStartupHook(projectRoot);
     assert.equal(result.accountCount, 1);
@@ -80,7 +80,7 @@ describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
 
     // Legacy profiles with no valid entries → 0 accounts migrated
     await writeFile(
-      join(globalRoot, '.cat-cafe', 'provider-profiles.json'),
+      join(globalRoot, '.agent-studio', 'provider-profiles.json'),
       JSON.stringify({ version: 2, providers: [] }),
       'utf-8',
     );
@@ -98,7 +98,7 @@ describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
     resetMigrationState();
 
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.json'),
       JSON.stringify({
         version: 2,
         providers: [{ id: 'shared', authType: 'api_key', baseUrl: 'https://conflict.example' }],
@@ -117,7 +117,7 @@ describe('accountStartupHook (clowder-ai#340 fail-fast)', () => {
     resetMigrationState();
 
     writeCatalogAccount(projectRoot, 'claude', { authType: 'oauth' });
-    await writeFile(join(globalRoot, '.cat-cafe', 'credentials.json'), '{not valid json', 'utf-8');
+    await writeFile(join(globalRoot, '.agent-studio', 'credentials.json'), '{not valid json', 'utf-8');
 
     assert.throws(() => accountStartupHook(projectRoot), /credentials read failed/i);
   });

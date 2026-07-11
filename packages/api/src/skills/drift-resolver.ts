@@ -11,7 +11,7 @@
 import { lstat, mkdir, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { MountRules } from '@cat-cafe/shared';
+import type { MountRules } from '@agent-studio/shared';
 import { withCapabilityLock } from '../config/capabilities/capability-orchestrator.js';
 import { isValidSkillName } from '../config/governance/skill-sync.js';
 import { buildSkillMountTargets } from '../utils/skill-mount.js';
@@ -66,7 +66,7 @@ async function syncDriftUnlocked(
   const targets = buildSkillMountTargets(projectRoot, homedir(), mountRules);
   const overriddenSkills = new Set<string>();
   const backups: BlockerBackup[] = [];
-  const backupDir = join(projectRoot, '.cat-cafe', '.drift-backup');
+  const backupDir = join(projectRoot, '.agent-studio', '.drift-backup');
 
   for (const conflict of drift.conflicts ?? []) {
     if (!isValidSkillName(conflict.skill)) continue;

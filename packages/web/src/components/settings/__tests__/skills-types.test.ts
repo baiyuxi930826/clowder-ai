@@ -8,7 +8,7 @@ function makeSkillItem(overrides: Partial<SettingsSkillItem> = {}): SettingsSkil
     name: 'test-skill',
     category: '工具',
     trigger: '/test',
-    source: 'cat-cafe',
+    source: 'agent-studio',
     governance: {
       mounts: { claude: true, codex: true, gemini: false, kimi: false },
       mountedCount: 2,
@@ -112,9 +112,9 @@ describe('composeSkillItems', () => {
       {
         id: 'weixin-mp',
         type: 'skill',
-        source: 'cat-cafe',
+        source: 'agent-studio',
         enabled: true,
-        cats: { claude: true },
+        agents: { claude: true },
         pluginId: 'weixin-mp',
       },
     ];
@@ -136,7 +136,7 @@ describe('composeSkillItems', () => {
       summary: { total: 1, allMounted: true, registrationConsistent: true },
       staleness: null,
     };
-    const caps: CapabilityBoardItem[] = [{ id: 'tdd', type: 'skill', source: 'cat-cafe', enabled: true, cats: {} }];
+    const caps: CapabilityBoardItem[] = [{ id: 'tdd', type: 'skill', source: 'agent-studio', enabled: true, agents: {} }];
     const result = composeSkillItems(governance, caps);
     expect(result[0].pluginId).toBeUndefined();
   });
@@ -156,7 +156,7 @@ describe('composeSkillItems', () => {
       staleness: null,
     };
     const caps: CapabilityBoardItem[] = [
-      { id: 'tdd', type: 'skill', source: 'cat-cafe', enabled: false, globalEnabled: true, cats: {} },
+      { id: 'tdd', type: 'skill', source: 'agent-studio', enabled: false, globalEnabled: true, agents: {} },
     ];
 
     const result = composeSkillItems(governance, caps);
@@ -164,14 +164,14 @@ describe('composeSkillItems', () => {
     expect(result[0].controls?.enabled).toBe(true);
   });
 
-  it('prefers non-plugin Cat Cafe capabilities for same-id source skills', () => {
+  it('prefers non-plugin Agent Studio capabilities for same-id source skills', () => {
     const governance: SkillsData = {
       skills: [
         {
           name: 'debugging',
           category: 'SOP',
           trigger: '/debugging',
-          source: 'cat-cafe',
+          source: 'agent-studio',
           globalEnabled: true,
           mountPaths: ['claude'],
           mounts: { claude: true, codex: false, gemini: false, kimi: false },
@@ -185,17 +185,17 @@ describe('composeSkillItems', () => {
       {
         id: 'debugging',
         type: 'skill',
-        source: 'cat-cafe',
+        source: 'agent-studio',
         enabled: true,
-        cats: { codex: true },
+        agents: { codex: true },
         mountPaths: ['claude'],
       },
       {
         id: 'debugging',
         type: 'skill',
-        source: 'cat-cafe',
+        source: 'agent-studio',
         enabled: false,
-        cats: { codex: false },
+        agents: { codex: false },
         pluginId: 'same-id-plugin',
         mountPaths: [],
       },

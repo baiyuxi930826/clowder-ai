@@ -1,8 +1,8 @@
 'use client';
 
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useThreadLiveness } from '@/hooks/useThreadScopedSelectors';
-import type { CatStatusType, LivenessWarningSnapshot } from '@/stores/chat-types';
+import type { AgentStatusType, LivenessWarningSnapshot } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 
 function formatDuration(ms: number): string {
@@ -71,46 +71,46 @@ function SquareIcon({ className }: { className?: string }) {
 }
 
 interface ThinkingIndicatorProps {
-  onCancel?: (threadId: string, catId?: string) => void;
+  onCancel?: (threadId: string, agentId?: string) => void;
   threadId?: string;
 }
 
 /**
- * Single-cat thinking indicator.
- * Shows a simple banner when only one cat is being invoked (execute mode).
+ * Single-agent thinking indicator.
+ * Shows a simple banner when only one agent is being invoked (execute mode).
  * F118 Phase C: Extended with liveness warning states.
  */
 export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps) {
   const currentThreadId = useChatStore((s) => s.currentThreadId);
   const effectiveThreadId = threadId ?? currentThreadId;
-  const { targetCats, catStatuses, catStatusDetails, catInvocations, activeInvocations } =
+  const { targetAgents, agentStatuses, agentStatusDetails, agentInvocations, activeInvocations } =
     useThreadLiveness(effectiveThreadId);
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
 
   // Derive display+cancel target from the same truth source (activeInvocations)
-  // to avoid "显示 A、取消 B" when targetCats is stale.
+  // to avoid "显示 A、取消 B" when targetAgents is stale.
   const slots = Object.values(activeInvocations ?? {});
-  const catId = slots.length === 1 ? slots[0]?.catId : targetCats.length === 1 ? targetCats[0] : undefined;
-  if (!catId) return null;
-  const status: CatStatusType = catStatuses[catId] ?? 'pending';
+  const agentId = slots.length === 1 ? slots[0]?.agentId : targetAgents.length === 1 ? targetAgents[0] : undefined;
+  if (!agentId) return null;
+  const status: AgentStatusType = agentStatuses[agentId] ?? 'pending';
   if (status === 'done') return null;
 
-  const catData = getCatById(catId);
-  const name = catData?.displayName ?? catId;
-  const warning: LivenessWarningSnapshot | undefined = catInvocations?.[catId]?.livenessWarning;
+  const agentData = getAgentById(agentId);
+  const name = agentData?.displayName ?? agentId;
+  const warning: LivenessWarningSnapshot | undefined = agentInvocations?.[agentId]?.livenessWarning;
 
   // F118 D2: spawning — CLI not yet connected, earliest signal
   if (status === 'spawning') {
     return (
-      <div className="px-5 py-2 border-b border-cafe bg-cafe-surface-elevated">
+      <div className="px-5 py-2 border-b border-studio bg-studio-surface-elevated">
         <div className="flex items-center gap-2">
-          <span className="text-sm leading-none animate-bounce">🐾</span>
-          <span className="text-sm text-cafe-secondary">{name} 启动中</span>
+          <SquareIcon className="w-3.5 h-3.5 animate-bounce text-studio-secondary" />
+          <span className="text-sm text-studio-secondary">{name} 启动中</span>
           <span className="flex items-center gap-0.5">
             {[0, 1, 2].map((i) => (
               <span
                 key={i}
-                className="inline-block w-1 h-1 rounded-full bg-cafe-secondary animate-bounce"
+                className="inline-block w-1 h-1 rounded-full bg-studio-secondary animate-bounce"
                 style={{ animationDelay: `${i * 150}ms`, animationDuration: '0.8s' }}
               />
             ))}
@@ -136,10 +136,10 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
           <div className="flex items-center gap-2.5 min-w-0">
             <TimerIcon className="w-4 h-4 animate-pulse flex-shrink-0" style={{ color: 'var(--semantic-warning)' }} />
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-sm font-semibold" style={{ color: 'var(--cafe-text)' }}>
+              <span className="text-sm font-semibold" style={{ color: 'var(--studio-text)' }}>
                 {name} 静默等待中… {elapsed}
               </span>
-              <span className="text-xs" style={{ color: 'var(--cafe-text-secondary)' }}>
+              <span className="text-xs" style={{ color: 'var(--studio-text-secondary)' }}>
                 {warning.state === 'busy-silent'
                   ? '进程存活且 CPU 活跃，可能正在执行工具或等待 API 响应'
                   : '进程存活，等待响应中'}
@@ -150,8 +150,8 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
             <button
               type="button"
               data-testid="cancel-btn"
-              onClick={() => onCancel(effectiveThreadId, catId)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-[var(--cafe-surface)] flex-shrink-0 transition-opacity hover:opacity-90"
+              onClick={() => onCancel(effectiveThreadId, agentId)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-[var(--studio-surface)] flex-shrink-0 transition-opacity hover:opacity-90"
               style={{ backgroundColor: 'var(--semantic-warning)' }}
             >
               <SquareIcon className="w-3.5 h-3.5" />
@@ -179,10 +179,10 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
           <div className="flex items-center gap-2.5 min-w-0">
             <TriangleAlertIcon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--semantic-critical)' }} />
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-sm font-semibold" style={{ color: 'var(--cafe-text)' }}>
+              <span className="text-sm font-semibold" style={{ color: 'var(--studio-text)' }}>
                 {name} 可能卡住了 — {elapsed} 无输出
               </span>
-              <span className="text-xs" style={{ color: 'var(--cafe-text-secondary)' }}>
+              <span className="text-xs" style={{ color: 'var(--studio-text-secondary)' }}>
                 {warning.state === 'idle-silent'
                   ? '进程存活但 CPU 平坦，未检测到工具执行或 API 活动'
                   : '进程可能无响应'}
@@ -193,8 +193,8 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
             <button
               type="button"
               data-testid="cancel-btn"
-              onClick={() => onCancel(effectiveThreadId, catId)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-[var(--cafe-surface)] flex-shrink-0 transition-opacity hover:opacity-90"
+              onClick={() => onCancel(effectiveThreadId, agentId)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-[var(--studio-surface)] flex-shrink-0 transition-opacity hover:opacity-90"
               style={{ backgroundColor: 'var(--semantic-critical)' }}
             >
               <SquareIcon className="w-3.5 h-3.5" />
@@ -207,14 +207,14 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
   }
 
   // Default: normal thinking/streaming indicator.
-  // F210 H3: agy trajectory 进度（catStatusDetails）覆盖默认"回复中/思考中"，让 agy 长任务过程在
-  // chat 区单行可见（折叠，不刷屏；done 后该 cat 不在 streaming/pending → 此分支不渲染）。
-  const agyProgress = catStatusDetails?.[catId];
+  // F210 H3: agy trajectory 进度（agentStatusDetails）覆盖默认"回复中/思考中"，让 agy 长任务过程在
+  // chat 区单行可见（折叠，不刷屏；done 后该 agent 不在 streaming/pending → 此分支不渲染）。
+  const agyProgress = agentStatusDetails?.[agentId];
   return (
-    <div className="px-5 py-2 border-b border-cafe bg-cafe-surface-elevated">
+    <div className="px-5 py-2 border-b border-studio bg-studio-surface-elevated">
       <div className="flex items-center gap-2">
-        <span className="text-sm leading-none animate-bounce">🐾</span>
-        <span className="text-sm text-cafe-secondary">
+        <SquareIcon className="w-3.5 h-3.5 animate-bounce text-studio-secondary" />
+        <span className="text-sm text-studio-secondary">
           {name}
           {agyProgress ? ` · ${agyProgress}` : status === 'streaming' ? '回复中' : '思考中'}
         </span>
@@ -223,7 +223,7 @@ export function ThinkingIndicator({ onCancel, threadId }: ThinkingIndicatorProps
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className="inline-block w-1 h-1 rounded-full bg-cafe-secondary animate-bounce"
+              className="inline-block w-1 h-1 rounded-full bg-studio-secondary animate-bounce"
               style={{ animationDelay: `${i * 150}ms`, animationDuration: '0.8s' }}
             />
           ))}

@@ -3,14 +3,14 @@
  *
  * Decouples concierge context logic from routing core (GuideRoutingInterceptor 同模式).
  *
- * Called once before the per-cat loop:
+ * Called once before the per-agent loop:
  *   const conciergeCtx = await prepareConciergeContext(routeThread, userId, deps.invocationDeps.conciergeConfigStore);
  *   // Inside buildInvocationContext:
  *   ...conciergeCtx,
  */
 
-import type { ConciergeConfig } from '@cat-cafe/shared';
-import type { Thread } from '../cats/services/stores/ports/ThreadStore.js';
+import type { ConciergeConfig } from '@agent-studio/shared';
+import type { Thread } from '../agents/services/stores/ports/ThreadStore.js';
 import type { IConciergeConfigStore } from './ConciergeConfigStore.js';
 
 /** Shape spread into buildInvocationContext when thread is a concierge thread. */
@@ -39,19 +39,19 @@ export async function prepareConciergeContext(
 }
 
 /**
- * Per-cat injection gate (GuideRoutingInterceptor.guideContextForCat 同模式).
+ * Per-agent injection gate (GuideRoutingInterceptor.guideContextForAgent 同模式).
  *
- * Returns ConciergeInvocationContext only when catId === config.dutyCatProfileId.
- * All other cats on a concierge thread (A2A, user @mentions) get empty context —
- * the 岗位 prompt is exclusively for the configured duty cat.
+ * Returns ConciergeInvocationContext only when agentId === config.dutyAgentProfileId.
+ * All other agents on a concierge thread (A2A, user @mentions) get empty context —
+ * the 岗位 prompt is exclusively for the configured duty agent.
  *
- * Usage (inside per-cat loop):
- *   ...conciergeContextForCat(conciergeCtx, catId),
+ * Usage (inside per-agent loop):
+ *   ...conciergeContextForAgent(conciergeCtx, agentId),
  */
-export function conciergeContextForCat(
+export function conciergeContextForAgent(
   ctx: ConciergeInvocationContext | Record<string, never>,
-  catId: string,
+  agentId: string,
 ): ConciergeInvocationContext | Record<string, never> {
   if (!('conciergeConfig' in ctx)) return {};
-  return ctx.conciergeConfig.dutyCatProfileId === catId ? ctx : {};
+  return ctx.conciergeConfig.dutyAgentProfileId === agentId ? ctx : {};
 }

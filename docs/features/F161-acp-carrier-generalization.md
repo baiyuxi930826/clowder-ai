@@ -14,7 +14,7 @@ created: 2026-04-13
 
 F149 交付了完整的 ACP runtime operations（进程池 / session lease / lifecycle / watchdog），但第一载体只有 Gemini。operator experience（2026-03-31）：
 
-> "我们要支持acp这个协议 支持Siameseacp接入 其实 codex 和claude code也支持这个协议。"
+> "我们要支持acp这个协议 支持Andyacp接入 其实 codex 和claude code也支持这个协议。"
 
 当前 `AcpProcessPool` 和 `AcpClient` 的接口没有 Gemini-specific 的硬依赖，但"没有 hard dependency ≠ 已验证可泛化"。F161 的目标是让第二个 ACP carrier 走通同一套池化/lease 模型，验证泛化性。
 

@@ -5,12 +5,12 @@
  *   force-reset 's releaseThread(threadId) has NO user scope — on a shared/system thread,
  *   one user can clear another user's processingSlots without aborting their controller or
  *   canceling their records → broken liveness state for other users.
- *   Fix: use per-cat releaseSlot(tid, cid) scoped to cancelledCatIds from cancelAll.
+ *   Fix: use per-agent releaseSlot(tid, cid) scoped to cancelledAgentIds from cancelAll.
  *
- * P2: orphan cancel multi-cat record false positive
- *   orphan cancel finds a record by targetCats.includes(catId) and marks the ENTIRE record
- *   canceled, even if sibling cats are still actively running in the tracker.
- *   Fix: only apply orphan cancel when record is single-cat OR all sibling slots are gone.
+ * P2: orphan cancel multi-agent record false positive
+ *   orphan cancel finds a record by targetAgents.includes(agentId) and marks the ENTIRE record
+ *   canceled, even if sibling agents are still actively running in the tracker.
+ *   Fix: only apply orphan cancel when record is single-agent OR all sibling slots are gone.
  *
  * RED → GREEN after fixes in packages/api/src/routes/queue.ts
  */
@@ -20,7 +20,7 @@ import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
 const { queueRoutes } = await import('../dist/routes/queue.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 const THREAD_ID = 'thread-scope-guard';
 const USER_A = 'user-a';
@@ -51,7 +51,7 @@ function makeRecordStore(records = []) {
 }
 
 function makeTracker({ activeSlots = {} } = {}) {
-  // activeSlots: { 'threadId:catId': userId }
+  // activeSlots: { 'threadId:agentId': userId }
   const cancelAllCalls = [];
   const cancelAllReturnFn = (tid, uid) =>
     // Return only slots owned by uid in this thread
@@ -65,15 +65,15 @@ function makeTracker({ activeSlots = {} } = {}) {
       return Boolean(activeSlots[`${tid}:${cid}`]);
     },
     getUserId: (tid, cid) => activeSlots[`${tid}:${cid}`] ?? null,
-    cancel: () => ({ cancelled: false, catIds: [] }),
+    cancel: () => ({ cancelled: false, agentIds: [] }),
     getActiveSlots: (tid) =>
       Object.entries(activeSlots)
         .filter(([k]) => k.startsWith(`${tid}:`))
-        .map(([k]) => ({ catId: k.split(':')[1], startedAt: Date.now() })),
+        .map(([k]) => ({ agentId: k.split(':')[1], startedAt: Date.now() })),
     cancelAll: (tid, uid, reason) => {
-      const catIds = cancelAllReturnFn(tid, uid);
-      cancelAllCalls.push({ tid, uid, reason, catIds });
-      return catIds;
+      const agentIds = cancelAllReturnFn(tid, uid);
+      cancelAllCalls.push({ tid, uid, reason, agentIds });
+      return agentIds;
     },
     cancelAllCalls,
   };
@@ -140,7 +140,7 @@ describe('force-reset: does not affect other users processingSlots (P1 scope gua
         id: 'inv-user-a',
         threadId: THREAD_ID,
         userId: USER_A,
-        targetCats: [CAT_OPUS],
+        targetAgents: [CAT_OPUS],
         status: 'running',
         idempotencyKey: 'idem-a',
         intent: 'execute',
@@ -155,7 +155,7 @@ describe('force-reset: does not affect other users processingSlots (P1 scope gua
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/force-reset`,
-      headers: { 'x-cat-cafe-user': USER_A },
+      headers: { 'x-agent-studio-user': USER_A },
     });
 
     assert.equal(res.statusCode, 200);
@@ -180,11 +180,11 @@ describe('force-reset: does not affect other users processingSlots (P1 scope gua
   });
 });
 
-// ── P2: orphan cancel multi-cat record sibling guard ──
+// ── P2: orphan cancel multi-agent record sibling guard ──
 
-describe('orphan cancel: does not cancel multi-cat record with active siblings (P2)', () => {
-  it('returns 404 (skips orphan cancel) when sibling cat has active tracker slot', async () => {
-    // Multi-cat invocation: opus (orphan, no slot) + codex (STILL active in tracker)
+describe('orphan cancel: does not cancel multi-agent record with active siblings (P2)', () => {
+  it('returns 404 (skips orphan cancel) when sibling agent has active tracker slot', async () => {
+    // Multi-agent invocation: opus (orphan, no slot) + codex (STILL active in tracker)
     const tracker = makeTracker({
       activeSlots: {
         [`${THREAD_ID}:${CAT_CODEX}`]: USER_A, // codex sibling is still running
@@ -193,10 +193,10 @@ describe('orphan cancel: does not cancel multi-cat record with active siblings (
 
     const recordStore = makeRecordStore([
       {
-        id: 'inv-multi-cat',
+        id: 'inv-multi-agent',
         threadId: THREAD_ID,
         userId: USER_A,
-        targetCats: [CAT_OPUS, CAT_CODEX], // multi-cat record
+        targetAgents: [CAT_OPUS, CAT_CODEX], // multi-agent record
         status: 'running',
         idempotencyKey: 'idem-multi',
         intent: 'execute',
@@ -211,20 +211,20 @@ describe('orphan cancel: does not cancel multi-cat record with active siblings (
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_OPUS}`,
-      headers: { 'x-cat-cafe-user': USER_A },
+      headers: { 'x-agent-studio-user': USER_A },
     });
 
     // Must NOT mark the entire record canceled (codex sibling is still active)
     assert.equal(
       res.statusCode,
       404,
-      `Should NOT cancel multi-cat record when sibling ${CAT_CODEX} is active. Got: ${res.statusCode}`,
+      `Should NOT cancel multi-agent record when sibling ${CAT_CODEX} is active. Got: ${res.statusCode}`,
     );
-    assert.equal(recordStore.updates.length, 0, 'multi-cat record must NOT be marked canceled');
+    assert.equal(recordStore.updates.length, 0, 'multi-agent record must NOT be marked canceled');
   });
 
-  it('cancels multi-cat record when ALL siblings have no active tracker slot', async () => {
-    // Multi-cat: opus (orphan, no slot) + codex (also orphan, no slot)
+  it('cancels multi-agent record when ALL siblings have no active tracker slot', async () => {
+    // Multi-agent: opus (orphan, no slot) + codex (also orphan, no slot)
     const tracker = makeTracker({ activeSlots: {} }); // no active slots at all
 
     const recordStore = makeRecordStore([
@@ -232,7 +232,7 @@ describe('orphan cancel: does not cancel multi-cat record with active siblings (
         id: 'inv-multi-all-orphan',
         threadId: THREAD_ID,
         userId: USER_A,
-        targetCats: [CAT_OPUS, CAT_CODEX],
+        targetAgents: [CAT_OPUS, CAT_CODEX],
         status: 'running',
         idempotencyKey: 'idem-all-orphan',
         intent: 'execute',
@@ -246,7 +246,7 @@ describe('orphan cancel: does not cancel multi-cat record with active siblings (
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_OPUS}`,
-      headers: { 'x-cat-cafe-user': USER_A },
+      headers: { 'x-agent-studio-user': USER_A },
     });
 
     // All siblings gone — safe to cancel the record

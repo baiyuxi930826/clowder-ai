@@ -22,7 +22,7 @@
  *
  * P1-B cloud fix: muted=true → ballState=hidden → early return suppressed panel + toolbar,
  *   making the rail-toggle unmute path unreachable. Fix: when muted+surfaceState≠collapsed
- *   (user explicitly opened toolbar via rail toggle), override hidden→sleeping so the cat
+ *   (user explicitly opened toolbar via rail toggle), override hidden→sleeping so the agent
  *   body and toolbar both render, allowing access to the panel's "取消静音" control.
  */
 
@@ -190,7 +190,7 @@ export function ConciergeHost() {
         onDragStop={handleDragStop}
         style={{ position: 'fixed', zIndex: 30, pointerEvents: 'none' }}
       >
-        {/* Layer 1: Cat body */}
+        {/* Layer 1: Agent body */}
         <ConciergeBall ballState={effectiveBallState} />
         {/* Layer 2: Ability toolbar — absolute, resolves relative to this wrapper */}
         <ConciergeToolbar />

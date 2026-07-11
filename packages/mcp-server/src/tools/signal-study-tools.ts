@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
-const SIGNAL_USER = process.env['CAT_CAFE_SIGNAL_USER']?.trim() || 'codex';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
+const SIGNAL_USER = process.env['AGENT_STUDIO_SIGNAL_USER']?.trim() || 'codex';
 
 async function apiJson(
   path: string,
@@ -11,7 +11,7 @@ async function apiJson(
 ): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   try {
     const headers = new Headers(init?.headers);
-    headers.set('X-Cat-Cafe-User', SIGNAL_USER);
+    headers.set('X-Agent-Studio-User', SIGNAL_USER);
     if (init?.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
@@ -188,7 +188,7 @@ export const signalStartStudyInputSchema = {
 export const signalSaveNotesInputSchema = {
   articleId: z.string().min(1).describe('Article ID'),
   notes: z.string().min(1).describe('Markdown study notes'),
-  participants: z.array(z.string()).optional().describe('Cat IDs who participated'),
+  participants: z.array(z.string()).optional().describe('Agent IDs who participated'),
 };
 
 export const signalListStudiesInputSchema = {
@@ -200,7 +200,7 @@ export const signalListStudiesInputSchema = {
 export const signalGeneratePodcastInputSchema = {
   articleId: z.string().min(1).describe('Article ID'),
   mode: z.enum(['essence', 'deep']).describe('Podcast mode: essence (2-3 min) or deep (10 min)'),
-  speakers: z.array(z.string()).optional().describe('Cat IDs for voices (1-3)'),
+  speakers: z.array(z.string()).optional().describe('Agent IDs for voices (1-3)'),
 };
 
 export const signalStudyTools = [
@@ -261,7 +261,7 @@ export const signalStudyTools = [
     description:
       'Generate a podcast from an article study. ' +
       'MODE SELECTION: essence = 2-3 min quick overview, deep = 10 min thorough analysis. ' +
-      'Optional speakers param takes cat IDs for voice assignments (1-3 speakers). ' +
+      'Optional speakers param takes agent IDs for voice assignments (1-3 speakers). ' +
       'Returns an artifact ID and state (queued → processing → complete).',
     inputSchema: signalGeneratePodcastInputSchema,
     handler: handleGeneratePodcast,

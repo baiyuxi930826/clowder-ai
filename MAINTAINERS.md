@@ -6,7 +6,7 @@
 
 <a id="english"></a>
 
-This guide is for **maintainers and triagers** of the Clowder AI project. If you're looking for how to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+This guide is for **maintainers and triagers** of the Baiyuxi Agent Studio project. If you're looking for how to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 1. Issue Triage
 
@@ -41,7 +41,7 @@ Before creating new work, search for overlap:
 
 ```bash
 # Search existing features and roadmap
-gh issue list --repo zts212653/clowder-ai --state open --search "{keywords}"
+gh issue list --repo baiyuxi930826/clowder-ai --state open --search "{keywords}"
 ```
 
 | Result | Action |
@@ -85,13 +85,13 @@ We'll credit the original reporter in the upstream fix.
 After reading, responding, and making an initial assessment, add the `triaged` label:
 
 ```bash
-gh issue edit {N} --repo zts212653/clowder-ai --add-label "triaged"
+gh issue edit {N} --repo baiyuxi930826/clowder-ai --add-label "triaged"
 ```
 
 If the issue needs a maintainer decision on direction or scope:
 
 ```bash
-gh issue edit {N} --repo zts212653/clowder-ai --add-label "needs-maintainer-decision"
+gh issue edit {N} --repo baiyuxi930826/clowder-ai --add-label "needs-maintainer-decision"
 ```
 
 ---
@@ -146,7 +146,7 @@ We use **GitHub's native Assignees** to track who's working on what. No custom `
 | **Claim an issue** (maintainer) | Assign yourself: `gh issue edit {N} --add-assignee @me` |
 | **Claim an issue** (contributor) | Comment "I'd like to work on this" — a maintainer will assign you |
 | **Check who's on it** | Look at the Assignees field (avatar shown on issue cards) |
-| **Find your assignments** | `gh issue list --repo zts212653/clowder-ai --assignee @me` |
+| **Find your assignments** | `gh issue list --repo baiyuxi930826/clowder-ai --assignee @me` |
 | **Step back from an issue** | Unassign yourself + comment explaining why |
 
 ### Timeout Rules
@@ -228,7 +228,7 @@ will be preserved and credited in the upstream fix.
 
 When discussing issues across contexts, **always include the repository prefix**:
 
-- `clowder-ai#58` or `cat-cafe#120` — unambiguous
+- `clowder-ai#58` or `agent-studio#120` — unambiguous
 - `#58` (bare number) — only use in PR bodies for GitHub auto-close syntax (`Fixes #58`)
 
 **In comments, discussions, and cross-references, always use the full prefix.**
@@ -277,7 +277,7 @@ Your first week:
 
 1. Read this guide and [CONTRIBUTING.md](CONTRIBUTING.md)
 2. Set up GitHub notifications for the repository
-3. Review the [current label list](https://github.com/zts212653/clowder-ai/labels) — familiarize yourself with what exists
+3. Review the [current label list](https://github.com/baiyuxi930826/clowder-ai/labels) — familiarize yourself with what exists
 4. Browse `docs/features/` to understand active Feature Docs
 5. Check `docs/ROADMAP.md` for current priorities
 6. Start with issue triage — it's the best way to learn the project's scope
@@ -288,7 +288,7 @@ Your first week:
 
 <a id="中文"></a>
 
-本指南面向 Clowder AI 项目的 **maintainer 和 triager**。如果你想了解如何贡献代码，请看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+本指南面向 Baiyuxi Agent Studio 项目的 **maintainer 和 triager**。如果你想了解如何贡献代码，请看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 1. Issue 分类（Triage）
 
@@ -322,7 +322,7 @@ Your first week:
 开新工作前，先搜有没有重叠：
 
 ```bash
-gh issue list --repo zts212653/clowder-ai --state open --search "{关键词}"
+gh issue list --repo baiyuxi930826/clowder-ai --state open --search "{关键词}"
 ```
 
 | 结果 | 处置 |
@@ -365,13 +365,13 @@ gh issue list --repo zts212653/clowder-ai --state open --search "{关键词}"
 读完、回复、做完初判后，**必须打 `triaged`**：
 
 ```bash
-gh issue edit {N} --repo zts212653/clowder-ai --add-label "triaged"
+gh issue edit {N} --repo baiyuxi930826/clowder-ai --add-label "triaged"
 ```
 
 需要高级 maintainer 拍板方向时：
 
 ```bash
-gh issue edit {N} --repo zts212653/clowder-ai --add-label "needs-maintainer-decision"
+gh issue edit {N} --repo baiyuxi930826/clowder-ai --add-label "needs-maintainer-decision"
 ```
 
 ---
@@ -426,7 +426,7 @@ gh issue edit {N} --repo zts212653/clowder-ai --add-label "needs-maintainer-deci
 | **认领 issue**（maintainer） | 把自己 assign 上去：`gh issue edit {N} --add-assignee @me` |
 | **认领 issue**（贡献者） | 评论"I'd like to work on this"，maintainer 会 assign |
 | **看谁在做** | 看 Assignees 字段（issue 卡片上直接显示头像） |
-| **查自己的认领** | `gh issue list --repo zts212653/clowder-ai --assignee @me` |
+| **查自己的认领** | `gh issue list --repo baiyuxi930826/clowder-ai --assignee @me` |
 | **放弃认领** | 取消 assign + 评论说明原因 |
 
 ### 超时规则
@@ -557,7 +557,7 @@ Feature 编号（`F001`、`F002`、……）由**高级 maintainer 分配**。�
 
 1. 读完本指南和 [CONTRIBUTING.md](CONTRIBUTING.md)
 2. 设置仓库的 GitHub 通知
-3. 看看[当前标签列表](https://github.com/zts212653/clowder-ai/labels)，熟悉现有标签
+3. 看看[当前标签列表](https://github.com/baiyuxi930826/clowder-ai/labels)，熟悉现有标签
 4. 浏览 `docs/features/` 了解活跃的 Feature Doc
 5. 看 `docs/ROADMAP.md` 了解当前优先级
 6. 从 Issue triage 开始——这是了解项目 scope 的最佳方式

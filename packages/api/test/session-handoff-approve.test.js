@@ -8,20 +8,20 @@ describe('approveSessionHandoff (commit-point model)', () => {
   let handoffStore;
 
   beforeEach(async () => {
-    const approveMod = await import('../dist/domains/cats/services/session/sessionHandoffApprove.js');
+    const approveMod = await import('../dist/domains/agents/services/session/sessionHandoffApprove.js');
     approveSessionHandoff = approveMod.approveSessionHandoff;
-    const chainMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const chainMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     chainStore = new chainMod.SessionChainStore();
-    const handoffMod = await import('../dist/domains/cats/services/stores/ports/SessionHandoffProposalStore.js');
+    const handoffMod = await import('../dist/domains/agents/services/stores/ports/SessionHandoffProposalStore.js');
     handoffStore = new handoffMod.InMemorySessionHandoffProposalStore();
   });
 
   const setup = () => {
-    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', catId: 'opus-45', userId: 'u1' });
+    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', agentId: 'opus-45', userId: 'u1' });
     const prop = handoffStore.create({
       sourceThreadId: 't1',
       sourceSessionId: session.id,
-      sourceCatId: 'opus-45',
+      sourceAgentId: 'opus-45',
       userId: 'u1',
       note: { done: 'wrote B1', nextSteps: 'write B2' },
     });

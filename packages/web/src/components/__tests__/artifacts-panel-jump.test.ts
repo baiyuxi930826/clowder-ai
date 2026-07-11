@@ -18,7 +18,7 @@ vi.mock('@/hooks/useThreadArtifacts', () => ({
         type: 'file',
         name: 'old.pdf',
         url: '/uploads/old.pdf',
-        catId: 'c',
+        agentId: 'c',
         createdAt: 1,
         sourceMessageId: 'msg-old',
       },
@@ -27,8 +27,8 @@ vi.mock('@/hooks/useThreadArtifacts', () => ({
     error: null,
   }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => undefined }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => undefined }),
 }));
 
 import { useChatStore } from '@/stores/chatStore';

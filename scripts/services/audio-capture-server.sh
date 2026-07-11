@@ -7,22 +7,22 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ (codex P2 3264135134 -- bash param expansion doesnt
 # tilde-expand .env-loaded values).
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 export PYTHONUNBUFFERED="${PYTHONUNBUFFERED:-1}"
 echo "[start] wrapper entered: service=audio-capture script=$0"
 
-VENV_DIR="${CAT_CAFE_HOME}/audio-capture-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/audio-capture-venv"
 PORT="${AUDIO_SERVICE_PORT:-9881}"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 AUDIO_PY="$REPO_ROOT/scripts/meeting-copilot/audio-service.py"
-echo "[start] resolved runtime: CAT_CAFE_HOME=$CAT_CAFE_HOME; venv=$VENV_DIR; python=python3; api=$AUDIO_PY; port=$PORT"
+echo "[start] resolved runtime: AGENT_STUDIO_HOME=$AGENT_STUDIO_HOME; venv=$VENV_DIR; python=python3; api=$AUDIO_PY; port=$PORT"
 
 if [ ! -d "$VENV_DIR" ]; then
   echo "[start] venv not found: $VENV_DIR -- auto-installing..." >&2

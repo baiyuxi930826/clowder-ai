@@ -153,7 +153,7 @@ export function FeishuQrPanel({ configured, onConfirmed, onDisconnected }: Feish
             {disconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
         </div>
-        <p className="text-xs leading-relaxed text-cafe-tertiary">
+        <p className="text-xs leading-relaxed text-studio-tertiary">
           扫码绑定已完成。后续如需切换凭证，仍可继续通过下方表单手动覆盖。
         </p>
       </div>
@@ -166,11 +166,11 @@ export function FeishuQrPanel({ configured, onConfirmed, onDisconnected }: Feish
     <div className="space-y-3" data-testid="feishu-qr-panel">
       {(qrState === 'idle' || qrState === 'expired' || qrState === 'error' || qrState === 'denied') && (
         <div className="space-y-2">
-          {message && <p className="text-xs text-cafe-secondary">{message}</p>}
+          {message && <p className="text-xs text-studio-secondary">{message}</p>}
           <button
             type="button"
             onClick={handleFetchQr}
-            className="flex items-center gap-1.5 rounded-lg bg-[var(--conn-feishu-bg)] px-4 py-2 text-sm font-semibold text-[var(--cafe-surface)] transition-colors hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-lg bg-[var(--conn-feishu-bg)] px-4 py-2 text-sm font-semibold text-[var(--studio-surface)] transition-colors hover:opacity-90"
             data-testid="feishu-generate-qr"
           >
             <QrCodeIcon />
@@ -180,7 +180,7 @@ export function FeishuQrPanel({ configured, onConfirmed, onDisconnected }: Feish
       )}
 
       {qrState === 'fetching' && (
-        <div className="flex items-center gap-2 text-sm text-cafe-secondary">
+        <div className="flex items-center gap-2 text-sm text-studio-secondary">
           <SpinnerIcon />
           <span>Generating QR code...</span>
         </div>
@@ -190,7 +190,7 @@ export function FeishuQrPanel({ configured, onConfirmed, onDisconnected }: Feish
         <div className="flex flex-col items-center gap-3 rounded-xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrUrl} alt="Feishu QR code" className="h-48 w-48 rounded-lg" data-testid="feishu-qr-image" />
-          <div className="flex items-center gap-2 text-xs text-cafe-secondary">
+          <div className="flex items-center gap-2 text-xs text-studio-secondary">
             <SpinnerIcon />
             <span>Scan the QR code in Feishu and confirm authorization.</span>
           </div>

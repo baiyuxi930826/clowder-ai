@@ -101,13 +101,13 @@ export function ConciergeMessageContent({ content, actions }: ConciergeMessageCo
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = (await res.json()) as {
-        window: Array<{ id: string; content: string; catId: string | null; userId: string; isTarget: boolean }>;
+        window: Array<{ id: string; content: string; agentId: string | null; userId: string; isTarget: boolean }>;
       };
 
       const rendered = data.window
         .map((m) => {
           const prefix = m.isTarget ? '→ ' : '  ';
-          const sender = m.catId ? `🐱 ${m.catId}` : `👤 ${m.userId}`;
+          const sender = m.agentId ? `Agent ${m.agentId}` : `User ${m.userId}`;
           return `${prefix}${sender}: ${m.content?.slice(0, 200) ?? ''}`;
         })
         .join('\n');
@@ -154,8 +154,8 @@ export function ConciergeMessageContent({ content, actions }: ConciergeMessageCo
           }}
           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium cursor-pointer transition-colors"
           style={{
-            backgroundColor: isTeleport ? 'var(--cafe-primary-soft, #e0e7ff)' : 'var(--cafe-accent-soft, #fef3c7)',
-            color: isTeleport ? 'var(--cafe-primary, #4f46e5)' : 'var(--cafe-accent, #d97706)',
+            backgroundColor: isTeleport ? 'var(--studio-primary-soft, #e0e7ff)' : 'var(--studio-accent-soft, #fef3c7)',
+            color: isTeleport ? 'var(--studio-primary, #4f46e5)' : 'var(--studio-accent, #d97706)',
             border: 'none',
           }}
           title={action.label}
@@ -173,9 +173,9 @@ export function ConciergeMessageContent({ content, actions }: ConciergeMessageCo
             key={`peek-${handle}`}
             className="mt-1 mb-1 p-2 rounded text-xs"
             style={{
-              backgroundColor: 'var(--cafe-surface-sunken, #f5f5f4)',
+              backgroundColor: 'var(--studio-surface-sunken, #f5f5f4)',
               whiteSpace: 'pre-wrap',
-              borderLeft: '2px solid var(--cafe-accent, #d97706)',
+              borderLeft: '2px solid var(--studio-accent, #d97706)',
             }}
           >
             {peekContent[handle]}
@@ -189,7 +189,7 @@ export function ConciergeMessageContent({ content, actions }: ConciergeMessageCo
         <span
           key={`degraded-${keyCounter++}`}
           className="text-xs"
-          style={{ color: 'var(--cafe-text-muted)', opacity: 0.7 }}
+          style={{ color: 'var(--studio-text-muted)', opacity: 0.7 }}
         >
           {verb} {handle}
         </span>,
@@ -207,7 +207,7 @@ export function ConciergeMessageContent({ content, actions }: ConciergeMessageCo
   // Show peek error if any
   if (peekError) {
     segments.push(
-      <div key="peek-error" className="text-xs mt-1" style={{ color: 'var(--cafe-error, #ef4444)' }}>
+      <div key="peek-error" className="text-xs mt-1" style={{ color: 'var(--studio-error, #ef4444)' }}>
         {peekError}
       </div>,
     );

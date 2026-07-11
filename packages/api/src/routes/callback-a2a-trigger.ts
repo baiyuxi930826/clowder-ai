@@ -8,40 +8,40 @@
  *   → single path, shared AbortController, shared depth limit
  *
  * Fallback: if no parent worklist exists (shouldn't happen in practice,
- * since callbacks only fire during cat execution), creates a standalone
+ * since callbacks only fire during agent execution), creates a standalone
  * invocation as before.
  */
 
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import { getDefaultCatId } from '../config/cat-config-loader.js';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
-import { stampVisibleTurn } from '../domains/cats/services/agents/invocation/visible-turn.js';
+import { getDefaultAgentId } from '../config/agent-config-loader.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
+import { stampVisibleTurn } from '../domains/agents/services/agents/invocation/visible-turn.js';
 import {
   getWorklist,
   hasWorklist,
   pushToWorklist,
   updateStreakOnPush,
-} from '../domains/cats/services/agents/routing/WorklistRegistry.js';
-import { parseIntent } from '../domains/cats/services/context/IntentParser.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import type { DeliveryCursorStore } from '../domains/cats/services/stores/ports/DeliveryCursorStore.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore, StoredMessage } from '../domains/cats/services/stores/ports/MessageStore.js';
+} from '../domains/agents/services/agents/routing/WorklistRegistry.js';
+import { parseIntent } from '../domains/agents/services/context/IntentParser.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import type { DeliveryCursorStore } from '../domains/agents/services/stores/ports/DeliveryCursorStore.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore, StoredMessage } from '../domains/agents/services/stores/ports/MessageStore.js';
 import { wrapWithDispatchSpan } from '../infrastructure/telemetry/dispatch-span.js';
 import type { CallerTraceContext } from '../infrastructure/telemetry/genai-semconv.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { emitQueueUpdated } from '../utils/queue-enrichment.js';
 
 export interface QueueProcessorLike {
-  onInvocationComplete(threadId: string, catId: string, status: 'succeeded' | 'failed' | 'canceled'): Promise<void>;
+  onInvocationComplete(threadId: string, agentId: string, status: 'succeeded' | 'failed' | 'canceled'): Promise<void>;
   tryAutoExecute?(threadId: string): Promise<void>;
   /** F216 c3 supersede: reuse the force-send abort-resume coordinate system.
    *  clearPause prevents the aborted invocation's async cleanup from poisoning QueueProcessor state (F39).
    *  releaseSlot force-frees the per-slot processingSlots mutex so tryAutoExecute sees a free slot. */
-  clearPause?(threadId: string, catId?: string): void;
-  releaseSlot?(threadId: string, catId: string): void;
+  clearPause?(threadId: string, agentId?: string): void;
+  releaseSlot?(threadId: string, agentId: string): void;
 }
 
 export interface A2ATriggerDeps {
@@ -57,7 +57,7 @@ export interface A2ATriggerDeps {
    *  F-coalesce: + findInFlightAgentEntry / coalesceContentIntoQueuedAgent for same-turn handoff merge. */
   invocationQueue?: Pick<
     InvocationQueue,
-    // F-coalesce: Guard 2 replaced hasQueuedAgentForCat with findInFlightAgentEntry +
+    // F-coalesce: Guard 2 replaced hasQueuedAgentForAgent with findInFlightAgentEntry +
     // coalesceContentIntoQueuedAgent — the old skip-dedup method is no longer referenced here.
     | 'enqueue'
     | 'countAgentEntriesForThread'
@@ -72,47 +72,47 @@ export interface A2ATriggerDeps {
 }
 
 /**
- * Enqueue @mentioned cats into the parent's worklist (F27 unified path).
+ * Enqueue @mentioned agents into the parent's worklist (F27 unified path).
  *
- * Returns the cats that were actually enqueued. If no parent worklist exists,
+ * Returns the agents that were actually enqueued. If no parent worklist exists,
  * falls back to standalone invocation (legacy path, should be rare).
  */
 export async function enqueueA2ATargets(
   deps: A2ATriggerDeps,
   opts: {
-    targetCats: CatId[];
+    targetAgents: AgentId[];
     content: string;
     userId: string;
     threadId: string;
     triggerMessage: StoredMessage;
-    /** The cat that triggered this A2A callback (for worklist caller guard). */
-    callerCatId?: CatId;
+    /** The agent that triggered this A2A callback (for worklist caller guard). */
+    callerAgentId?: AgentId;
     /** F108: parentInvocationId for concurrent worklist isolation. */
     parentInvocationId?: string;
     /** F153: caller trace context for cross-route A2A propagation */
     callerTraceContext?: CallerTraceContext;
   },
-): Promise<{ enqueued: CatId[]; coalesced?: CatId[]; fallback: boolean }> {
+): Promise<{ enqueued: AgentId[]; coalesced?: AgentId[]; fallback: boolean }> {
   const { log } = deps;
-  const { threadId, callerCatId } = opts;
+  const { threadId, callerAgentId } = opts;
   const triggerMessageId = opts.triggerMessage.id;
   const { deliveryCursorStore } = deps;
 
   // F167 Phase E (KD-20): L3 role-gate retired. Role-based handoff permission is
-  // no longer harness-enforced — cat-config.restrictions flows into sender & target
-  // prompts (buildTeammateRoster / buildStaticIdentity); cats self-regulate.
-  const fromCatId = callerCatId ?? opts.triggerMessage.catId ?? getDefaultCatId();
-  const targetCats = opts.targetCats;
+  // no longer harness-enforced — agent-config.restrictions flows into sender & target
+  // prompts (buildTeammateRoster / buildStaticIdentity); agents self-regulate.
+  const fromAgentId = callerAgentId ?? opts.triggerMessage.agentId ?? getDefaultAgentId();
+  const targetAgents = opts.targetAgents;
 
-  // F153 Phase I (Maine Coon P1): Lazy-create mention_dispatch span + a2a.dispatch.count counter
+  // F153 Phase I (Owen P1): Lazy-create mention_dispatch span + a2a.dispatch.count counter
   // ONLY when a target is about to actually dispatch (passes all guards and reaches a real enqueue
-  // or fallback invocation). Pre-creating would mint span/counter even when ALL cats are blocked
+  // or fallback invocation). Pre-creating would mint span/counter even when ALL agents are blocked
   // by depth limit / dedup / ping-pong streak / empty-conflict fallback — polluting Step Summary
   // a2a_dispatch_count with phantom dispatches.
   let dispatchTraceContext: CallerTraceContext | undefined;
   const ensureDispatchTraceContext = (): CallerTraceContext | undefined => {
     if (dispatchTraceContext === undefined && opts.callerTraceContext) {
-      dispatchTraceContext = wrapWithDispatchSpan(opts.callerTraceContext, targetCats.length, fromCatId);
+      dispatchTraceContext = wrapWithDispatchSpan(opts.callerTraceContext, targetAgents.length, fromAgentId);
     }
     return dispatchTraceContext;
   };
@@ -128,39 +128,39 @@ export async function enqueueA2ATargets(
     // a callback that hits depth/dedup would still mutate the counter (reset by
     // substantive content, ++ by inertia), weakening the breaker.
     // Pre-resolve worklist entry once; updateStreakOnPush is called inside the loop.
-    const canTrackStreak = callerCatId !== undefined && targetCats.length === 1;
+    const canTrackStreak = callerAgentId !== undefined && targetAgents.length === 1;
     const streakEntry = canTrackStreak ? getWorklist(threadId, opts.parentInvocationId) : null;
 
-    const enqueued: CatId[] = [];
-    // F-coalesce: cats whose same-turn handoff was MERGED into an existing queued entry.
+    const enqueued: AgentId[] = [];
+    // F-coalesce: agents whose same-turn handoff was MERGED into an existing queued entry.
     // Tracked separately from `enqueued` because callbacks.ts derives body.routed from `enqueued`
     // — a coalesce is NOT a new A2A route (routed must stay []), but the caller's intent IS handled
     // (no duplicate dispatch, mention cursor still advances). Conflating the two falsely reports
     // "已路由" for a merge (the gate-caught regression: callback-a2a-postmsg.test.js).
-    const coalesced: CatId[] = [];
+    const coalesced: AgentId[] = [];
     const queueDiagnostics: Array<{
-      catId: CatId;
+      agentId: AgentId;
       outcome: string;
       entryId?: string;
       createdAt?: number;
     }> = [];
-    for (const catId of targetCats) {
+    for (const agentId of targetAgents) {
       // Guard 1: A2A depth limit — re-check per target to prevent multi-target overflow
       const currentDepth = deps.invocationQueue.countAgentEntriesForThread(threadId);
       if (currentDepth >= MAX_A2A_DEPTH) {
         log.warn(
-          { threadId, triggerMessageId, currentDepth, catId },
+          { threadId, triggerMessageId, currentDepth, agentId },
           '[F122B] A2A callback: depth limit reached, skipping remaining targets',
         );
         break;
       }
-      // Guard 2 (F-coalesce): coalesce a caller's repeated same-turn handoffs to the same cat
+      // Guard 2 (F-coalesce): coalesce a caller's repeated same-turn handoffs to the same agent
       // instead of dispatching a duplicate invocation. Replaces the old skip-dedup, which only
       // matched 'queued' entries (so a handoff arriving after the first auto-executed into
       // 'processing' slipped through and ran as a SECOND independent invocation — the bug: the
-      // target cat executed the first, possibly-superseded handoff before ever seeing the caller's
+      // target agent executed the first, possibly-superseded handoff before ever seeing the caller's
       // real follow-up intent).
-      const inFlight = deps.invocationQueue.findInFlightAgentEntry?.(threadId, catId, callerCatId) ?? null;
+      const inFlight = deps.invocationQueue.findInFlightAgentEntry?.(threadId, agentId, callerAgentId) ?? null;
       if (inFlight) {
         if (inFlight.status === 'queued') {
           // Not yet dispatched → merge content in place. The target sees both handoffs as one
@@ -172,13 +172,13 @@ export async function enqueueA2ATargets(
               inFlight.id,
               opts.content,
               triggerMessageId,
-              callerCatId,
+              callerAgentId,
             ) ?? false;
           if (merged) {
             // Merged into an existing queued entry — handled but NOT a new route (see `coalesced` decl).
-            coalesced.push(catId);
+            coalesced.push(agentId);
             log.info(
-              { threadId, triggerMessageId, catId, mergedInto: inFlight.id },
+              { threadId, triggerMessageId, agentId, mergedInto: inFlight.id },
               '[F-coalesce] merged repeated same-turn handoff into queued agent entry',
             );
             continue;
@@ -198,18 +198,18 @@ export async function enqueueA2ATargets(
           // Solution: only do the full abort-resume sequence when tracker confirms registration.
           // Pre-start window → graceful degradation to sequential (follow-up runs after the
           // current execution completes via onInvocationComplete → tryAutoExecute).
-          const trackerRegistered = deps.invocationTracker?.has(threadId, catId) ?? false;
+          const trackerRegistered = deps.invocationTracker?.has(threadId, agentId) ?? false;
           if (trackerRegistered) {
             // Safe to abort: tracker has the slot, controller exists.
-            deps.invocationTracker!.cancelInvocation(threadId, [catId], inFlight.userId, 'preempted');
+            deps.invocationTracker!.cancelInvocation(threadId, [agentId], inFlight.userId, 'preempted');
             // Drop stale pause the aborted invocation's async cleanup will set (F39).
-            deps.queueProcessor?.clearPause?.(threadId, catId);
+            deps.queueProcessor?.clearPause?.(threadId, agentId);
             // Force-free the per-slot mutex — the async .catch hasn't deleted it yet.
-            deps.queueProcessor?.releaseSlot?.(threadId, catId);
+            deps.queueProcessor?.releaseSlot?.(threadId, agentId);
             // Remove the superseded processing entry so it cannot re-run.
             deps.invocationQueue?.removeProcessed?.(threadId, inFlight.userId, inFlight.id);
             log.info(
-              { threadId, triggerMessageId, catId, supersededEntry: inFlight.id },
+              { threadId, triggerMessageId, agentId, supersededEntry: inFlight.id },
               '[F216-c3] supersede: aborted running handoff, follow-up will restart via tryAutoExecute',
             );
           } else {
@@ -220,7 +220,7 @@ export async function enqueueA2ATargets(
             // finally→.then chain after the self-abort return 'canceled').
             deps.invocationQueue?.removeProcessed?.(threadId, inFlight.userId, inFlight.id);
             log.warn(
-              { threadId, triggerMessageId, catId, supersededEntry: inFlight.id },
+              { threadId, triggerMessageId, agentId, supersededEntry: inFlight.id },
               '[F216-c3] supersede tombstone: entry removed for executeEntry guard (pre-start window)',
             );
           }
@@ -233,23 +233,23 @@ export async function enqueueA2ATargets(
       // Callback path has no tool_use stream → fail-closed on hadSubstantiveToolCall
       // (routing tool ≠ work). outputLength from content still exempts long-form MCP.
       if (canTrackStreak && streakEntry) {
-        const streak = updateStreakOnPush(streakEntry, callerCatId!, catId, {
+        const streak = updateStreakOnPush(streakEntry, callerAgentId!, agentId, {
           hadSubstantiveToolCall: false,
           outputLength: opts.content.length,
         });
         if (streak.blockPingPong) {
           log.info(
-            { threadId, triggerMessageId, fromCatId, catId, pairCount: streak.count },
+            { threadId, triggerMessageId, fromAgentId, agentId, pairCount: streak.count },
             'F167 L1: callback A2A (invocationQueue) ping-pong terminated (streak >= 4)',
           );
           deps.socketManager.broadcastAgentMessage(
             {
               type: 'system_info',
-              catId: fromCatId,
+              agentId: fromAgentId,
               content: JSON.stringify({
                 type: 'a2a_pingpong_terminated',
-                fromCatId,
-                targetCatId: catId,
+                fromAgentId,
+                targetAgentId: agentId,
                 pairCount: streak.count,
               }),
               timestamp: Date.now(),
@@ -266,21 +266,21 @@ export async function enqueueA2ATargets(
         content: opts.content,
         source: 'agent',
         sourceCategory: 'a2a',
-        targetCats: [catId],
+        targetAgents: [agentId],
         intent: 'execute',
         autoExecute: true,
-        callerCatId: callerCatId ?? undefined,
+        callerAgentId: callerAgentId ?? undefined,
         callerTraceContext: ensureDispatchTraceContext(),
         a2aTriggerMessageId: triggerMessageId,
       });
       queueDiagnostics.push({
-        catId,
+        agentId,
         outcome: result.outcome,
         entryId: result.entry?.id,
         createdAt: result.entry?.createdAt,
       });
       if (result.outcome === 'enqueued') {
-        enqueued.push(catId);
+        enqueued.push(agentId);
         if (result.entry) {
           deps.invocationQueue.backfillMessageId(threadId, opts.userId, result.entry.id, triggerMessageId);
         }
@@ -292,9 +292,9 @@ export async function enqueueA2ATargets(
     // merged-away mention lingers as a phantom pending backlog.
     const handled = [...enqueued, ...coalesced];
     if (deliveryCursorStore && handled.length > 0) {
-      const ackTargets = handled.filter((catId) => opts.triggerMessage.mentions.includes(catId));
+      const ackTargets = handled.filter((agentId) => opts.triggerMessage.mentions.includes(agentId));
       await Promise.allSettled(
-        ackTargets.map((catId) => deliveryCursorStore.ackMentionCursor(opts.userId, catId, threadId, triggerMessageId)),
+        ackTargets.map((agentId) => deliveryCursorStore.ackMentionCursor(opts.userId, agentId, threadId, triggerMessageId)),
       );
     }
     // queue_updated emits on BOTH a new entry (enqueued) AND a coalesce (云端 codex R4 P2).
@@ -321,8 +321,8 @@ export async function enqueueA2ATargets(
       {
         threadId,
         triggerMessageId,
-        callerCatId,
-        targetCats,
+        callerAgentId,
+        targetAgents,
         queueDiagnostics,
         enqueued,
       },
@@ -331,7 +331,7 @@ export async function enqueueA2ATargets(
     // Trigger auto-execute for entries whose target slot is free
     await deps.queueProcessor?.tryAutoExecute?.(threadId);
     log.info(
-      { threadId, triggerMessageId, enqueued, coalesced, targetCats },
+      { threadId, triggerMessageId, enqueued, coalesced, targetAgents },
       enqueued.length > 0
         ? '[F122B] A2A callback: enqueued to InvocationQueue'
         : '[F122B] A2A callback: no new InvocationQueue entries enqueued',
@@ -344,40 +344,40 @@ export async function enqueueA2ATargets(
   if (hasWorklist(threadId)) {
     // F167 Phase D: fail-closed callerActivity — callback has no tool_use stream,
     // outputLength from content exempts long-form discussion.
-    const pushResult = pushToWorklist(threadId, targetCats, callerCatId, opts.parentInvocationId, triggerMessageId, {
+    const pushResult = pushToWorklist(threadId, targetAgents, callerAgentId, opts.parentInvocationId, triggerMessageId, {
       hadSubstantiveToolCall: false,
       outputLength: opts.content.length,
     });
     const enqueued = pushResult.added;
     if (enqueued.length > 0) {
-      // F153 Phase I (Maine Coon round-2 P2): legacy worklist callback dispatch must also
+      // F153 Phase I (Owen round-2 P2): legacy worklist callback dispatch must also
       // mint the mention_dispatch span + a2a.dispatch.count counter. Use the lazy helper for
       // its side-effects; the returned trace context is unused here because route-serial
       // (which consumes the worklist) doesn't accept a callerTraceContext at worklist-push
       // time. Empty added / blocked branches still skip this (lazy = idempotent on first call).
       ensureDispatchTraceContext();
       if (deliveryCursorStore) {
-        // F27 + #77: Best-effort auto-ack to prevent surprise backlog when cats later
+        // F27 + #77: Best-effort auto-ack to prevent surprise backlog when agents later
         // call pending-mentions. This intentionally advances the mention-ack cursor
         // using the current trigger message ID (cursor semantics, not a per-message receipt).
         //
         // Best-effort: ack failure should NOT fail /post-message, since the message has
         // already been stored/broadcast; failing would cause retries/duplicates and amplify noise.
-        const ackTargets = enqueued.filter((catId) => opts.triggerMessage.mentions.includes(catId));
+        const ackTargets = enqueued.filter((agentId) => opts.triggerMessage.mentions.includes(agentId));
         const results = await Promise.allSettled(
-          ackTargets.map((catId) =>
-            deliveryCursorStore.ackMentionCursor(opts.userId, catId, opts.threadId, triggerMessageId),
+          ackTargets.map((agentId) =>
+            deliveryCursorStore.ackMentionCursor(opts.userId, agentId, opts.threadId, triggerMessageId),
           ),
         );
         const failed = results
-          .map((r, i) => ({ r, catId: ackTargets[i] }))
-          .filter((x): x is { r: PromiseRejectedResult; catId: CatId } => x.r.status === 'rejected');
+          .map((r, i) => ({ r, agentId: ackTargets[i] }))
+          .filter((x): x is { r: PromiseRejectedResult; agentId: AgentId } => x.r.status === 'rejected');
         if (failed.length > 0) {
           log.warn(
             {
               threadId,
               triggerMessageId,
-              failedAckCats: failed.map((f) => f.catId),
+              failedAckAgents: failed.map((f) => f.agentId),
             },
             '[F27] A2A callback: mention auto-ack failed (best-effort)',
           );
@@ -388,7 +388,7 @@ export async function enqueueA2ATargets(
           threadId,
           triggerMessageId,
           enqueued,
-          targetCats,
+          targetAgents,
         },
         '[F27] A2A callback: enqueued targets to parent worklist',
       );
@@ -397,7 +397,7 @@ export async function enqueueA2ATargets(
       // F122 AC-A3: Race condition — worklist vanished between hasWorklist() and pushToWorklist().
       // Fall through to standalone invocation path below.
       log.warn(
-        { threadId, triggerMessageId, targetCats },
+        { threadId, triggerMessageId, targetAgents },
         '[F27] A2A callback: worklist vanished between has/push, falling back to standalone',
       );
     } else {
@@ -405,17 +405,17 @@ export async function enqueueA2ATargets(
         // F167 L1 AC-A4: streak=4 — callback path must broadcast termination,
         // parity with route-serial's inline block emit.
         log.info(
-          { threadId, triggerMessageId, fromCatId, targetCats, pairCount: pushResult.pairCount },
+          { threadId, triggerMessageId, fromAgentId, targetAgents, pairCount: pushResult.pairCount },
           'F167 L1: callback A2A ping-pong terminated (streak >= 4)',
         );
         deps.socketManager.broadcastAgentMessage(
           {
             type: 'system_info',
-            catId: fromCatId,
+            agentId: fromAgentId,
             content: JSON.stringify({
               type: 'a2a_pingpong_terminated',
-              fromCatId,
-              targetCatId: targetCats[0],
+              fromAgentId,
+              targetAgentId: targetAgents[0],
               pairCount: pushResult.pairCount ?? 0,
             }),
             timestamp: Date.now(),
@@ -427,7 +427,7 @@ export async function enqueueA2ATargets(
           {
             threadId,
             triggerMessageId,
-            targetCats,
+            targetAgents,
             reason: pushResult.reason,
           },
           `[F27] A2A callback: targets not enqueued (${pushResult.reason})`,
@@ -438,32 +438,32 @@ export async function enqueueA2ATargets(
   }
 
   // Fallback: no parent worklist — start standalone invocation.
-  // F108 slot-aware: tracker.start() only aborts same (threadId, catId) slot,
+  // F108 slot-aware: tracker.start() only aborts same (threadId, agentId) slot,
   // so starting codex won't abort opus. Only skip targets already running.
   const { invocationTracker } = deps;
   if (invocationTracker?.has(threadId)) {
     // Guard: shims may not implement getActiveSlots — fall back to empty (allow all)
     const activeSlotIds = (invocationTracker.getActiveSlots?.(threadId) ?? []).map((s) =>
-      typeof s === 'string' ? s : s.catId,
+      typeof s === 'string' ? s : s.agentId,
     );
-    const nonConflicting = targetCats.filter((catId) => !activeSlotIds.includes(catId));
+    const nonConflicting = targetAgents.filter((agentId) => !activeSlotIds.includes(agentId));
     if (nonConflicting.length === 0) {
       log.info(
-        { threadId, targetCats, activeSlotIds },
+        { threadId, targetAgents, activeSlotIds },
         '[F27] A2A fallback skipped: all targets already active in thread slots',
       );
       return { enqueued: [], fallback: true };
     }
-    if (nonConflicting.length < targetCats.length) {
+    if (nonConflicting.length < targetAgents.length) {
       log.info(
-        { threadId, targetCats, activeSlotIds, nonConflicting },
+        { threadId, targetAgents, activeSlotIds, nonConflicting },
         '[F27] A2A fallback: filtered already-active targets, proceeding with remaining',
       );
     }
     // Proceed with non-conflicting targets only
     await triggerA2AInvocation(deps, {
       ...opts,
-      targetCats: nonConflicting,
+      targetAgents: nonConflicting,
       callerTraceContext: ensureDispatchTraceContext(),
     });
     return { enqueued: nonConflicting, fallback: true };
@@ -473,16 +473,16 @@ export async function enqueueA2ATargets(
   log.warn(
     {
       threadId,
-      targetCats,
+      targetAgents,
     },
     '[F27] A2A callback: no parent worklist found, falling back to standalone invocation',
   );
 
   // F167 PR1 history note: originally this path filtered role-gated targets before
-  // fallback; Phase E retires L3, so targetCats == opts.targetCats now. Kept the
+  // fallback; Phase E retires L3, so targetAgents == opts.targetAgents now. Kept the
   // explicit spread for intent clarity and future filter hooks.
-  await triggerA2AInvocation(deps, { ...opts, targetCats, callerTraceContext: ensureDispatchTraceContext() });
-  return { enqueued: targetCats, fallback: true };
+  await triggerA2AInvocation(deps, { ...opts, targetAgents, callerTraceContext: ensureDispatchTraceContext() });
+  return { enqueued: targetAgents, fallback: true };
 }
 
 /**
@@ -492,7 +492,7 @@ export async function enqueueA2ATargets(
 export async function triggerA2AInvocation(
   deps: A2ATriggerDeps,
   opts: {
-    targetCats: CatId[];
+    targetAgents: AgentId[];
     content: string;
     userId: string;
     threadId: string;
@@ -502,26 +502,26 @@ export async function triggerA2AInvocation(
   },
 ): Promise<void> {
   const { router, invocationRecordStore, socketManager, invocationTracker, log } = deps;
-  const { targetCats, content, userId, threadId, triggerMessage } = opts;
-  const statusCatId = targetCats[0] ?? getDefaultCatId();
-  const intent = parseIntent(content, targetCats.length);
+  const { targetAgents, content, userId, threadId, triggerMessage } = opts;
+  const statusAgentId = targetAgents[0] ?? getDefaultAgentId();
+  const intent = parseIntent(content, targetAgents.length);
 
-  // F108 slot-aware: tracker.start(threadId, catId) only aborts the SAME slot,
-  // so starting a different cat won't abort the parent. Only skip if all targets
+  // F108 slot-aware: tracker.start(threadId, agentId) only aborts the SAME slot,
+  // so starting a different agent won't abort the parent. Only skip if all targets
   // are already covered by active slots (redundancy short-circuit).
   const parentActive = invocationTracker?.has(threadId) ?? false;
   if (parentActive) {
-    const activeCats = (invocationTracker?.getActiveSlots?.(threadId) ?? []).map((s) =>
-      typeof s === 'string' ? s : s.catId,
+    const activeAgents = (invocationTracker?.getActiveSlots?.(threadId) ?? []).map((s) =>
+      typeof s === 'string' ? s : s.agentId,
     );
     // Redundant A2A short-circuit (砚砚 4ee660b defense-in-depth):
     // if parent already includes all targets, skip entirely.
-    if (targetCats.length > 0 && targetCats.every((catId) => activeCats.includes(catId))) {
+    if (targetAgents.length > 0 && targetAgents.every((agentId) => activeAgents.includes(agentId))) {
       log.info(
         {
           threadId,
-          targetCats,
-          activeCats,
+          targetAgents,
+          activeAgents,
           triggerMessageId: triggerMessage.id,
         },
         '[callbacks] A2A skipped: target already covered by active parent invocation',
@@ -529,12 +529,12 @@ export async function triggerA2AInvocation(
       return;
     }
     // Targets differ from active slots — safe to proceed because
-    // tracker.start() is slot-aware and won't abort other cats' slots.
+    // tracker.start() is slot-aware and won't abort other agents' slots.
     log.info(
       {
         threadId,
-        targetCats,
-        activeCats,
+        targetAgents,
+        activeAgents,
         triggerMessageId: triggerMessage.id,
       },
       '[F27] A2A standalone: parent active in different slots, safe to start new targets',
@@ -544,7 +544,7 @@ export async function triggerA2AInvocation(
   const createResult = await invocationRecordStore.create({
     threadId,
     userId,
-    targetCats,
+    targetAgents,
     intent: intent.intent,
     idempotencyKey: triggerMessage.id,
   });
@@ -552,9 +552,9 @@ export async function triggerA2AInvocation(
   if (createResult.outcome === 'duplicate') return;
 
   // Safe: no active parent invocation, so tracker.start() won't abort anything unexpected.
-  const controller = invocationTracker?.start(threadId, statusCatId, userId, targetCats);
+  const controller = invocationTracker?.start(threadId, statusAgentId, userId, targetAgents);
   if (controller?.signal.aborted) {
-    invocationTracker?.complete(threadId, statusCatId, controller);
+    invocationTracker?.complete(threadId, statusAgentId, controller);
     await invocationRecordStore.update(createResult.invocationId, {
       status: 'canceled',
     });
@@ -581,7 +581,7 @@ export async function triggerA2AInvocation(
       // F070: track governance block errorCode for recoverable failure marking
       let governanceErrorCode: string | undefined;
 
-      for await (const msg of router.routeExecution(userId, content, threadId, triggerMessage.id, targetCats, intent, {
+      for await (const msg of router.routeExecution(userId, content, threadId, triggerMessage.id, targetAgents, intent, {
         ...(controller?.signal ? { signal: controller.signal } : {}),
         parentInvocationId: createResult.invocationId,
         callerTraceContext: opts.callerTraceContext,
@@ -594,7 +594,7 @@ export async function triggerA2AInvocation(
           socketManager.broadcastToRoom(`thread:${threadId}`, 'intent_mode', {
             threadId,
             mode: intent.intent,
-            targetCats,
+            targetAgents,
             invocationId: createResult.invocationId,
           });
           intentModeBroadcast = true;
@@ -647,7 +647,7 @@ export async function triggerA2AInvocation(
         socketManager.broadcastAgentMessage(
           {
             type: 'error',
-            catId: statusCatId,
+            agentId: statusAgentId,
             error: err instanceof Error ? err.message : String(err),
             timestamp: Date.now(),
           },
@@ -656,7 +656,7 @@ export async function triggerA2AInvocation(
         socketManager.broadcastAgentMessage(
           {
             type: 'done',
-            catId: statusCatId,
+            agentId: statusAgentId,
             isFinal: true,
             timestamp: Date.now(),
           },
@@ -665,9 +665,9 @@ export async function triggerA2AInvocation(
       }
     } finally {
       if (controller) {
-        invocationTracker?.complete(threadId, statusCatId, controller);
+        invocationTracker?.complete(threadId, statusAgentId, controller);
       }
-      queueProcessor?.onInvocationComplete(threadId, statusCatId, finalStatus).catch(() => {
+      queueProcessor?.onInvocationComplete(threadId, statusAgentId, finalStatus).catch(() => {
         /* best-effort */
       });
     }

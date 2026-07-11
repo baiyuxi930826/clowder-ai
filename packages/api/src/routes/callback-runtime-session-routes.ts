@@ -1,14 +1,14 @@
-import type { CallbackPrincipal } from '@cat-cafe/shared';
+import type { CallbackPrincipal } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { AuditEventInput, EventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
+import type { AuditEventInput, EventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
 import {
   ExternalRuntimeSessionRegistrationError,
   registerExternalRuntimeSession,
-} from '../domains/cats/services/runtime-session/ExternalRuntimeSessionRegistration.js';
-import type { IRuntimeSessionStore } from '../domains/cats/services/runtime-session/RuntimeSessionStore.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/runtime-session/ExternalRuntimeSessionRegistration.js';
+import type { IRuntimeSessionStore } from '../domains/agents/services/runtime-session/RuntimeSessionStore.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { requireCallbackPrincipal } from './callback-auth-prehandler.js';
 
 export interface CallbackRuntimeSessionRouteOptions {
@@ -59,7 +59,7 @@ async function appendExternalRuntimeRegistrationAudit(
       runtimeConversationId: result.runtimeConversationId,
       sessionId: result.sessionId,
       bindingMode: result.binding.mode,
-      catId: result.catId,
+      agentId: result.agentId,
       status: result.status,
     },
   };
@@ -76,9 +76,9 @@ function sendRegistrationError(reply: FastifyReply, err: unknown): { error: stri
     reply.status(403);
     return { error: 'external_runtime_registration_requires_agent_key', message };
   }
-  if (message === 'payload catId must match agent-key principal') {
+  if (message === 'payload agentId must match agent-key principal') {
     reply.status(403);
-    return { error: 'external_runtime_cat_spoofing_forbidden', message };
+    return { error: 'external_runtime_agent_spoofing_forbidden', message };
   }
   if (isExternalRuntimeRegistrationValidationError(message)) {
     reply.status(400);
@@ -94,8 +94,8 @@ function isExternalRuntimeRegistrationValidationError(message: string): boolean 
 
 const EXTERNAL_RUNTIME_REGISTRATION_VALIDATION_ERRORS = [
   /^external runtime session registration must be an object$/,
-  /^catId must be a non-empty string$/,
-  /^invalid catId: /,
+  /^agentId must be a non-empty string$/,
+  /^invalid agentId: /,
   /^invalid external runtime$/,
   /^startedAt must be a finite number$/,
   /^lastObservedAt must be a finite number$/,

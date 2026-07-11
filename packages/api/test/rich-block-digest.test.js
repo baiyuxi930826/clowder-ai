@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { digestRichBlocks } from '../dist/domains/cats/services/agents/routing/route-helpers.js';
-import { safeParseExtra } from '../dist/domains/cats/services/stores/redis/redis-message-parsers.js';
+import { digestRichBlocks } from '../dist/domains/agents/services/agents/routing/route-helpers.js';
+import { safeParseExtra } from '../dist/domains/agents/services/stores/redis/redis-message-parsers.js';
 
 describe('digestRichBlocks', () => {
   it('returns content unchanged when no extra.rich', () => {

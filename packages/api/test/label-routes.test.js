@@ -24,9 +24,9 @@ describe('Label API routes (Fastify inject)', { skip: redisIsolationSkipReason(R
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'LabelRoutes');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisLabelStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisLabelStore.js');
     RedisLabelStore = storeModule.RedisLabelStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -200,7 +200,7 @@ describe('Label API routes (Fastify inject)', { skip: redisIsolationSkipReason(R
   });
 
   it('DELETE /api/labels/:id strips labelId from threads', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const threadStore = new ThreadStore();
     const t1 = threadStore.create('default-user', 'tagged thread');
     const t2 = threadStore.create('default-user', 'multi-tagged');
@@ -235,7 +235,7 @@ describe('Label API routes (Fastify inject)', { skip: redisIsolationSkipReason(R
   });
 
   it('DELETE /api/labels/:id strips labelId from trashed threads too', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const threadStore = new ThreadStore();
     const active = threadStore.create('default-user', 'active tagged');
     const trashed = threadStore.create('default-user', 'trashed tagged');

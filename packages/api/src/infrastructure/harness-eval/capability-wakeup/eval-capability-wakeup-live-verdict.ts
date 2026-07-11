@@ -23,7 +23,7 @@ export interface GenerateCapabilityWakeupLiveVerdictInput {
   trials: ClassifiedCapabilityWakeupTrial[];
   generatedAt?: string;
   generatorCommit?: string;
-  submittedPacket?: VerdictHandoffPacket; // 砚砚 R8 P1 (a2a mirror): Phase H cat-mediated; undefined = operator regen
+  submittedPacket?: VerdictHandoffPacket; // 砚砚 R8 P1 (a2a mirror): Phase H agent-mediated; undefined = operator regen
 }
 
 export interface CapabilityWakeupLiveVerdictArtifact {
@@ -105,7 +105,7 @@ export function generateCapabilityWakeupLiveVerdict(
   writeJson(join(bundleDir, 'provenance.json'), provenance);
 
   const resolved = resolveA2aEvidenceBundle({ bundleDir, verdictId: input.verdictId });
-  // 砚砚 R8 P1 (a2a mirror): cat-submitted packet wins; tool only overrides bundle refs below.
+  // 砚砚 R8 P1 (a2a mirror): agent-submitted packet wins; tool only overrides bundle refs below.
   assertSubmittedPacketMatches(input.submittedPacket, input.domain, input.capability);
   const basePacket: VerdictHandoffPacket =
     input.submittedPacket ??

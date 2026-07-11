@@ -29,14 +29,14 @@ const baseBlock: RichCardBlock = {
   id: 'proposal-p1',
   kind: 'card',
   v: 1,
-  title: '📥 提议新建 thread：通知卡片猫猫化',
+  title: '📥 提议新建 thread：通知卡片Agent化',
   bodyMarkdown: '想开个独立 thread 推进富文本 SVG 化。',
   tone: 'info',
   fields: [
     { label: '父 Thread', value: 'thread_x' },
     { label: '建议成员', value: '@gemini25' },
     { label: '回报模式', value: 'autonomous（无强制回报）' },
-    { label: '项目归属', value: '/home/user/cat-cafe' },
+    { label: '项目归属', value: '/home/user/agent-studio' },
   ],
   actions: [
     { label: '批准并创建', action: 'propose:approve', payload: { proposalId: 'p1' } },
@@ -48,7 +48,7 @@ function okJson(body: unknown): Response {
   return { ok: true, status: 200, json: async () => body } as Response;
 }
 
-describe('ProposalCard (F225 猫猫化 — emoji → CafeIcon SVG)', () => {
+describe('ProposalCard (F225 Agent化 — emoji → StudioIcon SVG)', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -74,7 +74,7 @@ describe('ProposalCard (F225 猫猫化 — emoji → CafeIcon SVG)', () => {
     await act(async () => {
       root.render(<ProposalCard block={baseBlock} />);
     });
-    expect(container.textContent).toContain('提议新建 thread：通知卡片猫猫化');
+    expect(container.textContent).toContain('提议新建 thread：通知卡片Agent化');
     expect(container.textContent).not.toContain('📥');
     const icon = container.querySelector('[data-testid="proposal-card-icon"]');
     expect(icon).not.toBeNull();
@@ -82,11 +82,11 @@ describe('ProposalCard (F225 猫猫化 — emoji → CafeIcon SVG)', () => {
   });
 
   it('keeps showing the title for a post-migration block with no 📥 prefix', async () => {
-    const cleanBlock: RichCardBlock = { ...baseBlock, title: '提议新建 thread：通知卡片猫猫化' };
+    const cleanBlock: RichCardBlock = { ...baseBlock, title: '提议新建 thread：通知卡片Agent化' };
     await act(async () => {
       root.render(<ProposalCard block={cleanBlock} />);
     });
-    expect(container.textContent).toContain('提议新建 thread：通知卡片猫猫化');
+    expect(container.textContent).toContain('提议新建 thread：通知卡片Agent化');
   });
 
   it('renders the pin-on-approve option with a pin SVG, not 📌', async () => {
@@ -122,7 +122,7 @@ describe('ProposalCard (F225 猫猫化 — emoji → CafeIcon SVG)', () => {
   // gpt52 P1: 后端去掉 📥 后，edit 初始化的剥离正则必须兼容无 emoji 的新格式，
   // 否则 edit→approve 会把「提议新建 thread：」前缀写进真实 thread title（covers the edit/approve path）.
   it('edit-then-approve sends the bare thread title without the 提议新建 thread： prefix (post-📥-removal)', async () => {
-    const newBlock: RichCardBlock = { ...baseBlock, title: '提议新建 thread：通知卡片猫猫化' };
+    const newBlock: RichCardBlock = { ...baseBlock, title: '提议新建 thread：通知卡片Agent化' };
     const posts: Array<{ url: string; body: Record<string, unknown> }> = [];
     vi.mocked(apiFetch).mockImplementation(async (url: string, init?: RequestInit) => {
       if (init?.method === 'POST') {
@@ -144,6 +144,6 @@ describe('ProposalCard (F225 猫猫化 — emoji → CafeIcon SVG)', () => {
     });
     const approveCall = posts.find((p) => p.url.includes('/approve'));
     expect(approveCall).toBeDefined();
-    expect(approveCall?.body.title).toBe('通知卡片猫猫化');
+    expect(approveCall?.body.title).toBe('通知卡片Agent化');
   });
 });

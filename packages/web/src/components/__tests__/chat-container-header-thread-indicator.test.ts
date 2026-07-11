@@ -1,6 +1,6 @@
 /**
  * Thread indicator in ChatContainerHeader.
- * Verifies that the header shows the current thread title (not just "Clowder AI").
+ * Verifies that the header shows the current thread title (not just "Baiyuxi Agent Studio").
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -12,8 +12,8 @@ vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
     React.createElement('a', { href, ...rest }, children),
 }));
-vi.mock('@/components/ThreadCatPill', () => ({
-  ThreadCatPill: () => null,
+vi.mock('@/components/ThreadAgentPill', () => ({
+  ThreadAgentPill: () => null,
 }));
 vi.mock('@/components/ExportButton', () => ({
   ExportButton: () => null,
@@ -24,22 +24,22 @@ vi.mock('@/components/ChatVoiceFeatureControls', () => ({
 vi.mock('@/components/VoiceCompanionButton', () => ({
   VoiceCompanionButton: () => null,
 }));
-vi.mock('@/components/icons/CatCafeLogo', () => ({
-  CatCafeLogo: () => React.createElement('span', null, 'logo'),
+vi.mock('@/components/icons/AgentStudioLogo', () => ({
+  AgentStudioLogo: () => React.createElement('span', null, 'logo'),
 }));
 
 const TEST_THREADS = [
   {
     id: 'thread_xyz',
     title: '讨论 F095 设计',
-    projectPath: '/projects/cat-cafe',
+    projectPath: '/projects/agent-studio',
     createdBy: 'user1',
     participants: ['user1'],
     lastActiveAt: Date.now(),
     createdAt: Date.now(),
     pinned: false,
     favorited: false,
-    preferredCats: [] as string[],
+    preferredAgents: [] as string[],
   },
 ];
 
@@ -65,7 +65,7 @@ const defaultProps = {
   onOpenMobileStatus: vi.fn(),
   statusPanelOpen: false,
   onToggleStatusPanel: vi.fn(),
-  defaultCatId: 'opus',
+  defaultAgentId: 'opus',
 };
 
 describe('ChatContainerHeader thread indicator', () => {
@@ -111,7 +111,7 @@ describe('ChatContainerHeader thread indicator', () => {
   it('shows thread title and project name when a specific thread is selected', () => {
     const rendered = renderHeader('thread_xyz');
     expect(rendered.textContent).toContain('讨论 F095 设计');
-    expect(rendered.textContent).toContain('cat-cafe');
+    expect(rendered.textContent).toContain('agent-studio');
   });
 
   it('shows "未命名对话" when thread has no title', () => {
@@ -140,12 +140,12 @@ describe('ChatContainerHeader thread indicator', () => {
 
   it('maps internal basename to brand name when NEXT_PUBLIC_BRAND_NAME is set', () => {
     const origEnv = process.env.NEXT_PUBLIC_BRAND_NAME;
-    process.env.NEXT_PUBLIC_BRAND_NAME = 'Clowder AI';
+    process.env.NEXT_PUBLIC_BRAND_NAME = 'Baiyuxi Agent Studio';
     try {
-      mockStore.threads = [{ ...TEST_THREADS[0], id: 'thread_brand', projectPath: '/home/user/cat-cafe' }];
+      mockStore.threads = [{ ...TEST_THREADS[0], id: 'thread_brand', projectPath: '/home/user/agent-studio' }];
       const rendered = renderHeader('thread_brand');
-      expect(rendered.textContent).toContain('Clowder AI');
-      expect(rendered.textContent).not.toContain('cat-cafe');
+      expect(rendered.textContent).toContain('Baiyuxi Agent Studio');
+      expect(rendered.textContent).not.toContain('agent-studio');
     } finally {
       if (origEnv === undefined) delete process.env.NEXT_PUBLIC_BRAND_NAME;
       else process.env.NEXT_PUBLIC_BRAND_NAME = origEnv;
@@ -157,7 +157,7 @@ describe('ChatContainerHeader thread indicator', () => {
       {
         ...TEST_THREADS[0],
         title: 'A'.repeat(120),
-        projectPath: '/home/user/clowder-ai',
+        projectPath: '/home/user/baiyuxi-agent-studio',
       },
     ];
     const html = renderToStaticMarkup(React.createElement(ThreadIndicator, { threadId: 'thread_xyz' }));
@@ -165,11 +165,11 @@ describe('ChatContainerHeader thread indicator', () => {
     expect(html).toMatch(/class="flex min-w-0[^"]*"/);
     expect(html).toMatch(/<span class="truncate min-w-0[^"]*"[^>]*>A{120}<\/span>/);
     expect(html).toContain('flex-shrink-0');
-    expect(html).toContain('· clowder-ai');
+    expect(html).toContain('· baiyuxi-agent-studio');
   });
 
   it('bounds the project chip and tail-truncates long basenames while preserving the full path tooltip', () => {
-    const longBasename = 'cat-cafe-experimental-feature-with-extremely-verbose-name';
+    const longBasename = 'agent-studio-experimental-feature-with-extremely-verbose-name';
     mockStore.threads = [
       {
         ...TEST_THREADS[0],
@@ -189,7 +189,7 @@ describe('ChatContainerHeader thread indicator', () => {
   });
 
   it('does not throw when navigator.clipboard is unavailable or writeText rejects', async () => {
-    mockStore.threads = [{ ...TEST_THREADS[0], projectPath: '/home/user/clowder-ai' }];
+    mockStore.threads = [{ ...TEST_THREADS[0], projectPath: '/home/user/baiyuxi-agent-studio' }];
     root = createRoot(container);
 
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
@@ -231,7 +231,7 @@ describe('ChatContainerHeader thread indicator', () => {
       });
 
       const projectChip = container.querySelector('[role="button"]') as HTMLElement | null;
-      expect(projectChip?.getAttribute('title')).toBe('点击复制: /projects/cat-cafe');
+      expect(projectChip?.getAttribute('title')).toBe('点击复制: /projects/agent-studio');
 
       await act(async () => {
         projectChip?.click();
@@ -239,13 +239,13 @@ describe('ChatContainerHeader thread indicator', () => {
         await Promise.resolve();
       });
 
-      expect(writeText).toHaveBeenCalledWith('/projects/cat-cafe');
+      expect(writeText).toHaveBeenCalledWith('/projects/agent-studio');
       expect(projectChip?.textContent).toContain('copied!');
 
       act(() => {
         vi.advanceTimersByTime(1200);
       });
-      expect(projectChip?.textContent).toContain('cat-cafe');
+      expect(projectChip?.textContent).toContain('agent-studio');
     } finally {
       vi.useRealTimers();
     }
@@ -295,9 +295,9 @@ describe('ChatContainerHeader thread indicator', () => {
   });
 
   it('tailTruncate preserves short names and leading-ellipsis truncates long names', () => {
-    expect(tailTruncate('clowder-ai')).toBe('clowder-ai');
+    expect(tailTruncate('baiyuxi-agent-studio')).toBe('baiyuxi-agent-studio');
     expect(tailTruncate('a'.repeat(24))).toBe('a'.repeat(24));
     expect(tailTruncate('a'.repeat(40), 24)).toBe(`…${'a'.repeat(23)}`);
-    expect(tailTruncate('cat-cafe-experimental-build-2026-spring', 24)).toBe('…ental-build-2026-spring');
+    expect(tailTruncate('agent-studio-experimental-build-2026-spring', 24)).toBe('…ental-build-2026-spring');
   });
 });

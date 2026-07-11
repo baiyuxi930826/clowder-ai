@@ -10,7 +10,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { GuideActionService } from '../domains/guides/GuideActionService.js';
 import { createGuideStoreBridge, type IGuideSessionStore } from '../domains/guides/GuideSessionRepository.js';
 import { isValidGuideId, loadGuideFlow } from '../domains/guides/guide-registry-loader.js';
@@ -48,7 +48,7 @@ export const guideActionRoutes: FastifyPluginAsync<GuideActionRoutesOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     const parsed = guideActionSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -70,7 +70,7 @@ export const guideActionRoutes: FastifyPluginAsync<GuideActionRoutesOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     try {
       return loadGuideFlow(request.params.guideId);
@@ -86,7 +86,7 @@ export const guideActionRoutes: FastifyPluginAsync<GuideActionRoutesOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     const parsed = guideActionSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -108,7 +108,7 @@ export const guideActionRoutes: FastifyPluginAsync<GuideActionRoutesOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     const parsed = guideActionSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -130,7 +130,7 @@ export const guideActionRoutes: FastifyPluginAsync<GuideActionRoutesOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     const parsed = guideActionSchema.safeParse(request.body);
     if (!parsed.success) {

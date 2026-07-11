@@ -1,13 +1,13 @@
 /**
  * Connector Router
- * Routes inbound messages from external platforms to Clowder AI threads.
+ * Routes inbound messages from external platforms to Agent Studio threads.
  *
  * Flow:
  *   1. Dedup check (skip webhook retries)
  *   2. Lookup existing binding or create new thread + binding
  *   3. Post connector message to thread (with ConnectorSource)
  *   4. Broadcast to WebSocket
- *   5. Trigger cat invocation
+ *   5. Trigger agent invocation
  *
  * Routes inbound chat platform messages (analogous to legacy review-routing pattern,
  * but for chat connectors instead of GitHub review email).
@@ -15,8 +15,8 @@
  * F088 Multi-Platform Chat Gateway
  */
 
-import type { CatId, ConnectorDefinition, ConnectorSource, MessageContent } from '@cat-cafe/shared';
-import { catRegistry, getConnectorDefinition } from '@cat-cafe/shared';
+import type { AgentId, ConnectorDefinition, ConnectorSource, MessageContent } from '@agent-studio/shared';
+import { agentRegistry, getConnectorDefinition } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { findMonorepoRoot } from '../../utils/monorepo-root.js';
 import type { ConnectorCommandLayer } from './ConnectorCommandLayer.js';
@@ -63,10 +63,10 @@ export interface ConnectorRouterOptions {
     append(input: {
       threadId: string;
       userId: string;
-      catId: null;
+      agentId: null;
       content: string;
       source: ConnectorSource;
-      mentions: CatId[];
+      mentions: AgentId[];
       timestamp: number;
     }): Promise<{ id: string }>;
   };
@@ -103,13 +103,13 @@ export interface ConnectorRouterOptions {
     getParticipantsWithActivity?(
       threadId: string,
     ):
-      | Array<{ catId: string; lastMessageAt: number; messageCount: number }>
-      | Promise<Array<{ catId: string; lastMessageAt: number; messageCount: number }>>;
+      | Array<{ agentId: string; lastMessageAt: number; messageCount: number }>
+      | Promise<Array<{ agentId: string; lastMessageAt: number; messageCount: number }>>;
   };
   readonly invokeTrigger: {
     trigger(
       threadId: string,
-      catId: CatId,
+      agentId: AgentId,
       userId: string,
       message: string,
       messageId: string,
@@ -125,13 +125,13 @@ export interface ConnectorRouterOptions {
     | undefined;
   readonly defaultUserId: string;
   /**
-   * Default cat to invoke when an IM message has no @mention and the target
-   * thread has no recent active cat. Accepts either a static id (used by tests
+   * Default agent to invoke when an IM message has no @mention and the target
+   * thread has no recent active agent. Accepts either a static id (used by tests
    * and historical callers) or a getter (cloud P1 #2253: bootstrap passes a
-   * `() => getDefaultCatId()` so runtime `PUT /api/config/default-cat` is
+   * `() => getDefaultAgentId()` so runtime `PUT /api/config/default-agent` is
    * honored without a gateway restart). Resolved at every parseMentions call.
    */
-  readonly defaultCatId: CatId | (() => CatId);
+  readonly defaultAgentId: AgentId | (() => AgentId);
   readonly log: FastifyBaseLogger;
   readonly commandLayer?: ConnectorCommandLayer | undefined;
   readonly permissionStore?: IConnectorPermissionStore | undefined;
@@ -163,24 +163,24 @@ export class ConnectorRouter {
   constructor(private readonly opts: ConnectorRouterOptions) {}
 
   /**
-   * Resolve `opts.defaultCatId` whether it was passed as a static id or a
+   * Resolve `opts.defaultAgentId` whether it was passed as a static id or a
    * getter. Called per parseMentions site so runtime
-   * `PUT /api/config/default-cat` propagates without a gateway restart
+   * `PUT /api/config/default-agent` propagates without a gateway restart
    * (cloud P1 #2253). Tests historically pass a string; production passes
-   * `() => getDefaultCatId()`.
+   * `() => getDefaultAgentId()`.
    */
-  private resolveDefaultCatId(): CatId {
-    const d = this.opts.defaultCatId;
+  private resolveDefaultAgentId(): AgentId {
+    const d = this.opts.defaultAgentId;
     return typeof d === 'function' ? d() : d;
   }
 
-  /** Build @-mention patterns from catRegistry for parseMentions. */
+  /** Build @-mention patterns from agentRegistry for parseMentions. */
   private getMentionPatterns(): Map<string, string[]> {
     const patterns = new Map<string, string[]>();
-    for (const catId of catRegistry.getAllIds()) {
-      const entry = catRegistry.tryGet(catId);
+    for (const agentId of agentRegistry.getAllIds()) {
+      const entry = agentRegistry.tryGet(agentId);
       if (entry?.config.mentionPatterns && entry.config.mentionPatterns.length > 0) {
-        patterns.set(catId, [...entry.config.mentionPatterns]);
+        patterns.set(agentId, [...entry.config.mentionPatterns]);
       }
     }
     return patterns;
@@ -315,15 +315,15 @@ export class ConnectorRouter {
             icon: connectorSourceIcon(def2),
           };
           const mentionPatterns = this.getMentionPatterns();
-          const { targetCatId } = parseMentions(fwdText, mentionPatterns, this.resolveDefaultCatId());
+          const { targetAgentId } = parseMentions(fwdText, mentionPatterns, this.resolveDefaultAgentId());
           const fwdTimestamp = Date.now();
           const fwdStored = await messageStore.append({
             threadId: fwdThreadId,
             userId: this.opts.defaultUserId,
-            catId: null,
+            agentId: null,
             content: fwdText,
             source: fwdSource,
-            mentions: [targetCatId],
+            mentions: [targetAgentId],
             timestamp: fwdTimestamp,
           });
           emitConnectorMessage(socketManager, fwdThreadId, {
@@ -334,7 +334,7 @@ export class ConnectorRouter {
           });
           const triggerOutcome = await invokeTrigger.trigger(
             fwdThreadId,
-            targetCatId,
+            targetAgentId,
             this.opts.defaultUserId,
             fwdText,
             fwdStored.id,
@@ -354,9 +354,9 @@ export class ConnectorRouter {
           return { kind: 'routed', threadId: fwdThreadId, messageId: fwdStored.id };
         }
 
-        // F154: /ask one-shot routing — forward to current thread with explicit targetCatId.
+        // F154: /ask one-shot routing — forward to current thread with explicit targetAgentId.
         // Unlike /thread, this stays in the same binding's thread (KD-4: normal routing pipeline).
-        if (cmdResult.forwardContent && cmdResult.targetCatId && !cmdResult.newActiveThreadId) {
+        if (cmdResult.forwardContent && cmdResult.targetAgentId && !cmdResult.newActiveThreadId) {
           const askBinding = await bindingStore.getByExternal(connectorId, externalChatId);
           const askThreadId = askBinding?.threadId;
           if (askThreadId) {
@@ -368,15 +368,15 @@ export class ConnectorRouter {
               icon: connectorSourceIcon(def2),
               ...(sender ? { sender } : {}),
             };
-            const askCatId = cmdResult.targetCatId as CatId;
+            const askAgentId = cmdResult.targetAgentId as AgentId;
             const askTimestamp = Date.now();
             const askStored = await messageStore.append({
               threadId: askThreadId,
               userId: this.opts.defaultUserId,
-              catId: null,
+              agentId: null,
               content: askText,
               source: askSource,
-              mentions: [askCatId],
+              mentions: [askAgentId],
               timestamp: askTimestamp,
             });
             emitConnectorMessage(socketManager, askThreadId, {
@@ -387,13 +387,13 @@ export class ConnectorRouter {
             });
             const triggerOutcome = await invokeTrigger.trigger(
               askThreadId,
-              askCatId,
+              askAgentId,
               this.opts.defaultUserId,
               askText,
               askStored.id,
             );
             log.info(
-              { connectorId, threadId: askThreadId, catId: askCatId, triggerOutcome },
+              { connectorId, threadId: askThreadId, agentId: askAgentId, triggerOutcome },
               '[ConnectorRouter] /ask message forwarded to current thread',
             );
             if (triggerOutcome === 'full' && adapter?.onDeliveryBatchDone) {
@@ -459,17 +459,17 @@ export class ConnectorRouter {
       ...(sender ? { sender } : {}),
     };
 
-    // Parse @-mentions to determine target cat
+    // Parse @-mentions to determine target agent
     const mentionPatterns = this.getMentionPatterns();
-    const mentionResult = parseMentions(resolvedText, mentionPatterns, this.resolveDefaultCatId());
-    let targetCatId = mentionResult.targetCatId;
+    const mentionResult = parseMentions(resolvedText, mentionPatterns, this.resolveDefaultAgentId());
+    let targetAgentId = mentionResult.targetAgentId;
     if (!mentionResult.matched && this.opts.threadStore.getParticipantsWithActivity) {
       const participants = await this.opts.threadStore.getParticipantsWithActivity(binding.threadId);
       const lastActive = participants
         .filter((p) => p.messageCount > 0)
         .sort((a, b) => b.lastMessageAt - a.lastMessageAt)[0];
       if (lastActive) {
-        targetCatId = lastActive.catId as CatId;
+        targetAgentId = lastActive.agentId as AgentId;
       }
     }
 
@@ -477,10 +477,10 @@ export class ConnectorRouter {
     const stored = await messageStore.append({
       threadId: binding.threadId,
       userId: this.opts.defaultUserId,
-      catId: null,
+      agentId: null,
       content: resolvedText,
       source,
-      mentions: [targetCatId],
+      mentions: [targetAgentId],
       timestamp: storedTimestamp,
       ...(contentBlocks ? { contentBlocks } : {}),
     });
@@ -493,10 +493,10 @@ export class ConnectorRouter {
       timestamp: storedTimestamp,
     });
 
-    // 5. Trigger cat invocation (use parsed targetCatId)
+    // 5. Trigger agent invocation (use parsed targetAgentId)
     await invokeTrigger.trigger(
       binding.threadId,
-      targetCatId,
+      targetAgentId,
       this.opts.defaultUserId,
       resolvedText,
       stored.id,
@@ -633,7 +633,7 @@ export class ConnectorRouter {
     const cmdMsg = await messageStore.append({
       threadId,
       userId: this.opts.defaultUserId,
-      catId: null,
+      agentId: null,
       content: commandText,
       source: { connector: connectorId, label: def?.displayName ?? connectorId, icon: connectorSourceIcon(def) },
       mentions: [],
@@ -644,9 +644,9 @@ export class ConnectorRouter {
     const resMsg = await messageStore.append({
       threadId,
       userId: this.opts.defaultUserId,
-      catId: null,
+      agentId: null,
       content: responseText,
-      source: { connector: 'system-command', label: 'Clowder AI', icon: 'settings' },
+      source: { connector: 'system-command', label: 'Baiyuxi Agent Studio', icon: 'settings' },
       mentions: [],
       timestamp: now + 1,
     });
@@ -661,7 +661,7 @@ export class ConnectorRouter {
     emitConnectorMessage(socketManager, threadId, {
       id: resMsg.id,
       content: responseText,
-      source: { connector: 'system-command', label: 'Clowder AI', icon: 'settings' },
+      source: { connector: 'system-command', label: 'Baiyuxi Agent Studio', icon: 'settings' },
       timestamp: now + 1,
     });
 

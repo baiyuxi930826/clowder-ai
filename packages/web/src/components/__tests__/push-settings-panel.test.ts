@@ -102,7 +102,7 @@ describe('PushSettingsPanel', () => {
       root.render(React.createElement(PushSettingsPanel));
     });
 
-    expect(container.textContent).toContain('猫猫消息');
+    expect(container.textContent).toContain('Agent 消息');
     expect(container.textContent).toContain('权限请求');
     expect(container.textContent).toContain('@提及');
     expect(container.textContent).toContain('定时任务');
@@ -115,7 +115,7 @@ describe('PushSettingsPanel', () => {
       checkboxes[4]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const stored = JSON.parse(localStorage.getItem('cat-cafe-notify-prefs') ?? '{}');
+    const stored = JSON.parse(localStorage.getItem('agent-studio-notify-prefs') ?? '{}');
     expect(stored.signal).toBe(true);
   });
 

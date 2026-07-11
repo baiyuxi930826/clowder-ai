@@ -74,7 +74,7 @@ describe('Signal-to-Noise: SQLite vs grep', () => {
 
   it('SQLite indexes docs from multiple directories including archive', async () => {
     // Phase E coverage expansion: IndexBuilder scans all docs subdirectories + archive
-    const allResults = await store.search('cat', { limit: 50 });
+    const allResults = await store.search('agent', { limit: 50 });
     assert.ok(allResults.length > 0, 'should have search results');
   });
 

@@ -3,21 +3,21 @@
 # the legacy default-on `pnpm sync:skills` behavior, per ADR-025 第 8 条.
 #
 # Scope: scans $HOME/.{claude,codex,gemini,kimi}/skills/ for symlinks whose
-# resolved target lives inside this repo's cat-cafe-skills/ source. Those are
+# resolved target lives inside this repo's agent-studio-skills/ source. Those are
 # "managed" links the legacy script installed; safe to remove now that
 # `pnpm sync:skills` defaults to project-level (F239 Phase A).
 #
 # Safety:
 # - Default mode is --dry-run: list candidates, delete nothing (ADR-025 第 8 条).
 # - --apply: actually delete. Non-symlink entries (real files/dirs) AND symlinks
-#   pointing outside cat-cafe-skills/ (user's own custom links) are NEVER touched.
+#   pointing outside agent-studio-skills/ (user's own custom links) are NEVER touched.
 # - Idempotent: re-runs on already-clean state report 0 candidates.
 #
 # Usage: pnpm clean:stale-skill-links [--dry-run] [--apply] [--help]
 #
 # Env:
 #   CLEAN_STALE_SKILLS_SRC  Override skills source (for tests). Default: auto-
-#                           detect via `git worktree list` → main repo /cat-cafe-skills.
+#                           detect via `git worktree list` → main repo /agent-studio-skills.
 
 set -euo pipefail
 
@@ -27,11 +27,11 @@ for arg in "$@"; do
     --dry-run) DRY_RUN=true ;;
     --apply)   DRY_RUN=false ;;
     -h|--help)
-      cat <<'USAGE'
+      sed -n '1,$p' <<'USAGE'
 Usage: pnpm clean:stale-skill-links [--dry-run] [--apply] [--help]
   --dry-run   (default) Scan and list candidates. No files deleted.
   --apply     Delete the listed stale symlinks. Only links pointing to
-              cat-cafe-skills/ source are removed; user-owned links and
+              agent-studio-skills/ source are removed; user-owned links and
               real files are preserved.
 
 Per ADR-025 第 8 条: 旧用户级 symlinks → 清理提示（不自动删除）.
@@ -57,14 +57,14 @@ if [ -n "${CLEAN_STALE_SKILLS_SRC:-}" ]; then
 else
   MAIN_REPO="$(git worktree list --porcelain 2>/dev/null | head -1 | sed 's/^worktree //' || true)"
   if [ -z "$MAIN_REPO" ]; then
-    printf "ERROR: cannot detect cat-cafe repo via 'git worktree list'.\n" >&2
-    printf "Run from within the cat-cafe repo, or set CLEAN_STALE_SKILLS_SRC explicitly.\n" >&2
+    printf "ERROR: cannot detect agent-studio repo via 'git worktree list'.\n" >&2
+    printf "Run from within the agent-studio repo, or set CLEAN_STALE_SKILLS_SRC explicitly.\n" >&2
     exit 1
   fi
-  SKILLS_SRC="$MAIN_REPO/cat-cafe-skills"
-  # If invoked from a linked worktree with its own cat-cafe-skills/, accept
+  SKILLS_SRC="$MAIN_REPO/agent-studio-skills"
+  # If invoked from a linked worktree with its own agent-studio-skills/, accept
   # that as an additional candidate source (mirrors setup.sh detection).
-  PWD_SKILLS="$(pwd)/cat-cafe-skills"
+  PWD_SKILLS="$(pwd)/agent-studio-skills"
   if [ -d "$PWD_SKILLS" ] && [ "$PWD_SKILLS" != "$SKILLS_SRC" ]; then
     SKILLS_SRC_EXTRA="$PWD_SKILLS"
   else

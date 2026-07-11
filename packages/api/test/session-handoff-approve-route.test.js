@@ -1,7 +1,7 @@
 /**
  * F225 ②b session-handoff approve/reject route tests.
  * 验证 user-auth dispatcher 把 approveSessionHandoff 的 commit-point 事务正确 wire 到真实 infra：
- * requestSeal 适配（对象签名 + cat_initiated_handoff）、enqueueContinuation（agent/continuation +
+ * requestSeal 适配（对象签名 + agent_initiated_handoff）、enqueueContinuation（agent/continuation +
  * idempotencyKey=proposalId, ④ B5）、processNext kick（KD-6）、gate 失败不 seal、ownership。
  * commit-point 逻辑本身由 session-handoff-approve.test.js 纯函数测试覆盖；这里测 wire。
  */
@@ -16,7 +16,7 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
 
   beforeEach(async () => {
     ({ InMemorySessionHandoffProposalStore } = await import(
-      '../dist/domains/cats/services/stores/ports/SessionHandoffProposalStore.js'
+      '../dist/domains/agents/services/stores/ports/SessionHandoffProposalStore.js'
     ));
     ({ sessionHandoffApproveRoutes } = await import('../dist/routes/session-handoff-approve-routes.js'));
   });
@@ -26,14 +26,14 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     const session = {
       id: 'sess_1',
       status: 'active',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread_1',
       userId: 'user_1',
     };
     const sessionChainStore = {
       get: async (id) => (id === session.id ? session : null),
-      getActive: async (catId, threadId) =>
-        sessionActive && catId === session.catId && threadId === session.threadId ? session : null,
+      getActive: async (agentId, threadId) =>
+        sessionActive && agentId === session.agentId && threadId === session.threadId ? session : null,
       update: async (id, patch) => {
         if (id === session.id) Object.assign(session, patch);
         return session;
@@ -96,7 +96,7 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     deps.store.create({
       sourceThreadId: 'thread_1',
       sourceSessionId: 'sess_1',
-      sourceCatId: 'opus',
+      sourceAgentId: 'opus',
       userId: 'user_1',
       note: { done: 'wired ②a', nextSteps: 'wire ②b' },
     });
@@ -105,16 +105,16 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     app.inject({
       method: 'POST',
       url: `/api/session-handoff/${proposalId}/approve`,
-      headers: { 'x-cat-cafe-user': userId },
+      headers: { 'x-agent-studio-user': userId },
     });
   const reject = (app, proposalId, userId = 'user_1') =>
     app.inject({
       method: 'POST',
       url: `/api/session-handoff/${proposalId}/reject`,
-      headers: { 'x-cat-cafe-user': userId },
+      headers: { 'x-agent-studio-user': userId },
     });
 
-  it('approve happy path: seal(cat_initiated_handoff) + enqueue continuation + finalize + processNext', async () => {
+  it('approve happy path: seal(agent_initiated_handoff) + enqueue continuation + finalize + processNext', async () => {
     const deps = buildDeps();
     const p = seedProposal(deps);
     const app = await buildApp(deps);
@@ -126,12 +126,12 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     assert.ok(json.continuationEntryId, 'continuationEntryId returned');
 
     assert.equal(deps.sealCalls.length, 1);
-    assert.equal(deps.sealCalls[0].reason, 'cat_initiated_handoff', 'sealed with handoff reason');
+    assert.equal(deps.sealCalls[0].reason, 'agent_initiated_handoff', 'sealed with handoff reason');
     assert.equal(deps.enqueueCalls.length, 1);
     assert.equal(deps.enqueueCalls[0].source, 'agent');
     assert.equal(deps.enqueueCalls[0].sourceCategory, 'continuation', 'system-pinned continuation');
     assert.equal(deps.enqueueCalls[0].idempotencyKey, p.proposalId, 'idempotency keyed by proposalId (B5)');
-    assert.deepEqual(deps.enqueueCalls[0].targetCats, ['opus'], 'same catId continuation');
+    assert.deepEqual(deps.enqueueCalls[0].targetAgents, ['opus'], 'same agentId continuation');
     assert.equal(deps.processNextCalls.length, 1, 'processNext kicked (KD-6)');
     assert.ok(deps.session.catHandoffNote, 'note persisted to session before seal');
     assert.equal(deps.finalizeCalls.length, 1, 'session finalized — not left in sealing for the reaper (砚砚 P1-1)');
@@ -250,14 +250,14 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     const ok = await app.inject({
       method: 'GET',
       url: `/api/session-handoff/${p.proposalId}`,
-      headers: { 'x-cat-cafe-user': 'user_1' },
+      headers: { 'x-agent-studio-user': 'user_1' },
     });
     assert.equal(ok.statusCode, 200);
     assert.equal(ok.json().proposal.status, 'rejected', 'durable status surfaced for card hydration');
     const denied = await app.inject({
       method: 'GET',
       url: `/api/session-handoff/${p.proposalId}`,
-      headers: { 'x-cat-cafe-user': 'someone_else' },
+      headers: { 'x-agent-studio-user': 'someone_else' },
     });
     assert.equal(denied.statusCode, 403);
   });

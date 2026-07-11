@@ -28,9 +28,9 @@ function createMockStoreState() {
     isLoading: false,
     hasActiveInvocation: false,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     activeInvocations: {},
     currentThreadId: 'thread-a',
     threadStates: {} as Record<string, unknown>,
@@ -39,8 +39,8 @@ function createMockStoreState() {
     setLoading: vi.fn(),
     setHasActiveInvocation: vi.fn(),
     setIntentMode: vi.fn(),
-    setTargetCats: vi.fn(),
-    clearCatStatuses: vi.fn(),
+    setTargetAgents: vi.fn(),
+    clearAgentStatuses: vi.fn(),
     setCurrentThread: vi.fn(),
     updateThreadTitle: vi.fn(),
     setCurrentGame: vi.fn(),
@@ -179,11 +179,11 @@ describe('F173 Phase C Task 2 — ChatContainer.hasActiveInvocation thread-scope
         isLoadingHistory: false,
         hasMore: true,
         hasActiveInvocation: true,
-        activeInvocations: { 'inv-b': { catId: 'opus', mode: 'execute' } },
+        activeInvocations: { 'inv-b': { agentId: 'opus', mode: 'execute' } },
         intentMode: 'execute',
-        targetCats: ['opus'],
-        catStatuses: { opus: 'streaming' },
-        catInvocations: {},
+        targetAgents: ['opus'],
+        agentStatuses: { opus: 'streaming' },
+        agentInvocations: {},
         currentGame: null,
         unreadCount: 0,
         hasUserMention: false,
@@ -214,7 +214,7 @@ describe('F173 Phase C Task 2 — ChatContainer.hasActiveInvocation thread-scope
   it('current-thread happy path: flat=true and threadId === currentThreadId → ChatInput receives true', () => {
     storeState.currentThreadId = 'thread-a';
     storeState.hasActiveInvocation = true;
-    storeState.activeInvocations = { 'inv-a': { catId: 'opus', mode: 'execute' } };
+    storeState.activeInvocations = { 'inv-a': { agentId: 'opus', mode: 'execute' } };
 
     act(() => {
       root.render(React.createElement(ChatContainer, { threadId: 'thread-a' }));
@@ -236,9 +236,9 @@ describe('F173 Phase C Task 2 — ChatContainer.hasActiveInvocation thread-scope
         hasActiveInvocation: false,
         activeInvocations: {},
         intentMode: null,
-        targetCats: [],
-        catStatuses: {},
-        catInvocations: {},
+        targetAgents: [],
+        agentStatuses: {},
+        agentInvocations: {},
         currentGame: null,
         unreadCount: 0,
         hasUserMention: false,

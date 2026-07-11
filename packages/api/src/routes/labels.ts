@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
-import type { ILabelStore, IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { ILabelStore, IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 export interface LabelsRoutesOptions {

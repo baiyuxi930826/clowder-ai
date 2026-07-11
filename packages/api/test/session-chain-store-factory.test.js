@@ -9,9 +9,9 @@ import { describe, test } from 'node:test';
 describe('createSessionChainStore', () => {
   test('returns SessionChainStore when no redis provided', async () => {
     const { createSessionChainStore } = await import(
-      '../dist/domains/cats/services/stores/factories/SessionChainStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/SessionChainStoreFactory.js'
     );
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
 
     const store = createSessionChainStore();
     assert.ok(store instanceof SessionChainStore);
@@ -19,10 +19,10 @@ describe('createSessionChainStore', () => {
 
   test('returns RedisSessionChainStore when redis provided', async () => {
     const { createSessionChainStore } = await import(
-      '../dist/domains/cats/services/stores/factories/SessionChainStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/SessionChainStoreFactory.js'
     );
     const { RedisSessionChainStore } = await import(
-      '../dist/domains/cats/services/stores/redis/RedisSessionChainStore.js'
+      '../dist/domains/agents/services/stores/redis/RedisSessionChainStore.js'
     );
 
     // Minimal mock redis — factory only checks truthiness
@@ -33,9 +33,9 @@ describe('createSessionChainStore', () => {
 
   test('returns SessionChainStore when redis is undefined', async () => {
     const { createSessionChainStore } = await import(
-      '../dist/domains/cats/services/stores/factories/SessionChainStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/SessionChainStoreFactory.js'
     );
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
 
     const store = createSessionChainStore(undefined);
     assert.ok(store instanceof SessionChainStore);

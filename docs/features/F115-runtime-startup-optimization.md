@@ -8,11 +8,11 @@ created: 2026-03-14
 
 # F115: Runtime 启动链优化
 
-> **Status**: done | **Owner**: Maine Coon/gpt52 | **Priority**: P1 | **Completed**: 2026-03-16
+> **Status**: done | **Owner**: Owen/gpt52 | **Priority**: P1 | **Completed**: 2026-03-16
 
 ## Why
 
-2026-03-13 clowder-ai 同步验收中发生一连串 runtime 事故（proxy 被杀、sidecar 假阳性、529 透传、依赖缺失），暴露了 `start-dev.sh` 在跨仓共享时的脆弱性。两猫（opus + gpt52）独立复盘后收敛了 4 个优化方向（见 ADR-016）。本 feature 将这些优化落地为可交付的代码改动。
+2026-03-13 clowder-ai 同步验收中发生一连串 runtime 事故（proxy 被杀、sidecar 假阳性、529 透传、依赖缺失），暴露了 `start-dev.sh` 在跨仓共享时的脆弱性。两个智能体（opus + gpt52）独立复盘后收敛了 4 个优化方向（见 ADR-016）。本 feature 将这些优化落地为可交付的代码改动。
 
 ## What
 

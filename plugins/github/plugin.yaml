@@ -6,7 +6,7 @@ icon: github
 
 docsUrl: "https://cli.github.com/manual/gh_auth_login"
 setupSteps:
-  - "Log in with the GitHub CLI (`gh auth login`) on the machine running Clowder AI"
+  - "Log in with the GitHub CLI (`gh auth login`) on the machine running Baiyuxi Agent Studio"
   - "Optional: configure a token only for plugin-managed child processes that explicitly consume it"
   - "Optional: configure Noise Bot list to reduce setup-only comment noise"
 

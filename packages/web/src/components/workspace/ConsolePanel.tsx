@@ -7,7 +7,7 @@ export interface ConsoleEntry {
 }
 
 const LEVEL_STYLES: Record<ConsoleEntry['level'], string> = {
-  log: 'text-cafe-secondary',
+  log: 'text-studio-secondary',
   info: 'text-blue-600 dark:text-blue-400',
   warn: 'text-conn-amber-text dark:text-amber-400',
   error: 'text-conn-red-text dark:text-conn-red-text',
@@ -27,7 +27,7 @@ interface ConsolePanelProps {
 
 export function ConsolePanel({ entries, onClear }: ConsolePanelProps) {
   return (
-    <div className="flex flex-col console-divider-t bg-cafe-surface/80 text-xs font-mono">
+    <div className="flex flex-col console-divider-t bg-studio-surface/80 text-xs font-mono">
       {/* Header bar */}
       <div className="flex items-center justify-between px-2 py-1 console-divider-b bg-[var(--ws-surface)]">
         <div className="flex items-center gap-1.5">

@@ -9,9 +9,9 @@ export function HtmlWidgetBlock({ block }: { block: RichHtmlWidgetBlock }) {
   const safeHtml = useMemo(() => sanitizeWidgetHtml(block.html), [block.html]);
 
   return (
-    <div className="rounded-lg border border-cafe overflow-hidden">
+    <div className="rounded-lg border border-studio overflow-hidden">
       {block.title && (
-        <div className="px-3 py-1.5 text-xs font-medium text-cafe-secondary bg-cafe-surface-elevated border-b border-cafe">
+        <div className="px-3 py-1.5 text-xs font-medium text-studio-secondary bg-studio-surface-elevated border-b border-studio">
           {block.title}
         </div>
       )}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { MemoryConnectorThreadBindingStore } from '../dist/infrastructure/connectors/ConnectorThreadBindingStore.js';
 import { OutboundDeliveryHook } from '../dist/infrastructure/connectors/OutboundDeliveryHook.js';
 
@@ -48,10 +48,10 @@ describe('OutboundDeliveryHook', () => {
 
   it('delivers reply to bound external chat', async () => {
     bindingStore.bind('feishu', 'chat-123', 'thread-abc', 'user-1');
-    await hook.deliver('thread-abc', 'Hello from cat!');
+    await hook.deliver('thread-abc', 'Hello from agent!');
     assert.equal(feishuMock.sent.length, 1);
     assert.equal(feishuMock.sent[0].externalChatId, 'chat-123');
-    assert.equal(feishuMock.sent[0].content, 'Hello from cat!');
+    assert.equal(feishuMock.sent[0].content, 'Hello from agent!');
   });
 
   it('skips delivery when no binding exists', async () => {
@@ -103,23 +103,23 @@ describe('OutboundDeliveryHook', () => {
     assert.equal(feishuMock.sent.length, 0);
   });
 
-  // Phase 2: cat identity prefix
-  it('prepends cat display name prefix when catId is provided', async () => {
+  // Phase 2: agent identity prefix
+  it('prepends agent display name prefix when agentId is provided', async () => {
     bindingStore.bind('feishu', 'chat-1', 'thread-abc', 'user-1');
     await hook.deliver('thread-abc', 'Hello!', 'opus');
     assert.equal(feishuMock.sent.length, 1);
-    assert.match(feishuMock.sent[0].content, /^【布偶猫🐱】\nHello!$/);
+    assert.match(feishuMock.sent[0].content, /^【Lead Architect▶】\nHello!$/);
   });
 
-  it('sends plain content when catId is omitted (backward compat)', async () => {
+  it('sends plain content when agentId is omitted (backward compat)', async () => {
     bindingStore.bind('feishu', 'chat-1', 'thread-abc', 'user-1');
     await hook.deliver('thread-abc', 'Hello!');
     assert.equal(feishuMock.sent[0].content, 'Hello!');
   });
 
-  it('sends plain content when catId is unknown', async () => {
+  it('sends plain content when agentId is unknown', async () => {
     bindingStore.bind('feishu', 'chat-1', 'thread-abc', 'user-1');
-    await hook.deliver('thread-abc', 'Hello!', 'nonexistent-cat');
+    await hook.deliver('thread-abc', 'Hello!', 'nonexistent-agent');
     assert.equal(feishuMock.sent[0].content, 'Hello!');
   });
 
@@ -131,8 +131,8 @@ describe('OutboundDeliveryHook', () => {
       async sendReply(externalChatId, content) {
         feishuMock.sent.push({ externalChatId, content });
       },
-      async sendRichMessage(externalChatId, textContent, blocks, catDisplayName) {
-        richSent.push({ externalChatId, textContent, blocks, catDisplayName });
+      async sendRichMessage(externalChatId, textContent, blocks, agentDisplayName) {
+        richSent.push({ externalChatId, textContent, blocks, agentDisplayName });
       },
     };
     hook = new OutboundDeliveryHook({
@@ -146,7 +146,7 @@ describe('OutboundDeliveryHook', () => {
     await hook.deliver('thread-abc', 'Summary text', 'opus', blocks);
 
     assert.equal(richSent.length, 1);
-    assert.equal(richSent[0].catDisplayName, '布偶猫');
+    assert.equal(richSent[0].agentDisplayName, 'Lead Architect');
     assert.equal(richSent[0].blocks.length, 1);
     assert.equal(feishuMock.sent.length, 0); // sendReply NOT called
   });
@@ -159,7 +159,7 @@ describe('OutboundDeliveryHook', () => {
 
     assert.equal(feishuMock.sent.length, 1);
     // Should contain both text prefix and plaintext-rendered block
-    assert.ok(feishuMock.sent[0].content.includes('【布偶猫🐱】'));
+    assert.ok(feishuMock.sent[0].content.includes('【Lead Architect▶】'));
     assert.ok(feishuMock.sent[0].content.includes('Review'));
     assert.ok(feishuMock.sent[0].content.includes('LGTM'));
   });
@@ -168,14 +168,14 @@ describe('OutboundDeliveryHook', () => {
     bindingStore.bind('feishu', 'chat-1', 'thread-abc', 'user-1');
     await hook.deliver('thread-abc', 'Hello!', 'opus', undefined);
     assert.equal(feishuMock.sent.length, 1);
-    assert.match(feishuMock.sent[0].content, /^【布偶猫🐱】\nHello!$/);
+    assert.match(feishuMock.sent[0].content, /^【Lead Architect▶】\nHello!$/);
   });
 
   it('sends text via sendReply when rich blocks is empty array', async () => {
     bindingStore.bind('feishu', 'chat-1', 'thread-abc', 'user-1');
     await hook.deliver('thread-abc', 'Hello!', 'opus', []);
     assert.equal(feishuMock.sent.length, 1);
-    assert.match(feishuMock.sent[0].content, /^【布偶猫🐱】\nHello!$/);
+    assert.match(feishuMock.sent[0].content, /^【Lead Architect▶】\nHello!$/);
   });
 
   // P1-1: block-only responses (empty content) must still trigger delivery
@@ -186,8 +186,8 @@ describe('OutboundDeliveryHook', () => {
       async sendReply(externalChatId, content) {
         feishuMock.sent.push({ externalChatId, content });
       },
-      async sendRichMessage(externalChatId, textContent, blocks, catDisplayName) {
-        richSent.push({ externalChatId, textContent, blocks, catDisplayName });
+      async sendRichMessage(externalChatId, textContent, blocks, agentDisplayName) {
+        richSent.push({ externalChatId, textContent, blocks, agentDisplayName });
       },
     };
     hook = new OutboundDeliveryHook({
@@ -236,7 +236,7 @@ describe('OutboundDeliveryHook', () => {
       });
       bindingStore.bind('feishu', 'oc_chat_1', 'thread-1', 'user-1');
 
-      await hook.deliver('thread-1', 'Hello from cat!', 'opus', undefined, {
+      await hook.deliver('thread-1', 'Hello from agent!', 'opus', undefined, {
         threadShortId: 'T42',
         threadTitle: '飞书登录bug排查',
         featId: 'F088',
@@ -246,10 +246,10 @@ describe('OutboundDeliveryHook', () => {
       assert.equal(feishuMock.sent.length, 0, 'sendReply should NOT be called');
       assert.equal(formattedCalls[0].chatId, 'oc_chat_1');
       const env = formattedCalls[0].envelope;
-      assert.ok(env.header.includes('布偶猫'), 'header should contain cat display name');
+      assert.ok(env.header.includes('Lead Architect'), 'header should contain agent display name');
       assert.ok(env.subtitle.includes('T42'), 'subtitle should have thread short ID');
       assert.ok(env.subtitle.includes('F088'), 'subtitle should have feat ID');
-      assert.equal(env.body, 'Hello from cat!');
+      assert.equal(env.body, 'Hello from agent!');
     });
 
     it('falls back to sendReply when adapter has no sendFormattedReply', async () => {
@@ -287,7 +287,7 @@ describe('OutboundDeliveryHook', () => {
       assert.equal(formattedCalls.length, 1, 'sendFormattedReply SHOULD be called even without threadMeta');
       assert.equal(feishuMock.sent.length, 0, 'sendReply should NOT be called');
       const env = formattedCalls[0].envelope;
-      assert.ok(env.header.includes('布偶猫'), 'header should contain cat display name');
+      assert.ok(env.header.includes('Lead Architect'), 'header should contain agent display name');
       assert.equal(env.body, 'Old style message');
     });
   });

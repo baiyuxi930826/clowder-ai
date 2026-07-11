@@ -9,8 +9,8 @@ describe('image-storage', () => {
   let sourceDir;
 
   beforeEach(async () => {
-    uploadDir = await mkdtemp(join(tmpdir(), 'cat-cafe-image-storage-upload-'));
-    sourceDir = await mkdtemp(join(tmpdir(), 'cat-cafe-image-storage-source-'));
+    uploadDir = await mkdtemp(join(tmpdir(), 'agent-studio-image-storage-upload-'));
+    sourceDir = await mkdtemp(join(tmpdir(), 'agent-studio-image-storage-source-'));
   });
 
   afterEach(async () => {

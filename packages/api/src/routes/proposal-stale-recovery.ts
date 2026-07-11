@@ -10,10 +10,10 @@
  *  - createdThreadId absent → rollbackClaim and let caller re-claim
  */
 
-import type { ThreadProposal } from '@cat-cafe/shared';
+import type { ThreadProposal } from '@agent-studio/shared';
 import type { FastifyReply } from 'fastify';
-import type { IProposalStore } from '../domains/cats/services/stores/ports/ProposalStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IProposalStore } from '../domains/agents/services/stores/ports/ProposalStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 /**

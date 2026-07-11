@@ -43,13 +43,13 @@ async function getSessionCookie(app) {
   const res = await app.inject({
     method: 'GET',
     url: '/api/session',
-    headers: { 'x-cat-cafe-user': 'test-user' },
+    headers: { 'x-agent-studio-user': 'test-user' },
   });
   const setCookie = res.headers['set-cookie'];
   if (!setCookie) return '';
   // Extract cookie value from set-cookie header
-  const match = String(setCookie).match(/cat_cafe_session=([^;]+)/);
-  return match ? `cat_cafe_session=${match[1]}` : '';
+  const match = String(setCookie).match(/agent_studio_session=([^;]+)/);
+  return match ? `agent_studio_session=${match[1]}` : '';
 }
 
 /** Make a DTO for test fixtures. */
@@ -163,21 +163,21 @@ test('GET /api/telemetry/traces HMAC-converts invocationId before matching (AC-E
   app.close();
 });
 
-test('GET /api/telemetry/traces filters by catId (Class D passthrough)', async () => {
+test('GET /api/telemetry/traces filters by agentId (Class D passthrough)', async () => {
   const store = new LocalTraceStore({ maxSpans: 100 });
-  store.add(makeDTO({ attributes: { 'agent.id': 'ragdoll' } }));
-  store.add(makeDTO({ attributes: { 'agent.id': 'maine-coon' } }));
+  store.add(makeDTO({ attributes: { 'agent.id': 'lead-architect' } }));
+  store.add(makeDTO({ attributes: { 'agent.id': 'code-reviewer' } }));
   const app = await buildApp({ traceStore: store });
   const cookie = await getSessionCookie(app);
 
   const res = await app.inject({
     method: 'GET',
-    url: '/api/telemetry/traces?catId=ragdoll',
+    url: '/api/telemetry/traces?agentId=lead-architect',
     headers: { cookie },
   });
   const body = JSON.parse(res.body);
   assert.equal(body.count, 1);
-  assert.equal(body.spans[0].attributes['agent.id'], 'ragdoll');
+  assert.equal(body.spans[0].attributes['agent.id'], 'lead-architect');
   app.close();
 });
 
@@ -252,7 +252,7 @@ test('GET /api/telemetry/traces/stats returns buffer info', async () => {
 
 test('GET /api/telemetry/metrics returns text from registry', async () => {
   const app = await buildApp({
-    getMetricsText: async () => '# HELP cat_cafe_invocation_duration\ncat_cafe_invocation_duration_sum 42\n',
+    getMetricsText: async () => '# HELP agent_studio_invocation_duration\nagent_studio_invocation_duration_sum 42\n',
   });
   const cookie = await getSessionCookie(app);
 
@@ -263,7 +263,7 @@ test('GET /api/telemetry/metrics returns text from registry', async () => {
   });
   assert.equal(res.statusCode, 200);
   assert.ok(res.headers['content-type'].includes('text/plain'));
-  assert.ok(res.body.includes('cat_cafe_invocation_duration'));
+  assert.ok(res.body.includes('agent_studio_invocation_duration'));
   app.close();
 });
 

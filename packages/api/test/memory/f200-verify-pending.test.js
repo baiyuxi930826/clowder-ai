@@ -29,7 +29,7 @@ describe('F200 Phase D — verify-pending pipeline (P1-1 fix)', () => {
     const now = Date.now();
     db.prepare(`
       INSERT INTO task_trajectories (
-        trajectory_id, invocation_id, thread_id, cat_id, task_context,
+        trajectory_id, invocation_id, thread_id, agent_id, task_context,
         search_event_ids_json, files_read_json, files_modified_json,
         output_verified, output_verified_signals_json,
         total_token_cost, duration, created_at, updated_at
@@ -38,7 +38,7 @@ describe('F200 Phase D — verify-pending pipeline (P1-1 fix)', () => {
       id,
       opts.invocationId ?? `inv-${id}`,
       opts.threadId ?? 'thread-001',
-      opts.catId ?? 'opus-46',
+      opts.agentId ?? 'opus-46',
       opts.taskContext ?? 'test query',
       JSON.stringify(opts.searchEventIds ?? []),
       JSON.stringify(opts.filesRead ?? []),
@@ -54,7 +54,7 @@ describe('F200 Phase D — verify-pending pipeline (P1-1 fix)', () => {
 
   function seedRecallEvent(invocationId, recallId) {
     db.prepare(`
-      INSERT INTO recall_events (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+      INSERT INTO recall_events (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
         candidates_json, consumed_json, reformulated, fell_back_to_grep, abandoned,
         next_graph_resolve_after_read, token_cost, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

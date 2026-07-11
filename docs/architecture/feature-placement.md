@@ -30,7 +30,7 @@ New feature:
 
 | Section | Content | Keywords |
 |---------|---------|----------|
-| members | 成员名册、默认协作对象与编排顺序 | cat, roster, member |
+| members | 成员名册、默认协作对象与编排顺序 | agent, roster, member |
 | accounts | 模型账户、凭据和执行身份归属 | key, credential, account |
 | im | 飞书、钉钉、企微和外部消息入口 | feishu, wecom, connector |
 | skills | Skill 管理、安装计划、本地能力预览 | skill, capability |

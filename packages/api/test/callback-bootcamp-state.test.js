@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('Callback Bootcamp State', () => {
   let registry;
@@ -19,10 +19,10 @@ describe('Callback Bootcamp State', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { AchievementStore } = await import('../dist/domains/leaderboard/achievement-store.js');
 
     registry = new InvocationRegistry();
@@ -48,7 +48,7 @@ describe('Callback Bootcamp State', () => {
       messageStore,
       socketManager,
       threadStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       ...opts,
     });
     // Register leaderboard events route for achievement pipeline (P2 fix)
@@ -75,7 +75,7 @@ describe('Callback Bootcamp State', () => {
     assert.equal(response.statusCode, 401);
   });
 
-  test('updates phase and leadCat', async () => {
+  test('updates phase and leadAgent', async () => {
     const app = await createApp();
 
     // Create a thread with initial bootcamp state
@@ -94,14 +94,14 @@ describe('Callback Bootcamp State', () => {
       payload: {
         threadId: thread.id,
         phase: 'phase-2-env-check',
-        leadCat: 'opus',
+        leadAgent: 'opus',
       },
     });
 
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
     assert.equal(body.bootcampState.phase, 'phase-2-env-check');
-    assert.equal(body.bootcampState.leadCat, 'opus');
+    assert.equal(body.bootcampState.leadAgent, 'opus');
     assert.equal(body.bootcampState.startedAt, 1000); // preserved
   });
 
@@ -113,11 +113,11 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-3-config-help',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
-    // Only update phase (+1 step), leadCat should be preserved
+    // Only update phase (+1 step), leadAgent should be preserved
     const response = await app.inject({
       method: 'POST',
       url: '/api/callbacks/update-bootcamp-state',
@@ -131,7 +131,7 @@ describe('Callback Bootcamp State', () => {
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
     assert.equal(body.bootcampState.phase, 'phase-4-task-select');
-    assert.equal(body.bootcampState.leadCat, 'opus'); // preserved
+    assert.equal(body.bootcampState.leadAgent, 'opus'); // preserved
     assert.equal(body.bootcampState.startedAt, 1000); // preserved
   });
 
@@ -344,7 +344,7 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-9-complete',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
@@ -401,7 +401,7 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-9-complete',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
@@ -432,7 +432,7 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-1-intro',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
@@ -457,7 +457,7 @@ describe('Callback Bootcamp State', () => {
       messageStore,
       socketManager,
       threadStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     // Deliberately NOT registering leaderboardEventsRoutes
 
@@ -490,7 +490,7 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-1-intro',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
@@ -514,7 +514,7 @@ describe('Callback Bootcamp State', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-9-complete',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 

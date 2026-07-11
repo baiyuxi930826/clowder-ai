@@ -2,11 +2,11 @@
  * RemoteLimbNode — F126 Phase C
  *
  * ILimbNode proxy that forwards invoke/healthCheck to a remote HTTP endpoint.
- * Remote nodes register themselves via /api/limb/register, then Clowder AI
+ * Remote nodes register themselves via /api/limb/register, then Agent Studio
  * creates a RemoteLimbNode to represent them in the LimbRegistry.
  */
 
-import type { ILimbNode, LimbCapability, LimbInvokeResult, LimbNodeStatus } from '@cat-cafe/shared';
+import type { ILimbNode, LimbCapability, LimbInvokeResult, LimbNodeStatus } from '@agent-studio/shared';
 
 export interface RemoteLimbNodeConfig {
   nodeId: string;

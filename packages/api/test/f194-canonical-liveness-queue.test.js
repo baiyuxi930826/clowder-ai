@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 const THREAD_ID = 't1';
 const USER_ID = 'user-a';
@@ -33,7 +33,7 @@ function makeRecord(overrides = {}) {
     threadId: overrides.threadId ?? THREAD_ID,
     userId: overrides.userId ?? USER_ID,
     userMessageId: 'msg-1',
-    targetCats: overrides.targetCats ?? ['opus'],
+    targetAgents: overrides.targetAgents ?? ['opus'],
     intent: 'execute',
     status: overrides.status ?? 'running',
     idempotencyKey: 'k',
@@ -49,7 +49,7 @@ function makeDraft(overrides = {}) {
     userId: USER_ID,
     threadId: THREAD_ID,
     invocationId: overrides.invocationId ?? 'inv-1',
-    catId: overrides.catId ?? 'opus',
+    agentId: overrides.agentId ?? 'opus',
     content: 'x',
     createdAt: overrides.createdAt ?? updatedAt,
     updatedAt,
@@ -104,7 +104,7 @@ function buildDeps(overrides = {}) {
     invocationTracker: {
       has: mock.fn(() => false),
       getUserId: mock.fn(() => null),
-      cancel: mock.fn(() => ({ cancelled: false, catIds: [] })),
+      cancel: mock.fn(() => ({ cancelled: false, agentIds: [] })),
       getActiveSlots: mock.fn(() => []),
     },
     socketManager: {
@@ -128,7 +128,7 @@ async function getQueue(app) {
   const res = await app.inject({
     method: 'GET',
     url: `/api/threads/${THREAD_ID}/queue`,
-    headers: { 'x-cat-cafe-user': USER_ID },
+    headers: { 'x-agent-studio-user': USER_ID },
   });
   return { statusCode: res.statusCode, body: res.json() };
 }
@@ -159,7 +159,7 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
       // Pre-F194: tracker.getActiveSlots() = [] → activeInvocations: []
       // Post-F194: helper sees record+fresh-draft → activeInvocations contains opus
       assert.equal(body.activeInvocations.length, 1, 'split-brain canonical: invocation must surface');
-      assert.equal(body.activeInvocations[0].catId, 'opus');
+      assert.equal(body.activeInvocations[0].agentId, 'opus');
     } finally {
       Date.now = origNow;
     }
@@ -193,7 +193,7 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
     const now = 1_000_000;
     const draft = makeDraft({ invocationId: 'inv-recovery', createdAt: now - 5_000, updatedAt: now - 100 });
     // tracker slot started before draft.createdAt → strongly anchors this draft
-    const slot = { catId: 'opus', startedAt: now - 6_000 };
+    const slot = { agentId: 'opus', startedAt: now - 6_000 };
     const deps = buildDeps({
       invocationRecordStore: makeRecordStore([]), // record absent (race / startup window)
       draftStore: makeDraftStore([draft]),
@@ -207,7 +207,7 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
       app = await makeApp(deps);
       const { body } = await getQueue(app);
       assert.equal(body.activeInvocations.length, 1, 'tracker+draft path must surface');
-      assert.equal(body.activeInvocations[0].catId, 'opus');
+      assert.equal(body.activeInvocations[0].agentId, 'opus');
       assert.equal(body.activeInvocations[0].startedAt, slot.startedAt);
     } finally {
       Date.now = origNow;
@@ -215,7 +215,7 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
   });
 
   it('helper exception → fail-open to tracker.getActiveSlots() (endpoint never 500s)', async () => {
-    const slot = { catId: 'opus', startedAt: Date.now() - 1_000 };
+    const slot = { agentId: 'opus', startedAt: Date.now() - 1_000 };
     const deps = buildDeps({
       invocationRecordStore: {
         ...makeRecordStore([]),
@@ -236,7 +236,7 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
   });
 
   it('legacy fallback: when stores are not wired, activeInvocations comes from tracker (backward compat)', async () => {
-    const slot = { catId: 'gpt52', startedAt: Date.now() - 1_000 };
+    const slot = { agentId: 'gpt52', startedAt: Date.now() - 1_000 };
     const deps = buildDeps({
       // intentionally no invocationRecordStore / draftStore
     });
@@ -247,14 +247,14 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
     assert.deepEqual(body.activeInvocations, [slot]);
   });
 
-  it('cloud R15 P2: duplicate catId entries deduped (keep earliest startedAt per cat)', async () => {
+  it('cloud R15 P2: duplicate agentId entries deduped (keep earliest startedAt per agent)', async () => {
     // Reproduces cloud Codex P2 (comment 3211748989, line 153): when canonical
-    // liveness yields multiple LiveInvocation entries for the same cat (e.g.,
+    // liveness yields multiple LiveInvocation entries for the same agent (e.g.,
     // concurrent running records during recovery windows), the route must dedup
-    // by catId before returning. Web client uses replaceThreadTargetCats which
-    // is cat-level state; duplicate cats produce inconsistent UI.
+    // by agentId before returning. Web client uses replaceThreadTargetAgents which
+    // is agent-level state; duplicate agents produce inconsistent UI.
     const now = 1_000_000;
-    // Two records, both running, both targeting 'opus' — produces two helper outputs with same catId
+    // Two records, both running, both targeting 'opus' — produces two helper outputs with same agentId
     const r1 = makeRecord({ id: 'inv-opus-a', updatedAt: now - 60_000, createdAt: now - 60_000 });
     const r2 = makeRecord({ id: 'inv-opus-b', updatedAt: now - 30_000, createdAt: now - 30_000 });
     const draft1 = makeDraft({ invocationId: 'inv-opus-a', updatedAt: now - 100, createdAt: now - 60_000 });
@@ -269,10 +269,10 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
     try {
       app = await makeApp(deps);
       const { body } = await getQueue(app);
-      // Without fix: 2 entries for 'opus', frontend would show duplicated target cat
-      // With fix: dedup by catId, keep earliest startedAt
-      const opusSlots = body.activeInvocations.filter((s) => s.catId === 'opus');
-      assert.equal(opusSlots.length, 1, 'duplicate catId entries must dedup to a single cat slot');
+      // Without fix: 2 entries for 'opus', frontend would show duplicated target agent
+      // With fix: dedup by agentId, keep earliest startedAt
+      const opusSlots = body.activeInvocations.filter((s) => s.agentId === 'opus');
+      assert.equal(opusSlots.length, 1, 'duplicate agentId entries must dedup to a single agent slot');
       // Earliest startedAt wins (r1 createdAt=now-60_000 < r2 createdAt=now-30_000)
       assert.equal(opusSlots[0].startedAt, now - 60_000, 'kept slot must have earliest startedAt');
     } finally {
@@ -280,10 +280,10 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
     }
   });
 
-  it('null catId is filtered (no phantom UI cat slot — 砚砚 R5 P2)', async () => {
-    // Construct a record without targetCats so helper produces null catId
+  it('null agentId is filtered (no phantom UI agent slot — 砚砚 R5 P2)', async () => {
+    // Construct a record without targetAgents so helper produces null agentId
     const now = 1_000_000;
-    const record = makeRecord({ id: 'inv-no-cat', targetCats: [], updatedAt: now - 60_000 });
+    const record = makeRecord({ id: 'inv-no-agent', targetAgents: [], updatedAt: now - 60_000 });
     const deps = buildDeps({
       invocationRecordStore: makeRecordStore([record]),
       draftStore: makeDraftStore([]),
@@ -294,9 +294,9 @@ describe('F194 Phase B — /queue canonical liveness regression', () => {
     try {
       app = await makeApp(deps);
       const { body } = await getQueue(app);
-      // helper returns 1 active with catId=null (record-only/pending), but the route
-      // filters null catId so no phantom cat slot is emitted to the frontend
-      assert.equal(body.activeInvocations.length, 0, 'null catId entries must be filtered');
+      // helper returns 1 active with agentId=null (record-only/pending), but the route
+      // filters null agentId so no phantom agent slot is emitted to the frontend
+      assert.equal(body.activeInvocations.length, 0, 'null agentId entries must be filtered');
     } finally {
       Date.now = origNow;
     }

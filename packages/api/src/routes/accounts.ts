@@ -1,17 +1,17 @@
 /**
- * Accounts API Routes — F136 Phase 4d → clowder-ai#340 renamed
+ * Accounts API Routes — F136 Phase 4d → baiyuxi-agent-studio#340 renamed
  *
- * Reads/writes via global ~/.cat-cafe/accounts.json + credentials.json.
+ * Reads/writes via global ~/.agent-studio/accounts.json + credentials.json.
  */
 import { existsSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { relative, resolve, win32 } from 'node:path';
-import type { AccountConfig } from '@cat-cafe/shared';
+import type { AccountConfig } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { resolveCatCatalogPath } from '../config/cat-catalog-store.js';
-import { loadCatConfig, toAllCatConfigs } from '../config/cat-config-loader.js';
+import { resolveAgentCatalogPath } from '../config/agent-catalog-store.js';
+import { loadAgentConfig, toAllAgentConfigs } from '../config/agent-config-loader.js';
 import { deleteCatalogAccount, readCatalogAccounts, writeCatalogAccount } from '../config/catalog-accounts.js';
 import { configEventBus, createChangeSetId } from '../config/config-event-bus.js';
 import { deleteCredential, hasCredential, writeCredential } from '../config/credentials.js';
@@ -21,7 +21,7 @@ import { findMonorepoRoot } from '../utils/monorepo-root.js';
 import { validateProjectPath } from '../utils/project-path.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
-// clowder-ai#340: Derive client identity from well-known account IDs, not stored protocol.
+// baiyuxi-agent-studio#340: Derive client identity from well-known account IDs, not stored protocol.
 const BUILTIN_CLIENT_FOR_ID: Record<string, string> = {
   claude: 'anthropic',
   codex: 'openai',
@@ -79,7 +79,7 @@ function deriveAccountId(displayName: string, existingIds: Set<string>): string 
 }
 
 function resolveGlobalConfigRoot(projectRoot?: string): string {
-  const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT?.trim();
+  const envRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT?.trim();
   if (envRoot) return resolve(envRoot);
   if (projectRoot) return resolve(projectRoot);
   return resolve(homedir());
@@ -90,16 +90,16 @@ function isProjectScopedGlobalStore(projectRoot: string): boolean {
 }
 
 /** Scan the runtime catalog for variant→account bindings. Returns Error on parse failure. */
-function findBoundCatIds(projectRoot: string, accountRef: string): string[] | Error {
-  const catalogPath = resolveCatCatalogPath(projectRoot);
+function findBoundAgentIds(projectRoot: string, accountRef: string): string[] | Error {
+  const catalogPath = resolveAgentCatalogPath(projectRoot);
   const sources: Array<{ path: string; exists: boolean }> = [{ path: catalogPath, exists: existsSync(catalogPath) }];
   const bound = new Set<string>();
   for (const src of sources) {
     if (!src.exists) continue;
     try {
-      const allCats = toAllCatConfigs(loadCatConfig(src.path));
-      for (const [id, cat] of Object.entries(allCats)) {
-        if (cat.accountRef === accountRef) bound.add(id);
+      const allAgents = toAllAgentConfigs(loadAgentConfig(src.path));
+      for (const [id, agent] of Object.entries(allAgents)) {
+        if (agent.accountRef === accountRef) bound.add(id);
       }
     } catch {
       return new Error(`config at ${src.path} failed to parse`);
@@ -110,17 +110,17 @@ function findBoundCatIds(projectRoot: string, accountRef: string): string[] | Er
 
 const MONOREPO_ROOT = findMonorepoRoot();
 
-/** F171: POSIX env key — must start with uppercase or _, rest alphanumeric + _. CAT_CAFE_ reserved. */
+/** F171: POSIX env key — must start with uppercase or _, rest alphanumeric + _. AGENT_STUDIO_ reserved. */
 const envKeySchema = z.string().regex(/^[A-Z_][A-Za-z0-9_]*$/, 'env key must match [A-Z_][A-Za-z0-9_]*');
 const envVarsSchema = z
   .record(envKeySchema, z.string())
   .optional()
   .transform((vars) => {
     if (!vars) return vars;
-    // Strip CAT_CAFE_ reserved keys server-side
+    // Strip AGENT_STUDIO_ reserved keys server-side
     const filtered: Record<string, string> = {};
     for (const [k, v] of Object.entries(vars)) {
-      if (!k.startsWith('CAT_CAFE_')) filtered[k] = v;
+      if (!k.startsWith('AGENT_STUDIO_')) filtered[k] = v;
     }
     return Object.keys(filtered).length > 0 ? filtered : undefined;
   });
@@ -227,7 +227,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = projectQuerySchema.safeParse(request.query);
@@ -255,7 +255,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = createBodySchema.safeParse(request.body);
@@ -271,7 +271,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
 
     const body = parsed.data;
     try {
-      // clowder-ai#340: protocol not persisted on new accounts. Custom accounts use explicit
+      // baiyuxi-agent-studio#340: protocol not persisted on new accounts. Custom accounts use explicit
       // accountRef binding; system callers use well-known builtin IDs.
       const account: AccountConfig = {
         authType: (body.authType as 'oauth' | 'api_key') ?? 'api_key',
@@ -309,7 +309,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = updateBodySchema.safeParse(request.body);
@@ -330,7 +330,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
         reply.status(404);
         return { error: `Account "${params.profileId}" not found` };
       }
-      // clowder-ai#340: protocol not persisted — derived at runtime from well-known account IDs.
+      // baiyuxi-agent-studio#340: protocol not persisted — derived at runtime from well-known account IDs.
       const account: AccountConfig = {
         authType: (parsed.data.authType as 'oauth' | 'api_key') ?? existing.authType,
         ...(parsed.data.clientId
@@ -387,7 +387,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = deleteBodySchema.safeParse(request.body ?? {});
@@ -409,18 +409,18 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
       // Check the runtime catalog for dangling references. Template is bootstrap-only
       // and is not part of runtime binding truth after catalog creation.
       if (!parsed.data.force && accountExists) {
-        const boundCatIds = findBoundCatIds(projectRoot, params.profileId);
-        if (boundCatIds instanceof Error) {
+        const boundAgentIds = findBoundAgentIds(projectRoot, params.profileId);
+        if (boundAgentIds instanceof Error) {
           reply.status(500);
           return {
-            error: `Cannot verify account references — ${boundCatIds.message}. Pass { "force": true } to override.`,
+            error: `Cannot verify account references — ${boundAgentIds.message}. Pass { "force": true } to override.`,
           };
         }
-        if (boundCatIds.length > 0) {
+        if (boundAgentIds.length > 0) {
           reply.status(409);
           return {
-            error: `Account "${params.profileId}" is still referenced by: ${boundCatIds.join(', ')}. Remove bindings first or pass { "force": true }.`,
-            boundCatIds,
+            error: `Account "${params.profileId}" is still referenced by: ${boundAgentIds.join(', ')}. Remove bindings first or pass { "force": true }.`,
+            boundAgentIds,
           };
         }
         if (!isProjectScopedGlobalStore(projectRoot)) {

@@ -16,7 +16,7 @@ function session(overrides: Partial<ExternalRuntimeSessionListItem> = {}): Exter
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-0123456789abcdef0123456789abcdef',
     runtimeConversationId: 'conversation-1',
-    catId: 'antigravity',
+    agentId: 'antigravity',
     model: 'gemini-3.1-pro',
     title: 'IDE direct investigation',
     lastObservedAt: 1000,

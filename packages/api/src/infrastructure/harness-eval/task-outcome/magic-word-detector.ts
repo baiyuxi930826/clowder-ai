@@ -3,7 +3,7 @@
  *
  * Detects magic words (operator-only emergency brake words) in user messages.
  * These are "intention interrupts" — the user expresses dissatisfaction
- * with the cat's direction, not just a mechanical button press.
+ * with the agent's direction, not just a mechanical button press.
  *
  * The word list is hardcoded here (not parsed from shared-rules.md at runtime)
  * because: (1) shared-rules parsing is compile-time in governance-l0.ts,
@@ -25,7 +25,7 @@ export interface MagicWordHit {
 export const MAGIC_WORD_PATTERNS: readonly string[] = [
   '脚手架',
   '绕路了',
-  '喵约',
+  '协作约定',
   '星星罐子',
   '第一性原理',
   '数学之美',

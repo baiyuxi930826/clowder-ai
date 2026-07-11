@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 const { buildBriefingMessage, formatContextBriefing } = await import(
-  '../dist/domains/cats/services/agents/routing/format-briefing.js'
+  '../dist/domains/agents/services/agents/routing/format-briefing.js'
 );
 
 /** Minimal CoverageMap for tests */
@@ -192,7 +192,7 @@ describe('F148 briefing card — navigation-first collapsed view', () => {
           mentionExcerpt: '看看 F148',
           staleHoldWarning: false,
         },
-        activeTasks: [{ id: 't1', title: 'Fix bug', status: 'in-progress', ownerCatId: 'opus' }],
+        activeTasks: [{ id: 't1', title: 'Fix bug', status: 'in-progress', ownerAgentId: 'opus' }],
         rankedSources: [
           { type: 'feature-doc', ref: 'docs/features/F148-*.md', label: 'F148 spec', provenance: 'canonical' },
         ],
@@ -209,7 +209,7 @@ describe('F148 briefing card — navigation-first collapsed view', () => {
       const result = buildBriefingMessage(makeCoverage(), 'thread-1', {});
       assert.equal(result.origin, 'briefing');
       assert.equal(result.userId, 'system');
-      assert.equal(result.catId, null);
+      assert.equal(result.agentId, null);
       assert.ok(result.extra.rich.v === 1);
       assert.ok(Array.isArray(result.extra.rich.blocks));
     });

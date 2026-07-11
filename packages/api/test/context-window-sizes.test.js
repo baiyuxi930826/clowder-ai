@@ -23,12 +23,14 @@ describe('getContextWindowFallback', () => {
     assert.equal(getContextWindowFallback('gemini-2.5-pro'), 1_000_000);
     assert.equal(getContextWindowFallback('gemini-3-pro'), 1_000_000);
     assert.equal(getContextWindowFallback('gemini-3.1-pro-preview'), 1_000_000);
+    assert.equal(getContextWindowFallback('grok-4.20-fast'), 1_000_000);
   });
 
   test('returns prefix match for versioned models', async () => {
     assert.equal(getContextWindowFallback('claude-opus-4-6-20260101'), 200_000);
     assert.equal(getContextWindowFallback('gpt-5.3-turbo'), 128_000);
     assert.equal(getContextWindowFallback('gemini-2.5-pro-exp'), 1_000_000);
+    assert.equal(getContextWindowFallback('grok-4.20-fast-preview'), 1_000_000);
   });
 
   test('returns undefined for unknown models', async () => {
@@ -36,12 +38,12 @@ describe('getContextWindowFallback', () => {
     assert.equal(getContextWindowFallback(''), undefined);
   });
 
-  // clowder#915 R2 cloud P1: opencode (and any provider routed through
-  // CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE in the account routing path) propagates
+  // agent-studio#915 R2 cloud P1: opencode (and any provider routed through
+  // AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE in the account routing path) propagates
   // a `safeProvider/model` form as `metadata.model`. Before this fix, those
   // strings missed the table entirely and F24 context_health was silently
   // skipped → handoff bypassed for the production opencode invocation path.
-  test('clowder#915: strips provider prefix for account-routing model IDs', async () => {
+  test('agent-studio#915: strips provider prefix for account-routing model IDs', async () => {
     // Exact match after strip
     assert.equal(getContextWindowFallback('anthropic/claude-opus-4-6'), 200_000);
     assert.equal(getContextWindowFallback('anthropic/claude-sonnet-4-5'), 200_000);
@@ -55,7 +57,7 @@ describe('getContextWindowFallback', () => {
     assert.equal(getContextWindowFallback('anthropic/unknown-model'), undefined);
   });
 
-  test('clowder#915: handles multi-segment prefix defensively (last segment wins)', async () => {
+  test('agent-studio#915: handles multi-segment prefix defensively (last segment wins)', async () => {
     // Defensive against hypothetical `provider/subgroup/model` shapes
     assert.equal(getContextWindowFallback('openai-compat/v1/gpt-5.3'), 128_000);
     assert.equal(getContextWindowFallback('anthropic/v1/claude-opus-4-6'), 200_000);
@@ -71,6 +73,8 @@ describe('getContextWindowFallback', () => {
     assert.ok(keys.some((k) => k.startsWith('gpt-')));
     // Gemini
     assert.ok(keys.some((k) => k.startsWith('gemini-')));
+    // Grok
+    assert.ok(keys.some((k) => k.startsWith('grok-')));
   });
 
   test('gpt-5.1-codex has 400k window', async () => {

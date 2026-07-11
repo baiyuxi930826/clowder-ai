@@ -6,9 +6,9 @@
  * 1. Config round-trip: capabilities.json ↔ CLI configs
  * 2. Injection互斥: MCP available → no injection; unavailable → fallback
  * 3. Discovery consistency: external servers correctly merged
- * 4. Per-cat override resolution
+ * 4. Per-agent override resolution
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ const {
   readCapabilitiesConfig,
   writeCapabilitiesConfig,
   bootstrapCapabilities,
-  resolveServersForCat,
+  resolveServersForAgent,
   generateCliConfigs,
   orchestrate,
 } = await import('../dist/config/capabilities/capability-orchestrator.js');
@@ -29,7 +29,7 @@ const { readClaudeMcpConfig, readCodexMcpConfig, readGeminiMcpConfig } = await i
 );
 
 const { needsMcpInjection, buildMcpCallbackInstructions } = await import(
-  '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+  '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
 );
 
 /** @param {string} prefix */
@@ -54,15 +54,15 @@ describe('F041 Config Round-Trip', () => {
   });
 
   it('capabilities.json → CLI configs → read back preserves servers', async () => {
-    // Seed capabilities.json with cat-cafe + external
+    // Seed capabilities.json with agent-studio + external
     const config = {
       version: /** @type {1} */ (1),
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: /** @type {'mcp'} */ ('mcp'),
           enabled: true,
-          source: /** @type {'cat-cafe'} */ ('cat-cafe'),
+          source: /** @type {'agent-studio'} */ ('agent-studio'),
           mcpServer: { command: 'node', args: ['server.js'] },
         },
         {
@@ -99,8 +99,8 @@ describe('F041 Config Round-Trip', () => {
 
     // Claude/Gemini: only enabled servers (no 'enabled' field in these formats)
     assert.ok(
-      claudeServers.find((s) => s.name === 'cat-cafe'),
-      'Claude should have cat-cafe',
+      claudeServers.find((s) => s.name === 'agent-studio'),
+      'Claude should have agent-studio',
     );
     assert.ok(
       claudeServers.find((s) => s.name === 'filesystem'),
@@ -109,15 +109,15 @@ describe('F041 Config Round-Trip', () => {
     assert.ok(!claudeServers.find((s) => s.name === 'disabled-tool'), 'Claude should NOT have disabled tool');
 
     assert.ok(
-      geminiServers.find((s) => s.name === 'cat-cafe'),
-      'Gemini should have cat-cafe',
+      geminiServers.find((s) => s.name === 'agent-studio'),
+      'Gemini should have agent-studio',
     );
     assert.ok(!geminiServers.find((s) => s.name === 'disabled-tool'), 'Gemini should NOT have disabled tool');
 
     // Codex: all servers with explicit enabled field
     assert.ok(
-      codexServers.find((s) => s.name === 'cat-cafe'),
-      'Codex should have cat-cafe',
+      codexServers.find((s) => s.name === 'agent-studio'),
+      'Codex should have agent-studio',
     );
     const disabledInCodex = codexServers.find((s) => s.name === 'disabled-tool');
     assert.ok(disabledInCodex, 'Codex should have disabled-tool (with enabled=false)');
@@ -177,31 +177,31 @@ describe('F041 Cloud P1-1: bootstrap generates CLI configs', () => {
     // CLI configs should be generated after bootstrap
     await generateCliConfigs(config, cliPaths);
 
-    // Verify CLI configs contain split cat-cafe servers
+    // Verify CLI configs contain split agent-studio servers
     const claudeServers = await readClaudeMcpConfig(cliPaths.anthropic);
-    assert.ok(claudeServers.find((s) => s.name === 'cat-cafe-collab'));
-    assert.ok(claudeServers.find((s) => s.name === 'cat-cafe-memory'));
-    assert.ok(claudeServers.find((s) => s.name === 'cat-cafe-signals'));
+    assert.ok(claudeServers.find((s) => s.name === 'agent-studio-collab'));
+    assert.ok(claudeServers.find((s) => s.name === 'agent-studio-memory'));
+    assert.ok(claudeServers.find((s) => s.name === 'agent-studio-signals'));
 
     const codexServers = await readCodexMcpConfig(cliPaths.openai);
-    assert.ok(codexServers.find((s) => s.name === 'cat-cafe-collab'));
-    assert.ok(codexServers.find((s) => s.name === 'cat-cafe-memory'));
-    assert.ok(codexServers.find((s) => s.name === 'cat-cafe-signals'));
+    assert.ok(codexServers.find((s) => s.name === 'agent-studio-collab'));
+    assert.ok(codexServers.find((s) => s.name === 'agent-studio-memory'));
+    assert.ok(codexServers.find((s) => s.name === 'agent-studio-signals'));
 
     const geminiServers = await readGeminiMcpConfig(cliPaths.google);
-    const collab = geminiServers.find((s) => s.name === 'cat-cafe-collab');
-    const memory = geminiServers.find((s) => s.name === 'cat-cafe-memory');
-    const signals = geminiServers.find((s) => s.name === 'cat-cafe-signals');
+    const collab = geminiServers.find((s) => s.name === 'agent-studio-collab');
+    const memory = geminiServers.find((s) => s.name === 'agent-studio-memory');
+    const signals = geminiServers.find((s) => s.name === 'agent-studio-signals');
     assert.ok(collab);
     assert.ok(memory);
     assert.ok(signals);
     for (const server of [collab, memory, signals]) {
       assert.deepEqual(server.env, {
-        CAT_CAFE_API_URL: '${CAT_CAFE_API_URL}',
-        CAT_CAFE_INVOCATION_ID: '${CAT_CAFE_INVOCATION_ID}',
-        CAT_CAFE_CALLBACK_TOKEN: '${CAT_CAFE_CALLBACK_TOKEN}',
-        CAT_CAFE_USER_ID: '${CAT_CAFE_USER_ID}',
-        CAT_CAFE_SIGNAL_USER: '${CAT_CAFE_SIGNAL_USER}',
+        AGENT_STUDIO_API_URL: '${AGENT_STUDIO_API_URL}',
+        AGENT_STUDIO_INVOCATION_ID: '${AGENT_STUDIO_INVOCATION_ID}',
+        AGENT_STUDIO_CALLBACK_TOKEN: '${AGENT_STUDIO_CALLBACK_TOKEN}',
+        AGENT_STUDIO_USER_ID: '${AGENT_STUDIO_USER_ID}',
+        AGENT_STUDIO_SIGNAL_USER: '${AGENT_STUDIO_SIGNAL_USER}',
       });
     }
   });
@@ -227,10 +227,10 @@ describe('F041 Hot-Reload: toggle → CLI config regenerated', () => {
       version: /** @type {1} */ (1),
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: /** @type {'mcp'} */ ('mcp'),
           enabled: true,
-          source: /** @type {'cat-cafe'} */ ('cat-cafe'),
+          source: /** @type {'agent-studio'} */ ('agent-studio'),
           mcpServer: { command: 'node', args: ['server.js'] },
         },
         {
@@ -274,8 +274,8 @@ describe('F041 Hot-Reload: toggle → CLI config regenerated', () => {
       'filesystem should be REMOVED from Claude config after disable',
     );
     assert.ok(
-      claude.find((s) => s.name === 'cat-cafe'),
-      'cat-cafe should still be present',
+      claude.find((s) => s.name === 'agent-studio'),
+      'agent-studio should still be present',
     );
 
     const gemini = await readGeminiMcpConfig(paths.google);
@@ -297,10 +297,10 @@ describe('F041 Hot-Reload: toggle → CLI config regenerated', () => {
       version: /** @type {1} */ (1),
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: /** @type {'mcp'} */ ('mcp'),
           enabled: true,
-          source: /** @type {'cat-cafe'} */ ('cat-cafe'),
+          source: /** @type {'agent-studio'} */ ('agent-studio'),
           mcpServer: { command: 'node', args: ['server.js'] },
         },
         {
@@ -366,7 +366,7 @@ describe('F041 Injection互斥', () => {
     const instructions = buildMcpCallbackInstructions({});
     assert.ok(instructions.includes('post-message'), 'Should reference post-message');
     assert.ok(instructions.includes('thread-context'), 'Should reference thread-context');
-    assert.ok(instructions.includes('CAT_CAFE_CALLBACK_TOKEN'), 'Should reference callback token');
+    assert.ok(instructions.includes('AGENT_STUDIO_CALLBACK_TOKEN'), 'Should reference callback token');
   });
 
   it('injection decision matches mcpAvailable = mcpSupport && serverPath', () => {
@@ -404,7 +404,7 @@ describe('F041 Discovery Consistency', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('bootstrap discovers external servers and includes split cat-cafe servers', async () => {
+  it('bootstrap discovers external servers and includes split agent-studio servers', async () => {
     // Seed Claude config with external server
     const claudeFile = join(dir, '.mcp.json');
     await writeFile(
@@ -423,19 +423,19 @@ describe('F041 Discovery Consistency', () => {
       geminiConfig: join(dir, 'nonexistent.json'),
     });
 
-    // F193/F207: 5 splits (collab/memory/signals/limb/finance) + pencil + jetbrains. No legacy 'cat-cafe'.
+    // F193/F207: 5 splits (collab/memory/signals/limb/finance) + pencil + jetbrains. No legacy 'agent-studio'.
     assert.equal(config.capabilities.length, 7);
 
-    const catCafeLegacy = config.capabilities.find((c) => c.id === 'cat-cafe');
-    assert.equal(catCafeLegacy, undefined, 'legacy cat-cafe must not be bootstrapped (Phase C)');
+    const agentStudioLegacy = config.capabilities.find((c) => c.id === 'agent-studio');
+    assert.equal(agentStudioLegacy, undefined, 'legacy agent-studio must not be bootstrapped (Phase C)');
 
-    const catCafeCollab = config.capabilities.find((c) => c.id === 'cat-cafe-collab');
-    assert.ok(catCafeCollab);
-    assert.equal(catCafeCollab.source, 'cat-cafe');
-    assert.ok(config.capabilities.find((c) => c.id === 'cat-cafe-memory'));
-    assert.ok(config.capabilities.find((c) => c.id === 'cat-cafe-signals'));
-    assert.ok(config.capabilities.find((c) => c.id === 'cat-cafe-limb'));
-    assert.ok(config.capabilities.find((c) => c.id === 'cat-cafe-finance'));
+    const agentStudioCollab = config.capabilities.find((c) => c.id === 'agent-studio-collab');
+    assert.ok(agentStudioCollab);
+    assert.equal(agentStudioCollab.source, 'agent-studio');
+    assert.ok(config.capabilities.find((c) => c.id === 'agent-studio-memory'));
+    assert.ok(config.capabilities.find((c) => c.id === 'agent-studio-signals'));
+    assert.ok(config.capabilities.find((c) => c.id === 'agent-studio-limb'));
+    assert.ok(config.capabilities.find((c) => c.id === 'agent-studio-finance'));
 
     const pencil = config.capabilities.find((c) => c.id === 'pencil');
     assert.ok(pencil);
@@ -470,7 +470,7 @@ describe('F041 Discovery Consistency', () => {
       geminiConfig: geminiFile,
     });
 
-    // cat-cafe + shared (deduplicated — first wins = claude version)
+    // agent-studio + shared (deduplicated — first wins = claude version)
     const shared = config.capabilities.filter((c) => c.id === 'shared');
     assert.equal(shared.length, 1, 'Should deduplicate by name');
     assert.deepEqual(shared[0].mcpServer?.args, ['shared-v1.js'], 'First discovery wins');
@@ -478,11 +478,11 @@ describe('F041 Discovery Consistency', () => {
 });
 
 // ════════════════════════════════════════════════════
-// 4. Per-Cat Override Resolution
+// 4. Per-Agent Override Resolution
 // ════════════════════════════════════════════════════
 
-describe('F041 Per-Cat Override Resolution', () => {
-  it('global enabled + per-cat disabled = disabled for that cat', () => {
+describe('F041 Per-Agent Override Resolution', () => {
+  it('global enabled + per-agent disabled = disabled for that agent', () => {
     const config = {
       version: /** @type {1} */ (1),
       capabilities: [
@@ -492,19 +492,19 @@ describe('F041 Per-Cat Override Resolution', () => {
           enabled: true,
           source: /** @type {'external'} */ ('external'),
           mcpServer: { command: 'echo', args: [] },
-          overrides: [{ catId: 'codex', enabled: false }],
+          overrides: [{ agentId: 'codex', enabled: false }],
         },
       ],
     };
 
-    const codex = resolveServersForCat(config, 'codex');
+    const codex = resolveServersForAgent(config, 'codex');
     assert.equal(codex[0].enabled, false, 'Codex should have override disabled');
 
-    const opus = resolveServersForCat(config, 'opus');
+    const opus = resolveServersForAgent(config, 'opus');
     assert.equal(opus[0].enabled, true, 'Opus should use global enabled');
   });
 
-  it('global disabled + per-cat enabled = enabled for that cat only', () => {
+  it('global disabled + per-agent enabled = enabled for that agent only', () => {
     const config = {
       version: /** @type {1} */ (1),
       capabilities: [
@@ -514,22 +514,22 @@ describe('F041 Per-Cat Override Resolution', () => {
           enabled: false,
           source: /** @type {'external'} */ ('external'),
           mcpServer: { command: 'echo', args: [] },
-          overrides: [{ catId: 'gemini', enabled: true }],
+          overrides: [{ agentId: 'gemini', enabled: true }],
         },
       ],
     };
 
-    const gemini = resolveServersForCat(config, 'gemini');
+    const gemini = resolveServersForAgent(config, 'gemini');
     assert.equal(gemini[0].enabled, true, 'Gemini override should be enabled');
 
-    const opus = resolveServersForCat(config, 'opus');
+    const opus = resolveServersForAgent(config, 'opus');
     assert.equal(opus[0].enabled, false, 'Opus should use global disabled');
 
-    const codex = resolveServersForCat(config, 'codex');
+    const codex = resolveServersForAgent(config, 'codex');
     assert.equal(codex[0].enabled, false, 'Codex should use global disabled');
   });
 
-  it('multiple per-cat overrides are independent', () => {
+  it('multiple per-agent overrides are independent', () => {
     const config = {
       version: /** @type {1} */ (1),
       capabilities: [
@@ -540,15 +540,15 @@ describe('F041 Per-Cat Override Resolution', () => {
           source: /** @type {'external'} */ ('external'),
           mcpServer: { command: 'echo', args: [] },
           overrides: [
-            { catId: 'codex', enabled: false },
-            { catId: 'gemini', enabled: false },
+            { agentId: 'codex', enabled: false },
+            { agentId: 'gemini', enabled: false },
           ],
         },
       ],
     };
 
-    assert.equal(resolveServersForCat(config, 'opus')[0].enabled, true);
-    assert.equal(resolveServersForCat(config, 'codex')[0].enabled, false);
-    assert.equal(resolveServersForCat(config, 'gemini')[0].enabled, false);
+    assert.equal(resolveServersForAgent(config, 'opus')[0].enabled, true);
+    assert.equal(resolveServersForAgent(config, 'codex')[0].enabled, false);
+    assert.equal(resolveServersForAgent(config, 'gemini')[0].enabled, false);
   });
 });

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { aggregateDutyBriefing } = await import('../dist/domains/cats/services/duty-briefing/BallCustodyAggregator.js');
+const { aggregateDutyBriefing } = await import('../dist/domains/agents/services/duty-briefing/BallCustodyAggregator.js');
 
 const NOW = 1_700_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -38,7 +38,7 @@ test('AC-A1: spike 三球同型 → staleBlocked / deadBalls / voidPasses 各一
         {
           id: 't-repo-inbox',
           title: '启用 Repo Inbox',
-          ownerCatId: 'codex',
+          ownerAgentId: 'codex',
           status: 'blocked',
           why: '等 You 重启 API',
           updatedAt: NOW - 30 * DAY,
@@ -49,12 +49,12 @@ test('AC-A1: spike 三球同型 → staleBlocked / deadBalls / voidPasses 各一
         {
           invocationId: 'inv-47',
           threadId: 'thread-f167',
-          catId: 'opus-47',
+          agentId: 'opus-47',
           recordUpdatedAt: NOW - 3.4 * HOUR,
           detail: 'spend-limit',
         },
       ],
-      voidPasses: [{ trigger: 'verdict_reject', firedAtMs: NOW - 20 * MIN, catId: 'opus' }],
+      voidPasses: [{ trigger: 'verdict_reject', firedAtMs: NOW - 20 * MIN, agentId: 'opus' }],
     }),
   );
 
@@ -90,7 +90,7 @@ test('AC-A2: 正常活跃球不入异常区，仅 counts.active 计入', () => {
         {
           id: 't-doing',
           title: '正常推进中',
-          ownerCatId: 'opus',
+          ownerAgentId: 'opus',
           status: 'doing',
           why: '',
           updatedAt: NOW - 2 * HOUR,
@@ -99,7 +99,7 @@ test('AC-A2: 正常活跃球不入异常区，仅 counts.active 计入', () => {
         {
           id: 't-fresh-block',
           title: '刚 block',
-          ownerCatId: 'sonnet',
+          ownerAgentId: 'sonnet',
           status: 'blocked',
           why: '等 CI',
           updatedAt: NOW - 1 * HOUR,
@@ -136,7 +136,7 @@ test('AC-A3: needsUser 晾龄降序 + structured(task) 与 heuristic(mention) �
         {
           id: 't-block-3d',
           title: 'blocked 3天',
-          ownerCatId: 'gpt52',
+          ownerAgentId: 'gpt52',
           status: 'blocked',
           why: '等 review',
           updatedAt: NOW - 3 * DAY,
@@ -147,7 +147,7 @@ test('AC-A3: needsUser 晾龄降序 + structured(task) 与 heuristic(mention) �
         {
           threadId: 'thr-d',
           messageId: 'm-99',
-          catId: 'opus',
+          agentId: 'opus',
           title: '@co-creator 看下这个',
           timestamp: NOW - 5 * DAY,
         },
@@ -173,10 +173,10 @@ test('部分降级：degradedSources 透传（对抗场景 3：单源失败整�
   assert.ok(Array.isArray(b.needsUser) && Array.isArray(b.deadBalls));
 });
 
-test('过期 hold → deadBalls（zombie-hold 形态，holder=catId）', () => {
+test('过期 hold → deadBalls（zombie-hold 形态，holder=agentId）', () => {
   const b = aggregateDutyBriefing(
     baseInput({
-      expiredHolds: [{ threadId: 'thr-e', catId: 'sonnet', fireAt: NOW - 2 * HOUR, message: '持球唤醒' }],
+      expiredHolds: [{ threadId: 'thr-e', agentId: 'sonnet', fireAt: NOW - 2 * HOUR, message: '持球唤醒' }],
     }),
   );
   assert.equal(b.deadBalls.length, 1);
@@ -185,13 +185,13 @@ test('过期 hold → deadBalls（zombie-hold 形态，holder=catId）', () => {
   assert.equal(b.deadBalls[0].anchor.threadId, 'thr-e');
 });
 
-test('threadTitles 传入时 zombie/hold 标题用 thread 名而非纯 catId', () => {
+test('threadTitles 传入时 zombie/hold 标题用 thread 名而非纯 agentId', () => {
   const b = aggregateDutyBriefing(
     baseInput({
       zombies: [
-        { invocationId: 'inv-z1', threadId: 'thr-f', catId: 'gpt52', recordUpdatedAt: NOW - DAY, detail: 'no_tracker' },
+        { invocationId: 'inv-z1', threadId: 'thr-f', agentId: 'gpt52', recordUpdatedAt: NOW - DAY, detail: 'no_tracker' },
       ],
-      expiredHolds: [{ threadId: 'thr-g', catId: 'opus-48', fireAt: NOW - 3 * HOUR, message: '等 CI' }],
+      expiredHolds: [{ threadId: 'thr-g', agentId: 'opus-48', fireAt: NOW - 3 * HOUR, message: '等 CI' }],
       threadTitles: {
         'thr-f': 'f233 球权流转图',
         'thr-g': 'f198 拯救宪宪倒计时',
@@ -201,19 +201,19 @@ test('threadTitles 传入时 zombie/hold 标题用 thread 名而非纯 catId', (
   assert.equal(b.deadBalls.length, 2);
   const zombie = b.deadBalls.find((e) => e.kind === 'invocation-death');
   assert.equal(zombie.title, 'f233 球权流转图', 'zombie 标题用 thread 名');
-  assert.equal(zombie.holder, 'gpt52', 'holder 保留 catId');
+  assert.equal(zombie.holder, 'gpt52', 'holder 保留 agentId');
   const hold = b.deadBalls.find((e) => e.kind === 'hold-expired');
   assert.equal(hold.title, 'f198 拯救宪宪倒计时', 'hold 标题用 thread 名');
   assert.equal(hold.holder, 'opus-48');
 });
 
-test('threadTitles 缺失时 zombie/hold 退化到 catId 标题', () => {
+test('threadTitles 缺失时 zombie/hold 退化到 agentId 标题', () => {
   const b = aggregateDutyBriefing(
     baseInput({
-      zombies: [{ invocationId: 'inv-z2', threadId: 'thr-unknown', catId: 'fable-5', recordUpdatedAt: NOW - 2 * DAY }],
+      zombies: [{ invocationId: 'inv-z2', threadId: 'thr-unknown', agentId: 'fable-5', recordUpdatedAt: NOW - 2 * DAY }],
       // threadTitles 空 = 无匹配
     }),
   );
   assert.equal(b.deadBalls.length, 1);
-  assert.equal(b.deadBalls[0].title, 'fable-5 无心跳', 'fallback 到 catId 标题');
+  assert.equal(b.deadBalls[0].title, 'fable-5 无心跳', 'fallback 到 agentId 标题');
 });

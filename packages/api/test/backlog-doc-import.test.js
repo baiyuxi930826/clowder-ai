@@ -11,7 +11,7 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | 名称 | Status | Owner | Link |',
       '|----|------|--------|-------|------|',
-      '| F010 | A | in-progress | 三猫 | [F010](a)',
+      '| F010 | A | in-progress | 开发团队 | [F010](a)',
     ].join('\n');
 
     const rows = parseActiveFeaturesFromBacklog(markdown);
@@ -24,9 +24,9 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | 名称 | Status | Owner | Link |',
       '|----|------|--------|-------|------|',
-      '| F010 | A | in-progress | 三猫 | [F010](a) |',
+      '| F010 | A | in-progress | 开发团队 | [F010](a) |',
       '',
-      '| F011 | B | spec | 三猫 | [F011](b) |',
+      '| F011 | B | spec | 开发团队 | [F011](b) |',
     ].join('\n');
 
     const rows = parseActiveFeaturesFromBacklog(markdown);
@@ -40,20 +40,20 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | 名称 | Status | Owner | Source | Link |',
       '|----|------|--------|-------|--------|------|',
-      '| F010 | 手机端猫猫 | in-progress | 三猫 | internal | [F010](features/F010.md) |',
-      '| F044 | Channel System | spec | 布偶猫 | community | [F044](features/F044.md) |',
+      '| F010 | 手机端智能体 | in-progress | 开发团队 | internal | [F010](features/F010.md) |',
+      '| F044 | Channel System | spec | Lead Architect | community | [F044](features/F044.md) |',
     ].join('\n');
 
     const rows = parseActiveFeaturesFromBacklog(markdown);
     assert.equal(rows.length, 2);
     assert.equal(rows[0].id, 'F010');
-    assert.equal(rows[0].name, '手机端猫猫');
+    assert.equal(rows[0].name, '手机端智能体');
     assert.equal(rows[0].status, 'in-progress');
-    assert.equal(rows[0].owner, '三猫');
+    assert.equal(rows[0].owner, '开发团队');
     assert.equal(rows[0].link, 'features/F010.md');
     assert.equal(rows[1].id, 'F044');
     assert.equal(rows[1].status, 'spec');
-    assert.equal(rows[1].owner, '布偶猫');
+    assert.equal(rows[1].owner, 'Lead Architect');
     assert.equal(rows[1].link, 'features/F044.md');
   });
 
@@ -62,12 +62,12 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | Status | 名称 | Owner | Link |',
       '|----|--------|------|-------|------|',
-      '| F010 | in-progress | 手机端猫猫 | 三猫 | [F010](a.md) |',
+      '| F010 | in-progress | 手机端智能体 | 开发团队 | [F010](a.md) |',
     ].join('\n');
 
     const rows = parseActiveFeaturesFromBacklog(markdown);
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].name, '手机端猫猫');
+    assert.equal(rows[0].name, '手机端智能体');
     assert.equal(rows[0].status, 'in-progress');
   });
 
@@ -76,7 +76,7 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | Name | Status | Owner | Link |',
       '|----|------|--------|-------|------|',
-      '| F010 | A | in-progress | 三猫 | [F010](a) |',
+      '| F010 | A | in-progress | 开发团队 | [F010](a) |',
     ].join('\n');
 
     assert.throws(() => parseActiveFeaturesFromBacklog(markdown), {
@@ -96,7 +96,7 @@ describe('backlog-doc-import parser', () => {
     const markdown = [
       '| ID | 名称 | Status | Owner | Link',
       '|----|------|--------|-------|------|',
-      '| F010 | A | in-progress | 三猫 | [F010](a)',
+      '| F010 | A | in-progress | 开发团队 | [F010](a)',
     ].join('\n');
 
     const rows = parseActiveFeaturesFromBacklog(markdown);
@@ -108,7 +108,7 @@ describe('backlog-doc-import parser', () => {
 describe('parseFeatureDocStatus', () => {
   test('returns done for Status: done in markdown', async () => {
     const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
-    const md = '> **Status**: done\n> **Owner**: 布偶猫';
+    const md = '> **Status**: done\n> **Owner**: Lead Architect';
     assert.strictEqual(parseFeatureDocStatus(md), 'done');
   });
 
@@ -137,7 +137,7 @@ describe('parseFeatureDocStatus', () => {
 
   test('returns frontmatter status when body has no Status line', async () => {
     const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
-    const md = ['---', 'status: in-progress', '---', '', '# F064 — A2A Exit Check', '', '> **Owner**: 布偶猫'].join(
+    const md = ['---', 'status: in-progress', '---', '', '# F064 — A2A Exit Check', '', '> **Owner**: Lead Architect'].join(
       '\n',
     );
     assert.strictEqual(parseFeatureDocStatus(md), 'in-progress');
@@ -248,7 +248,7 @@ describe('buildBacklogInputFromFeature initialStatus', () => {
       id: 'F064',
       name: 'A2A Exit Check',
       status: 'in-progress',
-      owner: '布偶猫',
+      owner: 'Lead Architect',
       link: 'features/F064.md',
     };
     const input = buildBacklogInputFromFeature(row, 'user1');
@@ -257,14 +257,14 @@ describe('buildBacklogInputFromFeature initialStatus', () => {
 
   test('spec feature gets no initialStatus (defaults to open)', async () => {
     const { buildBacklogInputFromFeature } = await import('../dist/routes/backlog-doc-import.js');
-    const row = { id: 'F055', name: 'Routing', status: 'spec', owner: '布偶猫' };
+    const row = { id: 'F055', name: 'Routing', status: 'spec', owner: 'Lead Architect' };
     const input = buildBacklogInputFromFeature(row, 'user1');
     assert.strictEqual(input.initialStatus, undefined);
   });
 
   test('in-review feature gets initialStatus dispatched', async () => {
     const { buildBacklogInputFromFeature } = await import('../dist/routes/backlog-doc-import.js');
-    const row = { id: 'F063', name: 'Hub Explorer', status: 'in-review', owner: '布偶猫' };
+    const row = { id: 'F063', name: 'Hub Explorer', status: 'in-review', owner: 'Lead Architect' };
     const input = buildBacklogInputFromFeature(row, 'user1');
     assert.strictEqual(input.initialStatus, 'dispatched');
   });

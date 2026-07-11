@@ -4,12 +4,12 @@ import { describe, it } from 'node:test';
 const { SignalArticleQueryService } = await import('../dist/domains/signals/services/article-query-service.js');
 
 const TEST_PATHS = {
-  rootDir: '/tmp/cat-cafe-test-root',
-  configDir: '/tmp/cat-cafe-test-root/config',
-  libraryDir: '/tmp/cat-cafe-test-root/library',
-  inboxDir: '/tmp/cat-cafe-test-root/inbox',
-  logsDir: '/tmp/cat-cafe-test-root/logs',
-  sourcesFile: '/tmp/cat-cafe-test-root/config/sources.yaml',
+  rootDir: '/tmp/agent-studio-test-root',
+  configDir: '/tmp/agent-studio-test-root/config',
+  libraryDir: '/tmp/agent-studio-test-root/library',
+  inboxDir: '/tmp/agent-studio-test-root/inbox',
+  logsDir: '/tmp/agent-studio-test-root/logs',
+  sourcesFile: '/tmp/agent-studio-test-root/config/sources.yaml',
 };
 
 function createRecord(id, fetchedAt) {

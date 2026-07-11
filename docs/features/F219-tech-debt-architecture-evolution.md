@@ -8,7 +8,7 @@ created: 2026-06-02
 
 # F219: 核心引擎技术债盘点 + 架构演进
 
-> **Status**: spec | **Owner**: Ragdoll（Ragdoll/Opus-4.8）| **Priority**: P1
+> **Status**: spec | **Owner**: Ethan（Ethan/Opus-4.8）| **Priority**: P1
 >
 > **operator signoff**：operator 2026-06-02 04:45 UTC 明确立项 "f219 这个立项哦"，scope = 聚焦核心引擎债（不贪全量），routeSerial 走快线打头。立项前讨论见 Links 讨论草案。
 
@@ -34,7 +34,7 @@ routeSerial 实测现状（`route-serial.ts`，2026-06-02 核实）：
 | 可变状态变量 | **15+** | `attemptHasContentOutput` / `suppressedMalformedError` / `shouldRetryWithoutSession` 等同作用域互相影响 |
 | 脆弱度（F216 评） | **6/10** | 加任何路由决策都笛卡尔积式炸 edge case |
 
-**不重构的代价**（F216 doc 原话）：后续每个路由相关 feature 都会重演 F215 的 7 轮 review 循环。这是"猫一碰就一堆 bug"的怪物，F215 七轮、F216 都没驯服它。
+**不重构的代价**（F216 doc 原话）：后续每个路由相关 feature 都会重演 F215 的 7 轮 review 循环。这是"智能体一碰就一堆 bug"的怪物，F215 七轮、F216 都没驯服它。
 
 ### 元教训：F216 立项愿景 vs 实际交付的分叉（本 feat 要根治的系统性问题）
 
@@ -42,7 +42,7 @@ F216 是从 F215 thread handoff 立项的。operator诊断根因：
 
 > "立项当时是 F215 还是哪里立项交接过来，导致你们这里可能失去了上下文，所以新的立项你们要好好写清楚愿景。"
 
-F216 doc 的 Why 写的是"降 complexity"，但 scope/AC 实际落地成"修 bug + 提可测性"——两者在执行中悄悄分叉，直到 close 前愿景守护才发现 gap。**这不是某只猫偷懒，是立项时愿景表述不够硬 + 交接丢上下文的系统性问题。**
+F216 doc 的 Why 写的是"降 complexity"，但 scope/AC 实际落地成"修 bug + 提可测性"——两者在执行中悄悄分叉，直到 close 前愿景守护才发现 gap。**这不是某只智能体偷懒，是立项时愿景表述不够硬 + 交接丢上下文的系统性问题。**
 
 > **本 feat 对这个元教训的处理：解耦。**
 > "技术债盘点 + 架构演进"（工程活）= F219 本身。
@@ -72,9 +72,9 @@ F216 doc 的 Why 写的是"降 complexity"，但 scope/AC 实际落地成"修 bu
 
 > Phase A 是 research pipeline（`feedback_research_before_spec`），不跳过 research 直接写 spec。
 
-### Phase B: 架构演进路线评估（expert-panel 多猫圆桌）
+### Phase B: 架构演进路线评估（expert-panel 多智能体圆桌）
 
-对登记册排优先级，每个高优项给"演进方案 + tradeoff + 分期"。多猫圆桌评估（Ragdoll主导设计 + Maine Coon review + 多视角）。
+对登记册排优先级，每个高优项给"演进方案 + tradeoff + 分期"。多智能体圆桌评估（Ethan主导设计 + Owen review + 多视角）。
 
 ### routeSerial 快线（pilot，与 Phase A 并行，不等全量盘点）
 
@@ -88,11 +88,11 @@ operator 拍定：routeSerial 证据已齐（F215/F216 两 feat 验证），不�
 
 ### Phase A（盘点）
 - [ ] AC-A2: 登记册每项标注 ownership cell；routeSerial 的 ownership gap（无 cell）作为独立条目登记，给出归属建议
-- [ ] AC-A3: **Phase A 完成判据写硬**——登记册经至少 1 只非 owner 猫 review 确认"核心引擎模块无遗漏 + 每项证据可复核"，才算 Phase A done（防 F216 式"做着做着算完了"）
+- [ ] AC-A3: **Phase A 完成判据写硬**——登记册经至少 1 只非 owner 智能体 review 确认"核心引擎模块无遗漏 + 每项证据可复核"，才算 Phase A done（防 F216 式"做着做着算完了"）
 
 ### Phase B（演进路线）
 - [ ] AC-B1: 登记册按"脆弱度 × 历史bug频次 × 演进ROI"排优先级
-- [ ] AC-B2: 每个高优项给演进方案 + tradeoff + 分期，经 expert-panel 多猫圆桌评估
+- [ ] AC-B2: 每个高优项给演进方案 + tradeoff + 分期，经 expert-panel 多智能体圆桌评估
 
 ### routeSerial 快线（pilot）
 - [ ] AC-R1: routeSerial 本体 cognitive complexity 实测下降（biome lint 为准，目标值 Phase B 定），**不是只提可测性**（区别于 F216 的 AC-B2 教训）
@@ -125,5 +125,5 @@ operator 拍定：routeSerial 证据已齐（F215/F216 两 feat 验证），不�
 
 ## Review Gate
 
-- Phase A: 盘点登记册经 ≥1 只非 owner 猫 review（AC-A3）
-- routeSerial 快线: 跨族 review（Maine Coon优先）+ remote review + 真实 runtime 愿景守护（LL-064）
+- Phase A: 盘点登记册经 ≥1 只非 owner 智能体 review（AC-A3）
+- routeSerial 快线: 跨族 review（Owen优先）+ remote review + 真实 runtime 愿景守护（LL-064）

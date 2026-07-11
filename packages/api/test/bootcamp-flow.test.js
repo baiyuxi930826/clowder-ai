@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('Bootcamp Flow Integration', () => {
   let registry;
@@ -16,10 +16,10 @@ describe('Bootcamp Flow Integration', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
@@ -46,7 +46,7 @@ describe('Bootcamp Flow Integration', () => {
       messageStore,
       socketManager,
       threadStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     await app.register(bootcampRoutes, { threadStore });
     await app.register(threadsRoutes, { threadStore });
@@ -60,17 +60,17 @@ describe('Bootcamp Flow Integration', () => {
   test('full bootcamp lifecycle: wizard seed → intro → env → first-project → add-teammate → graduate', async () => {
     const app = await createApp();
 
-    // Step 1: Wizard creates thread at phase-0 (cat selection done by wizard)
+    // Step 1: Wizard creates thread at phase-0 (agent selection done by wizard)
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/threads',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: {
-        title: '🎓 猫猫训练营',
+        title: '🎓 智能体训练营',
         bootcampState: {
           v: 1,
           phase: 'phase-1-intro',
-          leadCat: 'opus',
+          leadAgent: 'opus',
           startedAt: 1000,
         },
       },
@@ -113,7 +113,7 @@ describe('Bootcamp Flow Integration', () => {
     // Step 4: Env OK → skip phase-3, jump directly to phase-4-task-select (allowed skip)
     const s4 = await advancePhase(thread.id, 'phase-4-task-select');
     assert.equal(s4.bootcampState.phase, 'phase-4-task-select');
-    assert.equal(s4.bootcampState.leadCat, 'opus'); // preserved
+    assert.equal(s4.bootcampState.leadAgent, 'opus'); // preserved
 
     // Step 5-8: Linear progression through dev → add-teammate → collab → complete
     await advancePhase(thread.id, 'phase-5-kickoff', { selectedTaskId: 'custom' });
@@ -129,7 +129,7 @@ describe('Bootcamp Flow Integration', () => {
     const s6 = await advancePhase(thread.id, 'phase-11-farewell', { completedAt, guideStep: null });
     assert.equal(s6.bootcampState.phase, 'phase-11-farewell');
     assert.equal(s6.bootcampState.completedAt, completedAt);
-    assert.equal(s6.bootcampState.leadCat, 'opus');
+    assert.equal(s6.bootcampState.leadAgent, 'opus');
     assert.equal(s6.bootcampState.startedAt, 1000);
     assert.ok(s6.bootcampState.envCheck);
 

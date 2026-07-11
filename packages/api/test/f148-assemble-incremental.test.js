@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { assembleIncrementalContext } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
-const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { DeliveryCursorStore } = await import('../dist/domains/cats/services/stores/ports/DeliveryCursorStore.js');
+const { assembleIncrementalContext } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
+const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { DeliveryCursorStore } = await import('../dist/domains/agents/services/stores/ports/DeliveryCursorStore.js');
 const { estimateTokens } = await import('../dist/utils/token-counter.js');
 
 function mockMsg(overrides) {
@@ -12,7 +12,7 @@ function mockMsg(overrides) {
   return {
     threadId: overrides.threadId ?? 'thread-1',
     userId: overrides.userId ?? 'user-1',
-    catId: overrides.catId ?? null,
+    agentId: overrides.agentId ?? null,
     content: overrides.content ?? 'test message',
     mentions: overrides.mentions ?? [],
     timestamp: ts,
@@ -152,7 +152,7 @@ describe('F148: assembleIncrementalContext — smart window integration', () => 
     messageStore.append(
       mockMsg({
         content: 'Let me search...',
-        catId: 'opus',
+        agentId: 'opus',
         timestamp: baseTs + 18 * 60_000,
         toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'search', timestamp: baseTs + 18 * 60_000 }],
       }),
@@ -226,7 +226,7 @@ describe('F148: assembleIncrementalContext — smart window integration', () => 
     messageStore.append(
       mockMsg({
         content: 'Searching...',
-        catId: 'opus',
+        agentId: 'opus',
         timestamp: baseTs + 15 * 60_000,
         toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'search_evidence', timestamp: baseTs + 15 * 60_000 }],
       }),
@@ -486,7 +486,7 @@ describe('F148 review fixes', () => {
   });
 
   test('P2-1: sanitizeInjectedContent strips smart window header', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const injected = `Some prior text
 [对话历史增量 - 智能窗口: 50 条已摘要, 4 条详细]
@@ -503,7 +503,7 @@ After text`;
   });
 
   test('P2-2: sanitizeInjectedContent strips leaked tool-call payload suffix', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const injected = `继续落到实现。先补链路和测试。
 
@@ -514,7 +514,7 @@ After text`;
   });
 
   test('P2-3: sanitizeInjectedContent keeps legitimate tool-use JSON examples when prose continues', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const legitimate = `文档示例：
 
@@ -527,7 +527,7 @@ After text`;
   });
 
   test('P1-4: sanitizeInjectedContent keeps legitimate tool-use JSON examples at response end', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const legitimate = `文档示例：
 
@@ -538,7 +538,7 @@ After text`;
   });
 
   test('P1-5: sanitizeInjectedContent does not treat counterexample prose as an example label', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const leaked = `This is a counterexample
 
@@ -549,7 +549,7 @@ After text`;
   });
 
   test('P1-6: sanitizeInjectedContent keeps unlabeled English example headers without colon', async () => {
-    const { sanitizeInjectedContent } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+    const { sanitizeInjectedContent } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
     const legitimate = `Example
 
@@ -1023,14 +1023,14 @@ describe('assembleIncrementalContext — system error exclusion', () => {
     messageStore.append(
       mockMsg({
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: 'Error: stream_idle_stall: Gemini stopped',
         origin: 'stream',
         timestamp: Date.now() - 2000,
       }),
     );
-    // Cat response
-    messageStore.append(mockMsg({ catId: 'opus', content: '猫猫回复', timestamp: Date.now() - 1000 }));
+    // Agent response
+    messageStore.append(mockMsg({ agentId: 'opus', content: '智能体回复', timestamp: Date.now() - 1000 }));
 
     const deps = {
       messageStore,

@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { RedisProposalStore } = await import('../dist/domains/cats/services/stores/redis/RedisProposalStore.js');
+const { RedisProposalStore } = await import('../dist/domains/agents/services/stores/redis/RedisProposalStore.js');
 
 /**
  * Capture all pipeline ops for a given multi() call.
@@ -58,11 +58,11 @@ function baseInput(overrides = {}) {
   return {
     sourceThreadId: 'thread_src',
     sourceInvocationId: 'inv_1',
-    sourceCatId: 'opus',
+    sourceAgentId: 'opus',
     title: 'TTL contract',
     reason: 'pin LL-048 / iron law #5',
     parentThreadId: 'thread_src',
-    preferredCats: ['codex'],
+    preferredAgents: ['codex'],
     projectPath: '/tmp/ttl-test',
     createdBy: 'alice',
     ...overrides,
@@ -189,11 +189,11 @@ describe('RedisProposalStore — reportingMode persistence (F128 Phase Y)', () =
       status: 'pending',
       sourceThreadId: 'thread_src',
       sourceInvocationId: 'inv_0',
-      sourceCatId: 'opus',
+      sourceAgentId: 'opus',
       title: 'legacy',
       reason: 'pre Phase Y',
       parentThreadId: 'thread_src',
-      preferredCats: '[]',
+      preferredAgents: '[]',
       projectPath: '/tmp',
       createdBy: 'alice',
       createdAt: '1700000000000',

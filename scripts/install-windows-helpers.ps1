@@ -14,7 +14,7 @@ function Add-ProcessPathPrefix {
 
 function Resolve-PortableRedisLayout {
     param([string]$ProjectRoot)
-    $root = Join-Path $ProjectRoot ".cat-cafe\redis\windows"
+    $root = Join-Path $ProjectRoot ".agent-studio\redis\windows"
     [pscustomobject]@{
         Root = $root
         ArchiveDir = Join-Path $root "archives"
@@ -422,17 +422,17 @@ function Ensure-WindowsRedis {
         return $true
     }
 
-    Write-Warn "Redis not found - attempting portable install into .cat-cafe/redis/windows"
+    Write-Warn "Redis not found - attempting portable install into .agent-studio/redis/windows"
     try {
         $layout = Resolve-PortableRedisLayout -ProjectRoot $ProjectRoot
-        $headers = @{ "User-Agent" = "ClowderAI-Installer" }
-        $redisReleaseApi = if ($env:CAT_CAFE_WINDOWS_REDIS_RELEASE_API) {
-            $env:CAT_CAFE_WINDOWS_REDIS_RELEASE_API.Trim()
+        $headers = @{ "User-Agent" = "BaiyuxiAgentStudio-Installer" }
+        $redisReleaseApi = if ($env:AGENT_STUDIO_WINDOWS_REDIS_RELEASE_API) {
+            $env:AGENT_STUDIO_WINDOWS_REDIS_RELEASE_API.Trim()
         } else {
             "https://api.github.com/repos/redis-windows/redis-windows/releases/latest"
         }
-        $redisDownloadUrl = if ($env:CAT_CAFE_WINDOWS_REDIS_DOWNLOAD_URL) {
-            $env:CAT_CAFE_WINDOWS_REDIS_DOWNLOAD_URL.Trim()
+        $redisDownloadUrl = if ($env:AGENT_STUDIO_WINDOWS_REDIS_DOWNLOAD_URL) {
+            $env:AGENT_STUDIO_WINDOWS_REDIS_DOWNLOAD_URL.Trim()
         } else {
             $null
         }
@@ -450,7 +450,7 @@ function Ensure-WindowsRedis {
             }
             $archivePath = Join-Path $layout.ArchiveDir $archiveName
             $releaseTag = "manual-override"
-            Write-Host "  Redis archive source: explicit CAT_CAFE_WINDOWS_REDIS_DOWNLOAD_URL"
+            Write-Host "  Redis archive source: explicit AGENT_STUDIO_WINDOWS_REDIS_DOWNLOAD_URL"
             Write-Host "  Downloading $archiveName..."
             Invoke-WebRequest -Uri $redisDownloadUrl -OutFile $archivePath -Headers $headers -UseBasicParsing
         } else {
@@ -485,7 +485,7 @@ function Ensure-WindowsRedis {
 
         Set-Content -Path $layout.VersionFile -Value $releaseTag -Encoding ascii
         Write-Ok "Redis installed: $($portableRedis.BinDir)"
-        Write-Warn "Portable Redis will be reused from .cat-cafe/redis/windows on later starts."
+        Write-Warn "Portable Redis will be reused from .agent-studio/redis/windows on later starts."
         return $true
     } catch {
         Write-Warn "Redis auto-install failed - install Redis manually or rerun with an external Redis URL"
@@ -628,8 +628,8 @@ function Configure-InstallerAuth {
     if ($shouldOfferClaude) {
         Write-Host ""
         Write-Host "  Claude (claude):"
-        $globalCatCafe = if ($env:CAT_CAFE_GLOBAL_CONFIG_ROOT) { $env:CAT_CAFE_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
-        $hasExistingProfile = Test-Path (Join-Path $globalCatCafe ".cat-cafe/accounts.json")
+        $globalAgentStudio = if ($env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT) { $env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
+        $hasExistingProfile = Test-Path (Join-Path $globalAgentStudio ".agent-studio/accounts.json")
         $claudeOptions = @()
         if ($hasExistingProfile) {
             $claudeOptions += @{ Label = "&Keep existing"; Help = "Keep the current Claude auth configuration"; Value = "keep" }
@@ -648,7 +648,7 @@ function Configure-InstallerAuth {
             $model = Read-Host "    Model (Enter = default)"
             if ($apiKey) {
                 Set-ClaudeInstallerProfile $State $apiKey $baseUrl $model
-                Write-Ok "Claude API key profile written to .cat-cafe/"
+                Write-Ok "Claude API key profile written to .agent-studio/"
             } else {
                 Remove-ClaudeInstallerProfile $State
                 Write-Warn "Claude API key empty - keeping OAuth"
@@ -664,8 +664,8 @@ function Configure-InstallerAuth {
     if ($shouldOfferCodex) {
         Write-Host ""
         Write-Host "  Codex (codex):"
-        $globalCatCafeCodex = if ($env:CAT_CAFE_GLOBAL_CONFIG_ROOT) { $env:CAT_CAFE_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
-        $codexAccountsPath = Join-Path $globalCatCafeCodex ".cat-cafe/accounts.json"
+        $globalAgentStudioCodex = if ($env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT) { $env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
+        $codexAccountsPath = Join-Path $globalAgentStudioCodex ".agent-studio/accounts.json"
         $hasExistingCodex = (Test-Path $codexAccountsPath) -and ((Get-Content $codexAccountsPath -Raw -ErrorAction SilentlyContinue) -match '"codex"')
         $codexOptions = @()
         if ($hasExistingCodex) {
@@ -685,7 +685,7 @@ function Configure-InstallerAuth {
             $model = Read-Host "    Model (Enter = default)"
             if ($apiKey) {
                 Set-CodexApiKeyMode $State $apiKey $baseUrl $model
-                Write-Ok "Codex API key profile written to .cat-cafe/"
+                Write-Ok "Codex API key profile written to .agent-studio/"
             } else {
                 Set-CodexOAuthMode $State
                 Write-Warn "Codex API key empty - keeping OAuth"
@@ -701,8 +701,8 @@ function Configure-InstallerAuth {
     if ($shouldOfferGemini) {
         Write-Host ""
         Write-Host "  Gemini (gemini):"
-        $globalCatCafeGemini = if ($env:CAT_CAFE_GLOBAL_CONFIG_ROOT) { $env:CAT_CAFE_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
-        $geminiAccountsPath = Join-Path $globalCatCafeGemini ".cat-cafe/accounts.json"
+        $globalAgentStudioGemini = if ($env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT) { $env:AGENT_STUDIO_GLOBAL_CONFIG_ROOT } else { $env:USERPROFILE }
+        $geminiAccountsPath = Join-Path $globalAgentStudioGemini ".agent-studio/accounts.json"
         $hasExistingGemini = (Test-Path $geminiAccountsPath) -and ((Get-Content $geminiAccountsPath -Raw -ErrorAction SilentlyContinue) -match '"gemini"')
         $geminiOptions = @()
         if ($hasExistingGemini) {
@@ -721,7 +721,7 @@ function Configure-InstallerAuth {
             $model = Read-Host "    Model (Enter = default)"
             if ($apiKey) {
                 Set-GeminiApiKeyMode $State $apiKey $model
-                Write-Ok "Gemini API key profile written to .cat-cafe/"
+                Write-Ok "Gemini API key profile written to .agent-studio/"
             } else {
                 Set-GeminiOAuthMode $State
                 Write-Warn "Gemini API key empty - keeping OAuth"
@@ -757,7 +757,7 @@ function Configure-InstallerAuth {
                 } finally {
                     Remove-Item Env:\_INSTALLER_API_KEY -ErrorAction SilentlyContinue
                 }
-                Write-Ok "Kimi API key profile written to .cat-cafe/"
+                Write-Ok "Kimi API key profile written to .agent-studio/"
             } else {
                 Invoke-InstallerAuthHelper $State @("client-auth", "set", "--project-dir", $ProjectRoot, "--client", "kimi", "--mode", "oauth")
                 Write-Warn "Kimi API key empty - keeping OAuth"

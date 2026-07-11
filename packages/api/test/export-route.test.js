@@ -28,7 +28,7 @@ function makeMessage(overrides = {}) {
     id: 'msg-1',
     threadId: 'thread-1',
     userId: 'user-1',
-    catId: null,
+    agentId: null,
     content: '你好',
     mentions: [],
     timestamp: new Date('2026-02-07T10:30:00').getTime(),
@@ -40,9 +40,9 @@ describe('formatThreadAsMarkdown', () => {
   test('formats thread with title and messages', () => {
     const thread = makeThread({ title: '第一次测试', participants: ['opus'] });
     const messages = [
-      makeMessage({ content: '你好布偶猫', timestamp: new Date('2026-02-07T10:30:00').getTime() }),
+      makeMessage({ content: '你好Lead Architect', timestamp: new Date('2026-02-07T10:30:00').getTime() }),
       makeMessage({
-        catId: 'opus',
+        agentId: 'opus',
         content: '你好co-creator！',
         timestamp: new Date('2026-02-07T10:31:00').getTime(),
         id: 'msg-2',
@@ -53,15 +53,15 @@ describe('formatThreadAsMarkdown', () => {
 
     assert.ok(md.includes('# 对话记录: 第一次测试'));
     assert.ok(md.includes('thread-1'));
-    assert.ok(md.includes('布偶猫'));
-    assert.ok(md.includes('你好布偶猫'));
+    assert.ok(md.includes('Lead Architect'));
+    assert.ok(md.includes('你好Lead Architect'));
     assert.ok(md.includes('你好co-creator！'));
     assert.ok(md.includes('co-creator'));
   });
 
   test('uses consistent timezone basis across header and message body', () => {
     // P1 fix (砚砚 review 2026-05-29): formatMessage was hardcoded to UTC for
-    // prompt-side cats, but export's header/footer use local time via
+    // prompt-side agents, but export's header/footer use local time via
     // formatDatetime() — producing a single export file with the header in
     // local time and the body in UTC ("[03:00 UTC ...]"), a 7h gap on PDT
     // hosts. Pin the contract: header and body must share the same timezone
@@ -98,29 +98,29 @@ describe('formatThreadAsMarkdown', () => {
     assert.ok(md.includes('# 对话记录: 未命名对话'));
   });
 
-  test('includes both user and cat messages', () => {
+  test('includes both user and agent messages', () => {
     const thread = makeThread({ participants: ['opus', 'codex'] });
     const messages = [
-      makeMessage({ content: '请问一下', catId: null }),
-      makeMessage({ catId: 'opus', content: '我来回答', id: 'msg-2' }),
-      makeMessage({ catId: 'codex', content: '我也来', id: 'msg-3' }),
+      makeMessage({ content: '请问一下', agentId: null }),
+      makeMessage({ agentId: 'opus', content: '我来回答', id: 'msg-2' }),
+      makeMessage({ agentId: 'codex', content: '我也来', id: 'msg-3' }),
     ];
 
     const md = formatThreadAsMarkdown(thread, messages);
 
     assert.ok(md.includes('co-creator'));
-    assert.ok(md.includes('布偶猫'));
-    assert.ok(md.includes('缅因猫'));
+    assert.ok(md.includes('Lead Architect'));
+    assert.ok(md.includes('Code Reviewer'));
     assert.ok(md.includes('请问一下'));
     assert.ok(md.includes('我来回答'));
     assert.ok(md.includes('我也来'));
   });
 
-  test('shows metadata tags for cat messages', () => {
+  test('shows metadata tags for agent messages', () => {
     const thread = makeThread();
     const messages = [
       makeMessage({
-        catId: 'opus',
+        agentId: 'opus',
         content: '有 metadata 的消息',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-5-20250514' },
       }),
@@ -146,9 +146,9 @@ describe('formatThreadAsText', () => {
   test('formats thread as plain text without Markdown syntax', () => {
     const thread = makeThread({ title: '纯文本测试', participants: ['opus'] });
     const messages = [
-      makeMessage({ content: '你好布偶猫', timestamp: new Date('2026-02-07T10:30:00').getTime() }),
+      makeMessage({ content: '你好Lead Architect', timestamp: new Date('2026-02-07T10:30:00').getTime() }),
       makeMessage({
-        catId: 'opus',
+        agentId: 'opus',
         content: '你好co-creator！',
         timestamp: new Date('2026-02-07T10:31:00').getTime(),
         id: 'msg-2',
@@ -166,7 +166,7 @@ describe('formatThreadAsText', () => {
     assert.ok(!txt.includes('**'), 'Should not contain Markdown bold markers');
 
     // Should include message content
-    assert.ok(txt.includes('你好布偶猫'));
+    assert.ok(txt.includes('你好Lead Architect'));
     assert.ok(txt.includes('你好co-creator！'));
   });
 
@@ -190,7 +190,7 @@ describe('formatThreadAsText', () => {
     const thread = makeThread();
     const messages = [
       makeMessage({
-        catId: 'opus',
+        agentId: 'opus',
         content: '有 metadata 的消息',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-5-20250514' },
       }),
@@ -242,7 +242,7 @@ describe('Export Route (endpoint)', () => {
         id: '1',
         threadId: 'x',
         userId: 'u',
-        catId: null,
+        agentId: null,
         content: '',
         mentions: [],
         timestamp: 0,

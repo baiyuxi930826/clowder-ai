@@ -11,7 +11,7 @@
  */
 
 import { dirname } from 'node:path';
-import { type CapabilitiesConfig, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type CapabilitiesConfig, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { readCapabilitiesConfig, withCapabilityLock } from '../config/capabilities/capability-orchestrator.js';
 import { requireLocalCapabilityWriteRequest } from '../config/capabilities/capability-write-guards.js';
@@ -22,7 +22,7 @@ import { syncDrift } from '../skills/drift-resolver.js';
 import { resolveOwnerGate } from '../utils/owner-gate.js';
 import { pathsEqual, validateProjectPath } from '../utils/project-path.js';
 import { resolveSessionUserId, resolveUserId } from '../utils/request-identity.js';
-import { resolveCatCafeSkillsSource } from '../utils/skill-source.js';
+import { resolveAgentStudioSkillsSource } from '../utils/skill-source.js';
 import { resolveStartupProjectRoot } from '../utils/startup-root.js';
 
 const STARTUP_REPO_ROOT = resolveStartupProjectRoot();
@@ -83,14 +83,14 @@ interface SkillsDriftRouteOptions {
 }
 
 /** @internal Exported for unit testing only. */
-export function readCatCafeSkillMountPolicy(config: CapabilitiesConfig | null | undefined): ProjectSkillMountPolicy {
+export function readAgentStudioSkillMountPolicy(config: CapabilitiesConfig | null | undefined): ProjectSkillMountPolicy {
   if (!config) return { disabledSkills: [], skillMountPaths: {}, configuredSkills: new Set() };
 
   const disabledSkills: string[] = [];
   const skillMountPaths: Record<string, string[]> = {};
   const configuredSkills = new Set<string>();
   for (const cap of config.capabilities) {
-    if (cap.type !== 'skill' || cap.source !== 'cat-cafe' || cap.pluginId) continue;
+    if (cap.type !== 'skill' || cap.source !== 'agent-studio' || cap.pluginId) continue;
     configuredSkills.add(cap.id);
     // F228: mountPaths is authoritative when present.
     // Non-empty mountPaths = desired mounts (even if enabled:false — data inconsistency from
@@ -177,8 +177,8 @@ async function loadDriftPolicies(projectRoot: string, globalProjectRoot: string)
     readCapabilitiesConfig(projectRoot),
     readCapabilitiesConfig(globalProjectRoot),
   ]);
-  const projectPolicy = readCatCafeSkillMountPolicy(projectConfig);
-  const globalPolicy = readCatCafeSkillMountPolicy(globalConfig);
+  const projectPolicy = readAgentStudioSkillMountPolicy(projectConfig);
+  const globalPolicy = readAgentStudioSkillMountPolicy(globalConfig);
   const prevCascadeDisabled = new Set<string>(projectConfig?.skillsSync?.cascadeDisabledSkills ?? []);
   const mergedPolicy = mergeSkillMountPolicies(projectPolicy, globalPolicy, prevCascadeDisabled);
   return { projectPolicy, globalPolicy, mergedPolicy };
@@ -189,13 +189,13 @@ export const skillsDriftRoutes: FastifyPluginAsync<SkillsDriftRouteOptions> = as
   async function computeDrift(projectPath?: string) {
     const projectRoot = await resolveTargetProjectRoot(projectPath);
     if (!projectRoot) return null;
-    const skillsSource = await resolveCatCafeSkillsSource();
+    const skillsSource = await resolveAgentStudioSkillsSource();
     const globalProjectRoot = opts.mainProjectRoot ?? dirname(skillsSource);
     const isGlobalScope = !projectPath || pathsEqual(projectRoot, globalProjectRoot);
 
     if (isGlobalScope) {
       const globalConfig = await readCapabilitiesConfig(globalProjectRoot);
-      const globalPolicy = readCatCafeSkillMountPolicy(globalConfig);
+      const globalPolicy = readAgentStudioSkillMountPolicy(globalConfig);
       const mountRules = await readMountRules(globalProjectRoot, globalProjectRoot);
       fillDefaultMountPaths(globalPolicy, mountRules);
       const drift = await checkGlobal(globalProjectRoot, skillsSource, mountRules, {
@@ -246,7 +246,7 @@ export const skillsDriftRoutes: FastifyPluginAsync<SkillsDriftRouteOptions> = as
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
     const body = (request.body ?? {}) as { projectPath?: string };
     const ctx = await computeDrift(body.projectPath);

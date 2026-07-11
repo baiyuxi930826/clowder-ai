@@ -1,4 +1,4 @@
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { z } from 'zod';
 import {
@@ -6,14 +6,14 @@ import {
   type RuntimeSessionExternalRegistrationBinding,
   type RuntimeSessionMetadata,
   type RuntimeSessionRuntime,
-} from '../domains/cats/services/runtime-session/RuntimeSessionMetadata.js';
-import type { IRuntimeSessionStore } from '../domains/cats/services/runtime-session/RuntimeSessionStore.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
+} from '../domains/agents/services/runtime-session/RuntimeSessionMetadata.js';
+import type { IRuntimeSessionStore } from '../domains/agents/services/runtime-session/RuntimeSessionStore.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
 import {
   DEFAULT_THREAD_ID,
   type IThreadStore,
   type Thread,
-} from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 interface ExternalRuntimeSessionsRouteOptions extends FastifyPluginOptions {
@@ -24,10 +24,10 @@ interface ExternalRuntimeSessionsRouteOptions extends FastifyPluginOptions {
 
 const listQuerySchema = z.object({
   runtime: z.literal('antigravity-desktop').optional(),
-  catId: z.string().min(1).optional(),
-  // F211-REG1: default shows ALL external runtime sessions (both cat-cafe-dispatch
+  agentId: z.string().min(1).optional(),
+  // F211-REG1: default shows ALL external runtime sessions (both agent-studio-dispatch
   // and ide-direct). Optional filter lets callers narrow to one surface.
-  surface: z.enum(['cat-cafe-dispatch', 'ide-direct']).optional(),
+  surface: z.enum(['agent-studio-dispatch', 'ide-direct']).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 const EXTERNAL_RUNTIME_SESSION_LIST_PAGE_SIZE = 200;
@@ -53,10 +53,10 @@ export async function externalRuntimeSessionsRoutes(
         return { error: 'Invalid query', details: parsed.error.issues };
       }
 
-      const callerCatId = request.headers['x-cat-id'] as string | undefined;
-      if (callerCatId && parsed.data.catId && parsed.data.catId !== callerCatId) {
+      const callerAgentId = request.headers['x-agent-id'] as string | undefined;
+      if (callerAgentId && parsed.data.agentId && parsed.data.agentId !== callerAgentId) {
         reply.status(403);
-        return { error: `Cannot query runtime sessions for cat '${parsed.data.catId}' — you are '${callerCatId}'` };
+        return { error: `Cannot query runtime sessions for agent '${parsed.data.agentId}' — you are '${callerAgentId}'` };
       }
 
       const limit = parsed.data.limit ?? 50;
@@ -66,9 +66,9 @@ export async function externalRuntimeSessionsRoutes(
         threadStore,
         runtime: parsed.data.runtime,
         surface: parsed.data.surface,
-        catId: (callerCatId ?? parsed.data.catId) as CatId | undefined,
+        agentId: (callerAgentId ?? parsed.data.agentId) as AgentId | undefined,
         userId,
-        callerCatId,
+        callerAgentId,
         limit,
       });
 
@@ -84,15 +84,15 @@ export async function externalRuntimeSessionsRoutes(
     }
 
     const record = await runtimeSessionStore.getBySessionId(request.params.sessionId);
-    // F211-REG1: both cat-cafe-dispatch and ide-direct are external runtime sessions
+    // F211-REG1: both agent-studio-dispatch and ide-direct are external runtime sessions
     // and must be drillable. Only a record with no runtime sidecar is "not found".
     if (!record) {
       reply.status(404);
       return { error: 'External runtime session not found' };
     }
 
-    const callerCatId = request.headers['x-cat-id'] as string | undefined;
-    const readable = await resolveReadableRuntimeSession(record, userId, callerCatId, sessionChainStore, threadStore);
+    const callerAgentId = request.headers['x-agent-id'] as string | undefined;
+    const readable = await resolveReadableRuntimeSession(record, userId, callerAgentId, sessionChainStore, threadStore);
     if (!readable) {
       reply.status(403);
       return { error: 'Access denied' };
@@ -108,9 +108,9 @@ async function listReadableExternalRuntimeSessions({
   threadStore,
   runtime,
   surface,
-  catId,
+  agentId,
   userId,
-  callerCatId,
+  callerAgentId,
   limit,
 }: {
   runtimeSessionStore: IRuntimeSessionStore;
@@ -118,14 +118,14 @@ async function listReadableExternalRuntimeSessions({
   threadStore: IThreadStore;
   runtime?: RuntimeSessionRuntime;
   surface?: RuntimeSessionMetadata['surface'];
-  catId?: CatId;
+  agentId?: AgentId;
   userId: string;
-  callerCatId?: string;
+  callerAgentId?: string;
   limit: number;
 }): Promise<Record<string, unknown>[]> {
   // F211-REG1 + cloud-P1: when no explicit surface filter is given, scan each surface
-  // SEPARATELY so every `listRecent` query uses a dense surface(+cat) index. Querying the
-  // global runtime index with a post-hoc catId filter lets a page be diluted by other cats,
+  // SEPARATELY so every `listRecent` query uses a dense surface(+agent) index. Querying the
+  // global runtime index with a post-hoc agentId filter lets a page be diluted by other agents,
   // which breaks the readable-pagination loop early and hides older sessions for the caller.
   const surfaces: ReadonlyArray<RuntimeSessionMetadata['surface']> = surface ? [surface] : RUNTIME_SESSION_SURFACES;
 
@@ -137,9 +137,9 @@ async function listReadableExternalRuntimeSessions({
       threadStore,
       runtime,
       surface: surf,
-      catId,
+      agentId,
       userId,
-      callerCatId,
+      callerAgentId,
       limit,
     });
     merged.push(...perSurface);
@@ -160,9 +160,9 @@ async function scanReadableRuntimeSessionsForSurface({
   threadStore,
   runtime,
   surface,
-  catId,
+  agentId,
   userId,
-  callerCatId,
+  callerAgentId,
   limit,
 }: {
   runtimeSessionStore: IRuntimeSessionStore;
@@ -170,9 +170,9 @@ async function scanReadableRuntimeSessionsForSurface({
   threadStore: IThreadStore;
   runtime?: RuntimeSessionRuntime;
   surface: RuntimeSessionMetadata['surface'];
-  catId?: CatId;
+  agentId?: AgentId;
   userId: string;
-  callerCatId?: string;
+  callerAgentId?: string;
   limit: number;
 }): Promise<Record<string, unknown>[]> {
   const sessions: Record<string, unknown>[] = [];
@@ -181,12 +181,12 @@ async function scanReadableRuntimeSessionsForSurface({
     const records = await runtimeSessionStore.listRecent({
       runtime,
       surface,
-      catId,
+      agentId,
       limit: EXTERNAL_RUNTIME_SESSION_LIST_PAGE_SIZE,
       offset,
     });
     for (const record of records) {
-      const readable = await resolveReadableRuntimeSession(record, userId, callerCatId, sessionChainStore, threadStore);
+      const readable = await resolveReadableRuntimeSession(record, userId, callerAgentId, sessionChainStore, threadStore);
       if (!readable) continue;
       sessions.push(formatExternalRuntimeSession(record, readable.thread));
       if (sessions.length >= limit) break;
@@ -200,13 +200,13 @@ async function scanReadableRuntimeSessionsForSurface({
 async function resolveReadableRuntimeSession(
   record: RuntimeSessionMetadata,
   userId: string,
-  callerCatId: string | undefined,
+  callerAgentId: string | undefined,
   sessionChainStore: ISessionChainStore,
   threadStore: IThreadStore,
 ): Promise<{ thread: Thread } | null> {
-  if (callerCatId && record.catId !== callerCatId) return null;
+  if (callerAgentId && record.agentId !== callerAgentId) return null;
   const session = await sessionChainStore.get(record.sessionId);
-  if (!session || session.userId !== userId || session.catId !== record.catId) return null;
+  if (!session || session.userId !== userId || session.agentId !== record.agentId) return null;
   const thread = await threadStore.get(session.threadId);
   if (!thread) return null;
   if (thread.createdBy === userId) return { thread };
@@ -224,7 +224,7 @@ function formatExternalRuntimeSession(record: RuntimeSessionMetadata, thread: Th
     runtime: record.runtime,
     runtimeSessionId: record.runtimeSessionId,
     runtimeConversationId: record.runtimeConversationId,
-    catId: record.catId,
+    agentId: record.agentId,
     surface: record.surface,
     model: identity?.model,
     identityHistory: record.identityHistory,

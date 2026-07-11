@@ -63,25 +63,25 @@ class FakeRedisInvocationRecordStore {
 // ── Fake TaskProgressStore ──
 
 class FakeTaskProgressStore {
-  snapshots = new Map(); // key = `${threadId}:${catId}`
+  snapshots = new Map(); // key = `${threadId}:${agentId}`
 
-  async getSnapshot(threadId, catId) {
-    return this.snapshots.get(`${threadId}:${catId}`) ?? null;
+  async getSnapshot(threadId, agentId) {
+    return this.snapshots.get(`${threadId}:${agentId}`) ?? null;
   }
 
   async setSnapshot(snapshot) {
-    this.snapshots.set(`${snapshot.threadId}:${snapshot.catId}`, snapshot);
+    this.snapshots.set(`${snapshot.threadId}:${snapshot.agentId}`, snapshot);
   }
 
-  async deleteSnapshot(threadId, catId) {
-    this.snapshots.delete(`${threadId}:${catId}`);
+  async deleteSnapshot(threadId, agentId) {
+    this.snapshots.delete(`${threadId}:${agentId}`);
   }
 
   async getThreadSnapshots(threadId) {
     const out = {};
     for (const [key, snap] of this.snapshots) {
       if (key.startsWith(`${threadId}:`)) {
-        out[snap.catId] = snap;
+        out[snap.agentId] = snap;
       }
     }
     return out;
@@ -116,7 +116,7 @@ function makeRecord(overrides = {}) {
     threadId: 'thread-1',
     userId: 'user-1',
     userMessageId: 'msg-1',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     status: 'running',
     idempotencyKey: `key-${Math.random().toString(36).slice(2, 8)}`,
@@ -126,10 +126,10 @@ function makeRecord(overrides = {}) {
   };
 }
 
-function makeTaskSnapshot(threadId, catId) {
+function makeTaskSnapshot(threadId, agentId) {
   return {
     threadId,
-    catId,
+    agentId,
     tasks: [{ id: 't1', subject: 'test', status: 'running' }],
     status: 'running',
     updatedAt: Date.now(),
@@ -140,7 +140,7 @@ function makeTaskSnapshot(threadId, catId) {
 
 let StartupReconciler;
 try {
-  const mod = await import('../dist/domains/cats/services/agents/invocation/StartupReconciler.js');
+  const mod = await import('../dist/domains/agents/services/agents/invocation/StartupReconciler.js');
   StartupReconciler = mod.StartupReconciler;
 } catch {
   // RED phase: module doesn't exist yet — tests will fail with clear message
@@ -164,8 +164,8 @@ describe('StartupReconciler', () => {
   });
 
   test('sweeps running records to failed with process_restart error', async () => {
-    const r1 = makeRecord({ id: 'r1', status: 'running', targetCats: ['opus'] });
-    const r2 = makeRecord({ id: 'r2', status: 'running', targetCats: ['codex'] });
+    const r1 = makeRecord({ id: 'r1', status: 'running', targetAgents: ['opus'] });
+    const r2 = makeRecord({ id: 'r2', status: 'running', targetAgents: ['codex'] });
     const r3 = makeRecord({ id: 'r3', status: 'succeeded' });
     store.seed(r1);
     store.seed(r2);
@@ -196,7 +196,7 @@ describe('StartupReconciler', () => {
   });
 
   test('clears task progress for swept records', async () => {
-    const r1 = makeRecord({ id: 'r1', threadId: 't1', targetCats: ['opus', 'codex'] });
+    const r1 = makeRecord({ id: 'r1', threadId: 't1', targetAgents: ['opus', 'codex'] });
     store.seed(r1);
     taskProgressStore.setSnapshot(makeTaskSnapshot('t1', 'opus'));
     taskProgressStore.setSnapshot(makeTaskSnapshot('t1', 'codex'));
@@ -371,8 +371,8 @@ describe('StartupReconciler', () => {
   // ── Phase A+ tests: User-visible notification after sweep ──
 
   test('AC-A+1: posts visible error message to affected threads via source field', async () => {
-    const r1 = makeRecord({ id: 'n1', threadId: 'thread-a', status: 'running', targetCats: ['opus'] });
-    const r2 = makeRecord({ id: 'n2', threadId: 'thread-b', status: 'running', targetCats: ['codex'] });
+    const r1 = makeRecord({ id: 'n1', threadId: 'thread-a', status: 'running', targetAgents: ['opus'] });
+    const r2 = makeRecord({ id: 'n2', threadId: 'thread-b', status: 'running', targetAgents: ['codex'] });
     store.seed(r1);
     store.seed(r2);
 
@@ -405,15 +405,15 @@ describe('StartupReconciler', () => {
     assert.equal(appendedMessages.length, 2, 'should append 2 messages');
     assert.equal(broadcastedEvents.length, 2, 'should broadcast 2 messages');
 
-    // AC-A+2: Verify message uses source field (not catId: null)
+    // AC-A+2: Verify message uses source field (not agentId: null)
     const msgA = appendedMessages.find((m) => m.threadId === 'thread-a');
     assert.ok(msgA, 'thread-a should have a message');
-    assert.ok(msgA.source, 'message must have source field (not catId: null)');
+    assert.ok(msgA.source, 'message must have source field (not agentId: null)');
     assert.equal(msgA.source.connector, 'startup-reconciler', 'source.connector must be startup-reconciler');
     assert.equal(msgA.source.meta.presentation, 'system_notice');
     assert.equal(msgA.source.meta.noticeTone, 'warning');
-    assert.equal(msgA.catId, null, 'catId should be null (connector message)');
-    assert.ok(msgA.content.includes('opus'), 'message should mention affected cat');
+    assert.equal(msgA.agentId, null, 'agentId should be null (connector message)');
+    assert.ok(msgA.content.includes('opus'), 'message should mention affected agent');
     assert.ok(
       msgA.content.includes('restart') || msgA.content.includes('interrupted') || msgA.content.includes('重启'),
       'message should explain restart',
@@ -437,9 +437,9 @@ describe('StartupReconciler', () => {
   });
 
   test('AC-A+3: deduplicates notifications per thread (multiple invocations → one message)', async () => {
-    // Two invocations in the same thread with different cats
-    const r1 = makeRecord({ id: 'dup1', threadId: 'thread-x', status: 'running', targetCats: ['opus'] });
-    const r2 = makeRecord({ id: 'dup2', threadId: 'thread-x', status: 'running', targetCats: ['codex'] });
+    // Two invocations in the same thread with different agents
+    const r1 = makeRecord({ id: 'dup1', threadId: 'thread-x', status: 'running', targetAgents: ['opus'] });
+    const r2 = makeRecord({ id: 'dup2', threadId: 'thread-x', status: 'running', targetAgents: ['codex'] });
     store.seed(r1);
     store.seed(r2);
 
@@ -462,15 +462,15 @@ describe('StartupReconciler', () => {
 
     assert.equal(result.notifiedThreads, 1, 'only 1 thread notification despite 2 invocations');
     assert.equal(appendedMessages.length, 1, 'only 1 message appended');
-    // Both cats should be mentioned
+    // Both agents should be mentioned
     assert.ok(
       appendedMessages[0].content.includes('2') || appendedMessages[0].content.includes('opus'),
-      'message should indicate multiple affected cats',
+      'message should indicate multiple affected agents',
     );
   });
 
   test('AC-A+4: notification failure does not block startup (best-effort)', async () => {
-    store.seed(makeRecord({ id: 'be1', threadId: 'thread-y', status: 'running', targetCats: ['opus'] }));
+    store.seed(makeRecord({ id: 'be1', threadId: 'thread-y', status: 'running', targetAgents: ['opus'] }));
 
     const messageStore = {
       append() {
@@ -517,7 +517,7 @@ describe('StartupReconciler', () => {
       id: 'sq-notify',
       threadId: 'thread-z',
       status: 'queued',
-      targetCats: ['gemini'],
+      targetAgents: ['gemini'],
       createdAt: Date.now() - 10 * 60_000, // 10 min ago = stale
     });
     store.seed(staleQueued);
@@ -550,14 +550,14 @@ describe('StartupReconciler', () => {
       threadId: 'thread-alice',
       userId: 'alice',
       status: 'running',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const r2 = makeRecord({
       id: 'uid2',
       threadId: 'thread-bob',
       userId: 'bob',
       status: 'running',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
     store.seed(r1);
     store.seed(r2);
@@ -591,7 +591,7 @@ describe('StartupReconciler', () => {
         id: 'p2-1',
         threadId: 'thread-p2',
         status: 'running',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       }),
     );
 
@@ -636,7 +636,7 @@ describe('StartupReconciler', () => {
         id: 'sock-fail',
         threadId: 'thread-sock',
         status: 'running',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       }),
     );
 
@@ -671,14 +671,14 @@ describe('StartupReconciler', () => {
       id: 'vis1',
       status: 'running',
       userMessageId: 'umsg-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     // Stale queued invocation — message still queued, SHOULD be recovered
     const r2 = makeRecord({
       id: 'vis2',
       status: 'queued',
       userMessageId: 'umsg-2',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       createdAt: Date.now() - 10 * 60_000, // stale
     });
     // Running, no userMessageId — should not attempt recovery
@@ -686,7 +686,7 @@ describe('StartupReconciler', () => {
       id: 'vis3',
       status: 'running',
       userMessageId: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     store.seed(r1);
     store.seed(r2);
@@ -728,7 +728,7 @@ describe('StartupReconciler', () => {
         id: 'be-msg1',
         status: 'queued',
         userMessageId: 'umsg-fail',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         createdAt: Date.now() - 10 * 60_000, // stale
       }),
     );
@@ -789,7 +789,7 @@ describe('StartupReconciler', () => {
       id: 'already-vis',
       status: 'running',
       userMessageId: 'umsg-already-delivered',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     store.seed(r1);
 
@@ -870,7 +870,7 @@ describe('StartupReconciler', () => {
       id: 'fresh-inv-1',
       status: 'queued',
       userMessageId: 'orphan-msg-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       createdAt: Date.now() - 60_000, // 1 min ago (< 5min threshold)
     });
     store.seed(freshRecord);
@@ -918,7 +918,7 @@ describe('StartupReconciler', () => {
       id: 'unrelated-inv',
       status: 'queued',
       userMessageId: 'different-msg',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       createdAt: Date.now() - 60_000,
     });
     store.seed(unrelatedRecord);

@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { FeishuTokenManager } from '../dist/infrastructure/connectors/adapters/FeishuTokenManager.js';
@@ -40,7 +40,7 @@ const baseDeps = {
     broadcastToRoom() {},
   },
   defaultUserId: 'owner-1',
-  defaultCatId: 'opus',
+  defaultAgentId: 'opus',
   log: noopLog(),
 };
 
@@ -136,7 +136,7 @@ describe('ConnectorGateway Bootstrap', () => {
             message_id: 'om_msg_1',
             chat_id: 'oc_chat_1',
             chat_type: 'p2p',
-            content: JSON.stringify({ text: 'Hello cat!' }),
+            content: JSON.stringify({ text: 'Hello agent!' }),
             message_type: 'text',
           },
         },
@@ -280,7 +280,7 @@ describe('ConnectorGateway Bootstrap', () => {
     assert.equal(
       isPreconfiguredConnectorAutostartEnabled({
         NODE_ENV: 'production',
-        CAT_CAFE_RUNTIME_ROOT: '/tmp/cat-cafe-runtime',
+        AGENT_STUDIO_RUNTIME_ROOT: '/tmp/agent-studio-runtime',
       }),
       true,
       'runtime worktree production launches carry the runtime-root marker',
@@ -388,7 +388,7 @@ describe('ConnectorGateway Bootstrap', () => {
 
     const runtimeProductionConfig = applyConnectorGatewayAutostartPolicy(rawConfig, {
       NODE_ENV: 'production',
-      CAT_CAFE_RUNTIME_ROOT: '/tmp/cat-cafe-runtime',
+      AGENT_STUDIO_RUNTIME_ROOT: '/tmp/agent-studio-runtime',
     });
     assert.equal(runtimeProductionConfig.weixinBotToken, 'weixin-token');
     assert.equal(runtimeProductionConfig.telegramBotToken, '123456:ABC-DEF-tokenfull');
@@ -431,7 +431,7 @@ describe('ConnectorGateway Bootstrap', () => {
     );
 
     assert.equal(result.kind, 'processed');
-    assert.equal(triggerCalls.length, 1, 'card action should trigger cat invocation');
+    assert.equal(triggerCalls.length, 1, 'card action should trigger agent invocation');
     await handle.stop();
   });
 
@@ -480,7 +480,7 @@ describe('ConnectorGateway Bootstrap', () => {
     );
 
     assert.equal(result.kind, 'skipped', 'card action without chatType must be rejected');
-    assert.equal(triggerCalls.length, 0, 'must not invoke cat when chatType unknown');
+    assert.equal(triggerCalls.length, 0, 'must not invoke agent when chatType unknown');
     await handle.stop();
   });
 
@@ -526,7 +526,7 @@ describe('ConnectorGateway Bootstrap', () => {
     );
 
     assert.equal(result.kind, 'processed');
-    assert.equal(triggerCalls.length, 1, 'image message should trigger cat invocation');
+    assert.equal(triggerCalls.length, 1, 'image message should trigger agent invocation');
     // The routed text should be [图片]
     assert.equal(triggerCalls[0][3], '[图片]');
     await handle.stop();
@@ -574,7 +574,7 @@ describe('ConnectorGateway Bootstrap', () => {
     );
 
     assert.equal(result.kind, 'processed');
-    assert.equal(triggerCalls.length, 1, 'voice message should trigger cat invocation');
+    assert.equal(triggerCalls.length, 1, 'voice message should trigger agent invocation');
     assert.equal(triggerCalls[0][3], '[语音]');
     await handle.stop();
   });

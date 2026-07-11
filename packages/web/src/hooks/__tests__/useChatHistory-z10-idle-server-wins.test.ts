@@ -55,9 +55,9 @@ describe('F194 Phase Z10 AC-Z28 — server-idle wins reverse race (砚砚 R1 P1)
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       activeInvocations: {},
 
@@ -87,12 +87,12 @@ describe('F194 Phase Z10 AC-Z28 — server-idle wins reverse race (砚砚 R1 P1)
     await saveThreadActiveState('thread-z10', {
       hasActiveInvocation: true,
       activeInvocations: {
-        'stale-inv': { catId: 'opus-47', mode: 'execute', startedAt: 1000 },
+        'stale-inv': { agentId: 'opus-47', mode: 'execute', startedAt: 1000 },
       },
     });
 
     // Server `/queue` returns idle (no active invocations) — simulates 5s-later refresh
-    // after the cat already finished.
+    // after the agent already finished.
     apiFetchMock.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/queue')) {
         return Promise.resolve(
@@ -136,7 +136,7 @@ describe('F194 Phase Z10 AC-Z28 — server-idle wins reverse race (砚砚 R1 P1)
             JSON.stringify({
               queue: [],
               paused: false,
-              activeInvocations: [{ catId: 'codex', startedAt: 2000 }],
+              activeInvocations: [{ agentId: 'codex', startedAt: 2000 }],
             }),
             { status: 200 },
           ),

@@ -30,11 +30,11 @@ export interface SummaryCompactionDeps {
     threadId: string,
     afterMessageId: string | null,
     limit: number,
-  ) => Promise<Array<{ id: string; content: string; catId?: string; timestamp: number }>>;
+  ) => Promise<Array<{ id: string; content: string; agentId?: string; timestamp: number }>>;
   /** Call Opus API to generate abstractive summary + candidates */
   generateAbstractive: (input: {
     previousSummary: string | null;
-    messages: Array<{ id: string; content: string; catId?: string; timestamp: number }>;
+    messages: Array<{ id: string; content: string; agentId?: string; timestamp: number }>;
     threadId: string;
   }) => Promise<{
     segments: Array<{

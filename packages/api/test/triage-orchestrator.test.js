@@ -11,8 +11,8 @@ const fivePass = [
   { id: 'Q5', result: 'PASS' },
 ];
 
-const makeEntry = (catId, verdict, extra = {}) => ({
-  catId,
+const makeEntry = (agentId, verdict, extra = {}) => ({
+  agentId,
   verdict,
   questions: fivePass,
   timestamp: Date.now(),
@@ -28,7 +28,7 @@ const baseIssue = () => ({
   state: 'discussing',
   replyState: 'unreplied',
   assignedThreadId: null,
-  assignedCatId: null,
+  assignedAgentId: null,
   linkedPrNumbers: [],
   directionCard: null,
   ownerDecision: null,
@@ -59,7 +59,7 @@ describe('TriageOrchestrator', () => {
         title,
         createdAt: Date.now(),
       })),
-      updatePreferredCats: mock.fn(async () => {}),
+      updatePreferredAgents: mock.fn(async () => {}),
     };
     orchestrator = new TriageOrchestrator({
       communityIssueStore: issueStore,
@@ -68,15 +68,15 @@ describe('TriageOrchestrator', () => {
     });
   });
 
-  test('recordTriageEntry stores first entry, returns await-second-cat', async () => {
+  test('recordTriageEntry stores first entry, returns await-second-agent', async () => {
     const result = await orchestrator.recordTriageEntry('ci_1', makeEntry('opus', 'WELCOME'));
-    assert.equal(result.action, 'await-second-cat');
+    assert.equal(result.action, 'await-second-agent');
     const patch = issueStore.update.mock.calls[0].arguments[1];
     assert.equal(patch.directionCard.entries.length, 1);
-    assert.equal(patch.directionCard.entries[0].catId, 'opus');
+    assert.equal(patch.directionCard.entries[0].agentId, 'opus');
   });
 
-  test('recordTriageEntry for bugfix skips second cat, resolves immediately', async () => {
+  test('recordTriageEntry for bugfix skips second agent, resolves immediately', async () => {
     issueStore.get = mock.fn(async () => ({ ...baseIssue(), issueType: 'bug' }));
     const result = await orchestrator.recordTriageEntry('ci_1', makeEntry('opus', 'WELCOME'));
     assert.equal(result.action, 'resolved');
@@ -134,7 +134,7 @@ describe('TriageOrchestrator', () => {
     assert.equal(patch.state, 'declined');
   });
 
-  test('rejects duplicate catId on second entry', async () => {
+  test('rejects duplicate agentId on second entry', async () => {
     issueStore.get = mock.fn(async () => ({
       ...baseIssue(),
       directionCard: { entries: [makeEntry('opus', 'WELCOME')] },

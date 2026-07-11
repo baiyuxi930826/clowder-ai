@@ -8,7 +8,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
   let projectRoot;
   let previousGlobalRoot;
   const ENV_KEYS_TO_ISOLATE = [
-    'CAT_CAFE_GLOBAL_CONFIG_ROOT',
+    'AGENT_STUDIO_GLOBAL_CONFIG_ROOT',
     'ANTHROPIC_API_KEY',
     'OPENAI_API_KEY',
     'GOOGLE_API_KEY',
@@ -23,10 +23,10 @@ describe('account-resolver (4b unified runtime resolution)', () => {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = projectRoot;
-    // Isolate homedir so the homedir migration doesn't pick up real ~/.cat-cafe/ files
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
+    // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
     process.env.HOME = projectRoot;
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
   });
 
   afterEach(async () => {
@@ -41,7 +41,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
   function writeCatalog(accounts) {
     const catalog = {
       version: 2,
-      breeds: [],
+      roles: [],
       roster: {},
       reviewPolicy: {
         requireDifferentFamily: true,
@@ -51,11 +51,11 @@ describe('account-resolver (4b unified runtime resolution)', () => {
       },
       accounts,
     };
-    return writeFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    return writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
   }
 
   function writeCredentials(creds) {
-    return writeFile(join(projectRoot, '.cat-cafe', 'credentials.json'), JSON.stringify(creds, null, 2), 'utf-8');
+    return writeFile(join(projectRoot, '.agent-studio', 'credentials.json'), JSON.stringify(creds, null, 2), 'utf-8');
   }
 
   it('resolveByAccountRef returns RuntimeProviderProfile from accounts + credentials', async () => {
@@ -75,7 +75,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
     assert.equal(profile.id, 'my-glm');
     assert.equal(profile.authType, 'api_key');
     assert.equal(profile.kind, 'api_key');
-    // clowder-ai#340: protocol no longer on custom accounts — derived at runtime by client/provider
+    // baiyuxi-agent-studio#340: protocol no longer on custom accounts — derived at runtime by client/provider
     assert.equal(profile.protocol, undefined);
     assert.equal(profile.baseUrl, 'https://open.bigmodel.cn/api/paas/v4');
     assert.equal(profile.apiKey, 'glm-xxx');
@@ -195,7 +195,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
     });
     await writeCredentials({});
 
-    // clowder-ai#340: No protocol matching — custom accounts not discoverable by client.
+    // baiyuxi-agent-studio#340: No protocol matching — custom accounts not discoverable by client.
     // Falls through to synthetic builtin for 'anthropic' → 'claude'.
     const profile = resolveForClient(projectRoot, 'anthropic');
     assert.ok(profile);
@@ -213,7 +213,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
     });
     await writeCredentials({ 'custom-ant': { apiKey: 'sk-custom-proxy' } });
 
-    // clowder-ai#340: Custom accounts require explicit preferredAccountRef
+    // baiyuxi-agent-studio#340: Custom accounts require explicit preferredAccountRef
     const profile = resolveForClient(projectRoot, 'anthropic', 'custom-ant');
     assert.ok(profile);
     assert.equal(profile.apiKey, 'sk-custom-proxy');

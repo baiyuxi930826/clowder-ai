@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-// F231 Phase C Task3: cat-side propose-profile-update callback route.
+// F231 Phase C Task3: agent-side propose-profile-update callback route.
 // Pins the current primer as beforeContent + baseContentHash (P1-2 optimistic-lock base),
-// derives targetPath from the authenticated cat (no user-supplied path → no escape),
+// derives targetPath from the authenticated agent (no user-supplied path → no escape),
 // enforces INV-6 (primer only), and appends the confirmation card.
 describe('callback propose-profile-update route', () => {
   let profileDir;
@@ -17,12 +17,12 @@ describe('callback propose-profile-update route', () => {
   let messageStore;
   let writeMod;
 
-  const seedPrimer = (content, catId = 'opus') => {
-    writeFileSync(join(profileDir, 'relationship', `${catId}-primer.md`), content, 'utf8');
+  const seedPrimer = (content, agentId = 'opus') => {
+    writeFileSync(join(profileDir, 'relationship', `${agentId}-primer.md`), content, 'utf8');
   };
 
-  const propose = async ({ userId = 'alice', catId = 'opus', threadId = 'thread_1', body }) => {
-    const { invocationId, callbackToken } = await registry.create(userId, catId, threadId);
+  const propose = async ({ userId = 'alice', agentId = 'opus', threadId = 'thread_1', body }) => {
+    const { invocationId, callbackToken } = await registry.create(userId, agentId, threadId);
     return app.inject({
       method: 'POST',
       url: '/api/callbacks/propose-profile-update',
@@ -39,11 +39,11 @@ describe('callback propose-profile-update route', () => {
     profileDir = mkdtempSync(join(tmpdir(), 'f231-propose-'));
     mkdirSync(join(profileDir, 'relationship'), { recursive: true });
     const routeMod = await import('../dist/routes/callback-propose-profile-update-routes.js');
-    const RegMod = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-    const StoreMod = await import('../dist/domains/cats/services/stores/ports/ProfileUpdateProposalStore.js');
-    const MsgMod = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const RegMod = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+    const StoreMod = await import('../dist/domains/agents/services/stores/ports/ProfileUpdateProposalStore.js');
+    const MsgMod = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const authMod = await import('../dist/routes/callback-auth-prehandler.js');
-    writeMod = await import('../dist/domains/cats/services/profile/writeProfileUpdate.js');
+    writeMod = await import('../dist/domains/agents/services/profile/writeProfileUpdate.js');
 
     registry = new RegMod.InvocationRegistry();
     store = new StoreMod.InMemoryProfileUpdateProposalStore();
@@ -69,7 +69,7 @@ describe('callback propose-profile-update route', () => {
   it('happy path: pins current primer as beforeContent + baseContentHash, creates pending + card', async () => {
     seedPrimer('OLD primer');
     const res = await propose({
-      body: { afterContent: 'NEW primer', rationale: 'landy likes blue', signalKind: 'cat-declared' },
+      body: { afterContent: 'NEW primer', rationale: 'landy likes blue', signalKind: 'agent-declared' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -80,8 +80,8 @@ describe('callback propose-profile-update route', () => {
     assert.equal(proposal.afterContent, 'NEW primer');
     assert.equal(proposal.targetPath, join('relationship', 'opus-primer.md'));
     assert.equal(proposal.targetLayer, 'primer');
-    assert.equal(proposal.sourceCatId, 'opus');
-    assert.equal(proposal.signalProvenance.kind, 'cat-declared');
+    assert.equal(proposal.sourceAgentId, 'opus');
+    assert.equal(proposal.signalProvenance.kind, 'agent-declared');
     assert.ok(proposal.cardMessageId, 'card appended + marker set');
     const msgs = await messageStore.getByThread('thread_1', 50);
     assert.ok(
@@ -91,7 +91,7 @@ describe('callback propose-profile-update route', () => {
   });
 
   it('absent primer → beforeContent empty, baseContentHash = hash("")', async () => {
-    const res = await propose({ body: { afterContent: 'FIRST', rationale: 'init', signalKind: 'cat-declared' } });
+    const res = await propose({ body: { afterContent: 'FIRST', rationale: 'init', signalKind: 'agent-declared' } });
     assert.equal(res.statusCode, 200);
     const proposal = store.get(JSON.parse(res.body).proposalId);
     assert.equal(proposal.beforeContent, '');
@@ -101,7 +101,7 @@ describe('callback propose-profile-update route', () => {
   it('INV-6: targetLayer capsule rejected (400 — AC-C1 primer only)', async () => {
     seedPrimer('OLD');
     const res = await propose({
-      body: { afterContent: 'X', rationale: 'r', signalKind: 'cat-declared', targetLayer: 'capsule' },
+      body: { afterContent: 'X', rationale: 'r', signalKind: 'agent-declared', targetLayer: 'capsule' },
     });
     assert.equal(res.statusCode, 400);
   });
@@ -118,7 +118,7 @@ describe('callback propose-profile-update route', () => {
         'x-callback-token': first.callbackToken,
         'content-type': 'application/json',
       },
-      payload: { afterContent: 'X', rationale: 'r', signalKind: 'cat-declared' },
+      payload: { afterContent: 'X', rationale: 'r', signalKind: 'agent-declared' },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(JSON.parse(res.body).status, 'stale_ignored');
@@ -126,7 +126,7 @@ describe('callback propose-profile-update route', () => {
 
   it('idempotent on clientRequestId (same proposalId, deduped)', async () => {
     seedPrimer('OLD');
-    const body = { afterContent: 'X', rationale: 'r', signalKind: 'cat-declared', clientRequestId: 'req-1' };
+    const body = { afterContent: 'X', rationale: 'r', signalKind: 'agent-declared', clientRequestId: 'req-1' };
     const r1 = await propose({ body });
     const r2 = await propose({ body });
     assert.equal(JSON.parse(r1.body).proposalId, JSON.parse(r2.body).proposalId);
@@ -141,19 +141,19 @@ describe('callback propose-profile-update route', () => {
       proposalId: existingProposalId,
       sourceThreadId: 'thread_1',
       sourceInvocationId: 'inv_1',
-      sourceCatId: 'opus',
+      sourceAgentId: 'opus',
       targetLayer: 'primer',
       targetPath: join('relationship', 'opus-primer.md'),
       beforeContent: 'OLD',
       baseContentHash: writeMod.hashContent('OLD'),
       afterContent: 'X',
       rationale: 'r',
-      signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+      signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
       createdBy: 'alice',
     });
 
     const res = await propose({
-      body: { afterContent: 'X', rationale: 'r', signalKind: 'cat-declared', clientRequestId: 'req-invisible' },
+      body: { afterContent: 'X', rationale: 'r', signalKind: 'agent-declared', clientRequestId: 'req-invisible' },
     });
 
     assert.equal(res.statusCode, 503);
@@ -171,19 +171,19 @@ describe('callback propose-profile-update route', () => {
       proposalId: existingProposalId,
       sourceThreadId: 'thread_1',
       sourceInvocationId: 'inv_1',
-      sourceCatId: 'opus',
+      sourceAgentId: 'opus',
       targetLayer: 'primer',
       targetPath: join('relationship', 'opus-primer.md'),
       beforeContent: 'OLD',
       baseContentHash: writeMod.hashContent('OLD'),
       afterContent: 'X',
       rationale: 'r',
-      signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+      signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
       createdBy: 'alice',
     });
     const cardMessage = await messageStore.append({
       userId: 'alice',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'visible profile update card',
       mentions: [],
       timestamp: Date.now(),
@@ -198,7 +198,7 @@ describe('callback propose-profile-update route', () => {
     for (let i = 0; i < 600; i += 1) {
       await messageStore.append({
         userId: 'alice',
-        catId: null,
+        agentId: null,
         content: `newer ${i}`,
         mentions: [],
         timestamp: Date.now() + i + 1,
@@ -207,7 +207,7 @@ describe('callback propose-profile-update route', () => {
     }
 
     const res = await propose({
-      body: { afterContent: 'X', rationale: 'r', signalKind: 'cat-declared', clientRequestId: 'req-old-visible' },
+      body: { afterContent: 'X', rationale: 'r', signalKind: 'agent-declared', clientRequestId: 'req-old-visible' },
     });
 
     assert.equal(res.statusCode, 200);

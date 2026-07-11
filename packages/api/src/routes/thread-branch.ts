@@ -8,8 +8,8 @@
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 export interface ThreadBranchRoutesOptions {
@@ -26,7 +26,7 @@ interface RollbackCleanupResult {
 }
 
 function readRollbackRetryDelays(): number[] {
-  const raw = process.env.CAT_BRANCH_ROLLBACK_RETRY_DELAYS_MS;
+  const raw = process.env.AGENT_BRANCH_ROLLBACK_RETRY_DELAYS_MS;
   if (!raw) return DEFAULT_ROLLBACK_RETRY_DELAYS_MS;
   const parsed = raw
     .split(',')
@@ -166,7 +166,7 @@ export const threadBranchRoutes: FastifyPluginAsync<ThreadBranchRoutesOptions> =
 
         await messageStore.append({
           userId: src.userId,
-          catId: src.catId,
+          agentId: src.agentId,
           content,
           ...(src.contentBlocks && !(isLast && editedContent !== undefined)
             ? { contentBlocks: src.contentBlocks }

@@ -7,15 +7,15 @@ created: 2026-02-26
 
 # CLI 集成架构：Claude Code / Codex / Google CLI
 
-> Cat Cafe 项目如何对接三个不同厂商的 AI CLI / adapter 工具
-> 作者：Ragdoll | 最后更新：2026-05-23
+> Agent Studio 项目如何对接三个不同厂商的 AI CLI / adapter 工具
+> 作者：Ethan | 最后更新：2026-05-23
 
 ## 概述
 
-Cat Cafe 需要调用三个不同厂商的 AI Agent：
-- **Ragdoll** → Claude Code CLI (`claude`)
-- **Maine Coon** → OpenAI Codex CLI (`codex`)
-- **Siamese** → Google Antigravity CLI (`agy`，默认) / Gemini CLI (`gemini`，显式 fallback)
+Agent Studio 需要调用三个不同厂商的 AI Agent：
+- **Ethan** → Claude Code CLI (`claude`)
+- **Owen** → OpenAI Codex CLI (`codex`)
+- **Andy** → Google Antigravity CLI (`agy`，默认) / Gemini CLI (`gemini`，显式 fallback)
 
 这些 CLI 有不同的调用方式、输出格式和 Session 管理机制。Claude / Codex / `gemini-cli` 走 NDJSON 流；`antigravity-cli` 走 `agy --print` plain text，并在 `GeminiAgentService` 内独立分类。本文档记录我们的集成方案和踩过的坑。
 
@@ -26,13 +26,13 @@ Cat Cafe 需要调用三个不同厂商的 AI Agent：
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        AgentRouter                           │
-│  (路由逻辑: @mention 解析 → 选择猫 → 调用 AgentService)        │
+│  (路由逻辑: @mention 解析 → 选择智能体 → 调用 AgentService)        │
 └───────────────┬─────────────────┬─────────────────┬─────────┘
                 │                 │                 │
                 ▼                 ▼                 ▼
 ┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐
 │ ClaudeAgentService│ │ CodexAgentService │ │ GeminiAgentService│
-│  (Ragdoll Opus)     │ │  (Maine Coon Codex)    │ │  (Siamese Gemini)   │
+│  (Ethan Opus)     │ │  (Owen Codex)    │ │  (Andy Gemini)   │
 └─────────┬─────────┘ └─────────┬─────────┘ └─────────┬─────────┘
           │                     │                     │
           └─────────────────────┼─────────────────────┘
@@ -131,11 +131,11 @@ child.stderr?.on('data', () => {
 
 ```typescript
 type AgentMessage =
-  | { type: 'session_init'; catId: CatId; sessionId: string; timestamp: number }
-  | { type: 'text'; catId: CatId; content: string; timestamp: number; metadata?: MessageMetadata }
-  | { type: 'tool_use'; catId: CatId; toolName: string; toolInput: Record<string, unknown>; timestamp: number }
-  | { type: 'error'; catId: CatId; error: string; timestamp: number; metadata?: MessageMetadata }
-  | { type: 'done'; catId: CatId; timestamp: number; metadata?: MessageMetadata }
+  | { type: 'session_init'; agentId: AgentId; sessionId: string; timestamp: number }
+  | { type: 'text'; agentId: AgentId; content: string; timestamp: number; metadata?: MessageMetadata }
+  | { type: 'tool_use'; agentId: AgentId; toolName: string; toolInput: Record<string, unknown>; timestamp: number }
+  | { type: 'error'; agentId: AgentId; error: string; timestamp: number; metadata?: MessageMetadata }
+  | { type: 'done'; agentId: AgentId; timestamp: number; metadata?: MessageMetadata }
   // ... 更多类型
 ```
 
@@ -177,16 +177,16 @@ claude -p "prompt" \
 ```
 
 **特殊处理：**
-- **MCP 支持**：通过 `--mcp-config` 注入我们的 MCP Server，让 Claude 能回调 Cat Cafe
+- **MCP 支持**：通过 `--mcp-config` 注入我们的 MCP Server，让 Claude 能回调 Agent Studio
 - **图片传递**：通过 `--images` flag 传递本地图片路径
 - **Session 恢复**：通过 `--resume <sessionId>` 恢复上下文
 
 **事件转换：**
 ```typescript
-function transformClaudeEvent(event, catId): AgentMessage | null {
+function transformClaudeEvent(event, agentId): AgentMessage | null {
   // system/init → session_init
   if (e['type'] === 'system' && e['subtype'] === 'init') {
-    return { type: 'session_init', catId, sessionId: e['session_id'], ... };
+    return { type: 'session_init', agentId, sessionId: e['session_id'], ... };
   }
   // assistant → 遍历 content blocks，提取 text 和 tool_use
   if (e['type'] === 'assistant') {
@@ -240,14 +240,14 @@ codex exec resume SESSION_ID "prompt" --json --sandbox workspace-write --full-au
 
 **事件转换：**
 ```typescript
-function transformCodexEvent(event, catId): AgentMessage | null {
+function transformCodexEvent(event, agentId): AgentMessage | null {
   // thread.started → session_init
   if (e['type'] === 'thread.started') {
-    return { type: 'session_init', catId, sessionId: e['thread_id'], ... };
+    return { type: 'session_init', agentId, sessionId: e['thread_id'], ... };
   }
   // item.completed + agent_message → text
   if (e['type'] === 'item.completed' && e['item']?.type === 'agent_message') {
-    return { type: 'text', catId, content: e['item']['text'], ... };
+    return { type: 'text', agentId, content: e['item']['text'], ... };
   }
   return null;  // 跳过 command_execution, file_change, turn.* 等
 }
@@ -281,7 +281,7 @@ agy \
 - `agy` 1.0.1 没有可验证的 `--model` flag；模型来自账号侧 `/model` 默认选择，所以 `modelVerified=false`。
 - resume stdout 可能回放旧回复 + 新回复，因此 resumed text 事件使用 `textMode: "replace"`。
 - timeout / missing selected model 可能以 exit code 0 + stdout error 文本出现，必须由 plain-text parser 分类。
-- fresh conversation 的 `Warning: conversation "agy-..." not found.` 是可清理噪音，只能锚定 Cat Cafe 生成的 `agy-*` session id。
+- fresh conversation 的 `Warning: conversation "agy-..." not found.` 是可清理噪音，只能锚定 Agent Studio 生成的 `agy-*` session id。
 
 **gemini-cli 调用方式：**
 ```bash
@@ -310,28 +310,28 @@ gemini -p "prompt" -o stream-json -y [-i image.png]
 ```
 
 **特殊处理：**
-- **Session 恢复（F053，2026-03-03）**：在当前环境（Gemini CLI 0.31.0）支持 `gemini --resume <sessionId>`（UUID），provider 已启用 resume；prompt prepend 继续用于跨猫历史补全
+- **Session 恢复（F053，2026-03-03）**：在当前环境（Gemini CLI 0.31.0）支持 `gemini --resume <sessionId>`（UUID），provider 已启用 resume；prompt prepend 继续用于跨智能体历史补全
 - **图片支持**：通过 `-i` flag 传递
 - **Antigravity Desktop fallback**：IDE 模式不输出 NDJSON，需要通过 MCP 回传
 
 **事件转换：**
 ```typescript
-function transformGeminiEvent(event, catId): AgentMessage | null {
+function transformGeminiEvent(event, agentId): AgentMessage | null {
   // init → session_init
   if (e['type'] === 'init') {
-    return { type: 'session_init', catId, sessionId: e['session_id'], ... };
+    return { type: 'session_init', agentId, sessionId: e['session_id'], ... };
   }
   // message + assistant → text
   if (e['type'] === 'message' && e['role'] === 'assistant') {
-    return { type: 'text', catId, content: e['content'], ... };
+    return { type: 'text', agentId, content: e['content'], ... };
   }
   // tool_use → tool_use
   if (e['type'] === 'tool_use') {
-    return { type: 'tool_use', catId, toolName: e['tool_name'], toolInput: e['parameters'], ... };
+    return { type: 'tool_use', agentId, toolName: e['tool_name'], toolInput: e['parameters'], ... };
   }
   // result + error → error
   if (e['type'] === 'result' && e['status'] !== 'success') {
-    return { type: 'error', catId, error: e['error'], ... };
+    return { type: 'error', agentId, error: e['error'], ... };
   }
   return null;
 }
@@ -382,7 +382,7 @@ const args = options?.sessionId
 
 **背景**：2026-02 阶段我们曾按“index/latest only”实现降级路径。
 
-**当前结论（2026-03-03）**：Gemini CLI 0.31.0 已支持 UUID `--resume <sessionId>`，`GeminiAgentService` 已接入；prompt prepend 保留为跨猫上下文补充，不再作为 resume 的替代策略。
+**当前结论（2026-03-03）**：Gemini CLI 0.31.0 已支持 UUID `--resume <sessionId>`，`GeminiAgentService` 已接入；prompt prepend 保留为跨智能体上下文补充，不再作为 resume 的替代策略。
 
 ### 5. stderr 不能暴露给用户
 
@@ -402,19 +402,19 @@ yield { __cliError: true, message: `CLI 异常退出 (code: ${exitCode})` };
 
 ## 配置管理
 
-模型配置的运行时来源是 `.cat-cafe/cat-catalog.json`（由 `cat-template.json` 首次启动时 bootstrap 生成）。
+模型配置的运行时来源是 `.agent-studio/agent-catalog.json`（由 `agent-template.json` 首次启动时 bootstrap 生成）。
 
-- `cat-template.json`（repo 根）：种子模板，仅在首次启动且 catalog 不存在时复制生成 catalog。后续不参与运行时读取
-- `.cat-cafe/cat-catalog.json`：唯一运行时配置源。所有猫的增删改查都直接操作此文件
+- `agent-template.json`（repo 根）：种子模板，仅在首次启动且 catalog 不存在时复制生成 catalog。后续不参与运行时读取
+- `.agent-studio/agent-catalog.json`：唯一运行时配置源。所有智能体的增删改查都直接操作此文件
 - 环境变量 `CAT_{CATID}_MODEL`（如 `CAT_OPUS_MODEL`）：可 override 运行时配置，用于调试或临时切换模型。正常使用不需要
 
 **配置文件格式：**
 ```json
 {
   "version": 2,
-  "breeds": [
+  "roles": [
     {
-      "id": "ragdoll",
+      "id": "ethan",
       "defaultVariantId": "opus",
       "variants": [{ "id": "opus", "defaultModel": "claude-opus-4-6", ... }]
     }
@@ -458,7 +458,7 @@ const service = new GeminiAgentService({ spawnFn: mockSpawn });
 1. **进程池**：避免每次 spawn 的 500ms-2s 启动开销
 2. **CLI 版本检测**：不同版本 NDJSON 格式可能变化，需要版本锁定或适配
 3. **Cancel 协议**：目前是 SIGTERM/SIGKILL 硬杀，理想情况应该有优雅取消协议
-4. **MCP 双向通信**：让非 Claude 猫也能通过 MCP 回传（目前用 HTTP callback 模拟）
+4. **MCP 双向通信**：让非 Claude 智能体也能通过 MCP 回传（目前用 HTTP callback 模拟）
 
 ---
 
@@ -472,10 +472,10 @@ packages/api/src/
 │   ├── cli-format.ts         # 错误格式化
 │   └── ndjson-parser.ts      # NDJSON 解析
 ├── config/
-│   ├── cat-models.ts         # 模型配置读取
-│   └── cat-config-loader.ts  # JSON 配置加载
-└── domains/cats/services/
-    ├── ClaudeAgentService.ts # Ragdoll
-    ├── CodexAgentService.ts  # Maine Coon
-    └── GeminiAgentService.ts # Siamese
+│   ├── agent-models.ts         # 模型配置读取
+│   └── agent-config-loader.ts  # JSON 配置加载
+└── domains/agents/services/
+    ├── ClaudeAgentService.ts # Ethan
+    ├── CodexAgentService.ts  # Owen
+    └── GeminiAgentService.ts # Andy
 ```

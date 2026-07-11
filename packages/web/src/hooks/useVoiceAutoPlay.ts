@@ -119,7 +119,7 @@ async function streamAndPlay(block: RichAudioBlock, originSessionId: string): Pr
     for await (const event of streamTts(
       {
         text: block.text!,
-        catId: useVoiceSessionStore.getState().session?.activeCatId,
+        agentId: useVoiceSessionStore.getState().session?.activeAgentId,
       },
       streamingAbort.signal,
     )) {

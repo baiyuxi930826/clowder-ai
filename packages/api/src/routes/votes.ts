@@ -19,9 +19,9 @@ import {
   buildVoteTally,
   checkVoteCompletion,
   VOTE_RESULT_SOURCE,
-} from '../domains/cats/services/agents/routing/vote-intercept.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore, VotingStateV1 } from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/agents/routing/vote-intercept.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore, VotingStateV1 } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 export interface VoteRoutesOptions {
@@ -93,7 +93,7 @@ export async function closeVoteInternal(
     try {
       const stored = await messageStore.append({
         userId: votingState.createdBy,
-        catId: null,
+        agentId: null,
         content: `投票结果: ${votingState.question}`,
         mentions: [],
         timestamp: Date.now(),
@@ -230,7 +230,7 @@ export const voteRoutes: FastifyPluginAsync<VoteRoutesOptions> = async (app, opt
       votingState.voters &&
       votingState.voters.length > 0 &&
       !votingState.voters.includes(userId) &&
-      userId !== votingState.initiatedByCat
+      userId !== votingState.initiatedByAgent
     ) {
       reply.status(403);
       return { error: '你不在投票人名单中', code: 'NOT_DESIGNATED_VOTER' };
@@ -291,7 +291,7 @@ export const voteRoutes: FastifyPluginAsync<VoteRoutesOptions> = async (app, opt
         try {
           const stored = await messageStore.append({
             userId: 'system',
-            catId: null,
+            agentId: null,
             content: `投票结果: ${votingState.question}`,
             mentions: [],
             timestamp: Date.now(),
@@ -400,7 +400,7 @@ export const voteRoutes: FastifyPluginAsync<VoteRoutesOptions> = async (app, opt
       try {
         const stored = await messageStore.append({
           userId: result.createdBy,
-          catId: null,
+          agentId: null,
           content: `投票结果: ${result.question}`,
           mentions: [],
           timestamp: Date.now(),

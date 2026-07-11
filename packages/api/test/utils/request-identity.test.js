@@ -16,21 +16,21 @@ describe('resolveHeaderUserId', () => {
   it('returns sessionUserId when present (highest priority)', () => {
     const req = fakeRequest({
       sessionUserId: 'session-user',
-      headers: { 'x-cat-cafe-user': 'header-user', origin: 'http://evil.example' },
+      headers: { 'x-agent-studio-user': 'header-user', origin: 'http://evil.example' },
     });
     assert.equal(resolveHeaderUserId(req), 'session-user');
   });
 
   it('returns header userId when no session and no Origin', () => {
     const req = fakeRequest({
-      headers: { 'x-cat-cafe-user': 'cli-user' },
+      headers: { 'x-agent-studio-user': 'cli-user' },
     });
     assert.equal(resolveHeaderUserId(req), 'cli-user');
   });
 
-  it('rejects X-Cat-Cafe-User header when Origin is present (browser path)', () => {
+  it('rejects X-Agent-Studio-User header when Origin is present (browser path)', () => {
     const req = fakeRequest({
-      headers: { 'x-cat-cafe-user': 'spoofed-user', origin: 'http://192.168.1.200:8080' },
+      headers: { 'x-agent-studio-user': 'spoofed-user', origin: 'http://192.168.1.200:8080' },
     });
     assert.equal(resolveHeaderUserId(req), null);
   });
@@ -62,16 +62,16 @@ describe('resolveUserId', () => {
   it('returns sessionUserId as top priority', () => {
     const req = fakeRequest({
       sessionUserId: 'session-user',
-      headers: { 'x-cat-cafe-user': 'header-user', origin: 'http://evil.example' },
+      headers: { 'x-agent-studio-user': 'header-user', origin: 'http://evil.example' },
     });
     assert.equal(resolveUserId(req, { defaultUserId: 'default-user' }), 'session-user');
   });
 
   it('falls back to header when no session and no Origin (CLI/MCP path)', () => {
     const req = fakeRequest({
-      headers: { 'x-cat-cafe-user': 'mcp-cat' },
+      headers: { 'x-agent-studio-user': 'mcp-agent' },
     });
-    assert.equal(resolveUserId(req), 'mcp-cat');
+    assert.equal(resolveUserId(req), 'mcp-agent');
   });
 
   it('falls back to defaultUserId when no session, no header, no Origin', () => {
@@ -120,7 +120,7 @@ describe('resolveUserId', () => {
   it('blocks header spoofing for untrusted origin, no defaultUserId fallback', () => {
     const req = fakeRequest({
       headers: {
-        'x-cat-cafe-user': 'spoofed',
+        'x-agent-studio-user': 'spoofed',
         origin: 'http://10.0.0.50:9999',
       },
     });

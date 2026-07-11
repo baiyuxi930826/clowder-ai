@@ -6,8 +6,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { WerewolfEngine } from '../dist/domains/cats/services/game/werewolf/WerewolfEngine.js';
-import { WerewolfLobby } from '../dist/domains/cats/services/game/werewolf/WerewolfLobby.js';
+import { WerewolfEngine } from '../dist/domains/agents/services/game/werewolf/WerewolfEngine.js';
+import { WerewolfLobby } from '../dist/domains/agents/services/game/werewolf/WerewolfLobby.js';
 
 function setup7pGame() {
   const lobby = new WerewolfLobby();
@@ -15,7 +15,7 @@ function setup7pGame() {
     threadId: 'thread-day-vote',
     playerCount: 7,
     players: Array.from({ length: 7 }, (_, i) => ({
-      actorType: 'cat',
+      actorType: 'agent',
       actorId: `actor-${i + 1}`,
     })),
   });

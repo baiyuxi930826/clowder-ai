@@ -16,7 +16,7 @@ function noopLog() {
 
 describe('backfillLegacyPrTracking', () => {
   it('migrates legacy pr-tracking entries into TaskStore without overwriting existing tasks', async () => {
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     const { MemoryPrTrackingStore } = await import('../dist/infrastructure/email/PrTrackingStore.js');
     const { backfillLegacyPrTracking } = await import('../dist/infrastructure/email/backfill-legacy-pr-tracking.js');
 
@@ -26,7 +26,7 @@ describe('backfillLegacyPrTracking', () => {
     legacyStore.register({
       repoFullName: 'owner/repo',
       prNumber: 41,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       userId: 'user-1',
       headSha: 'sha-41',
@@ -41,7 +41,7 @@ describe('backfillLegacyPrTracking', () => {
     legacyStore.register({
       repoFullName: 'owner/repo',
       prNumber: 42,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-2',
       userId: 'user-2',
     });
@@ -53,7 +53,7 @@ describe('backfillLegacyPrTracking', () => {
       title: 'PR tracking: owner/repo#42',
       why: 'existing task',
       createdBy: 'codex',
-      ownerCatId: 'codex',
+      ownerAgentId: 'codex',
       userId: 'user-existing',
     });
 
@@ -68,7 +68,7 @@ describe('backfillLegacyPrTracking', () => {
     const migrated = await taskStore.getBySubject('pr:owner/repo#41');
     assert.ok(migrated);
     assert.equal(migrated.threadId, 'thread-1');
-    assert.equal(migrated.ownerCatId, 'opus');
+    assert.equal(migrated.ownerAgentId, 'opus');
     assert.equal(migrated.automationState?.ci?.headSha, 'sha-41');
     assert.equal(migrated.automationState?.ci?.lastFingerprint, 'fp-41');
     assert.equal(migrated.automationState?.ci?.lastBucket, 'fail');

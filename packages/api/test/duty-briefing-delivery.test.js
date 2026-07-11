@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { deliverBriefingCard, hasBriefingToday } = await import(
-  '../dist/domains/cats/services/duty-briefing/briefing-delivery.js'
+  '../dist/domains/agents/services/duty-briefing/briefing-delivery.js'
 );
 
 const NOW = 1_700_000_000_000; // 当日中段（startOfDay = 1699920000000，便于跨日测试）
@@ -30,7 +30,7 @@ test('deliverBriefingCard: append origin=briefing + extra.rich card（照 format
   assert.equal(id, 'msg-1');
   assert.equal(appended.threadId, 'thr-x');
   assert.equal(appended.userId, 'system');
-  assert.equal(appended.catId, null);
+  assert.equal(appended.agentId, null);
   assert.equal(appended.origin, 'briefing');
   assert.equal(appended.timestamp, NOW);
   assert.deepEqual(appended.extra.rich, { v: 1, blocks: [card()] });

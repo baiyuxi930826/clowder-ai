@@ -8,7 +8,7 @@
  *
  * 这里钉真实 dispatch 行为：
  *   - currentThreadId=A，收 threadId=B 的 msg → background path（thread-scoped writer 被调）
- *   - currentThreadId=B，收 threadId=B 的 msg → active path（store.addMessage / setCatStatus 被调）
+ *   - currentThreadId=B，收 threadId=B 的 msg → active path（store.addMessage / setAgentStatus 被调）
  */
 
 import React, { act } from 'react';
@@ -17,8 +17,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 
 const mockAddMessage = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockAppendToMessage = vi.fn();
 const mockAppendToolEvent = vi.fn();
 const mockAppendRichBlock = vi.fn();
@@ -26,7 +26,7 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -35,14 +35,14 @@ const mockSetMessageThinking = vi.fn();
 const mockAddMessageToThread = vi.fn();
 const mockSetThreadLoading = vi.fn();
 const mockSetThreadHasActiveInvocation = vi.fn();
-const mockSetThreadCatInvocation = vi.fn();
+const mockSetThreadAgentInvocation = vi.fn();
 const mockAddThreadActiveInvocation = vi.fn();
 const mockRemoveThreadActiveInvocation = vi.fn();
-const mockUpdateThreadCatStatus = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
 const mockBatchStreamChunkUpdate = vi.fn();
 const mockPatchThreadMessage = vi.fn();
 const mockReplaceThreadMessageId = vi.fn();
-const mockReplaceThreadTargetCats = vi.fn();
+const mockReplaceThreadTargetAgents = vi.fn();
 const mockRemoveThreadMessage = vi.fn();
 const mockAppendToThreadMessage = vi.fn();
 const mockAppendToolEventToThread = vi.fn();
@@ -55,17 +55,17 @@ const mockClearThreadActiveInvocation = vi.fn();
 const mockResetThreadInvocationState = vi.fn();
 const mockSetThreadMessageStreaming = vi.fn();
 const mockThreadState = {
-  messages: [] as Array<{ id: string; type: string; catId?: string; content: string; timestamp: number }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; content: string; timestamp: number }>,
   isLoading: false,
   hasActiveInvocation: false,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  catStatuses: {} as Record<string, string>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  agentStatuses: {} as Record<string, string>,
 };
 const mockGetThreadState = vi.fn(() => mockThreadState);
 
 const storeState = {
-  messages: [] as Array<{ id: string; type: string; catId?: string; content: string; timestamp: number }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; content: string; timestamp: number }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -74,9 +74,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -93,14 +93,14 @@ const storeState = {
   hasMore: true,
   setThreadLoading: mockSetThreadLoading,
   setThreadHasActiveInvocation: mockSetThreadHasActiveInvocation,
-  setThreadCatInvocation: mockSetThreadCatInvocation,
+  setThreadAgentInvocation: mockSetThreadAgentInvocation,
   addThreadActiveInvocation: mockAddThreadActiveInvocation,
   removeThreadActiveInvocation: mockRemoveThreadActiveInvocation,
-  updateThreadCatStatus: mockUpdateThreadCatStatus,
+  updateThreadAgentStatus: mockUpdateThreadAgentStatus,
   batchStreamChunkUpdate: mockBatchStreamChunkUpdate,
   patchThreadMessage: mockPatchThreadMessage,
   replaceThreadMessageId: mockReplaceThreadMessageId,
-  replaceThreadTargetCats: mockReplaceThreadTargetCats,
+  replaceThreadTargetAgents: mockReplaceThreadTargetAgents,
   removeThreadMessage: mockRemoveThreadMessage,
   appendToThreadMessage: mockAppendToThreadMessage,
   appendToolEventToThread: mockAppendToolEventToThread,
@@ -158,8 +158,8 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
     mockThreadState.isLoading = false;
     mockThreadState.hasActiveInvocation = false;
     mockThreadState.activeInvocations = {};
-    mockThreadState.catInvocations = {};
-    mockThreadState.catStatuses = {};
+    mockThreadState.agentInvocations = {};
+    mockThreadState.agentStatuses = {};
     vi.clearAllMocks();
   });
 
@@ -180,7 +180,7 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-background', // 不同于 currentThreadId
           content: 'hello from bg thread',
           invocationId: 'inv-bg',
@@ -190,8 +190,8 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
 
       // F183 B1.8: background path must write through thread-scoped writers — canonical
       // invocationId 走 reducer 的 replaceThreadMessages（首选）或 legacy addMessageToThread
-      // (reducer no-op fallback)。两路都应使用 deterministic id `msg-{inv}-{cat}-assistant_text`
-      // (B1.8 reducer makePlaceholder via ensureMessageId) 或 `msg-{inv}-{cat}` (legacy
+      // (reducer no-op fallback)。两路都应使用 deterministic id `msg-{inv}-{agent}-assistant_text`
+      // (B1.8 reducer makePlaceholder via ensureMessageId) 或 `msg-{inv}-{agent}` (legacy
       // deriveBubbleId)。两者都必须不写 active flat 状态。
       const bgAddCalls = mockAddMessageToThread.mock.calls.filter((c) => c[0] === 'thread-background');
       const bgReplaceCalls = (storeState.replaceThreadMessages as ReturnType<typeof vi.fn>).mock.calls.filter(
@@ -204,11 +204,11 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
       ].filter((id): id is string => !!id);
       expect(allBgIds.some((id) => id.startsWith('msg-inv-bg-opus'))).toBe(true);
       expect(mockAddThreadActiveInvocation).toHaveBeenCalledWith('thread-background', 'inv-bg', 'opus', 'execute');
-      expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith('thread-background', 'opus', 'streaming');
+      expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith('thread-background', 'opus', 'streaming');
 
       // active path writers 必须 NOT 被调（防止 background 误写 flat state）
       expect(mockAddMessage).not.toHaveBeenCalled();
-      expect(mockSetCatStatus).not.toHaveBeenCalled();
+      expect(mockSetAgentStatus).not.toHaveBeenCalled();
     });
 
     it('routes msg with no threadId to active path (defensive legacy fallback)', () => {
@@ -221,15 +221,15 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
         // No threadId — legacy malformed payload, falls to active path
         captured?.handleAgentMessage({
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'liveness_warning', __livenessWarning: true, level: 'alive_but_silent' }),
         });
       });
 
       // background must NOT run (no threadId, falls to active legacy)
       expect(mockAddMessageToThread).not.toHaveBeenCalled();
-      // active path runs (setCatStatus from liveness_warning processing)
-      expect(mockSetCatStatus).toHaveBeenCalledWith('opus', 'alive_but_silent');
+      // active path runs (setAgentStatus from liveness_warning processing)
+      expect(mockSetAgentStatus).toHaveBeenCalledWith('opus', 'alive_but_silent');
     });
   });
 
@@ -243,7 +243,7 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-active', // same as current
           content: 'hello from active thread',
           timestamp: Date.now(),
@@ -252,8 +252,8 @@ describe('useAgentMessages — F173 Phase E single dispatch (KD-1 handler unific
 
       // background path NOT called
       expect(mockAddMessageToThread).not.toHaveBeenCalled();
-      // active path must update cat status (text event → 'streaming')
-      expect(mockSetCatStatus).toHaveBeenCalledWith('opus', 'streaming');
+      // active path must update agent status (text event → 'streaming')
+      expect(mockSetAgentStatus).toHaveBeenCalledWith('opus', 'streaming');
     });
   });
 });

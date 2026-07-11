@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Qwen3-ASR server for Cat Cafe voice input (MLX backend, Apple Silicon native).
+Qwen3-ASR server for Agent Studio voice input (MLX backend, Apple Silicon native).
 Drop-in replacement for whisper-api.py with same OpenAI-compatible endpoint.
 
 Endpoint: POST /v1/audio/transcriptions
 Returns: {"text": "transcribed text"}
 
 Usage:
-  source ~/.cat-cafe/asr-venv/bin/activate
+  source ~/.agent-studio/asr-venv/bin/activate
   python scripts/qwen3-asr-api.py                                              # default: 8bit
   python scripts/qwen3-asr-api.py --model mlx-community/Qwen3-ASR-1.7B-4bit   # smaller
   python scripts/qwen3-asr-api.py --port 9876                                  # custom port
@@ -33,7 +33,7 @@ MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MB
 
 log = logging.getLogger("qwen3-asr")
 
-app = FastAPI(title="Cat Cafe Qwen3-ASR Server")
+app = FastAPI(title="Agent Studio Qwen3-ASR Server")
 
 app.add_middleware(
     CORSMiddleware,
@@ -141,7 +141,7 @@ async def health():
 def main():
     global _model, _model_path, _model_loaded
 
-    parser = argparse.ArgumentParser(description="Cat Cafe Qwen3-ASR Server (MLX)")
+    parser = argparse.ArgumentParser(description="Agent Studio Qwen3-ASR Server (MLX)")
     parser.add_argument(
         "--model",
         default="mlx-community/Qwen3-ASR-1.7B-8bit",
@@ -157,7 +157,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     _model_path = args.model
-    log.info("=== Cat Cafe Qwen3-ASR Server (MLX) ===")
+    log.info("=== Agent Studio Qwen3-ASR Server (MLX) ===")
     log.info("Model: %s | Port: %d", _model_path, args.port)
     log.info("Loading model (first run downloads from HuggingFace)...")
 

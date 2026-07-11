@@ -101,7 +101,7 @@ export interface GuideResolveContext {
 /**
  * Match user intent against guide registry keywords.
  * Returns matched guides sorted by score (highest first), or empty array.
- * Used by the explicit guide resolve tool after the cat decides a guided flow
+ * Used by the explicit guide resolve tool after the agent decides a guided flow
  * is more helpful than a plain-text explanation.
  */
 /* ── OrchestrationFlow v2 — runtime flow loader ── */

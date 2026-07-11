@@ -8,7 +8,7 @@ created: 2026-05-07
 
 # F191: Architecture Ownership Governance — 架构归属地图与 Map Delta 门禁
 
-> **Status**: done | **Owner**: Maine Coon/Maine Coon | **Priority**: P1
+> **Status**: done | **Owner**: Owen/Owen | **Priority**: P1
 
 ## Why
 
@@ -201,10 +201,10 @@ README 总索引不作为手写真相源。Phase A 直接定为由 cells frontma
 
 ## Review Gate
 
-- Kickoff spec: Ragdoll Opus 4.6 review（按operator要求“让 46 帮你看看”）
-- Phase A: Maine Coon author，46 review；如 47 参与实现，Maine Coon负责 code-quality review
-- Phase B: Maine Coon author，46 review
-- Phase C: Maine Coon author，46 review
-- Phase D: Maine Coon author，46 review
-- Phase B/C: 涉及 skill / CI / hook 改动，必须跨猫 review
+- Kickoff spec: Ethan Opus 4.6 review（按operator要求“让 46 帮你看看”）
+- Phase A: Owen author，46 review；如 47 参与实现，Owen负责 code-quality review
+- Phase B: Owen author，46 review
+- Phase C: Owen author，46 review
+- Phase D: Owen author，46 review
+- Phase B/C: 涉及 skill / CI / hook 改动，必须跨智能体 review
 - Close: Sonnet 愿景守护通过（非 author、非 Phase A-D reviewer）

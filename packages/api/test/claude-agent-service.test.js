@@ -1,6 +1,6 @@
 /**
  * ClaudeAgentService Tests (CLI mode)
- * 测试布偶猫 CLI 子进程调用
+ * 测试Lead Architect CLI 子进程调用
  */
 
 import assert from 'node:assert/strict';
@@ -13,9 +13,9 @@ import { mock, test } from 'node:test';
 import { ensureFakeCliOnPath } from './helpers/fake-cli-path.js';
 
 const { ClaudeAgentService, pickGitBashPathFromWhere, resolveDefaultClaudeMcpServerPath } = await import(
-  '../dist/domains/cats/services/agents/providers/ClaudeAgentService.js'
+  '../dist/domains/agents/services/agents/providers/ClaudeAgentService.js'
 );
-const { getCatEffort } = await import('../dist/config/cat-config-loader.js');
+const { getAgentEffort } = await import('../dist/config/agent-config-loader.js');
 
 ensureFakeCliOnPath('claude');
 
@@ -68,6 +68,13 @@ function createMockProcess() {
   return proc;
 }
 
+function parseMcpConfigArg(value) {
+  if (existsSync(value)) {
+    return JSON.parse(readFileSync(value, 'utf8'));
+  }
+  return JSON.parse(value);
+}
+
 /** Create a mock SpawnFn */
 function createMockSpawnFn(proc) {
   return mock.fn(() => proc);
@@ -92,8 +99,8 @@ function emitClaudeEvents(proc, events) {
 
 /** Fake L0 compiler: records the call + writes content to outPath. */
 function buildFakeL0Compiler(content = 'COMPILED-L0-FOR-CAT') {
-  const fn = async ({ catId, outPath }) => {
-    fn.calls.push({ catId, outPath });
+  const fn = async ({ agentId, outPath }) => {
+    fn.calls.push({ agentId, outPath });
     if (outPath) writeFileSync(outPath, content, 'utf8');
     return content;
   };
@@ -112,7 +119,7 @@ test('F203 AC-C5: -p carrier passes --system-prompt-file with compiled L0 path',
   const spawnFn = createMockSpawnFn(proc);
   const l0CompilerFn = buildFakeL0Compiler('L0 for opus-47');
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -123,7 +130,7 @@ test('F203 AC-C5: -p carrier passes --system-prompt-file with compiled L0 path',
   await promise;
 
   assert.equal(l0CompilerFn.calls.length, 1);
-  assert.equal(l0CompilerFn.calls[0].catId, 'opus-47');
+  assert.equal(l0CompilerFn.calls[0].agentId, 'opus-47');
   const l0Path = l0CompilerFn.calls[0].outPath;
   assert.ok(l0Path && l0Path.length > 0, 'compiler called with an outPath');
 
@@ -140,7 +147,7 @@ test('F203 AC-C5: -p carrier removes compiled L0 temp dir after success', async 
   const spawnFn = createMockSpawnFn(proc);
   const l0CompilerFn = buildFakeL0Compiler('L0 for opus-47');
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -183,14 +190,14 @@ test('#840: long systemPrompt is passed via --append-system-prompt-file, not inl
     return proc;
   });
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
   });
 
   // Simulate a long pack/briefing payload that would push CreateProcess
   // command line past the Windows 32,767-char limit (ENAMETOOLONG).
-  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--clowder-ai-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
+  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--baiyuxi-agent-studio-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
 
   const promise = collect(service.invoke('hi', { systemPrompt: longPayload }));
   emitClaudeEvents(proc, [{ type: 'result', subtype: 'success' }]);
@@ -225,7 +232,7 @@ test('#840: append-system-prompt temp file is removed after successful invocatio
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
   });
@@ -247,7 +254,7 @@ test('#840: empty systemPrompt does not produce any append-system-prompt flag', 
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
   });
@@ -281,7 +288,7 @@ test('#840 R2: long main prompt is delivered via stdin, not as argv element (-p 
     })();
   };
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn: createMockSpawnFn(proc), // not actually invoked when spawnCliOverride is set
     model: 'claude-test-model',
   });
@@ -329,7 +336,7 @@ test('F203 AC-C5: -p carrier reports L0 compile failure without spawning claude 
   };
   failingCompiler.outPath = undefined;
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn: failingCompiler,
@@ -353,7 +360,7 @@ test('F203 AC-C5: -p carrier removes compiled L0 temp dir after CLI failure', as
   const spawnFn = createMockSpawnFn(proc);
   const l0CompilerFn = buildFakeL0Compiler('L0 for opus-47');
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -375,7 +382,7 @@ test('F203 AC-C5: cliConfigArgs cannot override reserved Claude system prompt fl
   const spawnFn = createMockSpawnFn(proc);
   const l0CompilerFn = buildFakeL0Compiler('L0 for opus-47');
   const service = createClaudeAgentService({
-    catId: 'opus-47',
+    agentId: 'opus-47',
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -550,9 +557,9 @@ test('preserves inherited Anthropic credentials when no profile mode override is
     const promise = collect(
       service.invoke('hello', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://localhost:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-keep',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-keep',
+          AGENT_STUDIO_API_URL: 'http://localhost:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-keep',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-keep',
         },
       }),
     );
@@ -584,10 +591,10 @@ test('F062: subscription profile clears inherited ANTHROPIC env vars', async () 
     const promise = collect(
       service.invoke('hello', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://localhost:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-1',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-1',
-          CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription',
+          AGENT_STUDIO_API_URL: 'http://localhost:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-1',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-1',
+          AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription',
         },
       }),
     );
@@ -617,10 +624,10 @@ test('#883: subscription profile clears ANTHROPIC_AUTH_TOKEN to prevent proxy be
     const promise = collect(
       service.invoke('hello', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://localhost:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-883',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-883',
-          CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription',
+          AGENT_STUDIO_API_URL: 'http://localhost:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-883',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-883',
+          AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription',
         },
       }),
     );
@@ -643,10 +650,10 @@ test('#883: subscription deny-list survives accountEnv merge (proxy token in acc
   const promise = collect(
     service.invoke('hello', {
       callbackEnv: {
-        CAT_CAFE_API_URL: 'http://localhost:3004',
-        CAT_CAFE_INVOCATION_ID: 'inv-883b',
-        CAT_CAFE_CALLBACK_TOKEN: 'token-883b',
-        CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription',
+        AGENT_STUDIO_API_URL: 'http://localhost:3004',
+        AGENT_STUDIO_INVOCATION_ID: 'inv-883b',
+        AGENT_STUDIO_CALLBACK_TOKEN: 'token-883b',
+        AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription',
       },
       // Account-level env contains a proxy token that must NOT leak
       accountEnv: {
@@ -685,12 +692,12 @@ test('F062: api_key profile injects ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL', a
     const promise = collect(
       service.invoke('hello', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://localhost:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-2',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-2',
-          CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
-          CAT_CAFE_ANTHROPIC_API_KEY: 'sk-sponsor',
-          CAT_CAFE_ANTHROPIC_BASE_URL: 'https://sponsor.example.com',
+          AGENT_STUDIO_API_URL: 'http://localhost:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-2',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-2',
+          AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
+          AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-sponsor',
+          AGENT_STUDIO_ANTHROPIC_BASE_URL: 'https://sponsor.example.com',
         },
       }),
     );
@@ -894,7 +901,7 @@ test('ignores system/hook and unknown event types', async () => {
   assert.ok(silent, 'silent_completion diagnostic surfaces (Phase G AC-G4 — was previously silent backend warn)');
 });
 
-test('all messages have catId opus', async () => {
+test('all messages have agentId opus', async () => {
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({ spawnFn });
@@ -909,7 +916,7 @@ test('all messages have catId opus', async () => {
 
   const msgs = await promise;
   for (const msg of msgs) {
-    assert.equal(msg.catId, 'opus', `expected catId opus, got ${msg.catId}`);
+    assert.equal(msg.agentId, 'opus', `expected agentId opus, got ${msg.agentId}`);
   }
 });
 
@@ -926,7 +933,7 @@ test('passes correct model flag (default and custom)', async () => {
   const args1 = spawnFn1.mock.calls[0].arguments[1];
   const modelIdx1 = args1.indexOf('--model');
   assert.ok(modelIdx1 >= 0);
-  // F32-b: getCatModel('opus') resolves via catRegistry (populated from runtime config).
+  // F32-b: getAgentModel('opus') resolves via agentRegistry (populated from runtime config).
   assert.equal(args1[modelIdx1 + 1], 'claude-opus-4-6');
 
   // Custom model (explicit constructor param)
@@ -944,15 +951,15 @@ test('passes correct model flag (default and custom)', async () => {
 });
 
 test('F32-b P1 regression: env var CAT_*_MODEL overrides default when model not passed', async () => {
-  // Simulate index.ts pattern: pass catId but NOT model → constructor resolves via getCatModel()
-  // getCatModel() should respect env var > catRegistry
+  // Simulate index.ts pattern: pass agentId but NOT model → constructor resolves via getAgentModel()
+  // getAgentModel() should respect env var > agentRegistry
   const saved = process.env.CAT_OPUS_MODEL;
   process.env.CAT_OPUS_MODEL = 'env-override-model';
   try {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
-    // NOTE: explicit catId, no `model` param — matches the fixed index.ts pattern
-    const service = createClaudeAgentService({ catId: 'opus', spawnFn });
+    // NOTE: explicit agentId, no `model` param — matches the fixed index.ts pattern
+    const service = createClaudeAgentService({ agentId: 'opus', spawnFn });
 
     const p = collect(service.invoke('hi'));
     emitClaudeEvents(proc, [{ type: 'result', subtype: 'success' }]);
@@ -1046,7 +1053,7 @@ test('does not pass --allowedTools — all tools available by default', async ()
 });
 
 test('resolves default MCP server path from API cwd (../mcp-server/dist/index.js)', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-path-'));
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-path-'));
   const apiCwd = join(root, 'packages', 'api');
   const mcpDistDir = join(root, 'packages', 'mcp-server', 'dist');
   mkdirSync(apiCwd, { recursive: true });
@@ -1062,7 +1069,7 @@ test('resolves default MCP server path from API cwd (../mcp-server/dist/index.js
 });
 
 test('resolves default MCP server path from repo root (packages/mcp-server/dist/index.js)', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-path-root-'));
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-path-root-'));
   const mcpDistDir = join(root, 'packages', 'mcp-server', 'dist');
   mkdirSync(mcpDistDir, { recursive: true });
   writeFileSync(join(mcpDistDir, 'index.js'), 'export {};', 'utf8');
@@ -1076,7 +1083,7 @@ test('resolves default MCP server path from repo root (packages/mcp-server/dist/
 });
 
 test('resolves default MCP server path from deep tooling cwd (../../packages/mcp-server/dist/index.js)', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-path-deep-'));
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-path-deep-'));
   const deepCwd = join(root, 'tools', 'runner');
   const mcpDistDir = join(root, 'packages', 'mcp-server', 'dist');
   mkdirSync(deepCwd, { recursive: true });
@@ -1092,7 +1099,7 @@ test('resolves default MCP server path from deep tooling cwd (../../packages/mcp
 });
 
 test('returns undefined when no default MCP server candidate exists', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-path-missing-'));
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-path-missing-'));
   const apiCwd = join(root, 'packages', 'api');
   mkdirSync(apiCwd, { recursive: true });
 
@@ -1104,8 +1111,8 @@ test('returns undefined when no default MCP server candidate exists', () => {
   }
 });
 
-test('falls back to default MCP path when CAT_CAFE_MCP_SERVER_PATH is empty', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-empty-env-'));
+test('falls back to default MCP path when AGENT_STUDIO_MCP_SERVER_PATH is empty', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-empty-env-'));
   const apiCwd = join(root, 'packages', 'api');
   const mcpDistDir = join(root, 'packages', 'mcp-server', 'dist');
   mkdirSync(apiCwd, { recursive: true });
@@ -1113,21 +1120,21 @@ test('falls back to default MCP path when CAT_CAFE_MCP_SERVER_PATH is empty', as
   writeFileSync(join(mcpDistDir, 'index.js'), 'export {};', 'utf8');
 
   const previousCwd = process.cwd();
-  const previousEnv = process.env.CAT_CAFE_MCP_SERVER_PATH;
+  const previousEnv = process.env.AGENT_STUDIO_MCP_SERVER_PATH;
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
 
   try {
     process.chdir(apiCwd);
-    process.env.CAT_CAFE_MCP_SERVER_PATH = '';
+    process.env.AGENT_STUDIO_MCP_SERVER_PATH = '';
 
     const service = createClaudeAgentService({ spawnFn });
     const promise = collect(
       service.invoke('hello', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://localhost:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-1',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-1',
+          AGENT_STUDIO_API_URL: 'http://localhost:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-1',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-1',
         },
       }),
     );
@@ -1137,14 +1144,14 @@ test('falls back to default MCP path when CAT_CAFE_MCP_SERVER_PATH is empty', as
     const args = spawnFn.mock.calls[0].arguments[1];
     const mcpConfigIdx = args.indexOf('--mcp-config');
     assert.ok(mcpConfigIdx >= 0, '--mcp-config should be present when fallback resolves');
-    const parsed = JSON.parse(args[mcpConfigIdx + 1]);
-    assert.equal(realpathSync(parsed.mcpServers['cat-cafe'].args[0]), realpathSync(join(mcpDistDir, 'index.js')));
+    const parsed = parseMcpConfigArg(args[mcpConfigIdx + 1]);
+    assert.equal(realpathSync(parsed.mcpServers['agent-studio'].args[0]), realpathSync(join(mcpDistDir, 'index.js')));
   } finally {
     process.chdir(previousCwd);
     if (previousEnv === undefined) {
-      delete process.env.CAT_CAFE_MCP_SERVER_PATH;
+      delete process.env.AGENT_STUDIO_MCP_SERVER_PATH;
     } else {
-      process.env.CAT_CAFE_MCP_SERVER_PATH = previousEnv;
+      process.env.AGENT_STUDIO_MCP_SERVER_PATH = previousEnv;
     }
     rmSync(root, { recursive: true, force: true });
   }
@@ -1440,13 +1447,13 @@ test('third-party model (glm-5): omits --model flag and injects ANTHROPIC_MODEL 
   const promise = collect(
     service.invoke('hello', {
       callbackEnv: {
-        CAT_CAFE_API_URL: 'http://localhost:3004',
-        CAT_CAFE_INVOCATION_ID: 'inv-glm',
-        CAT_CAFE_CALLBACK_TOKEN: 'token-glm',
-        CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
-        CAT_CAFE_ANTHROPIC_API_KEY: 'sk-bigmodel',
-        CAT_CAFE_ANTHROPIC_BASE_URL: 'https://open.bigmodel.cn/api/paas',
-        CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'glm-5',
+        AGENT_STUDIO_API_URL: 'http://localhost:3004',
+        AGENT_STUDIO_INVOCATION_ID: 'inv-glm',
+        AGENT_STUDIO_CALLBACK_TOKEN: 'token-glm',
+        AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
+        AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-bigmodel',
+        AGENT_STUDIO_ANTHROPIC_BASE_URL: 'https://open.bigmodel.cn/api/paas',
+        AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'glm-5',
       },
     }),
   );
@@ -1470,12 +1477,12 @@ test('native Anthropic model (claude-sonnet-4-6): keeps --model flag, no ANTHROP
   const promise = collect(
     service.invoke('hello', {
       callbackEnv: {
-        CAT_CAFE_API_URL: 'http://localhost:3004',
-        CAT_CAFE_INVOCATION_ID: 'inv-native',
-        CAT_CAFE_CALLBACK_TOKEN: 'token-native',
-        CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
-        CAT_CAFE_ANTHROPIC_API_KEY: 'sk-anthropic',
-        CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-6',
+        AGENT_STUDIO_API_URL: 'http://localhost:3004',
+        AGENT_STUDIO_INVOCATION_ID: 'inv-native',
+        AGENT_STUDIO_CALLBACK_TOKEN: 'token-native',
+        AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
+        AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-anthropic',
+        AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-6',
       },
     }),
   );
@@ -1496,7 +1503,7 @@ test('native Anthropic model (claude-sonnet-4-6): keeps --model flag, no ANTHROP
 test('native Anthropic model keeps --effort value adjacent when --model is inserted', async () => {
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
-  const service = createClaudeAgentService({ catId: 'opus', spawnFn, model: 'claude-opus-4-6' });
+  const service = createClaudeAgentService({ agentId: 'opus', spawnFn, model: 'claude-opus-4-6' });
 
   const promise = collect(service.invoke('hello'));
   emitClaudeEvents(proc, [{ type: 'result', subtype: 'success' }]);
@@ -1505,7 +1512,7 @@ test('native Anthropic model keeps --effort value adjacent when --model is inser
   const args = spawnFn.mock.calls[0].arguments[1];
   const effortIdx = args.indexOf('--effort');
   const modelIdx = args.indexOf('--model');
-  const expectedEffort = getCatEffort('opus', undefined, 'anthropic');
+  const expectedEffort = getAgentEffort('opus', undefined, 'anthropic');
 
   assert.ok(effortIdx >= 0, '--effort flag must be present');
   assert.equal(
@@ -1518,14 +1525,14 @@ test('native Anthropic model keeps --effort value adjacent when --model is inser
   assert.equal(args[modelIdx + 1], 'claude-opus-4-6');
 });
 
-// F212 Phase G (AC-G4, clowder-ai#875 sibling sweep): ClaudeAgentService no-text branch
+// F212 Phase G (AC-G4, baiyuxi-agent-studio#875 sibling sweep): ClaudeAgentService no-text branch
 // should mirror OpenCode AC-G3 fix — eventCount > 0 && textEventCount === 0 yields
 // silent_completion diagnostic notice. LL-069 sibling-sweep regression guard.
 test('AC-G4: Claude eventCount>0 + textEvents=0 → yields silent_completion system_info diagnostic (sibling sweep)', async () => {
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({
-    catId: 'opus',
+    agentId: 'opus',
     spawnFn,
     model: 'claude-opus-4-7',
   });
@@ -1579,7 +1586,7 @@ test('AC-G4 R1 P1: Claude assistant tool_use block + result success → does NOT
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({
-    catId: 'opus',
+    agentId: 'opus',
     spawnFn,
     model: 'claude-opus-4-7',
   });
@@ -1617,7 +1624,7 @@ test('AC-G4 cloud P2: Claude result is_error:true surfaces tool_call_parse_faile
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const service = createClaudeAgentService({
-    catId: 'opus',
+    agentId: 'opus',
     spawnFn,
     model: 'claude-opus-4-7',
   });

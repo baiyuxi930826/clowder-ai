@@ -18,7 +18,7 @@ export function shouldAcceptAutoOpen(
   if (sessionWorktreeId) {
     // Session has worktree → accept exact match OR global broadcast (no worktreeId).
     // Reject events from OTHER worktrees (defence-in-depth against cross-session leakage).
-    // Global broadcasts are common: cat calls auto-open without worktreeId,
+    // Global broadcasts are common: agent calls auto-open without worktreeId,
     // or session's worktreeId was set after the first auto-open call.
     return eventWorktreeId === sessionWorktreeId || !eventWorktreeId;
   }
@@ -49,7 +49,7 @@ export function usePreviewAutoOpen(worktreeId: string | null, threadId: string) 
       const socket = io(`${apiUrl.protocol}//${apiUrl.host}`, { transports: ['websocket'] });
 
       // Always join preview:global so we receive broadcasts from auto-open
-      // calls that omit worktreeId (common: cat calls API before session
+      // calls that omit worktreeId (common: agent calls API before session
       // has worktreeId, or simply omits it). Additionally join worktree room
       // if session is scoped. shouldAcceptAutoOpen() filters out cross-session
       // events as defence-in-depth.

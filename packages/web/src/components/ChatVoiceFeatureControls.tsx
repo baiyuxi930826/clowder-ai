@@ -49,7 +49,7 @@ const SERVICE_READY_RETRY_MS = 1_000;
 
 interface ChatVoiceFeatureControlsProps {
   threadId?: string;
-  defaultCatId: string;
+  defaultAgentId: string;
   disabled?: boolean;
 }
 
@@ -254,7 +254,7 @@ function VoicePlaybackControls({ playbackState }: { playbackState: PlaybackState
   );
 }
 
-export function ChatVoiceFeatureControls({ threadId, defaultCatId, disabled }: ChatVoiceFeatureControlsProps) {
+export function ChatVoiceFeatureControls({ threadId, defaultAgentId, disabled }: ChatVoiceFeatureControlsProps) {
   const [busyFeature, setBusyFeature] = useState<VoiceFeature | null>(null);
   const [installTarget, setInstallTarget] = useState<{ feature: VoiceFeature; service: ServiceState } | null>(null);
   const session = useVoiceSessionStore((s) => s.session);
@@ -282,11 +282,11 @@ export function ChatVoiceFeatureControls({ threadId, defaultCatId, disabled }: C
         return;
       }
       if (!ready.ready) return;
-      startVoice(threadId, defaultCatId, unlockAutoplay());
+      startVoice(threadId, defaultAgentId, unlockAutoplay());
     } finally {
       setBusyFeature(null);
     }
-  }, [actionDisabled, defaultCatId, startVoice, stopVoice, threadId, voiceCompanionActive]);
+  }, [actionDisabled, defaultAgentId, startVoice, stopVoice, threadId, voiceCompanionActive]);
 
   const activateAudioCapture = useCallback(async () => {
     if (!threadId || actionDisabled) return;
@@ -325,20 +325,20 @@ export function ChatVoiceFeatureControls({ threadId, defaultCatId, disabled }: C
         if (!threadId) return;
         const ready = await ensureVoiceServiceEnabled(target.feature);
         if (ready.ready) {
-          startVoice(threadId, defaultCatId, unlockAutoplay());
+          startVoice(threadId, defaultAgentId, unlockAutoplay());
         }
       } finally {
         setBusyFeature(null);
       }
     },
-    [defaultCatId, installTarget, setRightPanelMode, startVoice, threadId],
+    [defaultAgentId, installTarget, setRightPanelMode, startVoice, threadId],
   );
 
   const buttonClass = (active: boolean, busy: boolean) =>
     `flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
       active
         ? 'text-conn-emerald-text bg-conn-emerald-bg hover:opacity-80'
-        : 'bg-transparent text-cafe-secondary hover:text-cafe-accent'
+        : 'bg-transparent text-studio-secondary hover:text-studio-accent'
     } ${busy ? 'animate-pulse' : ''}`;
 
   return (

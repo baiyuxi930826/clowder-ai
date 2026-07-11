@@ -5,7 +5,7 @@
  * They are mounted onto Express routes in the main server file.
  *
  * Design principle: signals are appended to the active episode for a thread.
- * If no active episode exists, one is auto-created (trigger: cat_initiated).
+ * If no active episode exists, one is auto-created (trigger: agent_initiated).
  */
 import type { CancelReason } from './task-outcome-episode.js';
 import {
@@ -28,14 +28,14 @@ export interface PermissionCancelInput {
   toolName: string;
   paramsSummary?: string;
   reason?: CancelReason;
-  catId: string;
+  agentId: string;
   threadId: string;
   sessionId?: string;
 }
 
 export interface MagicWordInput {
   word: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   precedingMessageSummary?: string;
   followingMessageSummary?: string;
@@ -60,13 +60,13 @@ export interface AssembledEpisode extends StoredEpisode {
 
 // ---- Helpers ----
 
-function ensureActiveEpisode(store: TaskOutcomeEpisodeStore, threadId: string, catId?: string): StoredEpisode {
+function ensureActiveEpisode(store: TaskOutcomeEpisodeStore, threadId: string, agentId?: string): StoredEpisode {
   const active = store.getActiveEpisode(threadId);
   if (active) return active;
   return store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId,
-    participants: catId ? [catId] : [],
+    participants: agentId ? [agentId] : [],
   });
 }
 
@@ -76,7 +76,7 @@ export function handlePermissionCancel(
   store: TaskOutcomeEpisodeStore,
   input: PermissionCancelInput,
 ): SignalAppendResult {
-  const episode = ensureActiveEpisode(store, input.threadId, input.catId);
+  const episode = ensureActiveEpisode(store, input.threadId, input.agentId);
   const signal = buildPermissionCancelSignal(input);
   store.appendSignal(episode.episodeId, {
     category: 'a2',
@@ -90,7 +90,7 @@ export function handlePermissionCancel(
 // /api/task-outcome/magic-word route is deprecated and no longer calls this.
 // Retained for the F192 owner to decide on removal — do NOT wire as a new writer.
 export function handleMagicWord(store: TaskOutcomeEpisodeStore, input: MagicWordInput): SignalAppendResult {
-  const episode = ensureActiveEpisode(store, input.threadId, input.catId);
+  const episode = ensureActiveEpisode(store, input.threadId, input.agentId);
   const signal = buildMagicWordSignal(input);
   store.appendSignal(episode.episodeId, {
     category: 'a2',
@@ -113,8 +113,8 @@ export function handleA1WorldTruth(store: TaskOutcomeEpisodeStore, input: A1Worl
 
   // Auto-complete on merge+success only.
   // revert is a strong NEGATIVE signal (plan: "revert → 任务失败") but does NOT
-  // auto-close the episode — cat may redo work after revert. Terminal state
-  // determination for non-merge events is left to eval cat or manual POST.
+  // auto-close the episode — agent may redo work after revert. Terminal state
+  // determination for non-merge events is left to eval agent or manual POST.
   if (episode.terminalState === 'in_progress' && input.type === 'merge' && input.outcome === 'success') {
     store.updateTerminalState(episode.episodeId, 'completed');
   }
@@ -126,7 +126,7 @@ export function handleA1WorldTruth(store: TaskOutcomeEpisodeStore, input: A1Worl
  * F227 归一: project a stored a2 signal for the episode read-side. A
  * `magic_word_ref` (lightweight pointer to the Event Memory truth source) is
  * projected back to a `magic_word` entry so F192 eval keeps its a2 projection
- * contract (type:'magic_word' with word/timestamp/threadId/catId) WITHOUT having
+ * contract (type:'magic_word' with word/timestamp/threadId/agentId) WITHOUT having
  * to understand the Event schema. The eventId is preserved so consumers can fetch
  * full event detail (messageId, summaries, cognitiveTransition) on demand.
  */
@@ -137,7 +137,7 @@ function projectA2Signal(record: Record<string, unknown>): Record<string, unknow
       word: record.word,
       timestamp: record.timestamp,
       threadId: record.threadId,
-      catId: record.catId,
+      agentId: record.agentId,
       eventId: record.eventId,
     };
   }

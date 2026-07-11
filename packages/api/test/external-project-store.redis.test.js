@@ -8,7 +8,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { cleanupPrefixedRedisKeys } from './helpers/redis-test-helpers.js';
 
 const REDIS_URL = process.env.REDIS_URL;
-const ISOLATED = process.env.CAT_CAFE_REDIS_TEST_ISOLATED === '1';
+const ISOLATED = process.env.AGENT_STUDIO_REDIS_TEST_ISOLATED === '1';
 const shouldSkipSuite = !REDIS_URL || !ISOLATED;
 
 describe('ExternalProjectStore (Redis)', { skip: shouldSkipSuite ? 'Redis isolation not configured' : false }, () => {
@@ -21,7 +21,7 @@ describe('ExternalProjectStore (Redis)', { skip: shouldSkipSuite ? 'Redis isolat
   before(async () => {
     const storeModule = await import('../dist/domains/projects/external-project-store.js');
     ExternalProjectStore = storeModule.ExternalProjectStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });

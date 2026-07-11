@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   const messages = [];
@@ -32,11 +32,11 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     registry = new InvocationRegistry();
@@ -53,7 +53,7 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
       messageStore,
       socketManager,
       invocationRecordStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     return app;
   }
@@ -62,17 +62,17 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
     // 1. User's original message (what InvocationRecordStore.userMessageId points to)
     const userMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
-      content: '请三只猫讨论',
+      agentId: null,
+      content: '请三个智能体讨论',
       mentions: [],
       timestamp: Date.now(),
       threadId: 'thread-1',
     });
 
-    // 2. Cat A's message that @mentions Cat B (the actual A2A trigger)
+    // 2. Agent A's message that @mentions Agent B (the actual A2A trigger)
     const catAMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '砚砚帮我看看\n@codex',
       mentions: ['codex'],
       timestamp: Date.now(),
@@ -83,7 +83,7 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: `top:${userMsg.id}`,
     });
@@ -100,7 +100,7 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
       catAMsg.id,
     );
 
-    // 5. Cat B replies WITHOUT explicit replyTo
+    // 5. Agent B replies WITHOUT explicit replyTo
     const app = await createApp();
     const response = await app.inject({
       method: 'POST',
@@ -114,18 +114,18 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
     assert.equal(response.statusCode, 200);
 
     const body = JSON.parse(response.body);
-    assert.equal(body.replyTo, catAMsg.id, 'Should reply to Cat A @mention, not user message');
+    assert.equal(body.replyTo, catAMsg.id, 'Should reply to Agent A @mention, not user message');
 
     const recent = messageStore.getRecent(10);
     const replyMsg = recent.find((m) => m.content === '收到，opus！我来看');
-    assert.equal(replyMsg.replyTo, catAMsg.id, 'Stored replyTo should be Cat A @mention');
+    assert.equal(replyMsg.replyTo, catAMsg.id, 'Stored replyTo should be Agent A @mention');
     assert.notEqual(replyMsg.replyTo, userMsg.id, 'Should NOT be user message');
   });
 
-  test('re-mentioned pending cat gets latest triggerMessageId', async () => {
+  test('re-mentioned pending agent gets latest triggerMessageId', async () => {
     const catAMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '帮我看看\n@sonnet',
       mentions: ['sonnet'],
       timestamp: Date.now(),
@@ -134,7 +134,7 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
 
     const catBMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'sonnet 你也看看\n@sonnet',
       mentions: ['sonnet'],
       timestamp: Date.now() + 100,
@@ -161,8 +161,8 @@ describe('auto-replyTo: worklist path (a2aTriggerMessageId)', () => {
 
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
-    assert.equal(body.replyTo, catBMsg.id, 'Should reply to latest @mention (Cat B)');
-    assert.notEqual(body.replyTo, catAMsg.id, 'Should NOT reply to Cat A old message');
+    assert.equal(body.replyTo, catBMsg.id, 'Should reply to latest @mention (Agent B)');
+    assert.notEqual(body.replyTo, catAMsg.id, 'Should NOT reply to Agent A old message');
 
     const recent = messageStore.getRecent(10);
     const replyMsg = recent.find((m) => m.content === '收到两位！');

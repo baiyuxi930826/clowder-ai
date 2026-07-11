@@ -10,7 +10,7 @@
  * so they are unit-testable without the React render env.
  */
 
-import type { StoredEventMemory } from '@cat-cafe/shared';
+import type { StoredEventMemory } from '@agent-studio/shared';
 
 export interface TimelineDayGroup {
   dayLabel: string;
@@ -31,7 +31,7 @@ export interface TimelineModel {
 export interface BuildTimelineOptions {
   /** Filter to a single magic word (event.type) before building. */
   magicWord?: string;
-  /** Filter to a single event trigger (人工拉闸 / 猫自拉闸 …) before building (AC-A3 事件类型). */
+  /** Filter to a single event trigger (人工拉闸 / Agent 自检拉闸 …) before building (AC-A3 事件类型). */
   trigger?: string;
 }
 

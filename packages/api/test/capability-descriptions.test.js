@@ -16,8 +16,8 @@ function makeCapability(id, command, args = []) {
 }
 
 describe('describeMcpCapability', () => {
-  it('returns known static descriptions for cat-cafe split servers', () => {
-    const desc = describeMcpCapability(makeCapability('cat-cafe-collab', 'node', ['dist/collab.js']));
+  it('returns known static descriptions for agent-studio split servers', () => {
+    const desc = describeMcpCapability(makeCapability('agent-studio-collab', 'node', ['dist/collab.js']));
     assert.ok(desc?.includes('协作核心'));
   });
 

@@ -5,7 +5,7 @@
  * Port interface + in-memory implementation.
  */
 
-import type { GuideStateV1, GuideStatus } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStateV1, GuideStatus } from '../agents/services/stores/ports/ThreadStore.js';
 import { createSessionFromState, type GuideSession, generateSessionId } from './GuideSession.js';
 
 // ---------------------------------------------------------------------------

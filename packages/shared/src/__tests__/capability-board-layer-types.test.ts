@@ -10,7 +10,7 @@ describe('F146-D: CapabilityBoardItem layer/ecosystem fields', () => {
       type: 'mcp',
       source: 'external',
       enabled: true,
-      cats: {},
+      agents: {},
       layer: 'L1',
     };
     assert.equal(item.layer, 'L1');
@@ -22,7 +22,7 @@ describe('F146-D: CapabilityBoardItem layer/ecosystem fields', () => {
       type: 'mcp',
       source: 'external',
       enabled: true,
-      cats: {},
+      agents: {},
       ecosystem: 'claude',
     };
     assert.equal(item.ecosystem, 'claude');
@@ -34,7 +34,7 @@ describe('F146-D: CapabilityBoardItem layer/ecosystem fields', () => {
       type: 'mcp',
       source: 'external',
       enabled: true,
-      cats: {},
+      agents: {},
       lockVersion: {
         source: 'marketplace',
         version: '1.0.0',

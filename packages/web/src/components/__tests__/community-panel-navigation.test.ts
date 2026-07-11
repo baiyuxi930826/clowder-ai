@@ -51,7 +51,7 @@ const MOCK_BOARD = {
       title: 'Dark mode PR',
       status: 'open',
       group: 'unreplied',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
       updatedAt: Date.now(),
     },
   ],

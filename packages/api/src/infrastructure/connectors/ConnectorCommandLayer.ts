@@ -1,10 +1,10 @@
-import { normalizeCatId, parseCommand } from '@cat-cafe/shared';
+import { normalizeAgentId, parseCommand } from '@agent-studio/shared';
 import type { CommandRegistry } from '../commands/CommandRegistry.js';
 import type { IConnectorPermissionStore } from './ConnectorPermissionStore.js';
 import type { IConnectorThreadBindingStore } from './ConnectorThreadBindingStore.js';
 import {
   auditSlashCommand,
-  buildCatsInfo,
+  buildAgentsInfo,
   buildCommandsList,
   buildStatusInfo,
   buildThreadDeepLink,
@@ -27,7 +27,7 @@ export interface CommandResult {
     | 'allow-group'
     | 'deny-group'
     | 'commands'
-    | 'cats'
+    | 'agents'
     | 'status'
     | 'history'
     | 'focus'
@@ -39,8 +39,8 @@ export interface CommandResult {
   readonly contextThreadId?: string;
   /** Message content to forward to target thread after switching (used by /thread, /ask) */
   readonly forwardContent?: string;
-  /** F154: one-shot target cat for /ask routing */
-  readonly targetCatId?: string;
+  /** F154: one-shot target agent for /ask routing */
+  readonly targetAgentId?: string;
   readonly cardActions?: readonly { readonly label: string; readonly value: Record<string, unknown> }[];
 }
 
@@ -58,13 +58,13 @@ export interface ConnectorCommandLayerDeps {
     get(
       id: string,
     ):
-      | { id: string; title?: string | null; createdAt?: number; preferredCats?: string[] }
+      | { id: string; title?: string | null; createdAt?: number; preferredAgents?: string[] }
       | null
-      | Promise<{ id: string; title?: string | null; createdAt?: number; preferredCats?: string[] } | null>;
+      | Promise<{ id: string; title?: string | null; createdAt?: number; preferredAgents?: string[] } | null>;
     /** List threads owned by userId (sorted by lastActiveAt desc). Phase C: cross-platform thread view */
     list(userId: string): ThreadEntry[] | Promise<ThreadEntry[]>;
-    /** F154: Update thread preferred cats for /focus command */
-    updatePreferredCats?(threadId: string, catIds: string[]): void | Promise<void>;
+    /** F154: Update thread preferred agents for /focus command */
+    updatePreferredAgents?(threadId: string, agentIds: string[]): void | Promise<void>;
   };
   /** Phase D: optional backlog store for feat-number matching in /use */
   readonly backlogStore?: {
@@ -75,18 +75,18 @@ export interface ConnectorCommandLayerDeps {
   };
   readonly frontendBaseUrl: string;
   readonly permissionStore?: IConnectorPermissionStore | undefined;
-  /** F142: participant activity for /cats and /status */
+  /** F142: participant activity for /agents and /status */
   readonly participantStore?: {
     getParticipantsWithActivity(
       threadId: string,
     ):
-      | Array<{ catId: string; lastMessageAt: number; messageCount: number }>
-      | Promise<Array<{ catId: string; lastMessageAt: number; messageCount: number }>>;
+      | Array<{ agentId: string; lastMessageAt: number; messageCount: number }>
+      | Promise<Array<{ agentId: string; lastMessageAt: number; messageCount: number }>>;
   };
-  /** F142: agent service registry for /cats */
-  readonly agentRegistry?: { has(catId: string): boolean };
-  /** F142: cat roster for display names + availability. Keys = catIds. */
-  readonly catRoster?: Record<string, { displayName: string; available?: boolean }>;
+  /** F142: agent service registry for /agents */
+  readonly agentRegistry?: { has(agentId: string): boolean };
+  /** F142: agent roster for display names + availability. Keys = compatibility agentIds. */
+  readonly agentRoster?: Record<string, { displayName: string; available?: boolean }>;
   /** F142-B: unified command registry for /commands listing + skill detection + audit */
   readonly commandRegistry?: CommandRegistry;
   /** #687: message store for /history round-based retrieval */
@@ -96,8 +96,8 @@ export interface ConnectorCommandLayerDeps {
       timestamp: number,
       limit?: number,
     ):
-      | Array<{ catId: string | null; userId?: string; content: string; timestamp: number }>
-      | Promise<Array<{ catId: string | null; userId?: string; content: string; timestamp: number }>>;
+      | Array<{ agentId: string | null; userId?: string; content: string; timestamp: number }>
+      | Promise<Array<{ agentId: string | null; userId?: string; content: string; timestamp: number }>>;
   };
 }
 
@@ -150,8 +150,9 @@ export class ConnectorCommandLayer {
         return this.handleThread(connectorId, externalChatId, userId, cmdArgs.split(/\s+/));
       case '/commands':
         return buildCommandsList(this.deps.commandRegistry);
-      case '/cats':
-        return this.handleCats(connectorId, externalChatId);
+      case '/agents':
+      case '/agents':
+        return this.handleAgents(connectorId, externalChatId);
       case '/status':
         return this.handleStatus(connectorId, externalChatId);
       case '/history':
@@ -166,7 +167,7 @@ export class ConnectorCommandLayer {
         return this.handleFocus(connectorId, externalChatId, userId, cmdArgs);
       case '/ask':
         return this.handleAsk(connectorId, externalChatId, userId, cmdArgs);
-      default: // F142-B: unrecognized commands flow to cat (AC-B4)
+      default: // F142-B: unrecognized commands flow to agent (AC-B4)
         return { kind: 'not-command' };
     }
   }
@@ -302,12 +303,12 @@ export class ConnectorCommandLayer {
     };
   }
 
-  private async handleCats(connectorId: string, externalChatId: string): Promise<CommandResult> {
+  private async handleAgents(connectorId: string, externalChatId: string): Promise<CommandResult> {
     const binding = await this.deps.bindingStore.getByExternal(connectorId, externalChatId);
     if (!binding) {
-      return { kind: 'cats', response: '⚠️ 当前没有绑定 thread，请先用 /new 创建或 /use 切换。' };
+      return { kind: 'agents', response: '当前没有绑定 thread，请先用 /new 创建或 /use 切换。' };
     }
-    return buildCatsInfo(binding.threadId, this.deps);
+    return buildAgentsInfo(binding.threadId, this.deps);
   }
 
   private async handleStatus(connectorId: string, externalChatId: string): Promise<CommandResult> {
@@ -425,7 +426,7 @@ export class ConnectorCommandLayer {
 
     type Msg = Awaited<ReturnType<NonNullable<typeof this.deps.messageStore>['getByThreadBefore']>>[number];
     const SYSTEM_UIDS = new Set(['system', 'scheduler']);
-    const isUserMsg = (m: Msg): boolean => m.catId === null && !SYSTEM_UIDS.has(m.userId ?? '');
+    const isUserMsg = (m: Msg): boolean => m.agentId === null && !SYSTEM_UIDS.has(m.userId ?? '');
     const splitRounds = (msgs: Msg[]): Msg[][] => {
       const result: Msg[][] = [];
       let cur: Msg[] = [];
@@ -457,11 +458,11 @@ export class ConnectorCommandLayer {
       weixin: 2000,
     };
     const TOTAL_BUDGET = PLATFORM_BUDGET[connectorId] ?? 2000;
-    const roster = this.deps.catRoster;
+    const roster = this.deps.agentRoster;
     const resolveSender = (msg: Msg): string => {
-      if (msg.catId) {
-        const display = roster?.[msg.catId]?.displayName;
-        return `🐱 ${display ?? msg.catId}`;
+      if (msg.agentId) {
+        const display = roster?.[msg.agentId]?.displayName;
+        return `Agent ${display ?? msg.agentId}`;
       }
       if (SYSTEM_UIDS.has(msg.userId ?? '')) return '🔔 系统';
       return '👤 你';
@@ -534,7 +535,7 @@ export class ConnectorCommandLayer {
     };
   }
 
-  // ── F154: /focus — set/view/clear preferred cat ────────────────────────
+  // ── F154: /focus — set/view/clear preferred agent ────────────────────────
 
   private async handleFocus(
     connectorId: string,
@@ -549,34 +550,34 @@ export class ConnectorCommandLayer {
     const thread = await this.deps.threadStore.get(binding.threadId);
     const trimmed = args.trim();
 
-    // /focus (no args) — query current preferred cat
+    // /focus (no args) — query current preferred agent
     if (!trimmed) {
-      const preferred = thread?.preferredCats;
+      const preferred = thread?.preferredAgents;
       if (preferred && preferred.length > 0) {
-        return { kind: 'focus', response: `🐱 当前首选猫：${preferred.join(', ')}` };
+        return { kind: 'focus', response: `当前首选 Agent：${preferred.join(', ')}` };
       }
-      return { kind: 'focus', response: '🐾 当前未设置首选猫，使用全局默认。' };
+      return { kind: 'focus', response: '当前未设置首选 Agent，使用全局默认。' };
     }
 
-    // /focus clear — clear preferred cats
+    // /focus clear — clear preferred agents
     if (trimmed === 'clear') {
-      await this.deps.threadStore.updatePreferredCats?.(binding.threadId, []);
-      return { kind: 'focus', response: '✅ 已清除首选猫设置，回到全局默认。' };
+      await this.deps.threadStore.updatePreferredAgents?.(binding.threadId, []);
+      return { kind: 'focus', response: '已清除首选 Agent 设置，回到全局默认。' };
     }
 
-    // /focus <catName> — set preferred cat (single, KD-5)
-    const resolved = normalizeCatId(trimmed);
+    // /focus <agent> — set preferred agent (single, KD-5)
+    const resolved = normalizeAgentId(trimmed);
     if (!resolved.ok) {
       if (resolved.reason === 'ambiguous') {
         return {
           kind: 'focus',
-          response: `🤔 找到多只匹配的猫：${resolved.candidates.join(', ')}，请输入更精确的名字。`,
+          response: `找到多个匹配的 Agent：${resolved.candidates.join(', ')}，请输入更精确的名字。`,
         };
       }
-      return { kind: 'focus', response: `❌ 找不到猫「${resolved.input}」。` };
+      return { kind: 'focus', response: `找不到 Agent「${resolved.input}」。` };
     }
-    await this.deps.threadStore.updatePreferredCats?.(binding.threadId, [String(resolved.catId)]);
-    return { kind: 'focus', response: `🐱 已将首选猫设为 ${resolved.catId}` };
+    await this.deps.threadStore.updatePreferredAgents?.(binding.threadId, [String(resolved.agentId)]);
+    return { kind: 'focus', response: `已将首选 Agent 设为 ${resolved.agentId}` };
   }
 
   // ── F154: /ask — one-shot directed routing (KD-4: normal pipeline) ────
@@ -595,27 +596,27 @@ export class ConnectorCommandLayer {
 
     const parts = args.trim().split(/\s+/);
     if (parts.length < 2 || !parts[0]) {
-      return { kind: 'ask', response: '用法：/ask <猫名> <消息>' };
+      return { kind: 'ask', response: '用法：/ask <Agent 名称> <消息>' };
     }
-    const [catInput, ...msgParts] = parts;
+    const [agentInput, ...msgParts] = parts;
     const message = msgParts.join(' ');
 
-    const resolved = normalizeCatId(catInput);
+    const resolved = normalizeAgentId(agentInput);
     if (!resolved.ok) {
       if (resolved.reason === 'ambiguous') {
         return {
           kind: 'ask',
-          response: `🤔 找到多只匹配的猫：${resolved.candidates.join(', ')}，请输入更精确的名字。`,
+          response: `🤔 找到多只匹配的智能体：${resolved.candidates.join(', ')}，请输入更精确的名字。`,
         };
       }
-      return { kind: 'ask', response: `❌ 找不到猫「${resolved.input}」。` };
+      return { kind: 'ask', response: `❌ 找不到智能体「${resolved.input}」。` };
     }
 
     return {
       kind: 'ask',
-      response: `🎯 已定向发送给 ${resolved.catId}`,
+      response: `🎯 已定向发送给 ${resolved.agentId}`,
       forwardContent: message,
-      targetCatId: String(resolved.catId),
+      targetAgentId: String(resolved.agentId),
     };
   }
 }

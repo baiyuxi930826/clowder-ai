@@ -9,12 +9,12 @@
  *
  *   本版本不 mock useAgentMessages — real handleBackgroundAgentMessage 跑通；
  *   只 mock chatStore，断言 store 收到的 message id 在 active 和 bg 路径下都是
- *   同一份（deriveBubbleId(invocationId, catId) → msg-{inv}-{cat} 是 deterministic）。
+ *   同一份（deriveBubbleId(invocationId, agentId) → msg-{inv}-{agent} 是 deterministic）。
  *
  * 对外 invariant 不变量（重构后必须保持绿）:
  *   - same invocation across thread switch → 唯一 bubble id (no double-bubble)
- *   - active path 调 store.addMessage with id = `msg-{inv}-{cat}`
- *   - bg path 调 store.addMessageToThread with id = same `msg-{inv}-{cat}`
+ *   - active path 调 store.addMessage with id = `msg-{inv}-{agent}`
+ *   - bg path 调 store.addMessageToThread with id = same `msg-{inv}-{agent}`
  *   - invocationless fallback case 也走对应 thread 写路径
  */
 
@@ -26,8 +26,8 @@ import { useAgentMessages } from '@/hooks/useAgentMessages';
 // 不 mock useAgentMessages — real handleBackgroundAgentMessage 跑通
 
 const mockAddMessage = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockAppendToMessage = vi.fn();
 const mockAppendToolEvent = vi.fn();
 const mockAppendRichBlock = vi.fn();
@@ -35,7 +35,7 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -56,7 +56,7 @@ const mockSetThreadMessageStreaming = vi.fn();
 const mockAppendToThreadMessage = vi.fn();
 const mockAppendToolEventToThread = vi.fn();
 const mockAppendRichBlockToThread = vi.fn();
-const mockSetThreadCatInvocation = vi.fn();
+const mockSetThreadAgentInvocation = vi.fn();
 const mockSetThreadMessageMetadata = vi.fn();
 const mockSetThreadMessageUsage = vi.fn();
 const mockSetThreadMessageThinking = vi.fn();
@@ -65,21 +65,21 @@ const mockSetThreadLoading = vi.fn();
 const mockSetThreadHasActiveInvocation = vi.fn();
 const mockAddThreadActiveInvocation = vi.fn();
 const mockRemoveThreadActiveInvocation = vi.fn();
-const mockUpdateThreadCatStatus = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
 const mockBatchStreamChunkUpdate = vi.fn();
-const mockReplaceThreadTargetCats = vi.fn();
+const mockReplaceThreadTargetAgents = vi.fn();
 const mockReplaceThreadMessageId = vi.fn();
 const mockPatchThreadMessage = vi.fn();
 const mockRemoveThreadMessage = vi.fn();
 const mockGetThreadState = vi.fn(() => ({
   messages: [] as Array<{ id: string; type: string; isStreaming?: boolean; extra?: unknown }>,
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-  catStatuses: {} as Record<string, string>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+  agentStatuses: {} as Record<string, string>,
 }));
 
 const storeState = {
-  messages: [] as Array<{ id: string; type: string; catId?: string; content: string; timestamp: number }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; content: string; timestamp: number }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -88,9 +88,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -118,7 +118,7 @@ const storeState = {
   appendToThreadMessage: mockAppendToThreadMessage,
   appendToolEventToThread: mockAppendToolEventToThread,
   appendRichBlockToThread: mockAppendRichBlockToThread,
-  setThreadCatInvocation: mockSetThreadCatInvocation,
+  setThreadAgentInvocation: mockSetThreadAgentInvocation,
   setThreadMessageMetadata: mockSetThreadMessageMetadata,
   setThreadMessageUsage: mockSetThreadMessageUsage,
   setThreadMessageThinking: mockSetThreadMessageThinking,
@@ -127,9 +127,9 @@ const storeState = {
   setThreadHasActiveInvocation: mockSetThreadHasActiveInvocation,
   addThreadActiveInvocation: mockAddThreadActiveInvocation,
   removeThreadActiveInvocation: mockRemoveThreadActiveInvocation,
-  updateThreadCatStatus: mockUpdateThreadCatStatus,
+  updateThreadAgentStatus: mockUpdateThreadAgentStatus,
   batchStreamChunkUpdate: mockBatchStreamChunkUpdate,
-  replaceThreadTargetCats: mockReplaceThreadTargetCats,
+  replaceThreadTargetAgents: mockReplaceThreadTargetAgents,
   replaceThreadMessageId: mockReplaceThreadMessageId,
   patchThreadMessage: mockPatchThreadMessage,
   removeThreadMessage: mockRemoveThreadMessage,
@@ -175,9 +175,9 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     storeState.messages = [];
     mockGetThreadState.mockImplementation(() => ({
       messages: [],
-      catInvocations: {} as Record<string, { invocationId?: string }>,
-      activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-      catStatuses: {} as Record<string, string>,
+      agentInvocations: {} as Record<string, { invocationId?: string }>,
+      activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+      agentStatuses: {} as Record<string, string>,
     }));
     vi.clearAllMocks();
   });
@@ -188,7 +188,7 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     container.remove();
   });
 
-  it('AC-E3 invariant: same invocationId across A→B→A switch produces single deterministic bubble id (msg-{inv}-{cat})', () => {
+  it('AC-E3 invariant: same invocationId across A→B→A switch produces single deterministic bubble id (msg-{inv}-{agent})', () => {
     const EXPECTED_BUBBLE_ID = 'msg-inv-1-opus';
 
     storeState.currentThreadId = 'thread-A';
@@ -200,7 +200,7 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: 'inv-1',
         content: 'thinking...',
@@ -212,13 +212,13 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     const replaceMessagesMock = storeState.replaceMessages as ReturnType<typeof vi.fn>;
     const activeAddCalls = mockAddMessage.mock.calls.filter((c) => c[0]?.id === EXPECTED_BUBBLE_ID);
     const replacedBubbles = replaceMessagesMock.mock.calls
-      .flatMap((c) => c[0] as Array<{ id?: string; catId?: string; content?: string }>)
+      .flatMap((c) => c[0] as Array<{ id?: string; agentId?: string; content?: string }>)
       .filter((m) => m.id === EXPECTED_BUBBLE_ID);
     const phase1Bubble = activeAddCalls[0]?.[0] ?? replacedBubbles[0];
     expect(phase1Bubble, 'Phase 1 must produce bubble with deterministic id').toBeDefined();
     expect(phase1Bubble).toMatchObject({
       id: EXPECTED_BUBBLE_ID,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
     });
 
@@ -227,21 +227,21 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     vi.clearAllMocks();
     mockGetThreadState.mockImplementation((tid?: string) => ({
       messages: [], // bg path will create the bubble fresh in threadStates
-      catInvocations: (tid === 'thread-A' ? { opus: { invocationId: 'inv-1' } } : {}) as Record<
+      agentInvocations: (tid === 'thread-A' ? { opus: { invocationId: 'inv-1' } } : {}) as Record<
         string,
         { invocationId?: string }
       >,
-      activeInvocations: (tid === 'thread-A' ? { 'inv-1': { catId: 'opus', mode: 'execute' } } : {}) as Record<
+      activeInvocations: (tid === 'thread-A' ? { 'inv-1': { agentId: 'opus', mode: 'execute' } } : {}) as Record<
         string,
-        { catId: string; mode: string }
+        { agentId: string; mode: string }
       >,
-      catStatuses: {} as Record<string, string>,
+      agentStatuses: {} as Record<string, string>,
     }));
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A', // still A — invocation 还在 A
         invocationId: 'inv-1',
         content: 'CLI Output 20 tools 1m38s',
@@ -256,7 +256,7 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     );
     const bgReplaceCalls = (storeState.replaceThreadMessages as ReturnType<typeof vi.fn>).mock.calls
       .filter((c) => c[0] === 'thread-A')
-      .flatMap((c) => (c[1] as Array<{ id?: string; catId?: string }>) ?? [])
+      .flatMap((c) => (c[1] as Array<{ id?: string; agentId?: string }>) ?? [])
       .filter((m) => m.id === EXPECTED_BUBBLE_ID);
     expect(bgAddToThreadCalls.length + bgReplaceCalls.length).toBeGreaterThan(0);
     // 云端 Codex P2 (PR #1423): negative assertion that bg-only path doesn't
@@ -272,7 +272,7 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: 'inv-1',
         content: 'final',
@@ -305,7 +305,7 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         threadId: 'thread-B',
         invocationId: 'inv-bg-only',
         content: 'bg streaming',
@@ -332,11 +332,11 @@ describe('useAgentMessages — F173 Phase E AC-E3 cross-thread handoff (observab
       root.render(React.createElement(Harness));
     });
 
-    // Bg msg without invocationId — falls back to bg-{ts}-{cat}-{seq} (legacy fallback)
+    // Bg msg without invocationId — falls back to bg-{ts}-{agent}-{seq} (legacy fallback)
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         threadId: 'thread-B',
         content: 'no inv',
         timestamp: 5000,

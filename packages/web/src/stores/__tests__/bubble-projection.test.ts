@@ -19,7 +19,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
     const streamBubble = messages.find((m) => m.origin === 'stream')!;
     const callbackBubble = messages.find((m) => m.origin === 'callback')!;
     expect(streamBubble.type).toBe('assistant');
-    expect(streamBubble.catId).toBe('opus');
+    expect(streamBubble.agentId).toBe('opus');
     expect(streamBubble.content).toContain('好，co-creator同意了'); // first stream
     expect(streamBubble.content).toContain('砚砚三个 findings 全对'); // second stream
     expect(callbackBubble.id).toBe('0001778468150545-000021-b0d93885');
@@ -43,7 +43,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
 
   it('assistant records without invocation key pass through unchanged', () => {
     const records: ChatMessage[] = [
-      { id: 'a1', type: 'assistant', catId: 'opus', content: 'standalone', timestamp: 100 },
+      { id: 'a1', type: 'assistant', agentId: 'opus', content: 'standalone', timestamp: 100 },
     ];
     const { messages } = projectCanonicalBubbles({ records });
     expect(messages).toHaveLength(1);
@@ -55,7 +55,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'turn 1',
         timestamp: 100,
         extra: { stream: { invocationId: 'inv-1' } },
@@ -63,7 +63,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'turn 2',
         timestamp: 200,
         extra: { stream: { invocationId: 'inv-2' } },
@@ -80,7 +80,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'first answer',
         origin: 'stream',
         timestamp: 200,
@@ -90,7 +90,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'second answer',
         origin: 'stream',
         timestamp: 400,
@@ -111,7 +111,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'stream answer',
         origin: 'stream',
         timestamp: 200,
@@ -122,7 +122,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'callback final',
         origin: 'callback',
         timestamp: 400,
@@ -147,7 +147,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'first',
         timestamp: 100,
         isStreaming: true,
@@ -156,7 +156,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final',
         timestamp: 200,
         isStreaming: false, // explicitly finalized
@@ -173,7 +173,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'streaming',
         timestamp: 100,
         isStreaming: true,
@@ -182,7 +182,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'callback final',
         timestamp: 200,
         origin: 'callback',
@@ -205,7 +205,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'stream-img',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'here is an image',
         timestamp: 100,
         isStreaming: true,
@@ -216,7 +216,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'callback-text',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final commentary',
         timestamp: 200,
         origin: 'callback',
@@ -235,14 +235,14 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
   });
 
   it('cloud R1 P1 (codex): projection preserves metadata/replyTo/replyPreview/visibility/etc from canonical record', () => {
-    // Cloud Codex P1 on PR #1632: projectGroup was rebuilding from scratch with only id/type/catId/
+    // Cloud Codex P1 on PR #1632: projectGroup was rebuilding from scratch with only id/type/agentId/
     // content/timestamp/isStreaming/origin, dropping metadata, replyTo, replyPreview, visibility, etc.
     // Fix: use callback record (or first) as base spread, then override projection-specific fields.
     const records: ChatMessage[] = [
       {
         id: 'stream-a',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'streaming',
         timestamp: 100,
         isStreaming: true,
@@ -252,7 +252,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'callback-b',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'final',
         timestamp: 200,
         origin: 'callback',
@@ -261,7 +261,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
         // Fields that previously got dropped:
         metadata: { provider: 'anthropic', model: 'opus-4' } as ChatMessage['metadata'],
         replyTo: 'msg-replied-to',
-        replyPreview: { senderCatId: 'co-creator', content: '原始消息' } as ChatMessage['replyPreview'],
+        replyPreview: { senderAgentId: 'co-creator', content: '原始消息' } as ChatMessage['replyPreview'],
         visibility: 'whisper',
         whisperTo: ['codex'],
         revealedAt: 999,
@@ -275,7 +275,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
     expect(m.id).toBe('callback-b');
     expect(m.metadata).toEqual({ provider: 'anthropic', model: 'opus-4' });
     expect(m.replyTo).toBe('msg-replied-to');
-    expect(m.replyPreview).toEqual({ senderCatId: 'co-creator', content: '原始消息' });
+    expect(m.replyPreview).toEqual({ senderAgentId: 'co-creator', content: '原始消息' });
     expect(m.visibility).toBe('whisper');
     expect(m.whisperTo).toEqual(['codex']);
     expect(m.revealedAt).toBe(999);
@@ -292,7 +292,7 @@ describe('F194 Phase Z8 — projectCanonicalBubbles (AC-Z20)', () => {
       {
         id: 'a1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'streaming',
         timestamp: 100,
         isStreaming: true,

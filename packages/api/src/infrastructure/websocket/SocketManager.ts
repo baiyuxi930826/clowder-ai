@@ -4,14 +4,14 @@
  */
 
 import { Server as HttpServer } from 'node:http';
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 import { Server, Socket } from 'socket.io';
 import { isOriginAllowed, resolveFrontendCorsOrigins } from '../../config/frontend-origin.js';
 import type {
   CancelResult,
   InvocationTracker,
-} from '../../domains/cats/services/agents/invocation/InvocationTracker.js';
-import type { AgentMessage } from '../../domains/cats/services/types.js';
+} from '../../domains/agents/services/agents/invocation/InvocationTracker.js';
+import type { AgentMessage } from '../../domains/agents/services/types.js';
 import { createModuleLogger } from '../logger.js';
 import { BroadcastRateMonitor, type BroadcastRateMonitorOptions } from './BroadcastRateMonitor.js';
 import { ThreadSequencer } from './ThreadSequencer.js';
@@ -19,9 +19,9 @@ import { ThreadSequencer } from './ThreadSequencer.js';
 const log = createModuleLogger('ws');
 
 interface QueueProcessorLike {
-  clearPause(threadId: string, catId?: string): void;
-  releaseSlot(threadId: string, catId: string): void;
-  suppressAutoResume(threadId: string, catId: string): void;
+  clearPause(threadId: string, agentId?: string): void;
+  releaseSlot(threadId: string, agentId: string): void;
+  suppressAutoResume(threadId: string, agentId: string): void;
 }
 
 /**
@@ -30,24 +30,24 @@ interface QueueProcessorLike {
  */
 export function buildCancelMessages(result: CancelResult): AgentMessage[] {
   if (!result.cancelled) return [];
-  const catIds = result.catIds.length > 0 ? result.catIds : ['opus'];
-  const primaryCatId = catIds[0] ?? 'opus';
+  const agentIds = result.agentIds.length > 0 ? result.agentIds : ['opus'];
+  const primaryAgentId = agentIds[0] ?? 'opus';
   const now = Date.now();
   const messages: AgentMessage[] = [];
 
   // Single system_info to avoid "cancel chorus"
   messages.push({
     type: 'system_info',
-    catId: createCatId(primaryCatId),
+    agentId: createAgentId(primaryAgentId),
     content: '⏹ 已取消',
     timestamp: now,
   });
 
-  // Per-cat done to ensure each cat's loading state is cleared
-  for (const catId of catIds) {
+  // Per-agent done to ensure each agent's loading state is cleared
+  for (const agentId of agentIds) {
     messages.push({
       type: 'done',
-      catId: createCatId(catId),
+      agentId: createAgentId(agentId),
       isFinal: true,
       timestamp: now,
     });
@@ -62,7 +62,7 @@ export class SocketManager {
   private queueProcessor: QueueProcessorLike | null;
   private multiMentionOrchestrator: {
     abortByThread(threadId: string): number;
-    abortBySlot?(threadId: string, catId: string): number;
+    abortBySlot?(threadId: string, agentId: string): number;
   } | null;
   /**
    * F183 Phase C — thread-scoped monotonic sequence number (KD-9).
@@ -198,7 +198,7 @@ export class SocketManager {
         log.info({ socketId: socket.id, room }, 'Left room');
       });
 
-      socket.on('cancel_invocation', (data: { threadId: string; catId?: string }) => {
+      socket.on('cancel_invocation', (data: { threadId: string; agentId?: string }) => {
         if (!this.invocationTracker || !data?.threadId) return;
         // Only allow cancel if the socket is in the target thread's room
         const room = `thread:${data.threadId}`;
@@ -216,61 +216,61 @@ export class SocketManager {
             event: 'f211_reg6_ws_cancel_received',
             socketId: socket.id,
             threadId: data.threadId,
-            catId: data.catId ?? null,
-            scope: data.catId ? 'slot' : 'all',
+            agentId: data.agentId ?? null,
+            scope: data.agentId ? 'slot' : 'all',
             msSinceConnect: Date.now() - socket.handshake.issued,
             transport: socket.conn.transport.name,
           },
           'F211-REG6: cancel_invocation received — capturing real trigger provenance (genuine Stop vs reconnect-spurious)',
         );
-        if (data.catId) {
+        if (data.agentId) {
           // F108: Slot-specific cancel
-          const result = this.invocationTracker.cancel(data.threadId, data.catId, userId, 'user_cancel');
+          const result = this.invocationTracker.cancel(data.threadId, data.agentId, userId, 'user_cancel');
           if (result.cancelled) {
-            // F-parallel-cancel: scope the cancel broadcast + slot cleanup to the REQUESTED cat
-            // only. result.catIds carries the whole startAll batch (per-slot stores all catIds),
-            // so broadcasting it cleared sibling cats in the UI — this is the most direct cause of
+            // F-parallel-cancel: scope the cancel broadcast + slot cleanup to the REQUESTED agent
+            // only. result.agentIds carries the whole startAll batch (per-slot stores all agentIds),
+            // so broadcasting it cleared sibling agents in the UI — this is the most direct cause of
             // "取消一只两只一起取消" from the real Stop button. Mirrors queue.ts:568-575 scoped fix.
-            const scopedResult = { ...result, catIds: [data.catId] };
-            log.info({ threadId: data.threadId, catId: data.catId }, 'Cancelled slot (scoped)');
+            const scopedResult = { ...result, agentIds: [data.agentId] };
+            log.info({ threadId: data.threadId, agentId: data.agentId }, 'Cancelled slot (scoped)');
             for (const msg of buildCancelMessages(scopedResult)) {
               this.broadcastAgentMessage(msg, data.threadId);
             }
-            this.queueProcessor?.clearPause(data.threadId, data.catId);
-            this.queueProcessor?.releaseSlot(data.threadId, data.catId);
+            this.queueProcessor?.clearPause(data.threadId, data.agentId);
+            this.queueProcessor?.releaseSlot(data.threadId, data.agentId);
           }
-          // F108 + F086: Also abort multi-mention dispatches for this specific cat
-          this.multiMentionOrchestrator?.abortBySlot?.(data.threadId, data.catId);
+          // F108 + F086: Also abort multi-mention dispatches for this specific agent
+          this.multiMentionOrchestrator?.abortBySlot?.(data.threadId, data.agentId);
         } else {
           // F156: Pass userId to cancelAll so it only cancels this user's invocations.
-          // cancelAll returns the catIds that were actually cancelled, so we can
-          // scope the orchestrator abort to just those cats — not the entire thread.
+          // cancelAll returns the agentIds that were actually cancelled, so we can
+          // scope the orchestrator abort to just those agents — not the entire thread.
           // Use 'cancel_all' (not 'user_cancel') so QueueProcessor.executeEntry can
-          // distinguish "stop everything" from single-cat cancel. Only 'cancel_all'
-          // triggers suppressAutoResume; single-cat 'user_cancel' still auto-resumes.
-          const cancelledCatIds = this.invocationTracker.cancelAll(data.threadId, userId, 'cancel_all');
-          if (cancelledCatIds.length > 0) {
-            for (const msg of buildCancelMessages({ cancelled: true, catIds: cancelledCatIds })) {
+          // distinguish "stop everything" from single-agent cancel. Only 'cancel_all'
+          // triggers suppressAutoResume; single-agent 'user_cancel' still auto-resumes.
+          const cancelledAgentIds = this.invocationTracker.cancelAll(data.threadId, userId, 'cancel_all');
+          if (cancelledAgentIds.length > 0) {
+            for (const msg of buildCancelMessages({ cancelled: true, agentIds: cancelledAgentIds })) {
               this.broadcastAgentMessage(msg, data.threadId);
             }
-            for (const catId of cancelledCatIds) {
-              this.queueProcessor?.clearPause(data.threadId, catId);
-              this.queueProcessor?.releaseSlot(data.threadId, catId);
+            for (const agentId of cancelledAgentIds) {
+              this.queueProcessor?.clearPause(data.threadId, agentId);
+              this.queueProcessor?.releaseSlot(data.threadId, agentId);
               // Suppress auto-resume for BOTH paths:
               // - Queued invocations: executeEntry also sets suppress (belt-and-suspenders)
               // - Direct invocations (messages.ts): only this external call covers them
               //   because they don't go through executeEntry
-              // Protected by: cancel_all reason (not single-cat), status-gate, 60s TTL
-              this.queueProcessor?.suppressAutoResume(data.threadId, catId);
+              // Protected by: cancel_all reason (not single-agent), status-gate, 60s TTL
+              this.queueProcessor?.suppressAutoResume(data.threadId, agentId);
             }
           }
-          // F156 P1-fix: Use per-cat abortBySlot instead of thread-wide abortByThread.
+          // F156 P1-fix: Use per-agent abortBySlot instead of thread-wide abortByThread.
           // abortByThread would kill other users' multi-mention dispatches too.
-          for (const catId of cancelledCatIds) {
-            this.multiMentionOrchestrator?.abortBySlot?.(data.threadId, catId);
+          for (const agentId of cancelledAgentIds) {
+            this.multiMentionOrchestrator?.abortBySlot?.(data.threadId, agentId);
           }
           log.info(
-            { threadId: data.threadId, socketId: socket.id, userId, cancelledCatIds },
+            { threadId: data.threadId, socketId: socket.id, userId, cancelledAgentIds },
             'Cancelled all invocations',
           );
         }
@@ -281,7 +281,7 @@ export class SocketManager {
   /** Wire MultiMentionOrchestrator for cancel propagation (set after construction to avoid circular imports). */
   setMultiMentionOrchestrator(orch: {
     abortByThread(threadId: string): number;
-    abortBySlot?(threadId: string, catId: string): number;
+    abortBySlot?(threadId: string, agentId: string): number;
   }): void {
     this.multiMentionOrchestrator = orch;
   }

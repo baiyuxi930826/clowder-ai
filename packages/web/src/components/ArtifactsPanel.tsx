@@ -1,10 +1,10 @@
 'use client';
 
-import type { GlobalArtifactDTO, ThreadArtifactDTO, ThreadArtifactType } from '@cat-cafe/shared';
+import type { GlobalArtifactDTO, ThreadArtifactDTO, ThreadArtifactType } from '@agent-studio/shared';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { pushThreadRouteWithHistory } from '@/components/ThreadSidebar/thread-navigation';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useChatStore } from '@/stores/chatStore';
 import { API_URL } from '@/utils/api-client';
 import { scrollToMessage } from '@/utils/scrollToMessage';
@@ -12,7 +12,7 @@ import { kickTeleportResolve, planTeleport } from '@/utils/teleport';
 import { useGlobalArtifacts } from '../hooks/useGlobalArtifacts';
 import { useThreadArtifacts } from '../hooks/useThreadArtifacts';
 import { ArtifactDetailView } from './artifacts/ArtifactDetailView';
-import { extractCatChips, filterByCat } from './artifacts/artifact-filters';
+import { extractAgentChips, filterByAgent } from './artifacts/artifact-filters';
 import type { ArtifactGroup, GroupingMode } from './artifacts/artifact-grouping';
 import { groupArtifacts } from './artifacts/artifact-grouping';
 import { artifactRowMeta, resolveAssetUrl } from './artifacts/artifact-view';
@@ -104,7 +104,7 @@ const TYPE_ICON: Record<ThreadArtifactType, () => JSX.Element> = {
   video: IconVideo,
 };
 
-// Type-specific color system (F232 design language — intentionally NOT generic cafe tokens).
+// Type-specific color system (F232 design language — intentionally NOT generic studio tokens).
 // These represent artifact type identity; kept as explicit values for visual consistency.
 const TYPE_TINT: Record<ThreadArtifactType, { color: string; background: string }> = {
   image: { color: '#4a7fb0', background: '#eef3f8' },
@@ -150,23 +150,23 @@ function ArtifactRow({
           onSelect(a);
         }
       }}
-      className="flex w-full cursor-pointer items-center gap-3 border-b border-cafe-subtle px-3 py-2.5 text-left transition-colors hover:bg-cafe-surface-elevated/50"
+      className="flex w-full cursor-pointer items-center gap-3 border-b border-studio-subtle px-3 py-2.5 text-left transition-colors hover:bg-studio-surface-elevated/50"
     >
       <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cafe-subtle"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-studio-subtle"
         style={{ color: tint.color, background: tint.background }}
       >
         <Icon />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-cafe-secondary">{a.name}</div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-micro text-cafe-muted">
+        <div className="truncate text-sm font-medium text-studio-secondary">{a.name}</div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-micro text-studio-muted">
           <span className="truncate">
-            {meta.catLabel} · {meta.relativeTime}
+            {meta.agentLabel} · {meta.relativeTime}
           </span>
           {/* Phase B: thread badge in global scope (skip when already grouped by thread) */}
           {global && grouping !== 'thread' && (
-            <span className="shrink-0 truncate rounded bg-cafe-surface-elevated px-1.5 py-0.5 text-micro text-cafe-muted">
+            <span className="shrink-0 truncate rounded bg-studio-surface-elevated px-1.5 py-0.5 text-micro text-studio-muted">
               {a.threadTitle}
             </span>
           )}
@@ -177,7 +177,7 @@ function ArtifactRow({
                 e.stopPropagation();
                 if (a.sourceMessageId) onJump(a.sourceMessageId, global ? a.threadId : undefined);
               }}
-              className="flex shrink-0 items-center gap-0.5 text-cafe-crosspost transition-colors hover:text-cafe-accent"
+              className="flex shrink-0 items-center gap-0.5 text-studio-crosspost transition-colors hover:text-studio-accent"
             >
               跳转
               <IconArrow />
@@ -191,7 +191,7 @@ function ArtifactRow({
           target="_blank"
           rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="shrink-0 rounded-lg border border-cafe bg-cafe-surface-elevated px-2.5 py-1 text-micro text-cafe-muted transition-colors hover:text-cafe-secondary"
+          className="shrink-0 rounded-lg border border-studio bg-studio-surface-elevated px-2.5 py-1 text-micro text-studio-muted transition-colors hover:text-studio-secondary"
         >
           打开
         </a>
@@ -231,7 +231,7 @@ export function ArtifactsPanel({
   // Active data source based on scope
   const { artifacts, loading, error } = scope === 'global' ? globalData : threadData;
 
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const workspaceWorktreeId = useChatStore((s) => s.workspaceWorktreeId);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [q, setQ] = useState('');
@@ -240,8 +240,8 @@ export function ArtifactsPanel({
 
   // F232 Phase B: grouping mode (only active in global scope)
   const [grouping, setGrouping] = useState<GroupingMode>('time');
-  // F232 Phase B: cat filter (null = show all, catId string = filter to that cat)
-  const [catFilter, setCatFilter] = useState<string | null>(null);
+  // F232 Phase B: agent filter (null = show all, agentId string = filter to that agent)
+  const [agentFilter, setAgentFilter] = useState<string | null>(null);
   // Track collapsed groups by stable id (not label — labels can collide, gpt52 P1)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggleCollapse = useCallback(
@@ -261,7 +261,7 @@ export function ArtifactsPanel({
     setSelected(null);
     setFilter('all');
     setQ('');
-    setCatFilter(null);
+    setAgentFilter(null);
     setCollapsed(new Set());
   }, [threadId, scope]);
 
@@ -283,24 +283,24 @@ export function ArtifactsPanel({
     [threadId],
   );
 
-  // F232 Phase B: resolve catId → display nickname (shared by grouping + cat filter)
-  const resolveNickname = useCallback((catId: string) => getCatById(catId)?.nickname, [getCatById]);
+  // F232 Phase B: resolve agentId → display nickname (shared by grouping + agent filter)
+  const resolveNickname = useCallback((agentId: string) => getAgentById(agentId)?.nickname, [getAgentById]);
 
-  // F232 Phase B: apply cat filter first, then compute counts on the cat-filtered set
-  const catFiltered = useMemo(
-    () => (scope === 'global' ? filterByCat(artifacts as GlobalArtifactDTO[], catFilter) : artifacts),
-    [artifacts, catFilter, scope],
+  // F232 Phase B: apply agent filter first, then compute counts on the agent-filtered set
+  const agentFiltered = useMemo(
+    () => (scope === 'global' ? filterByAgent(artifacts as GlobalArtifactDTO[], agentFilter) : artifacts),
+    [artifacts, agentFilter, scope],
   );
 
-  // F232 Phase B: cat chips derived from FULL artifacts (not filtered) so all cats are always visible
-  const catChips = useMemo(
-    () => (scope === 'global' ? extractCatChips(artifacts as GlobalArtifactDTO[], resolveNickname) : []),
+  // F232 Phase B: agent chips derived from FULL artifacts (not filtered) so all agents are always visible
+  const agentChips = useMemo(
+    () => (scope === 'global' ? extractAgentChips(artifacts as GlobalArtifactDTO[], resolveNickname) : []),
     [artifacts, resolveNickname, scope],
   );
 
   const counts = useMemo(() => {
-    const c = { all: catFiltered.length, image: 0, file: 0, codepr: 0, audio: 0, video: 0 };
-    for (const a of catFiltered) {
+    const c = { all: agentFiltered.length, image: 0, file: 0, codepr: 0, audio: 0, video: 0 };
+    for (const a of agentFiltered) {
       if (a.type === 'image') c.image++;
       else if (a.type === 'file') c.file++;
       else if (a.type === 'audio') c.audio++;
@@ -308,12 +308,12 @@ export function ArtifactsPanel({
       else c.codepr++; // code | pr
     }
     return c;
-  }, [catFiltered]);
+  }, [agentFiltered]);
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return catFiltered.filter((a) => inFilter(a, filter) && (!needle || a.name.toLowerCase().includes(needle)));
-  }, [catFiltered, filter, q]);
+    return agentFiltered.filter((a) => inFilter(a, filter) && (!needle || a.name.toLowerCase().includes(needle)));
+  }, [agentFiltered, filter, q]);
 
   // F232 Phase B: compute grouped view (only meaningful in global scope)
   const groups: ArtifactGroup[] = useMemo(() => {
@@ -329,7 +329,7 @@ export function ArtifactsPanel({
   const groupingChips: Array<[GroupingMode, string]> = [
     ['time', '时间'],
     ['thread', '对话'],
-    ['cat', '猫'],
+    ['agent', '角色'],
   ];
 
   const chips: Array<[FilterKey, string, number]> = [
@@ -343,7 +343,7 @@ export function ArtifactsPanel({
 
   return (
     <aside
-      className="flex flex-col overflow-hidden bg-cafe-surface text-cafe"
+      className="flex flex-col overflow-hidden bg-studio-surface text-studio"
       style={width ? { width, flexShrink: 0 } : { flex: '1 1 0%', minWidth: 0 }}
     >
       {selected ? (
@@ -359,9 +359,9 @@ export function ArtifactsPanel({
       ) : (
         <>
           {/* Header — aligned with TaskBoardPanel / RecallPanel structure */}
-          <div className="border-b border-cafe px-3 py-2.5">
+          <div className="border-b border-studio px-3 py-2.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-cafe-secondary">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-studio-secondary">
                 <IconLayers />
                 产物
               </span>
@@ -370,7 +370,7 @@ export function ArtifactsPanel({
                   type="button"
                   onClick={onClose}
                   aria-label="关闭"
-                  className="flex text-cafe-muted transition-colors hover:text-cafe-secondary"
+                  className="flex text-studio-muted transition-colors hover:text-studio-secondary"
                 >
                   <IconX />
                 </button>
@@ -378,7 +378,7 @@ export function ArtifactsPanel({
             </div>
 
             {/* F232 Phase B: Scope toggle — matches recall panel [记忆流] [拉闸记录] pattern */}
-            <div className="mt-2 flex rounded-lg border border-cafe-subtle bg-cafe-surface-sunken p-0.5">
+            <div className="mt-2 flex rounded-lg border border-studio-subtle bg-studio-surface-sunken p-0.5">
               {(['thread', 'global'] as const).map((s) => (
                 <button
                   key={s}
@@ -386,8 +386,8 @@ export function ArtifactsPanel({
                   onClick={() => setScope(s)}
                   className={`flex-1 rounded-md px-2 py-1 text-micro font-medium transition-colors ${
                     scope === s
-                      ? 'bg-cafe-surface-elevated text-cafe-secondary shadow-sm'
-                      : 'text-cafe-muted hover:text-cafe-secondary'
+                      ? 'bg-studio-surface-elevated text-studio-secondary shadow-sm'
+                      : 'text-studio-muted hover:text-studio-secondary'
                   }`}
                 >
                   {s === 'thread' ? '当前对话' : '全局'}
@@ -395,20 +395,20 @@ export function ArtifactsPanel({
               ))}
             </div>
 
-            <div className="mt-1.5 text-micro text-cafe-muted">
+            <div className="mt-1.5 text-micro text-studio-muted">
               {loading
                 ? '加载中…'
                 : error
                   ? '加载失败，点筛选可重试'
                   : `共 ${counts.all} 项 · ${counts.image} 图 · ${counts.file} 文件 · ${counts.codepr} 代码/PR · ${counts.audio} 语音 · ${counts.video} 视频`}
             </div>
-            <label className="mt-2 flex items-center gap-2 rounded-lg border border-cafe-subtle bg-cafe-surface-sunken px-2.5 py-1.5 text-xs text-cafe-muted">
+            <label className="mt-2 flex items-center gap-2 rounded-lg border border-studio-subtle bg-studio-surface-sunken px-2.5 py-1.5 text-xs text-studio-muted">
               <IconSearch />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={scope === 'global' ? '搜索所有对话的产物…' : '在本 thread 的产物里搜…'}
-                className="flex-1 bg-transparent text-xs text-cafe outline-none placeholder:text-cafe-muted"
+                className="flex-1 bg-transparent text-xs text-studio outline-none placeholder:text-studio-muted"
               />
             </label>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -421,8 +421,8 @@ export function ArtifactsPanel({
                     onClick={() => setFilter(key)}
                     className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-micro transition-colors ${
                       on
-                        ? 'bg-cafe-crosspost/15 font-semibold text-cafe-crosspost'
-                        : 'bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-secondary'
+                        ? 'bg-studio-crosspost/15 font-semibold text-studio-crosspost'
+                        : 'bg-studio-surface-elevated text-studio-muted hover:text-studio-secondary'
                     }`}
                   >
                     {label} {n}
@@ -430,32 +430,32 @@ export function ArtifactsPanel({
                 );
               })}
             </div>
-            {/* F232 Phase B: Cat filter chips — only in global scope, when multiple cats */}
-            {scope === 'global' && catChips.length > 1 && (
+            {/* F232 Phase B: Agent filter chips — only in global scope, when multiple agents */}
+            {scope === 'global' && agentChips.length > 1 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-micro text-cafe-muted">猫:</span>
+                <span className="text-micro text-studio-muted">角色:</span>
                 <button
                   type="button"
-                  onClick={() => setCatFilter(null)}
+                  onClick={() => setAgentFilter(null)}
                   className={`rounded-full px-2 py-0.5 text-micro transition-colors ${
-                    catFilter === null
-                      ? 'bg-cafe-crosspost/15 font-semibold text-cafe-crosspost'
-                      : 'bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-secondary'
+                    agentFilter === null
+                      ? 'bg-studio-crosspost/15 font-semibold text-studio-crosspost'
+                      : 'bg-studio-surface-elevated text-studio-muted hover:text-studio-secondary'
                   }`}
                 >
                   全部
                 </button>
-                {catChips.map((chip) => {
-                  const on = catFilter === chip.catId;
+                {agentChips.map((chip) => {
+                  const on = agentFilter === chip.agentId;
                   return (
                     <button
-                      key={chip.catId}
+                      key={chip.agentId}
                       type="button"
-                      onClick={() => setCatFilter(on ? null : chip.catId)}
+                      onClick={() => setAgentFilter(on ? null : chip.agentId)}
                       className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-micro transition-colors ${
                         on
-                          ? 'bg-cafe-crosspost/15 font-semibold text-cafe-crosspost'
-                          : 'bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-secondary'
+                          ? 'bg-studio-crosspost/15 font-semibold text-studio-crosspost'
+                          : 'bg-studio-surface-elevated text-studio-muted hover:text-studio-secondary'
                       }`}
                     >
                       {chip.label} {chip.count}
@@ -467,7 +467,7 @@ export function ArtifactsPanel({
             {/* F232 Phase B: Grouping chips — only in global scope */}
             {scope === 'global' && (
               <div className="mt-2 flex items-center gap-1.5">
-                <span className="text-micro text-cafe-muted">分组:</span>
+                <span className="text-micro text-studio-muted">分组:</span>
                 {groupingChips.map(([mode, label]) => {
                   const on = grouping === mode;
                   return (
@@ -480,8 +480,8 @@ export function ArtifactsPanel({
                       }}
                       className={`rounded-full px-2 py-0.5 text-micro transition-colors ${
                         on
-                          ? 'bg-cafe-crosspost/15 font-semibold text-cafe-crosspost'
-                          : 'bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-secondary'
+                          ? 'bg-studio-crosspost/15 font-semibold text-studio-crosspost'
+                          : 'bg-studio-surface-elevated text-studio-muted hover:text-studio-secondary'
                       }`}
                     >
                       {label}
@@ -494,7 +494,7 @@ export function ArtifactsPanel({
           {/* List */}
           <div className="flex-1 overflow-y-auto">
             {visible.length === 0 ? (
-              <div className="px-3 py-8 text-center text-xs text-cafe-muted">{loading ? '' : '该类型暂无产物'}</div>
+              <div className="px-3 py-8 text-center text-xs text-studio-muted">{loading ? '' : '该类型暂无产物'}</div>
             ) : (
               groups.map((group) => {
                 const isOpen = !collapsed.has(group.id);
@@ -505,11 +505,11 @@ export function ArtifactsPanel({
                       <button
                         type="button"
                         onClick={() => toggleCollapse(group.id)}
-                        className="flex w-full items-center gap-1.5 border-b border-cafe-subtle bg-cafe-surface-sunken px-3 py-2 text-left"
+                        className="flex w-full items-center gap-1.5 border-b border-studio-subtle bg-studio-surface-sunken px-3 py-2 text-left"
                       >
                         <IconChevron open={isOpen} />
-                        <span className="flex-1 truncate text-xs font-semibold text-cafe-secondary">{group.label}</span>
-                        <span className="text-micro text-cafe-muted">{group.count}</span>
+                        <span className="flex-1 truncate text-xs font-semibold text-studio-secondary">{group.label}</span>
+                        <span className="text-micro text-studio-muted">{group.count}</span>
                       </button>
                     )}
                     {isOpen &&
@@ -519,7 +519,7 @@ export function ArtifactsPanel({
                           a={a}
                           index={i}
                           grouping={grouping}
-                          resolveNick={(id) => getCatById(id)?.nickname}
+                          resolveNick={(id) => getAgentById(id)?.nickname}
                           onSelect={setSelected}
                           onJump={handleJump}
                         />

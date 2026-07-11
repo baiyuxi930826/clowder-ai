@@ -1,6 +1,6 @@
 /**
  * F232 Phase B: Server-side query params for GET /api/artifacts.
- * Tests ?type=X&cat=X&q=keyword filtering at the API level.
+ * Tests ?type=X&agent=X&q=keyword filtering at the API level.
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
@@ -15,7 +15,7 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     app = null;
   });
 
-  const AUTH = { 'x-cat-cafe-user': 'alice' };
+  const AUTH = { 'x-agent-studio-user': 'alice' };
 
   /**
    * Builds a Fastify app with threadStore.list() returning multiple threads,
@@ -49,7 +49,7 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
   const messagesT1 = [
     {
       id: 'm1',
-      catId: 'opus',
+      agentId: 'opus',
       timestamp: 300,
       extra: {
         rich: {
@@ -66,7 +66,7 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     },
     {
       id: 'm2',
-      catId: 'opus',
+      agentId: 'opus',
       timestamp: 200,
       extra: {
         rich: {
@@ -78,7 +78,7 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
   const messagesT2 = [
     {
       id: 'm3',
-      catId: 'codex',
+      agentId: 'codex',
       timestamp: 250,
       extra: {
         rich: {
@@ -88,7 +88,7 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     },
     {
       id: 'm4',
-      catId: 'sonnet',
+      agentId: 'sonnet',
       timestamp: 150,
       extra: {
         rich: {
@@ -98,12 +98,12 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     },
   ];
 
-  // Message with null catId (system/unknown origin)
+  // Message with null agentId (system/unknown origin)
   const T3 = { id: 'T3', title: 'System Thread', createdBy: 'alice' };
   const messagesT3 = [
     {
       id: 'm5',
-      catId: null,
+      agentId: null,
       timestamp: 100,
       extra: {
         rich: {
@@ -130,30 +130,30 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     assert.equal(body.total, 4);
   });
 
-  // --- ?cat= filter ---
-  it('?cat=opus returns only opus artifacts', async () => {
+  // --- ?agent= filter ---
+  it('?agent=opus returns only opus artifacts', async () => {
     app = await seedApp();
-    const res = await app.inject({ method: 'GET', url: '/api/artifacts?cat=opus', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/api/artifacts?agent=opus', headers: AUTH });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.ok(body.artifacts.length > 0, 'should have opus artifacts');
     assert.ok(
-      body.artifacts.every((a) => a.catId === 'opus'),
+      body.artifacts.every((a) => a.agentId === 'opus'),
       'all artifacts should be by opus',
     );
     assert.equal(body.total, body.artifacts.length);
   });
 
-  it('?cat=codex returns only codex artifacts', async () => {
+  it('?agent=codex returns only codex artifacts', async () => {
     app = await seedApp();
-    const res = await app.inject({ method: 'GET', url: '/api/artifacts?cat=codex', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/api/artifacts?agent=codex', headers: AUTH });
     const body = JSON.parse(res.body);
-    assert.ok(body.artifacts.every((a) => a.catId === 'codex'));
+    assert.ok(body.artifacts.every((a) => a.agentId === 'codex'));
   });
 
-  it('?cat=nonexistent returns empty', async () => {
+  it('?agent=nonexistent returns empty', async () => {
     app = await seedApp();
-    const res = await app.inject({ method: 'GET', url: '/api/artifacts?cat=nonexistent', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/api/artifacts?agent=nonexistent', headers: AUTH });
     const body = JSON.parse(res.body);
     assert.equal(body.artifacts.length, 0);
     assert.equal(body.total, 0);
@@ -200,19 +200,19 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
   });
 
   // --- Combined filters ---
-  it('?type=file&cat=codex narrows to codex files only', async () => {
+  it('?type=file&agent=codex narrows to codex files only', async () => {
     app = await seedApp();
-    const res = await app.inject({ method: 'GET', url: '/api/artifacts?type=file&cat=codex', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/api/artifacts?type=file&agent=codex', headers: AUTH });
     const body = JSON.parse(res.body);
     assert.ok(body.artifacts.length > 0);
-    assert.ok(body.artifacts.every((a) => a.type === 'file' && a.catId === 'codex'));
+    assert.ok(body.artifacts.every((a) => a.type === 'file' && a.agentId === 'codex'));
   });
 
-  it('?cat=opus&q=index narrows to opus artifacts matching "index"', async () => {
+  it('?agent=opus&q=index narrows to opus artifacts matching "index"', async () => {
     app = await seedApp();
-    const res = await app.inject({ method: 'GET', url: '/api/artifacts?cat=opus&q=index', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/api/artifacts?agent=opus&q=index', headers: AUTH });
     const body = JSON.parse(res.body);
-    assert.ok(body.artifacts.every((a) => a.catId === 'opus' && a.name.toLowerCase().includes('index')));
+    assert.ok(body.artifacts.every((a) => a.agentId === 'opus' && a.name.toLowerCase().includes('index')));
   });
 
   // --- Duplicate query param robustness (cloud P2: array q → 500) ---
@@ -222,19 +222,19 @@ describe('GET /api/artifacts — server-side query params (F232 Phase B)', () =>
     assert.equal(res.statusCode, 200, 'should not 500 on duplicate q param');
   });
 
-  // --- ?cat=— filters null-catId artifacts (P1 fix: sentinel normalization) ---
-  it('?cat=— returns artifacts with null catId', async () => {
+  // --- ?agent=— filters null-agentId artifacts (P1 fix: sentinel normalization) ---
+  it('?agent=— returns artifacts with null agentId', async () => {
     app = await makeApp({
       threads: [T1, T2, T3],
       threadMessages: { T1: messagesT1, T2: messagesT2, T3: messagesT3 },
     });
     const res = await app.inject({
       method: 'GET',
-      url: `/api/artifacts?cat=${encodeURIComponent('—')}`,
+      url: `/api/artifacts?agent=${encodeURIComponent('—')}`,
       headers: AUTH,
     });
     const body = JSON.parse(res.body);
-    assert.equal(body.artifacts.length, 1, 'should find the null-catId artifact');
-    assert.equal(body.artifacts[0].catId, null);
+    assert.equal(body.artifacts.length, 1, 'should find the null-agentId artifact');
+    assert.equal(body.artifacts[0].agentId, null);
   });
 });

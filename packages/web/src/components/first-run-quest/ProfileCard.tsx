@@ -87,12 +87,12 @@ export function ProfileCard({
     <div className={`rounded-lg border transition-all duration-200 ${borderClass}`}>
       <button type="button" onClick={onSelect} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm">
         <span
-          className={`h-2 w-2 rounded-full ${isSelected ? 'bg-[var(--semantic-warning)]' : 'bg-cafe-surface-sunken'}`}
+          className={`h-2 w-2 rounded-full ${isSelected ? 'bg-[var(--semantic-warning)]' : 'bg-studio-surface-sunken'}`}
         />
-        <span className="flex-1 font-medium text-cafe">{profile.displayName ?? profile.name ?? profile.id}</span>
-        <span className="text-xs text-cafe-muted">{profile.authType === 'oauth' ? 'OAuth' : 'API Key'}</span>
+        <span className="flex-1 font-medium text-studio">{profile.displayName ?? profile.name ?? profile.id}</span>
+        <span className="text-xs text-studio-muted">{profile.authType === 'oauth' ? 'OAuth' : 'API Key'}</span>
         <svg
-          className={`h-3 w-3 text-cafe-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+          className={`h-3 w-3 text-studio-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -107,13 +107,13 @@ export function ProfileCard({
           <div className="flex items-start justify-between">
             <div className="space-y-0.5">
               {profile.authType === 'oauth' ? (
-                <p className="text-xs text-cafe-muted">OAuth 认证账号</p>
+                <p className="text-xs text-studio-muted">OAuth 认证账号</p>
               ) : (
                 <>
-                  <p className="truncate text-xs text-cafe-muted">
+                  <p className="truncate text-xs text-studio-muted">
                     {profile.baseUrl || (profile.clientId && PROVIDER_DEFAULT_HOST[profile.clientId]) || ''}
                   </p>
-                  <p className="text-xs text-cafe-muted">API Key: {profile.hasApiKey ? '已配置' : '未配置'}</p>
+                  <p className="text-xs text-studio-muted">API Key: {profile.hasApiKey ? '已配置' : '未配置'}</p>
                 </>
               )}
             </div>
@@ -131,7 +131,7 @@ export function ProfileCard({
 
           {/* Model chips with add/delete */}
           <div>
-            <p className="mb-1 text-xs font-medium text-cafe-muted">模型</p>
+            <p className="mb-1 text-xs font-medium text-studio-muted">模型</p>
             <div className="flex flex-wrap gap-1.5">
               {models.map((m) => (
                 <button
@@ -140,8 +140,8 @@ export function ProfileCard({
                   onClick={() => onModelSelect(m)}
                   className={`group flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                     selectedModel === m
-                      ? 'border-[var(--color-cafe-accent)] bg-[var(--accent-50)] text-[var(--color-cafe-accent)]'
-                      : 'border-[var(--console-border-soft)] text-cafe-muted hover:border-[var(--color-cafe-accent)]'
+                      ? 'border-[var(--color-studio-accent)] bg-[var(--accent-50)] text-[var(--color-studio-accent)]'
+                      : 'border-[var(--console-border-soft)] text-studio-muted hover:border-[var(--color-studio-accent)]'
                   }`}
                 >
                   {m}
@@ -158,7 +158,7 @@ export function ProfileCard({
                         handleRemove(m);
                       }
                     }}
-                    className="hidden text-cafe-muted hover:text-conn-red-text group-hover:inline"
+                    className="hidden text-studio-muted hover:text-conn-red-text group-hover:inline"
                   >
                     ×
                   </span>
@@ -174,19 +174,19 @@ export function ProfileCard({
                       if (e.key === 'Escape') setAddingModel(false);
                     }}
                     placeholder="model-id"
-                    className="w-36 rounded border border-[var(--color-cafe-accent)] px-2 py-0.5 text-xs"
+                    className="w-36 rounded border border-[var(--color-studio-accent)] px-2 py-0.5 text-xs"
                   />
                   <button
                     type="button"
                     onClick={handleAdd}
-                    className="text-xs text-[var(--color-cafe-accent)] hover:text-[var(--color-cafe-accent)]"
+                    className="text-xs text-[var(--color-studio-accent)] hover:text-[var(--color-studio-accent)]"
                   >
                     ✓
                   </button>
                   <button
                     type="button"
                     onClick={() => setAddingModel(false)}
-                    className="text-xs text-cafe-muted hover:text-cafe-secondary"
+                    className="text-xs text-studio-muted hover:text-studio-secondary"
                   >
                     ✕
                   </button>
@@ -195,14 +195,14 @@ export function ProfileCard({
                 <button
                   type="button"
                   onClick={() => setAddingModel(true)}
-                  className="rounded-lg border border-dashed border-[var(--console-border-soft)] px-2.5 py-1 text-xs text-cafe-muted hover:border-[var(--color-cafe-accent)] hover:text-[var(--color-cafe-accent)]"
+                  className="rounded-lg border border-dashed border-[var(--console-border-soft)] px-2.5 py-1 text-xs text-studio-muted hover:border-[var(--color-studio-accent)] hover:text-[var(--color-studio-accent)]"
                 >
                   + 添加
                 </button>
               )}
             </div>
             {models.length === 0 && !addingModel && (
-              <p className="mt-1 text-xs text-cafe-muted">{'暂无模型，请点击"+ 添加"后测试'}</p>
+              <p className="mt-1 text-xs text-studio-muted">{'暂无模型，请点击"+ 添加"后测试'}</p>
             )}
             {modelError && <p className="mt-1 text-xs text-conn-red-text">{modelError}</p>}
           </div>

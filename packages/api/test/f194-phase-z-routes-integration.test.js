@@ -5,7 +5,7 @@
  *   - parent recordStore invocation P1 status=running for ~4 minutes
  *   - child registry invocation C1 with parentInvocationId=P1, fresh draft for opus-47
  *   - tracker slot for opus-47 present
- *   - formal message persisted with extra.stream.invocationId=P1 (multi-cat chain mid-flight)
+ *   - formal message persisted with extra.stream.invocationId=P1 (multi-agent chain mid-flight)
  *
  * Pre-Phase-Z observed bug:
  *   - /messages.helper.active had {invocationId=P1, source=record-only} + {invocationId=C1, source=tracker+draft no-record}
@@ -14,7 +14,7 @@
  *   - User-facing: bubble timer chip stale (4 min) but content fresh (a58a8757 streaming)
  *
  * Post-Phase-Z expected:
- *   - helper.active = 1 entry per cat, source='parent+child+tracker', startedAt=child createdAt
+ *   - helper.active = 1 entry per agent, source='parent+child+tracker', startedAt=child createdAt
  *   - /queue.activeInvocations[].startedAt = child createdAt (NOT parent.updatedAt)
  *   - /messages: child draft surfaces (orphan filter respects child id namespace)
  *   - Both endpoints agree on namespace identity
@@ -24,9 +24,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const { DraftStore } = await import('../dist/domains/cats/services/stores/ports/DraftStore.js');
-const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { DraftStore } = await import('../dist/domains/agents/services/stores/ports/DraftStore.js');
+const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 const { messagesRoutes } = await import('../dist/routes/messages.js');
 const { queueRoutes } = await import('../dist/routes/queue.js');
 
@@ -36,7 +36,7 @@ const USER_ID = 'user-z';
 function makeStubRouter() {
   return {
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute', promptTags: [], targets: ['opus'] },
     }),
     route: async function* () {},
@@ -55,11 +55,11 @@ function makeStubSocketManager() {
   };
 }
 
-/** Minimal namespace-aware InvocationRegistry stub: returns parent/createdAt/catId for child ids */
+/** Minimal namespace-aware InvocationRegistry stub: returns parent/createdAt/agentId for child ids */
 function makeNamespaceRegistry({ turnRecords = {}, latestByCat = {} } = {}) {
   return {
     getRecord: async (id) => turnRecords[id] ?? null,
-    getLatestId: async (tid, cat) => latestByCat[`${tid}:${cat}`] ?? undefined,
+    getLatestId: async (tid, agent) => latestByCat[`${tid}:${agent}`] ?? undefined,
     register: () => {},
   };
 }
@@ -89,7 +89,7 @@ function makeTracker({ activeSlotsByThread = {}, userIds = {} } = {}) {
   return {
     has: () => false,
     getUserId: (tid, cid) => userIds[`${tid}:${cid}`] ?? null,
-    cancel: () => ({ cancelled: false, catIds: [] }),
+    cancel: () => ({ cancelled: false, agentIds: [] }),
     getActiveSlots: (tid) => activeSlotsByThread[tid] ?? [],
   };
 }
@@ -100,14 +100,14 @@ function makeRecord({
   userId = USER_ID,
   status = 'running',
   updatedAt,
-  targetCats = ['opus'],
+  targetAgents = ['opus'],
 }) {
   return {
     id,
     threadId,
     userId,
     userMessageId: null,
-    targetCats,
+    targetAgents,
     intent: 'execute',
     status,
     idempotencyKey: `key-${id}`,
@@ -156,7 +156,7 @@ async function injectMessages(app) {
   const res = await app.inject({
     method: 'GET',
     url: `/api/messages?threadId=${THREAD_ID}`,
-    headers: { 'x-cat-cafe-user': USER_ID },
+    headers: { 'x-agent-studio-user': USER_ID },
   });
   return { statusCode: res.statusCode, body: res.json() };
 }
@@ -165,7 +165,7 @@ async function injectQueue(app) {
   const res = await app.inject({
     method: 'GET',
     url: `/api/threads/${THREAD_ID}/queue`,
-    headers: { 'x-cat-cafe-user': USER_ID },
+    headers: { 'x-agent-studio-user': USER_ID },
   });
   return { statusCode: res.statusCode, body: res.json() };
 }
@@ -186,14 +186,14 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
       userId: USER_ID,
       threadId: THREAD_ID,
       invocationId: childId, // child registry id (different from parent.id)
-      catId: 'opus',
+      agentId: 'opus',
       content: 'streaming current turn...',
       createdAt: childCreatedAt,
       updatedAt: now - 100,
     });
 
     const tracker = makeTracker({
-      activeSlotsByThread: { [THREAD_ID]: [{ catId: 'opus', startedAt: childCreatedAt }] },
+      activeSlotsByThread: { [THREAD_ID]: [{ agentId: 'opus', startedAt: childCreatedAt }] },
       userIds: { [`${THREAD_ID}:opus`]: USER_ID },
     });
 
@@ -203,7 +203,7 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: childCreatedAt,
         },
       },
@@ -218,8 +218,8 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
 
       const queue = await injectQueue(app);
       assert.equal(queue.statusCode, 200);
-      assert.equal(queue.body.activeInvocations.length, 1, 'must collapse parent+child to 1 cat slot');
-      assert.equal(queue.body.activeInvocations[0].catId, 'opus');
+      assert.equal(queue.body.activeInvocations.length, 1, 'must collapse parent+child to 1 agent slot');
+      assert.equal(queue.body.activeInvocations[0].agentId, 'opus');
       assert.equal(
         queue.body.activeInvocations[0].startedAt,
         childCreatedAt,
@@ -236,16 +236,16 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
       // Draft for child should surface (not orphan-filtered)
       const draftItem = (msgs.body.messages ?? msgs.body ?? []).find?.((m) => m.id === `draft-${childId}`);
       assert.ok(draftItem, 'child draft must surface in /messages (orphan filter respects child id namespace)');
-      assert.equal(draftItem.catId, 'opus');
+      assert.equal(draftItem.agentId, 'opus');
       assert.equal(draftItem.isDraft, true);
 
-      // Cross-endpoint consistency: same cat live on both sides
-      const queueLiveCats = new Set(queue.body.activeInvocations.map((s) => s.catId));
-      const messagesLiveCats = new Set([draftItem].map((m) => m.catId));
+      // Cross-endpoint consistency: same agent live on both sides
+      const queueLiveCats = new Set(queue.body.activeInvocations.map((s) => s.agentId));
+      const messagesLiveCats = new Set([draftItem].map((m) => m.agentId));
       assert.deepEqual(
         [...queueLiveCats].sort(),
         [...messagesLiveCats].sort(),
-        '/queue and /messages MUST agree on which cats are live (canonical view)',
+        '/queue and /messages MUST agree on which agents are live (canonical view)',
       );
     } finally {
       Date.now = origNow;
@@ -253,7 +253,7 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
     }
   });
 
-  it("cat-slot reuse zombie: old parent record + no own child draft + cat slot held by NEW parent's child draft → old parent suppressed from active (new-parent live surfaces)", async () => {
+  it("agent-slot reuse zombie: old parent record + no own child draft + agent slot held by NEW parent's child draft → old parent suppressed from active (new-parent live surfaces)", async () => {
     const now = 20_000_000;
     const oldParentId = 'old-parent';
     const newParentId = 'new-parent';
@@ -261,7 +261,7 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
     const newChildCreatedAt = now - 5_000;
     const oldParent = makeRecord({ id: oldParentId, updatedAt: now - 100_000 });
     // Cloud R2 P1: new-parent must also be a running record + have fresh draft, not just registry pointer.
-    const newParent = makeRecord({ id: newParentId, updatedAt: now - 6_000, targetCats: ['opus'] });
+    const newParent = makeRecord({ id: newParentId, updatedAt: now - 6_000, targetAgents: ['opus'] });
     const recordStore = makeRecordStore([oldParent, newParent]);
 
     const draftStore = new DraftStore();
@@ -269,14 +269,14 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
       userId: USER_ID,
       threadId: THREAD_ID,
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'new chain streaming...',
       createdAt: newChildCreatedAt,
       updatedAt: now - 100,
     });
 
     const tracker = makeTracker({
-      activeSlotsByThread: { [THREAD_ID]: [{ catId: 'opus', startedAt: now - 5_000 }] },
+      activeSlotsByThread: { [THREAD_ID]: [{ agentId: 'opus', startedAt: now - 5_000 }] },
       userIds: { [`${THREAD_ID}:opus`]: USER_ID },
     });
 
@@ -286,7 +286,7 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
           parentInvocationId: newParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newChildCreatedAt,
         },
       },
@@ -302,7 +302,7 @@ describe('F194 Phase Z4 — runtime split symptom reproduction (paired /messages
       assert.equal(queue.statusCode, 200);
       // new-parent's chain is live (not 0); old-parent suppressed from active and zombied.
       assert.equal(queue.body.activeInvocations.length, 1, 'new-parent live chain surfaces (old-parent suppressed)');
-      assert.equal(queue.body.activeInvocations[0].catId, 'opus');
+      assert.equal(queue.body.activeInvocations[0].agentId, 'opus');
       assert.equal(queue.body.activeInvocations[0].startedAt, newChildCreatedAt);
     } finally {
       Date.now = origNow;

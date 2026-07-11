@@ -1,12 +1,12 @@
 /**
  * F128: Thread proposal types.
  *
- * Cats propose a new thread via `cat_cafe_propose_thread`; the user
+ * Agents propose a new thread via `agent_studio_propose_thread`; the user
  * sees a card, edits if needed, and approves or rejects. Only on
  * approve does the backend actually create a thread.
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 /**
  * Status lifecycle:
@@ -30,7 +30,7 @@ export type ProposalStatus = 'pending' | 'approving' | 'approved' | 'rejected';
 export type ReportingMode = 'none' | 'final-only' | 'state-transitions' | 'blocking-ack';
 
 /**
- * A thread proposal created by a cat, awaiting user decision.
+ * A thread proposal created by a agent, awaiting user decision.
  */
 export interface ThreadProposal {
   proposalId: string;
@@ -39,13 +39,13 @@ export interface ThreadProposal {
   // Source / lineage
   sourceThreadId: string;
   sourceInvocationId: string;
-  sourceCatId: CatId;
+  sourceAgentId: AgentId;
 
   // Prefilled fields (user may override at approve time)
   title: string;
   reason: string;
   parentThreadId: string; // defaults to sourceThreadId at create time
-  preferredCats: CatId[]; // empty array if none
+  preferredAgents: AgentId[]; // empty array if none
   initialMessage?: string;
   /**
    * F128: how this sub-thread reports back to its source thread.
@@ -88,13 +88,13 @@ export interface ThreadProposal {
 
 /**
  * Fields the user may override at approve time.
- * `null` means "clear the field" for preferredCats/initialMessage;
+ * `null` means "clear the field" for preferredAgents/initialMessage;
  * `undefined` means "keep the proposal's prefilled value".
  */
 export interface ProposalApproveOverrides {
   title?: string;
   parentThreadId?: string;
-  preferredCats?: CatId[];
+  preferredAgents?: AgentId[];
   initialMessage?: string | null;
   /**
    * F128: project ownership for the child thread, overridable at approve time. The route
@@ -105,7 +105,7 @@ export interface ProposalApproveOverrides {
   projectPath?: string;
   /**
    * F128 Phase AC: final reporting contract chosen on the approval card. The child thread's
-   * injected protocol must use this final value, not necessarily the cat's proposal default.
+   * injected protocol must use this final value, not necessarily the agent's proposal default.
    */
   reportingMode?: ReportingMode;
 }

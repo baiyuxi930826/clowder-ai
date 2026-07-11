@@ -33,11 +33,11 @@ export const DEFAULT_CAPABILITY_WAKEUP_RULES: CapabilityWakeupRule[] = [
     },
   },
 
-  // workspace-navigator — text patterns where cat should open files/dirs to show co-creator
+  // workspace-navigator — text patterns where agent should open files/dirs to show the owner
   // 砚砚 R1 P1 PR-2 review: `text_pattern_then_capability` evaluator uses
   // `patterns.every(...)` (AND semantics) — multi-element array requires ALL phrases
   // in same transcript, effectively unmatchable. Fix: single regex with alternation.
-  // (Trial fires when transcript hints user wants visual context but cat hasn't navigated.)
+  // (Trial fires when transcript hints user wants visual context but agent hasn't navigated.)
   {
     id: 'workspace-navigator-show-file-request',
     capability: 'workspace-navigator',
@@ -48,7 +48,7 @@ export const DEFAULT_CAPABILITY_WAKEUP_RULES: CapabilityWakeupRule[] = [
     },
   },
 
-  // browser-preview — text patterns where cat should preview a frontend page
+  // browser-preview — text patterns where agent should preview a frontend page
   // Same alternation pattern (砚砚 R1 P1 PR-2 review fix).
   {
     id: 'browser-preview-see-effect-request',
@@ -77,7 +77,7 @@ export const DEFAULT_CAPABILITY_WAKEUP_RULES: CapabilityWakeupRule[] = [
   textRule(
     'expert-panel-multi-perspective-request',
     'expert-panel',
-    '多猫|专家团|多视角|辩论|架构决定|brainstorm|expert panel',
+    '多智能体|专家团|多视角|辩论|架构决定|brainstorm|expert panel',
   ),
   textRule(
     'propose-thread-new-scope-request',

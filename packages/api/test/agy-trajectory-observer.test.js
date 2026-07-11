@@ -22,7 +22,7 @@ const {
   resolveAgyAppDataDir,
   sameAgyDbFileIdentity,
   sameAgyStepsPrefixFingerprint,
-} = await import('../dist/domains/cats/services/agents/providers/agy-trajectory-observer.js');
+} = await import('../dist/domains/agents/services/agents/providers/agy-trajectory-observer.js');
 
 const STEPS_SCHEMA = `CREATE TABLE steps (
   idx integer, step_type integer NOT NULL DEFAULT 0, status integer NOT NULL DEFAULT 0,
@@ -415,6 +415,22 @@ test('observeAgyProgress revalidates a baseline after observer creation', async 
       }
     },
     pollIntervalMs: 1,
+    createObserver: (currentDbPath) => {
+      let inner = new AgyTrajectoryObserver(currentDbPath);
+      return {
+        poll: (cursor) => {
+          try {
+            return inner.poll(cursor);
+          } finally {
+            inner.close();
+            inner = new AgyTrajectoryObserver(currentDbPath);
+          }
+        },
+        close: () => {
+          inner.close();
+        },
+      };
+    },
   });
   const events = [];
   for await (const e of gen) events.push(e);

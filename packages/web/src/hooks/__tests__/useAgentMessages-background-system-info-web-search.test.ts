@@ -9,7 +9,7 @@ function createMockStore(overrides: Record<string, unknown> = {}) {
     appendToThreadMessage: vi.fn(),
     appendToolEventToThread: vi.fn(),
     appendRichBlockToThread: vi.fn(),
-    setThreadCatInvocation: vi.fn(),
+    setThreadAgentInvocation: vi.fn(),
     setThreadMessageMetadata: vi.fn(),
     setThreadMessageUsage: vi.fn(),
     setThreadMessageThinking: vi.fn(),
@@ -19,12 +19,12 @@ function createMockStore(overrides: Record<string, unknown> = {}) {
     setThreadHasActiveInvocation: vi.fn(),
     addThreadActiveInvocation: vi.fn(),
     removeThreadActiveInvocation: vi.fn(),
-    updateThreadCatStatus: vi.fn(),
+    updateThreadAgentStatus: vi.fn(),
     batchStreamChunkUpdate: vi.fn(),
     clearThreadActiveInvocation: vi.fn(),
     replaceThreadMessageId: vi.fn(),
     patchThreadMessage: vi.fn(),
-    getThreadState: vi.fn(() => ({ messages: [], catStatuses: {}, catInvocations: {} })),
+    getThreadState: vi.fn(() => ({ messages: [], agentStatuses: {}, agentInvocations: {} })),
     ...overrides,
   };
 }
@@ -49,9 +49,9 @@ describe('consumeBackgroundSystemInfo web_search', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
-      content: JSON.stringify({ type: 'web_search', catId: 'codex', count: 1 }),
+      content: JSON.stringify({ type: 'web_search', agentId: 'codex', count: 1 }),
       timestamp: Date.now(),
     };
 
@@ -60,13 +60,13 @@ describe('consumeBackgroundSystemInfo web_search', () => {
     expect(result.consumed).toBe(true);
   });
 
-  // F210 H3: background path agy_trajectory_progress → 累积到 thread 级 catStatusDetails（折叠单行），
+  // F210 H3: background path agy_trajectory_progress → 累积到 thread 级 agentStatusDetails（折叠单行），
   // 不渲染 raw JSON system bubble（承接 H1-hotfix）。砚砚 scope：active+background 都覆盖。
-  it('consumes agy_trajectory_progress → updateThreadCatStatus detail, no raw bubble (H3 background)', () => {
+  it('consumes agy_trajectory_progress → updateThreadAgentStatus detail, no raw bubble (H3 background)', () => {
     const options = createMockOptions();
     const msg = {
       type: 'system_info',
-      catId: 'gemini',
+      agentId: 'gemini',
       threadId: 'thread-1',
       content: JSON.stringify({
         type: 'agy_trajectory_progress',
@@ -81,7 +81,7 @@ describe('consumeBackgroundSystemInfo web_search', () => {
     const result = consumeBackgroundSystemInfo(msg, undefined, options);
 
     expect(result.consumed).toBe(true);
-    expect(options.store.updateThreadCatStatus).toHaveBeenCalledWith(
+    expect(options.store.updateThreadAgentStatus).toHaveBeenCalledWith(
       'thread-1',
       'gemini',
       'streaming',
@@ -91,12 +91,12 @@ describe('consumeBackgroundSystemInfo web_search', () => {
     expect(options.store.addMessageToThread).not.toHaveBeenCalled();
   });
 
-  it('consumes invocation_created and resets stale taskProgress for that cat', () => {
+  it('consumes invocation_created and resets stale taskProgress for that agent', () => {
     const options = createMockOptions({
       getThreadState: vi.fn(() => ({
         messages: [],
-        catStatuses: {},
-        catInvocations: {
+        agentStatuses: {},
+        agentInvocations: {
           codex: {
             invocationId: 'inv-old',
             taskProgress: {
@@ -110,7 +110,7 @@ describe('consumeBackgroundSystemInfo web_search', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-new-2' }),
       timestamp: Date.now(),
@@ -119,7 +119,7 @@ describe('consumeBackgroundSystemInfo web_search', () => {
     const result = consumeBackgroundSystemInfo(msg, undefined, options);
 
     expect(result.consumed).toBe(true);
-    expect(options.store.setThreadCatInvocation).toHaveBeenCalledWith(
+    expect(options.store.setThreadAgentInvocation).toHaveBeenCalledWith(
       'thread-1',
       'codex',
       expect.objectContaining({
@@ -140,20 +140,20 @@ describe('consumeBackgroundSystemInfo web_search', () => {
           {
             id: 'bg-msg-1',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: 'partial chunk',
             isStreaming: true,
             timestamp: Date.now(),
           },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-new-3' }),
       timestamp: Date.now(),
@@ -170,14 +170,14 @@ describe('consumeBackgroundSystemInfo web_search', () => {
     );
   });
 
-  it('finalizes stale same-cat background stream before binding a new invocation', () => {
+  it('finalizes stale same-agent background stream before binding a new invocation', () => {
     const options = createMockOptions({
       getThreadState: vi.fn(() => ({
         messages: [
           {
             id: 'bg-old-bound',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: 'previous invocation finished in backend',
             isStreaming: true,
             origin: 'stream',
@@ -192,21 +192,21 @@ describe('consumeBackgroundSystemInfo web_search', () => {
           {
             id: 'bg-new-placeholder',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: '',
             isStreaming: true,
             origin: 'stream',
             timestamp: Date.now(),
           },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       invocationId: 'parent-new',
       turnInvocationId: 'turn-new',
@@ -216,7 +216,7 @@ describe('consumeBackgroundSystemInfo web_search', () => {
 
     const result = consumeBackgroundSystemInfo(
       msg,
-      { id: 'bg-old-bound', threadId: 'thread-1', catId: 'codex' },
+      { id: 'bg-old-bound', threadId: 'thread-1', agentId: 'codex' },
       options,
     );
 
@@ -240,20 +240,20 @@ describe('consumeBackgroundSystemInfo web_search', () => {
           {
             id: 'bg-msg-z3',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: 'partial chunk',
             isStreaming: true,
             timestamp: Date.now(),
           },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       invocationId: 'parent-chain-z3',
       turnInvocationId: 'turn-codex-z3',
@@ -280,12 +280,12 @@ describe('consumeBackgroundSystemInfo web_search', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'sonnet',
+      agentId: 'sonnet',
       threadId: 'thread-1',
       content: JSON.stringify({
         type: 'a2a_pingpong_terminated',
-        fromCatId: 'sonnet',
-        targetCatId: 'gpt52',
+        fromAgentId: 'sonnet',
+        targetAgentId: 'gpt52',
         pairCount: 4,
       }),
       timestamp: Date.now(),
@@ -305,7 +305,7 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
     const block = { id: 'rb-1', kind: 'audio', v: 1, url: '/api/tts/audio/test.wav', mimeType: 'audio/wav' };
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'rich_block', block }),
       timestamp: Date.now(),
@@ -319,7 +319,7 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
       'thread-1',
       expect.objectContaining({
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         isStreaming: true,
         origin: 'stream',
@@ -336,15 +336,15 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
   it('appends rich block to existing callback bubble without creating placeholder', () => {
     const options = createMockOptions({
       getThreadState: vi.fn(() => ({
-        messages: [{ id: 'cb-msg-1', type: 'assistant', catId: 'opus', origin: 'callback', content: 'done' }],
-        catStatuses: {},
-        catInvocations: {},
+        messages: [{ id: 'cb-msg-1', type: 'assistant', agentId: 'opus', origin: 'callback', content: 'done' }],
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
     const block = { id: 'rb-2', kind: 'audio', v: 1, url: '/api/tts/audio/test2.wav', mimeType: 'audio/wav' };
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'rich_block', block }),
       timestamp: Date.now(),
@@ -363,17 +363,17 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
     const options = createMockOptions({
       getThreadState: vi.fn(() => ({
         messages: [
-          { id: 'target-msg', type: 'assistant', catId: 'opus', origin: 'callback', content: 'response' },
-          { id: 'other-msg', type: 'assistant', catId: 'opus', origin: 'callback', content: 'later' },
+          { id: 'target-msg', type: 'assistant', agentId: 'opus', origin: 'callback', content: 'response' },
+          { id: 'other-msg', type: 'assistant', agentId: 'opus', origin: 'callback', content: 'later' },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
     const block = { id: 'rb-3', kind: 'audio', v: 1, url: '/api/tts/audio/test3.wav', mimeType: 'audio/wav' };
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'rich_block', block, messageId: 'target-msg' }),
       timestamp: Date.now(),
@@ -392,22 +392,22 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
           {
             id: 'bg-finalized-msg',
             type: 'assistant',
-            catId: 'opus',
+            agentId: 'opus',
             origin: 'stream',
             isStreaming: false,
             content: '🎵 已发！',
             timestamp: Date.now() - 1000,
           },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
     options.finalizedBgRefs.set('thread-1::opus', 'bg-finalized-msg');
     const block = { id: 'rb-z17-bg', kind: 'audio', v: 1, url: '/api/tts/audio/late.wav', mimeType: 'audio/wav' };
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'rich_block', block }),
       timestamp: Date.now(),
@@ -427,15 +427,15 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
           {
             id: 'bg-finalized-old-msg',
             type: 'assistant',
-            catId: 'opus',
+            agentId: 'opus',
             origin: 'stream',
             isStreaming: false,
             content: 'old voice done',
             timestamp: Date.now() - 1000,
           },
         ],
-        catStatuses: {},
-        catInvocations: {},
+        agentStatuses: {},
+        agentInvocations: {},
       })),
     });
     options.finalizedBgRefs.set('thread-1::opus', 'bg-finalized-old-msg');
@@ -448,7 +448,7 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
     };
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       invocationId: 'inv-new-bg',
       content: JSON.stringify({ type: 'rich_block', block }),
@@ -462,7 +462,7 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
     expect(options.store.addMessageToThread).toHaveBeenCalledWith(
       'thread-1',
       expect.objectContaining({
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         extra: {
           stream: { invocationId: 'inv-new-bg' },
@@ -476,12 +476,12 @@ describe('consumeBackgroundSystemInfo rich_block placeholder', () => {
 });
 
 describe('consumeBackgroundSystemInfo liveness_warning', () => {
-  it('consumes liveness_warning and updates catStatus + invocation snapshot (F118 parity)', () => {
+  it('consumes liveness_warning and updates agentStatus + invocation snapshot (F118 parity)', () => {
     const options = createMockOptions();
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({
         type: 'liveness_warning',
@@ -498,10 +498,10 @@ describe('consumeBackgroundSystemInfo liveness_warning', () => {
     const result = consumeBackgroundSystemInfo(msg, undefined, options);
 
     expect(result.consumed).toBe(true);
-    // Must update catStatus so ThinkingIndicator renders amber warning (not raw JSON)
-    expect(options.store.updateThreadCatStatus).toHaveBeenCalledWith('thread-1', 'opus', 'alive_but_silent');
+    // Must update agentStatus so ThinkingIndicator renders amber warning (not raw JSON)
+    expect(options.store.updateThreadAgentStatus).toHaveBeenCalledWith('thread-1', 'opus', 'alive_but_silent');
     // Must set invocation snapshot for the warning UI to display details
-    expect(options.store.setThreadCatInvocation).toHaveBeenCalledWith(
+    expect(options.store.setThreadAgentInvocation).toHaveBeenCalledWith(
       'thread-1',
       'opus',
       expect.objectContaining({
@@ -521,7 +521,7 @@ describe('consumeBackgroundSystemInfo liveness_warning', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-2',
       content: JSON.stringify({
         type: 'liveness_warning',
@@ -538,7 +538,7 @@ describe('consumeBackgroundSystemInfo liveness_warning', () => {
     const result = consumeBackgroundSystemInfo(msg, undefined, options);
 
     expect(result.consumed).toBe(true);
-    expect(options.store.updateThreadCatStatus).toHaveBeenCalledWith('thread-2', 'codex', 'suspected_stall');
+    expect(options.store.updateThreadAgentStatus).toHaveBeenCalledWith('thread-2', 'codex', 'suspected_stall');
   });
 
   it('consumes timeout_diagnostics without rendering raw JSON', () => {
@@ -546,11 +546,11 @@ describe('consumeBackgroundSystemInfo liveness_warning', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({
         type: 'timeout_diagnostics',
-        catId: 'opus',
+        agentId: 'opus',
         firstEvent: 'item.streaming',
         lastEvent: 'item.completed',
         durationMs: 45000,
@@ -572,7 +572,7 @@ describe('consumeBackgroundSystemInfo warning + telemetry suppression', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'warning', message: 'API rate limit approaching' }),
       timestamp: Date.now(),
@@ -590,7 +590,7 @@ describe('consumeBackgroundSystemInfo warning + telemetry suppression', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'strategy_allow_compress', allowCompress: true }),
       timestamp: Date.now(),
@@ -607,7 +607,7 @@ describe('consumeBackgroundSystemInfo warning + telemetry suppression', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'tool_activity', toolName: 'view_file' }),
       timestamp: Date.now(),
@@ -624,7 +624,7 @@ describe('consumeBackgroundSystemInfo warning + telemetry suppression', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({
         type: 'mcp_server_status',
@@ -647,7 +647,7 @@ describe('consumeBackgroundSystemInfo warning + telemetry suppression', () => {
 
     const msg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       content: JSON.stringify({ type: 'resume_failure_stats', failures: 2, recovered: 1 }),
       timestamp: Date.now(),

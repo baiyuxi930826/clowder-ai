@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import { readCapabilitiesConfig } from '../../dist/config/capabilities/capability-orchestrator.js';
 import { readMountRules, validateMountRules, writeMountRules } from '../../dist/config/mount/mount-rules-store.js';
 
@@ -249,11 +249,11 @@ describe('MountRulesStore (F228)', () => {
     // Set up a v2 capabilities.json
     const v2Config = {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', source: 'cat-cafe', enabled: true }],
+      capabilities: [{ id: 'debugging', type: 'skill', source: 'agent-studio', enabled: true }],
       mountRules: [],
     };
-    await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
-    await writeFile(join(tempDir, '.cat-cafe/capabilities.json'), JSON.stringify(v2Config));
+    await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
+    await writeFile(join(tempDir, '.agent-studio/capabilities.json'), JSON.stringify(v2Config));
 
     const custom = {
       version: 1,
@@ -309,13 +309,13 @@ describe('MountRulesStore (F228)', () => {
           { name: 'kimi', path: '.kimi/skills', enabled: true },
         ],
       };
-      await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(mainDir, '.cat-cafe/capabilities.json'), JSON.stringify(mainConfig));
+      await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(mainDir, '.agent-studio/capabilities.json'), JSON.stringify(mainConfig));
 
       // External project: v2 config with no mountRules
       const extConfig = { version: 2, capabilities: [] };
-      await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(tempDir, '.cat-cafe/capabilities.json'), JSON.stringify(extConfig));
+      await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(tempDir, '.agent-studio/capabilities.json'), JSON.stringify(extConfig));
 
       // Without mainProjectRoot: falls back to DEFAULT (all enabled)
       const withoutMain = await readMountRules(tempDir);
@@ -344,8 +344,8 @@ describe('MountRulesStore (F228)', () => {
           { name: 'kimi', path: '.kimi/skills', enabled: true },
         ],
       };
-      await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(mainDir, '.cat-cafe/capabilities.json'), JSON.stringify(mainConfig));
+      await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(mainDir, '.agent-studio/capabilities.json'), JSON.stringify(mainConfig));
 
       const result = await readMountRules(mainDir, mainDir);
       assert.equal(
@@ -372,8 +372,8 @@ describe('MountRulesStore (F228)', () => {
           { name: 'kimi', path: '.kimi/skills', enabled: true },
         ],
       };
-      await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(mainDir, '.cat-cafe/capabilities.json'), JSON.stringify(mainConfig));
+      await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(mainDir, '.agent-studio/capabilities.json'), JSON.stringify(mainConfig));
 
       const projectOverride = {
         version: 1,
@@ -411,8 +411,8 @@ describe('MountRulesStore (F228)', () => {
           { name: 'kimi', path: '.kimi/skills', enabled: true },
         ],
       };
-      await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(mainDir, '.cat-cafe/capabilities.json'), JSON.stringify(mainConfig));
+      await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(mainDir, '.agent-studio/capabilities.json'), JSON.stringify(mainConfig));
 
       // External project: has its own mountRules (codex enabled)
       const extConfig = {
@@ -425,8 +425,8 @@ describe('MountRulesStore (F228)', () => {
           { name: 'kimi', path: '.kimi/skills', enabled: true },
         ],
       };
-      await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
-      await writeFile(join(tempDir, '.cat-cafe/capabilities.json'), JSON.stringify(extConfig));
+      await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
+      await writeFile(join(tempDir, '.agent-studio/capabilities.json'), JSON.stringify(extConfig));
 
       // Project's own mountRules should win over defaultMountRules
       const result = await readMountRules(tempDir, mainDir);
@@ -437,9 +437,9 @@ describe('MountRulesStore (F228)', () => {
   });
 
   test('readMountRules filters unsafe custom mountRules entries from v2 config', async () => {
-    await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
+    await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(tempDir, '.cat-cafe/capabilities.json'),
+      join(tempDir, '.agent-studio/capabilities.json'),
       JSON.stringify({
         version: 2,
         capabilities: [],
@@ -459,9 +459,9 @@ describe('MountRulesStore (F228)', () => {
   });
 
   test('readMountRules excludes disabled custom mountRules entries from v2 config', async () => {
-    await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
+    await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(tempDir, '.cat-cafe/capabilities.json'),
+      join(tempDir, '.agent-studio/capabilities.json'),
       JSON.stringify({
         version: 2,
         capabilities: [],
@@ -480,9 +480,9 @@ describe('MountRulesStore (F228)', () => {
   });
 
   test('readMountRules disables invalid standard mountRules entries from v2 config', async () => {
-    await mkdir(join(tempDir, '.cat-cafe'), { recursive: true });
+    await mkdir(join(tempDir, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(tempDir, '.cat-cafe/capabilities.json'),
+      join(tempDir, '.agent-studio/capabilities.json'),
       JSON.stringify({
         version: 2,
         capabilities: [],

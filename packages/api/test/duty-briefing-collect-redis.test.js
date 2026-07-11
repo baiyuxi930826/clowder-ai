@@ -29,14 +29,14 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'F233Collect');
-    RedisTaskStore = (await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js')).RedisTaskStore;
+    RedisTaskStore = (await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js')).RedisTaskStore;
     RedisInvocationRecordStore = (
-      await import('../dist/domains/cats/services/stores/redis/RedisInvocationRecordStore.js')
+      await import('../dist/domains/agents/services/stores/redis/RedisInvocationRecordStore.js')
     ).RedisInvocationRecordStore;
-    const mod = await import('../dist/domains/cats/services/duty-briefing/collectDutyBriefingInput.js');
+    const mod = await import('../dist/domains/agents/services/duty-briefing/collectDutyBriefingInput.js');
     collectTasks = mod.collectTasks;
     collectZombies = mod.collectZombies;
-    createRedisClient = (await import('@cat-cafe/shared/utils')).createRedisClient;
+    createRedisClient = (await import('@agent-studio/shared/utils')).createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
       await redis.ping();
@@ -84,7 +84,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
     const created = await store.create({
       threadId: 'thr-f167',
       userId: 'default-user',
-      targetCats: ['opus-47'],
+      targetAgents: ['opus-47'],
       intent: 'execute',
       idempotencyKey: 'idem-1',
     });
@@ -101,7 +101,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
     assert.equal(runningCount, 1, 'scanAll 找到 running record');
     assert.equal(runningZombieCount, 1, 'stale running 计入 runningZombieCount');
     assert.equal(zombies.length, 1, '无 fresh draft + 超 grace → zombie');
-    assert.equal(zombies[0].catId, 'opus-47');
+    assert.equal(zombies[0].agentId, 'opus-47');
     assert.equal(zombies[0].threadId, 'thr-f167');
     assert.equal(zombies[0].invocationId, created.invocationId);
   });
@@ -111,7 +111,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
     const created = await store.create({
       threadId: 'thr-x',
       userId: 'default-user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'idem-2',
     });
@@ -127,7 +127,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
     const created = await store.create({
       threadId: 'thr-y',
       userId: 'default-user',
-      targetCats: ['sonnet'],
+      targetAgents: ['sonnet'],
       intent: 'execute',
       idempotencyKey: 'idem-3',
     });
@@ -139,7 +139,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
           invocationId: created.invocationId,
           userId: 'default-user',
           threadId: 'thr-y',
-          catId: 'sonnet',
+          agentId: 'sonnet',
           content: '',
           updatedAt: future - 100_000,
         },
@@ -154,7 +154,7 @@ describe('F233 collect 层 — Redis-backed (Task 2.5)', { skip: redisIsolationS
     const created = await store.create({
       threadId: 'thr-failed',
       userId: 'default-user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'idem-failed',
     });

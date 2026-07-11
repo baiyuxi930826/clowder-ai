@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 const { MultiMentionOrchestrator } = await import(
-  '../dist/domains/cats/services/agents/routing/MultiMentionOrchestrator.js'
+  '../dist/domains/agents/services/agents/routing/MultiMentionOrchestrator.js'
 );
 
 describe('MultiMentionOrchestrator', () => {
@@ -188,7 +188,7 @@ describe('MultiMentionOrchestrator', () => {
     assert.equal(s, 'done');
   });
 
-  test('duplicate response from same cat is ignored', () => {
+  test('duplicate response from same agent is ignored', () => {
     const req = orch.create({
       threadId: 'thread1',
       initiator,
@@ -200,12 +200,12 @@ describe('MultiMentionOrchestrator', () => {
     orch.start(req.id);
 
     orch.recordResponse(req.id, catA, 'answer A');
-    // Same cat again — should not change status
+    // Same agent again — should not change status
     const s = orch.recordResponse(req.id, catA, 'answer A v2');
     assert.equal(s, 'partial');
   });
 
-  test('response from non-target cat is ignored', () => {
+  test('response from non-target agent is ignored', () => {
     const req = orch.create({
       threadId: 'thread1',
       initiator,
@@ -237,10 +237,10 @@ describe('MultiMentionOrchestrator', () => {
 
     const result = orch.getResult(req.id);
     assert.equal(result.responses.length, 2);
-    assert.equal(result.responses[0].catId, catA);
+    assert.equal(result.responses[0].agentId, catA);
     assert.equal(result.responses[0].content, 'answer A');
     assert.equal(result.responses[0].status, 'received');
-    assert.equal(result.responses[1].catId, catB);
+    assert.equal(result.responses[1].agentId, catB);
   });
 
   test('getResult for unknown id throws', () => {
@@ -280,8 +280,8 @@ describe('MultiMentionOrchestrator', () => {
     assert.equal(result.request.status, 'timeout');
     assert.equal(result.responses.length, 2);
     // catA received, catB timed out
-    const respA = result.responses.find((r) => r.catId === catA);
-    const respB = result.responses.find((r) => r.catId === catB);
+    const respA = result.responses.find((r) => r.agentId === catA);
+    const respB = result.responses.find((r) => r.agentId === catB);
     assert.equal(respA?.status, 'received');
     assert.equal(respB?.status, 'timeout');
   });
@@ -446,7 +446,7 @@ describe('MultiMentionOrchestrator', () => {
 
   // --- F108: Slot-specific cancel (AC-A9) ---
 
-  test('abortBySlot aborts only dispatches for a specific cat (F108 AC-A9)', () => {
+  test('abortBySlot aborts only dispatches for a specific agent (F108 AC-A9)', () => {
     const req = orch.create({
       threadId: 'thread-slot-cancel',
       initiator,

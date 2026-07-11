@@ -91,7 +91,7 @@ describe('Eval Manual Trigger Handlers (F192 OQ-21)', () => {
       assert.equal(result.ok, true);
       assert.equal(result.domainId, 'eval:a2a');
       assert.equal(result.threadId, 'thread_eval_a2a');
-      assert.equal(result.evalCatId, 'codex');
+      assert.equal(result.evalAgentId, 'codex');
       assert.equal(result.invocationTriggered, true);
       assert.equal(result.triggerOutcome, 'dispatched');
       assert.equal(result.messageId, 'msg-thread_eval_a2a');
@@ -101,9 +101,9 @@ describe('Eval Manual Trigger Handlers (F192 OQ-21)', () => {
       assert.equal(messageStoreCalls[0].userId, 'scheduler');
       assert.match(messageStoreCalls[0].content, /manual trigger by test-user/);
       assert.equal(triggerCalls.length, 1);
-      const [threadId, catId, userId, reason, msgId] = triggerCalls[0];
+      const [threadId, agentId, userId, reason, msgId] = triggerCalls[0];
       assert.equal(threadId, 'thread_eval_a2a');
-      assert.equal(catId, 'codex');
+      assert.equal(agentId, 'codex');
       assert.equal(userId, 'test-user');
       assert.match(reason, /Manual eval trigger.*eval:a2a/);
       assert.equal(msgId, 'msg-thread_eval_a2a');

@@ -21,14 +21,14 @@ vi.mock('@/utils/api-client', () => ({
 const TEST_THREAD = {
   id: 'thread_abc123',
   title: '和砚砚讨论家规',
-  projectPath: '/projects/cat-cafe',
+  projectPath: '/projects/agent-studio',
   createdBy: 'user1',
   participants: ['user1'],
   lastActiveAt: Date.now(),
   createdAt: Date.now() - 100000,
   pinned: false,
   favorited: false,
-  preferredCats: [] as string[],
+  preferredAgents: [] as string[],
 };
 
 let storeThreads = [TEST_THREAD];
@@ -44,10 +44,10 @@ const mockStore: Record<string, unknown> = {
   isLoadingThreads: false,
   setLoadingThreads: vi.fn(),
   updateThreadTitle: vi.fn(),
-  getThreadState: () => ({ catStatuses: {}, unreadCount: 0 }),
+  getThreadState: () => ({ agentStatuses: {}, unreadCount: 0 }),
   updateThreadPin: vi.fn(),
   updateThreadFavorite: vi.fn(),
-  updateThreadPreferredCats: vi.fn(),
+  updateThreadPreferredAgents: vi.fn(),
   threadStates: {},
   clearUnread: vi.fn(),
   clearAllUnread: vi.fn(),
@@ -62,8 +62,8 @@ vi.mock('@/stores/chatStore', () => {
   return { useChatStore: hook };
 });
 vi.mock('../TaskPanel', () => ({ TaskPanel: () => null }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => null, cats: [] }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => null, agents: [] }),
 }));
 
 function jsonOk(data: unknown) {

@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 
@@ -32,7 +32,7 @@ function stubMessageStoreWithUserFilter(messages = []) {
   return {
     getByThreadBefore: async (threadId, timestamp, limit, userId) => {
       let filtered = messages.filter((m) => m.threadId === threadId && !m.deletedAt && m.timestamp < timestamp);
-      if (userId) filtered = filtered.filter((m) => m.userId === userId || m.catId != null);
+      if (userId) filtered = filtered.filter((m) => m.userId === userId || m.agentId != null);
       return filtered.slice(-(limit ?? 50));
     },
   };
@@ -51,14 +51,14 @@ function stubThreadStore(data) {
     },
     get: async (id) => map.get(id) ?? null,
     list: async () => [...map.values()],
-    // F154: updatePreferredCats support
-    updatePreferredCats(threadId, catIds) {
+    // F154: updatePreferredAgents support
+    updatePreferredAgents(threadId, agentIds) {
       const thread = map.get(threadId);
       if (!thread) return;
-      if (catIds.length > 0) {
-        thread.preferredCats = [...new Set(catIds)];
+      if (agentIds.length > 0) {
+        thread.preferredAgents = [...new Set(agentIds)];
       } else {
-        delete thread.preferredCats;
+        delete thread.preferredAgents;
       }
     },
   };
@@ -76,7 +76,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', 'hello world');
     assert.equal(result.kind, 'not-command');
@@ -86,7 +86,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/unknown');
     assert.equal(result.kind, 'not-command');
@@ -105,20 +105,20 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/where');
     assert.equal(result.kind, 'where');
     assert.ok(result.response.includes('thread-a'));
     assert.ok(result.response.includes('飞书测试'));
-    assert.ok(result.response.includes('https://cafe.example.com/thread/thread-a'));
+    assert.ok(result.response.includes('https://studio.example.com/thread/thread-a'));
   });
 
   it('/where returns helpful message when no binding exists', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/where');
     assert.equal(result.kind, 'where');
@@ -129,7 +129,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/Where');
     assert.equal(result.kind, 'where');
@@ -149,13 +149,13 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/new 新话题');
     assert.equal(result.kind, 'new');
     assert.ok(result.newActiveThreadId);
     assert.ok(result.response.includes('新话题'));
-    assert.ok(result.response.includes('https://cafe.example.com/thread/'));
+    assert.ok(result.response.includes('https://studio.example.com/thread/'));
   });
 
   it('/new without title still creates thread', async () => {
@@ -172,7 +172,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/new');
     assert.equal(result.kind, 'new');
@@ -188,7 +188,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -206,7 +206,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.ok(result.response.includes('thread_mmj4lhqgcy0najsb'), 'Should show full ID, not truncated');
@@ -228,7 +228,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -241,7 +241,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -252,7 +252,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -277,20 +277,20 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use thread-ta');
     assert.equal(result.kind, 'use');
     assert.equal(result.newActiveThreadId, 'thread-target-xyz');
     assert.ok(result.response.includes('目标Thread'));
-    assert.ok(result.response.includes('https://cafe.example.com/thread/thread-target-xyz'));
+    assert.ok(result.response.includes('https://studio.example.com/thread/thread-target-xyz'));
   });
 
   it('/use with no match returns error', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use nonexistent');
     assert.equal(result.kind, 'use');
@@ -301,7 +301,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use');
     assert.equal(result.kind, 'use');
@@ -335,7 +335,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: store,
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use F088');
     assert.equal(result.kind, 'use');
@@ -368,7 +368,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: store,
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use f088');
     assert.equal(result.newActiveThreadId, 'thread-new');
@@ -388,7 +388,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: stubStore(),
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use F999');
     assert.equal(result.kind, 'use');
@@ -414,7 +414,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use 2');
     assert.equal(result.kind, 'use');
@@ -427,7 +427,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use 99');
     assert.equal(result.kind, 'use');
@@ -452,7 +452,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use 飞书');
     assert.equal(result.kind, 'use');
@@ -478,7 +478,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     // "/use login bug" should match "login bug" exactly, not "login feature" (more recent)
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use login bug');
@@ -504,7 +504,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use 飞书');
     assert.equal(result.newActiveThreadId, 'thread-new');
@@ -527,7 +527,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     // /use F088 won't match by feat (no backlogStore), won't match by index or ID prefix,
     // but WILL match by title substring since 'F088' appears in title
@@ -551,7 +551,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: stubStore(),
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -566,7 +566,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -600,7 +600,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: store,
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/use F088');
     assert.equal(result.kind, 'use');
@@ -627,7 +627,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread thread_mmvjdaq22cdzohww hi');
     assert.equal(result.kind, 'thread');
@@ -651,7 +651,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread thread_mmvj 你好呀');
     assert.equal(result.kind, 'thread');
@@ -674,7 +674,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: store,
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread thread-abc hello world 你好');
     assert.equal(result.forwardContent, 'hello world 你好');
@@ -695,7 +695,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     // Try to /thread to a foreign thread by exact ID
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread thread-foreign-secret hi');
@@ -708,7 +708,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread nonexistent hi');
     assert.equal(result.kind, 'thread');
@@ -720,7 +720,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread');
     assert.equal(result.kind, 'thread');
@@ -731,7 +731,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore([{ id: 'thread-abc', title: '测试' }]),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread thread-abc');
     assert.equal(result.kind, 'thread');
@@ -750,7 +750,7 @@ describe('ConnectorCommandLayer', () => {
       bindingStore: stubStore(),
       threadStore,
       backlogStore,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/threads');
     assert.equal(result.kind, 'threads');
@@ -762,7 +762,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(null),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/unbind');
     assert.equal(result.kind, 'unbind');
@@ -776,7 +776,7 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const connectorCommands = [
         '/where',
@@ -788,7 +788,8 @@ describe('ConnectorCommandLayer', () => {
         '/allow-group',
         '/deny-group',
         '/commands',
-        '/cats',
+        '/agents',
+        '/agents',
         '/status',
       ];
       for (const cmd of connectorCommands) {
@@ -810,7 +811,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore,
       threadStore: stubThreadStore({ id: 'thread-x', title: 'My Thread' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/unbind');
     assert.equal(result.kind, 'unbind');
@@ -826,13 +827,13 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/commands');
       assert.equal(result.kind, 'commands');
       assert.ok(result.response);
       assert.ok(result.response.includes('/commands'));
-      assert.ok(result.response.includes('/cats'));
+      assert.ok(result.response.includes('/agents'));
       assert.ok(result.response.includes('/where'));
       assert.ok(result.response.includes('/status'));
     });
@@ -841,7 +842,7 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/commands');
       assert.ok(result.cardActions, '/commands must return cardActions');
@@ -855,7 +856,7 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/commands');
       const historyAction = result.cardActions?.find((a) => a.value.cmd === '/history');
@@ -867,17 +868,17 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/Commands');
       assert.equal(result.kind, 'commands');
     });
   });
 
-  // --- F142: /cats ---
+  // --- F142: /agents ---
 
-  describe('/cats (F142)', () => {
-    it('returns formatted cat list for bound thread', async () => {
+  describe('/agents (F142)', () => {
+    it('returns formatted agent list for bound thread', async () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore({
           connectorId: 'feishu',
@@ -886,32 +887,48 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: '测试' }),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
         participantStore: {
-          getParticipantsWithActivity: async () => [{ catId: 'opus', lastMessageAt: 1000, messageCount: 5 }],
+          getParticipantsWithActivity: async () => [{ agentId: 'opus', lastMessageAt: 1000, messageCount: 5 }],
         },
         agentRegistry: { has: (id) => id === 'opus' },
-        catRoster: { opus: { displayName: '布偶猫', available: true } },
+        agentRoster: { opus: { displayName: 'Lead Architect', available: true } },
       });
-      const result = await layer.handle('feishu', 'chat1', 'user1', '/cats');
-      assert.equal(result.kind, 'cats');
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
+      assert.equal(result.kind, 'agents');
       assert.ok(result.response);
-      assert.ok(result.response.includes('参与猫'));
+      assert.ok(result.response.includes('参与 Agent'));
       assert.equal(result.contextThreadId, 't-bound');
+    });
+
+    it('keeps /agents as a compatibility alias', async () => {
+      const layer = new ConnectorCommandLayer({
+        bindingStore: stubStore({
+          connectorId: 'feishu',
+          externalChatId: 'chat1',
+          threadId: 't-bound',
+          userId: 'user1',
+        }),
+        threadStore: stubThreadStore({ id: 't-bound', title: '测试' }),
+        frontendBaseUrl: 'https://studio.example.com',
+      });
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
+      assert.equal(result.kind, 'agents');
+      assert.ok(result.response);
     });
 
     it('with no binding returns guidance', async () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
-      const result = await layer.handle('feishu', 'chat1', 'user1', '/cats');
-      assert.equal(result.kind, 'cats');
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
+      assert.equal(result.kind, 'agents');
       assert.ok(result.response.includes('没有绑定'));
     });
 
-    it('shows routable-not-joined and not-routable cats', async () => {
+    it('shows routable-not-joined and not-routable agents', async () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore({
           connectorId: 'feishu',
@@ -920,15 +937,15 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: '测试' }),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
         participantStore: { getParticipantsWithActivity: async () => [] },
         agentRegistry: { has: (id) => id === 'gpt52' },
-        catRoster: {
+        agentRoster: {
           gpt52: { displayName: 'GPT-5.4', available: true },
-          gemini: { displayName: '暹罗猫', available: false },
+          gemini: { displayName: 'Research Analyst', available: false },
         },
       });
-      const result = await layer.handle('feishu', 'chat1', 'user1', '/cats');
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
       assert.ok(result.response.includes('可调度'));
       assert.ok(result.response.includes('不可调度'));
     });
@@ -946,11 +963,11 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: 'F142 开发', createdAt: Date.now() - 86400000 }),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
         participantStore: {
           getParticipantsWithActivity: async () => [
-            { catId: 'opus', lastMessageAt: Date.now(), messageCount: 5 },
-            { catId: 'codex', lastMessageAt: Date.now() - 3600000, messageCount: 3 },
+            { agentId: 'opus', lastMessageAt: Date.now(), messageCount: 5 },
+            { agentId: 'codex', lastMessageAt: Date.now() - 3600000, messageCount: 3 },
           ],
         },
       });
@@ -958,7 +975,7 @@ describe('ConnectorCommandLayer', () => {
       assert.equal(result.kind, 'status');
       assert.ok(result.response.includes('F142 开发'));
       assert.ok(result.response.includes('2')); // participant count
-      assert.ok(result.response.includes('https://cafe.example.com/thread/t-bound'));
+      assert.ok(result.response.includes('https://studio.example.com/thread/t-bound'));
       assert.equal(result.contextThreadId, 't-bound');
     });
 
@@ -966,7 +983,7 @@ describe('ConnectorCommandLayer', () => {
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore(),
         threadStore: stubThreadStore(),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
       assert.equal(result.kind, 'status');
@@ -982,7 +999,7 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore(), // empty — thread doesn't exist
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
       assert.equal(result.kind, 'status');
@@ -996,7 +1013,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       permissionStore: {
         isAdmin: async () => false,
         allowGroup: async () => {},
@@ -1015,7 +1032,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       permissionStore: {
         isAdmin: async () => true,
         allowGroup: async (_cId, chatId) => {
@@ -1036,7 +1053,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       permissionStore: {
         isAdmin: async () => false,
         allowGroup: async () => {},
@@ -1054,7 +1071,7 @@ describe('ConnectorCommandLayer', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       permissionStore: {
         isAdmin: async () => true,
         allowGroup: async () => {},
@@ -1070,8 +1087,8 @@ describe('ConnectorCommandLayer', () => {
 
   // --- F142 P2: wiring contract — deps must be injected for non-degenerate output ---
 
-  describe('wiring contract: /cats and /status require injected deps (F142 P2)', () => {
-    it('/cats without participantStore/agentRegistry/catRoster returns empty categorization', async () => {
+  describe('wiring contract: /agents and /status require injected deps (F142 P2)', () => {
+    it('/agents without participantStore/agentRegistry/agentRoster returns empty categorization', async () => {
       // Simulates the pre-fix bootstrap: deps not wired → degenerate output
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore({
@@ -1081,16 +1098,16 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: 'Test' }),
-        frontendBaseUrl: 'https://cafe.example.com',
-        // NO participantStore, agentRegistry, catRoster — mimics missing wiring
+        frontendBaseUrl: 'https://studio.example.com',
+        // NO participantStore, agentRegistry, agentRoster — mimics missing wiring
       });
-      const result = await layer.handle('feishu', 'chat1', 'user1', '/cats');
-      assert.equal(result.kind, 'cats');
-      // Without deps, no participant/cat categorization data
-      assert.ok(!result.response.includes('参与猫'), 'should not show participants without deps');
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
+      assert.equal(result.kind, 'agents');
+      // Without deps, no participant/agent categorization data
+      assert.ok(!result.response.includes('参与 Agent'), 'should not show participants without deps');
     });
 
-    it('/cats WITH all deps returns categorized output', async () => {
+    it('/agents WITH all deps returns categorized output', async () => {
       // Simulates correct bootstrap: deps wired → rich output
       const layer = new ConnectorCommandLayer({
         bindingStore: stubStore({
@@ -1100,17 +1117,17 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: 'Test' }),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
         participantStore: {
-          getParticipantsWithActivity: async () => [{ catId: 'opus', lastMessageAt: Date.now(), messageCount: 3 }],
+          getParticipantsWithActivity: async () => [{ agentId: 'opus', lastMessageAt: Date.now(), messageCount: 3 }],
         },
         agentRegistry: { has: (id) => id === 'opus' },
-        catRoster: { opus: { displayName: '布偶猫', available: true } },
+        agentRoster: { opus: { displayName: 'Lead Architect', available: true } },
       });
-      const result = await layer.handle('feishu', 'chat1', 'user1', '/cats');
-      assert.equal(result.kind, 'cats');
-      assert.ok(result.response.includes('参与猫'), 'must show participants when deps are wired');
-      assert.ok(result.response.includes('布偶猫'), 'must resolve display name from catRoster');
+      const result = await layer.handle('feishu', 'chat1', 'user1', '/agents');
+      assert.equal(result.kind, 'agents');
+      assert.ok(result.response.includes('参与 Agent'), 'must show participants when deps are wired');
+      assert.ok(result.response.includes('Lead Architect'), 'must resolve display name from agentRoster');
     });
 
     it('/status without participantStore shows 0 participants', async () => {
@@ -1122,7 +1139,7 @@ describe('ConnectorCommandLayer', () => {
           userId: 'user1',
         }),
         threadStore: stubThreadStore({ id: 't-bound', title: 'Status Test', createdAt: Date.now() }),
-        frontendBaseUrl: 'https://cafe.example.com',
+        frontendBaseUrl: 'https://studio.example.com',
         // NO participantStore
       });
       const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
@@ -1196,7 +1213,7 @@ describe('ConnectorCommandLayer + CommandRegistry (F142-B)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/commands');
@@ -1244,7 +1261,7 @@ describe('ConnectorCommandLayer + CommandRegistry (F142-B)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
     const logs = [];
@@ -1271,16 +1288,16 @@ describe('ConnectorCommandLayer + CommandRegistry (F142-B)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/unknown-skill-cmd hello');
-    assert.equal(result.kind, 'not-command', 'unrecognized slash commands should pass through to cat');
+    assert.equal(result.kind, 'not-command', 'unrecognized slash commands should pass through to agent');
   });
 
   it('/thread CORE_COMMANDS usage matches handler error hint (P2 regression)', async () => {
     // Lock: CORE_COMMANDS says "/thread <thread_id> <message>" — handler must agree
-    const { CORE_COMMANDS } = await import('@cat-cafe/shared');
+    const { CORE_COMMANDS } = await import('@agent-studio/shared');
     const threadDef = CORE_COMMANDS.find((c) => c.name === '/thread');
     assert.ok(threadDef, '/thread must exist in CORE_COMMANDS');
     assert.equal(threadDef.usage, '/thread <thread_id> <message>');
@@ -1289,7 +1306,7 @@ describe('ConnectorCommandLayer + CommandRegistry (F142-B)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/thread');
     assert.ok(
@@ -1310,21 +1327,21 @@ describe('F154: /focus command (AC-A1, AC-A3, AC-A6, AC-A7)', () => {
   const binding = { connectorId: CID, externalChatId: EXT, threadId: THREAD_ID, userId: UID, createdAt: Date.now() };
 
   before(async () => {
-    // Set up catRegistry with test cats
-    const { catRegistry, createCatId } = await import('@cat-cafe/shared');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const allConfigs = toAllCatConfigs(loadCatConfig());
-    catRegistry.reset();
-    catRegistry.register('opus', { ...allConfigs.opus, displayName: 'focus-ambig opus' });
-    catRegistry.register('opus-45', {
+    // Set up agentRegistry with test agents
+    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const allConfigs = toAllAgentConfigs(loadAgentConfig());
+    agentRegistry.reset();
+    agentRegistry.register('opus', { ...allConfigs.opus, displayName: 'focus-ambig opus' });
+    agentRegistry.register('opus-45', {
       ...allConfigs.opus,
-      id: createCatId('opus-45'),
-      name: '布偶猫 Opus 4.5',
+      id: createAgentId('opus-45'),
+      name: 'Lead Architect Opus 4.5',
       displayName: 'focus-ambig opus-45',
       nickname: undefined,
       mentionPatterns: ['@opus-45'],
     });
-    catRegistry.register('codex', { ...allConfigs.codex, displayName: 'focus-ambig codex' });
+    agentRegistry.register('codex', { ...allConfigs.codex, displayName: 'focus-ambig codex' });
 
     const mod = await import('../dist/infrastructure/connectors/ConnectorCommandLayer.js');
     ConnectorCommandLayer = mod.ConnectorCommandLayer;
@@ -1334,58 +1351,58 @@ describe('F154: /focus command (AC-A1, AC-A3, AC-A6, AC-A7)', () => {
     return new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore(threadData || { id: THREAD_ID, title: 'Focus Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
   }
 
-  it('/focus opus — sets preferredCats to [opus]', async () => {
+  it('/focus opus — sets preferredAgents to [opus]', async () => {
     const ts = stubThreadStore({ id: THREAD_ID, title: 'Focus Test' });
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/focus opus');
     assert.equal(result.kind, 'focus');
     assert.ok(result.response);
     const thread = await ts.get(THREAD_ID);
-    assert.deepStrictEqual(thread.preferredCats, ['opus']);
+    assert.deepStrictEqual(thread.preferredAgents, ['opus']);
   });
 
-  it('/focus (no args) — shows current preferred cat', async () => {
-    const ts = stubThreadStore({ id: THREAD_ID, title: 'Focus Test', preferredCats: ['codex'] });
+  it('/focus (no args) — shows current preferred agent', async () => {
+    const ts = stubThreadStore({ id: THREAD_ID, title: 'Focus Test', preferredAgents: ['codex'] });
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/focus');
     assert.equal(result.kind, 'focus');
     assert.ok(
-      result.response.includes('codex') || result.response.includes('缅因'),
+      result.response.includes('codex') || result.response.includes('Owen'),
       `should mention codex, got: ${result.response}`,
     );
   });
 
-  it('/focus (no args, no preferred) — shows no preferred cat', async () => {
+  it('/focus (no args, no preferred) — shows no preferred agent', async () => {
     const layer = makeLayer();
     const result = await layer.handle(CID, EXT, UID, '/focus');
     assert.equal(result.kind, 'focus');
-    // Should indicate no preferred cat is set
+    // Should indicate no preferred agent is set
     assert.ok(result.response);
   });
 
-  it('/focus clear — clears preferredCats', async () => {
-    const ts = stubThreadStore({ id: THREAD_ID, title: 'Focus Test', preferredCats: ['opus'] });
+  it('/focus clear — clears preferredAgents', async () => {
+    const ts = stubThreadStore({ id: THREAD_ID, title: 'Focus Test', preferredAgents: ['opus'] });
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/focus clear');
     assert.equal(result.kind, 'focus');
     const thread = await ts.get(THREAD_ID);
-    assert.equal(thread.preferredCats, undefined);
+    assert.equal(thread.preferredAgents, undefined);
   });
 
   it('/focus unknown — returns not-found error', async () => {
@@ -1410,7 +1427,7 @@ describe('F154: /focus command (AC-A1, AC-A3, AC-A6, AC-A7)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(null),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/focus opus');
     assert.equal(result.kind, 'focus');
@@ -1428,12 +1445,12 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
   const binding = { connectorId: CID, externalChatId: EXT, threadId: THREAD_ID, userId: UID, createdAt: Date.now() };
 
   before(async () => {
-    const { catRegistry } = await import('@cat-cafe/shared');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const allConfigs = toAllCatConfigs(loadCatConfig());
-    catRegistry.reset();
-    catRegistry.register('opus', { ...allConfigs.opus });
-    catRegistry.register('codex', { ...allConfigs.codex });
+    const { agentRegistry } = await import('@agent-studio/shared');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const allConfigs = toAllAgentConfigs(loadAgentConfig());
+    agentRegistry.reset();
+    agentRegistry.register('opus', { ...allConfigs.opus });
+    agentRegistry.register('codex', { ...allConfigs.codex });
 
     const mod = await import('../dist/infrastructure/connectors/ConnectorCommandLayer.js');
     ConnectorCommandLayer = mod.ConnectorCommandLayer;
@@ -1443,11 +1460,11 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore({ id: THREAD_ID, title: 'Ask Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/ask opus 帮我看代码');
     assert.equal(result.kind, 'ask');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
     assert.equal(result.forwardContent, '帮我看代码');
     assert.ok(result.response);
   });
@@ -1456,7 +1473,7 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore({ id: THREAD_ID, title: 'Ask Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/ask');
     assert.equal(result.kind, 'ask');
@@ -1467,7 +1484,7 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore({ id: THREAD_ID, title: 'Ask Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/ask nonexistent hello');
     assert.equal(result.kind, 'ask');
@@ -1475,23 +1492,23 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
     assert.equal(result.forwardContent, undefined);
   });
 
-  it('/ask does NOT modify preferredCats', async () => {
-    const ts = stubThreadStore({ id: THREAD_ID, title: 'Ask Test', preferredCats: ['codex'] });
+  it('/ask does NOT modify preferredAgents', async () => {
+    const ts = stubThreadStore({ id: THREAD_ID, title: 'Ask Test', preferredAgents: ['codex'] });
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     await layer.handle(CID, EXT, UID, '/ask opus hello');
     const thread = await ts.get(THREAD_ID);
-    assert.deepStrictEqual(thread.preferredCats, ['codex'], 'preferredCats must not change');
+    assert.deepStrictEqual(thread.preferredAgents, ['codex'], 'preferredAgents must not change');
   });
 
   it('/ask with multi-word message preserves full message', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore({ id: THREAD_ID, title: 'Ask Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/ask opus 帮我看一下这段代码 有没有问题');
     assert.equal(result.kind, 'ask');
@@ -1502,7 +1519,7 @@ describe('F154: /ask command (AC-A2, AC-A5, AC-A6)', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(null),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle(CID, EXT, UID, '/ask opus hello');
     assert.equal(result.kind, 'ask');
@@ -1522,12 +1539,12 @@ describe('F154: /focus + /ask with commandRegistry (P1/P2 regression)', () => {
   const binding = { connectorId: CID, externalChatId: EXT, threadId: THREAD_ID, userId: UID, createdAt: Date.now() };
 
   before(async () => {
-    const shared = await import('@cat-cafe/shared');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const allConfigs = toAllCatConfigs(loadCatConfig());
-    shared.catRegistry.reset();
-    shared.catRegistry.register('opus', { ...allConfigs.opus });
-    shared.catRegistry.register('codex', { ...allConfigs.codex });
+    const shared = await import('@agent-studio/shared');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const allConfigs = toAllAgentConfigs(loadAgentConfig());
+    shared.agentRegistry.reset();
+    shared.agentRegistry.register('opus', { ...allConfigs.opus });
+    shared.agentRegistry.register('codex', { ...allConfigs.codex });
     CORE_COMMANDS = shared.CORE_COMMANDS;
 
     const mod = await import('../dist/infrastructure/connectors/ConnectorCommandLayer.js');
@@ -1541,77 +1558,77 @@ describe('F154: /focus + /ask with commandRegistry (P1/P2 regression)', () => {
     return new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: stubThreadStore(threadData || { id: THREAD_ID, title: 'Registry Test' }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
   }
 
-  it('/focus clear with registry — actually clears preferredCats (P1-1)', async () => {
-    const ts = stubThreadStore({ id: THREAD_ID, title: 'Registry Test', preferredCats: ['opus'] });
+  it('/focus clear with registry — actually clears preferredAgents (P1-1)', async () => {
+    const ts = stubThreadStore({ id: THREAD_ID, title: 'Registry Test', preferredAgents: ['opus'] });
     const registry = new CommandRegistry(CORE_COMMANDS);
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
     const result = await layer.handle(CID, EXT, UID, '/focus clear');
     assert.equal(result.kind, 'focus');
     const thread = await ts.get(THREAD_ID);
-    assert.equal(thread.preferredCats, undefined, 'preferredCats must be cleared');
+    assert.equal(thread.preferredAgents, undefined, 'preferredAgents must be cleared');
   });
 
-  it('/focus opus with registry — sets preferredCats', async () => {
+  it('/focus opus with registry — sets preferredAgents', async () => {
     const ts = stubThreadStore({ id: THREAD_ID, title: 'Registry Test' });
     const registry = new CommandRegistry(CORE_COMMANDS);
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       commandRegistry: registry,
     });
     const result = await layer.handle(CID, EXT, UID, '/focus opus');
     assert.equal(result.kind, 'focus');
     const thread = await ts.get(THREAD_ID);
-    assert.deepStrictEqual(thread.preferredCats, ['opus']);
+    assert.deepStrictEqual(thread.preferredAgents, ['opus']);
   });
 
   it('/ask opus hello with registry — returns forwardContent', async () => {
     const layer = makeLayerWithRegistry();
     const result = await layer.handle(CID, EXT, UID, '/ask opus hello');
     assert.equal(result.kind, 'ask');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
     assert.equal(result.forwardContent, 'hello');
   });
 
-  it('/focus updatePreferredCats is awaited (P1-3)', async () => {
+  it('/focus updatePreferredAgents is awaited (P1-3)', async () => {
     let asyncCallCompleted = false;
     const ts = stubThreadStore({ id: THREAD_ID, title: 'Await Test' });
-    const origUpdate = ts.updatePreferredCats.bind(ts);
-    ts.updatePreferredCats = async (threadId, catIds) => {
+    const origUpdate = ts.updatePreferredAgents.bind(ts);
+    ts.updatePreferredAgents = async (threadId, agentIds) => {
       await new Promise((r) => setTimeout(r, 5));
-      origUpdate(threadId, catIds);
+      origUpdate(threadId, agentIds);
       asyncCallCompleted = true;
     };
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(binding),
       threadStore: ts,
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     await layer.handle(CID, EXT, UID, '/focus opus');
-    assert.equal(asyncCallCompleted, true, 'updatePreferredCats must be awaited before returning');
+    assert.equal(asyncCallCompleted, true, 'updatePreferredAgents must be awaited before returning');
   });
 });
 
-// ─── F154 Phase B: /status includes preferred cat info (AC-B3) ──────────────
-describe('F154 Phase B: /status preferred cat visibility (AC-B3)', () => {
+// ─── F154 Phase B: /status includes preferred agent info (AC-B3) ──────────────
+describe('F154 Phase B: /status preferred agent visibility (AC-B3)', () => {
   let ConnectorCommandLayer;
   before(async () => {
     const mod = await import('../dist/infrastructure/connectors/ConnectorCommandLayer.js');
     ConnectorCommandLayer = mod.ConnectorCommandLayer;
   });
 
-  it('/status shows preferred cat name when set', async () => {
+  it('/status shows preferred agent name when set', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({
         connectorId: 'feishu',
@@ -1623,21 +1640,21 @@ describe('F154 Phase B: /status preferred cat visibility (AC-B3)', () => {
         id: 't-pref',
         title: 'F154 测试',
         createdAt: Date.now(),
-        preferredCats: ['opus'],
+        preferredAgents: ['opus'],
       }),
-      frontendBaseUrl: 'https://cafe.example.com',
-      catRoster: {
+      frontendBaseUrl: 'https://studio.example.com',
+      agentRoster: {
         opus: { displayName: 'opus', available: true },
         codex: { displayName: 'codex', available: true },
       },
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
     assert.equal(result.kind, 'status');
-    assert.ok(result.response.includes('首选猫'), '/status should show preferred cat section');
-    assert.ok(result.response.includes('opus'), '/status should show the preferred cat name');
+    assert.ok(result.response.includes('首选 Agent'), '/status should show preferred agent section');
+    assert.ok(result.response.includes('opus'), '/status should show the preferred agent name');
   });
 
-  it('/status shows no preferred cat line when preferredCats is empty', async () => {
+  it('/status shows no preferred agent line when preferredAgents is empty', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({
         connectorId: 'feishu',
@@ -1649,16 +1666,16 @@ describe('F154 Phase B: /status preferred cat visibility (AC-B3)', () => {
         id: 't-nopref',
         title: '空偏好测试',
         createdAt: Date.now(),
-        preferredCats: [],
+        preferredAgents: [],
       }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
     assert.equal(result.kind, 'status');
-    assert.ok(!result.response.includes('首选猫'), '/status should omit preferred cat line when empty');
+    assert.ok(!result.response.includes('首选 Agent'), '/status should omit preferred agent line when empty');
   });
 
-  it('/status shows no preferred cat line when preferredCats is undefined', async () => {
+  it('/status shows no preferred agent line when preferredAgents is undefined', async () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({
         connectorId: 'feishu',
@@ -1671,11 +1688,11 @@ describe('F154 Phase B: /status preferred cat visibility (AC-B3)', () => {
         title: '未设置',
         createdAt: Date.now(),
       }),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
     });
     const result = await layer.handle('feishu', 'chat1', 'user1', '/status');
     assert.equal(result.kind, 'status');
-    assert.ok(!result.response.includes('首选猫'), '/status should omit preferred cat line when undefined');
+    assert.ok(!result.response.includes('首选 Agent'), '/status should omit preferred agent line when undefined');
   });
 });
 
@@ -1690,13 +1707,13 @@ describe('#687: /history command', () => {
 
   it('returns latest 1 round by default', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '连接池设几个？', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: '建议 3 个', timestamp: 2000 },
+      { id: '001', threadId: 't1', agentId: null, content: '连接池设几个？', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: '建议 3 个', timestamp: 2000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1707,15 +1724,15 @@ describe('#687: /history command', () => {
 
   it('/history 2 returns 2 rounds', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: 'Round 1 question', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: 'Round 1 answer', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: null, content: 'Round 2 question', timestamp: 3000 },
-      { id: '004', threadId: 't1', catId: 'opus', content: 'Round 2 answer', timestamp: 4000 },
+      { id: '001', threadId: 't1', agentId: null, content: 'Round 1 question', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: 'Round 1 answer', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: null, content: 'Round 2 question', timestamp: 3000 },
+      { id: '004', threadId: 't1', agentId: 'opus', content: 'Round 2 answer', timestamp: 4000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history 2');
@@ -1724,16 +1741,16 @@ describe('#687: /history command', () => {
     assert.ok(result.response.includes('Round 2 answer'));
   });
 
-  it('groups multi-cat replies into same round', async () => {
+  it('groups multi-agent replies into same round', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '请 review', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: '架构 LGTM', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: 'codex', content: '测试覆盖不够', timestamp: 3000 },
+      { id: '001', threadId: 't1', agentId: null, content: '请 review', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: '架构 LGTM', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: 'codex', content: '测试覆盖不够', timestamp: 3000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1746,7 +1763,7 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore([]),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1758,7 +1775,7 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore([]),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history 9');
@@ -1770,7 +1787,7 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore([]),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history 2foo');
@@ -1782,7 +1799,7 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore(null),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore([]),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1793,13 +1810,13 @@ describe('#687: /history command', () => {
   it('truncates long messages and shows truncation footer (feishu 10000 budget)', async () => {
     const longContent = 'A'.repeat(12000);
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: longContent, timestamp: 2000 },
+      { id: '001', threadId: 't1', agentId: null, content: '问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: longContent, timestamp: 2000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1811,13 +1828,13 @@ describe('#687: /history command', () => {
   it('unknown connector defaults to 2000 budget', async () => {
     const longContent = 'A'.repeat(3000);
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: longContent, timestamp: 2000 },
+      { id: '001', threadId: 't1', agentId: null, content: '问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: longContent, timestamp: 2000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'unknown-im', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('unknown-im', 'chat1', 'u1', '/history');
@@ -1828,13 +1845,13 @@ describe('#687: /history command', () => {
     const content600 = 'X'.repeat(600);
     const messages = [];
     for (let r = 0; r < 5; r++) {
-      messages.push({ id: `u${r}`, threadId: 't1', catId: null, content: `Q${r}`, timestamp: r * 10000 });
-      messages.push({ id: `a${r}`, threadId: 't1', catId: 'opus', content: content600, timestamp: r * 10000 + 1 });
+      messages.push({ id: `u${r}`, threadId: 't1', agentId: null, content: `Q${r}`, timestamp: r * 10000 });
+      messages.push({ id: `a${r}`, threadId: 't1', agentId: 'opus', content: content600, timestamp: r * 10000 + 1 });
     }
     const makeDeps = () => ({
       bindingStore: stubStore({ connectorId: 'weixin', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const layer = new ConnectorCommandLayer(makeDeps());
@@ -1851,12 +1868,12 @@ describe('#687: /history command', () => {
 
   it('fetches enough messages when a single round has >50 entries', async () => {
     const messages = [];
-    messages.push({ id: 'u0', threadId: 't1', catId: null, userId: 'u1', content: '用户提问', timestamp: 1000 });
+    messages.push({ id: 'u0', threadId: 't1', agentId: null, userId: 'u1', content: '用户提问', timestamp: 1000 });
     for (let i = 1; i <= 60; i++) {
       messages.push({
-        id: `cat${i}`,
+        id: `agent${i}`,
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         content: `reply ${i}`,
         timestamp: 1000 + i,
       });
@@ -1864,38 +1881,38 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
     assert.ok(result.response.includes('用户提问'), 'user message at start of 61-message round must be included');
-    assert.ok(result.response.includes('reply 60'), 'last cat reply must be included');
+    assert.ok(result.response.includes('reply 60'), 'last agent reply must be included');
   });
 
   it('sets contextThreadId in result', async () => {
-    const messages = [{ id: '001', threadId: 't1', catId: null, content: 'hello', timestamp: 1000 }];
+    const messages = [{ id: '001', threadId: 't1', agentId: null, content: 'hello', timestamp: 1000 }];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
     assert.equal(result.contextThreadId, 't1');
   });
 
-  it('system messages (catId:null, userId:system) do not create round boundaries', async () => {
+  it('system messages (agentId:null, userId:system) do not create round boundaries', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, userId: 'u1', content: '用户提问', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', userId: 'opus', content: '猫回答', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: null, userId: 'system', content: '系统通知：配置已更新', timestamp: 3000 },
-      { id: '004', threadId: 't1', catId: null, userId: 'u1', content: '第二个问题', timestamp: 4000 },
-      { id: '005', threadId: 't1', catId: 'opus', userId: 'opus', content: '第二个回答', timestamp: 5000 },
+      { id: '001', threadId: 't1', agentId: null, userId: 'u1', content: '用户提问', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', userId: 'opus', content: '智能体回答', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: null, userId: 'system', content: '系统通知：配置已更新', timestamp: 3000 },
+      { id: '004', threadId: 't1', agentId: null, userId: 'u1', content: '第二个问题', timestamp: 4000 },
+      { id: '005', threadId: 't1', agentId: 'opus', userId: 'opus', content: '第二个回答', timestamp: 5000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history 2');
@@ -1908,16 +1925,16 @@ describe('#687: /history command', () => {
     );
   });
 
-  it('scheduler messages (catId:null, userId:scheduler) are labeled as system, not user', async () => {
+  it('scheduler messages (agentId:null, userId:scheduler) are labeled as system, not user', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, userId: 'u1', content: '用户提问', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: null, userId: 'scheduler', content: '定时任务完成', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: 'opus', userId: 'opus', content: '猫回答', timestamp: 3000 },
+      { id: '001', threadId: 't1', agentId: null, userId: 'u1', content: '用户提问', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: null, userId: 'scheduler', content: '定时任务完成', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: 'opus', userId: 'opus', content: '智能体回答', timestamp: 3000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
@@ -1931,10 +1948,10 @@ describe('#687: /history command', () => {
 
   it('shows messages from all surfaces (mixed userId visibility)', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, userId: 'feishu_user1', content: '飞书发的问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', userId: 'opus', content: '猫回答', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: null, userId: 'web_session_abc', content: 'Web 端追问', timestamp: 3000 },
-      { id: '004', threadId: 't1', catId: 'opus', userId: 'opus', content: '第二次回答', timestamp: 4000 },
+      { id: '001', threadId: 't1', agentId: null, userId: 'feishu_user1', content: '飞书发的问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', userId: 'opus', content: '智能体回答', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: null, userId: 'web_session_abc', content: 'Web 端追问', timestamp: 3000 },
+      { id: '004', threadId: 't1', agentId: 'opus', userId: 'opus', content: '第二次回答', timestamp: 4000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({
@@ -1944,21 +1961,21 @@ describe('#687: /history command', () => {
         userId: 'feishu_user1',
       }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'feishu_user1', '/history 2');
     assert.ok(result.response.includes('飞书发的问题'), 'must show feishu-originated message');
     assert.ok(result.response.includes('Web 端追问'), 'must show web-originated message');
-    assert.ok(result.response.includes('第二次回答'), 'must show cat reply after web message');
+    assert.ok(result.response.includes('第二次回答'), 'must show agent reply after web message');
   });
 
   it('userId-filtered store would miss web messages, but handleHistory does not pass userId', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, userId: 'feishu_u1', content: '飞书消息', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', userId: 'opus', content: '回答1', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: null, userId: 'web_u2', content: 'Web消息', timestamp: 3000 },
-      { id: '004', threadId: 't1', catId: 'opus', userId: 'opus', content: '回答2', timestamp: 4000 },
+      { id: '001', threadId: 't1', agentId: null, userId: 'feishu_u1', content: '飞书消息', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', userId: 'opus', content: '回答1', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: null, userId: 'web_u2', content: 'Web消息', timestamp: 3000 },
+      { id: '004', threadId: 't1', agentId: 'opus', userId: 'opus', content: '回答2', timestamp: 4000 },
     ];
     const filteredStore = stubMessageStoreWithUserFilter(messages);
     const filtered = await filteredStore.getByThreadBefore('t1', Infinity, 50, 'feishu_u1');
@@ -1967,45 +1984,45 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'feishu_u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'feishu_u1', '/history 2');
     assert.ok(result.response.includes('Web消息'), 'handleHistory must show ALL messages regardless of userId');
   });
 
-  it('uses cat display names from catRoster', async () => {
+  it('uses agent display names from agentRoster', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: '回答', timestamp: 2000 },
-      { id: '003', threadId: 't1', catId: 'codex', content: '审查', timestamp: 3000 },
+      { id: '001', threadId: 't1', agentId: null, content: '问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: '回答', timestamp: 2000 },
+      { id: '003', threadId: 't1', agentId: 'codex', content: '审查', timestamp: 3000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
-      catRoster: { opus: { displayName: '布偶猫' }, codex: { displayName: '缅因猫' } },
+      agentRoster: { opus: { displayName: 'Lead Architect' }, codex: { displayName: 'Code Reviewer' } },
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
-    assert.ok(result.response.includes('布偶猫'), 'should show display name for opus');
-    assert.ok(result.response.includes('缅因猫'), 'should show display name for codex');
-    assert.ok(!result.response.includes('🐱 opus'), 'should not show raw catId when display name available');
+    assert.ok(result.response.includes('Lead Architect'), 'should show display name for opus');
+    assert.ok(result.response.includes('Code Reviewer'), 'should show display name for codex');
+    assert.ok(!result.response.includes('Agent opus'), 'should not show raw agentId when display name available');
   });
 
-  it('falls back to raw catId when catRoster not provided', async () => {
+  it('falls back to raw agentId when agentRoster not provided', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: '回答', timestamp: 2000 },
+      { id: '001', threadId: 't1', agentId: null, content: '问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: '回答', timestamp: 2000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');
-    assert.ok(result.response.includes('🐱 opus'), 'should fall back to raw catId');
+    assert.ok(result.response.includes('Agent opus'), 'should fall back to raw agentId');
   });
 
   it('response never exceeds platform budget (weixin 2000)', async () => {
@@ -2014,7 +2031,7 @@ describe('#687: /history command', () => {
       messages.push({
         id: `u${r}`,
         threadId: 't1',
-        catId: null,
+        agentId: null,
         userId: 'u1',
         content: 'Q'.repeat(400),
         timestamp: r * 10000,
@@ -2022,7 +2039,7 @@ describe('#687: /history command', () => {
       messages.push({
         id: `a${r}`,
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'opus',
         content: 'A'.repeat(400),
         timestamp: r * 10000 + 1,
@@ -2030,7 +2047,7 @@ describe('#687: /history command', () => {
       messages.push({
         id: `b${r}`,
         threadId: 't1',
-        catId: 'codex',
+        agentId: 'codex',
         userId: 'codex',
         content: 'B'.repeat(400),
         timestamp: r * 10000 + 2,
@@ -2039,9 +2056,9 @@ describe('#687: /history command', () => {
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'weixin', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
-      catRoster: { opus: { displayName: '布偶猫' }, codex: { displayName: '缅因猫' } },
+      agentRoster: { opus: { displayName: 'Lead Architect' }, codex: { displayName: 'Code Reviewer' } },
     });
     const result = await layer.handle('weixin', 'chat1', 'u1', '/history 5');
     assert.ok(result.response.length <= 2000, `weixin must be <= 2000 chars, got ${result.response.length}`);
@@ -2053,14 +2070,14 @@ describe('#687: /history command', () => {
       messages.push({
         id: `u${r}`,
         threadId: 't1',
-        catId: null,
+        agentId: null,
         content: `Q${r}`,
         timestamp: r * 10000,
       });
       messages.push({
         id: `a${r}`,
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'X'.repeat(800),
         timestamp: r * 10000 + 1,
       });
@@ -2068,7 +2085,7 @@ describe('#687: /history command', () => {
     const makeDeps = (cId) => ({
       bindingStore: stubStore({ connectorId: cId, externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const feishuLayer = new ConnectorCommandLayer(makeDeps('feishu'));
@@ -2084,13 +2101,13 @@ describe('#687: /history command', () => {
 
   it('no truncation footer when content fits within budget', async () => {
     const messages = [
-      { id: '001', threadId: 't1', catId: null, content: '短问题', timestamp: 1000 },
-      { id: '002', threadId: 't1', catId: 'opus', content: '短回答', timestamp: 2000 },
+      { id: '001', threadId: 't1', agentId: null, content: '短问题', timestamp: 1000 },
+      { id: '002', threadId: 't1', agentId: 'opus', content: '短回答', timestamp: 2000 },
     ];
     const layer = new ConnectorCommandLayer({
       bindingStore: stubStore({ connectorId: 'feishu', externalChatId: 'chat1', threadId: 't1', userId: 'u1' }),
       threadStore: stubThreadStore(),
-      frontendBaseUrl: 'https://cafe.example.com',
+      frontendBaseUrl: 'https://studio.example.com',
       messageStore: stubMessageStore(messages),
     });
     const result = await layer.handle('feishu', 'chat1', 'u1', '/history');

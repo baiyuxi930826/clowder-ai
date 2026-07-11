@@ -207,9 +207,9 @@ describe('RedisTaskStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisTaskStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
     RedisTaskStore = storeModule.RedisTaskStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -248,7 +248,7 @@ describe('RedisTaskStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
     assert.equal(task.threadId, 'test-thread-1');
     assert.equal(task.title, '修复 bug');
     assert.equal(task.status, 'todo');
-    assert.equal(task.ownerCatId, null);
+    assert.equal(task.ownerAgentId, null);
 
     const list = await store.listByThread('test-thread-1');
     assert.ok(list.length >= 1);
@@ -261,13 +261,13 @@ describe('RedisTaskStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
       title: '添加测试',
       createdBy: 'user',
       why: '提高覆盖率',
-      ownerCatId: 'gemini',
+      ownerAgentId: 'gemini',
     });
 
     const retrieved = await store.get(task.id);
     assert.ok(retrieved);
     assert.equal(retrieved.title, '添加测试');
-    assert.equal(retrieved.ownerCatId, 'gemini');
+    assert.equal(retrieved.ownerAgentId, 'gemini');
     assert.equal(retrieved.createdBy, 'user');
   });
 
@@ -282,13 +282,13 @@ describe('RedisTaskStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
     const updated = await store.update(task.id, {
       title: '新标题',
       status: 'doing',
-      ownerCatId: 'codex',
+      ownerAgentId: 'codex',
     });
 
     assert.ok(updated);
     assert.equal(updated.title, '新标题');
     assert.equal(updated.status, 'doing');
-    assert.equal(updated.ownerCatId, 'codex');
+    assert.equal(updated.ownerAgentId, 'codex');
     assert.ok(updated.updatedAt >= task.updatedAt);
   });
 
@@ -313,9 +313,9 @@ describe('RedisTaskStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
 
 describe('TaskStoreFactory', () => {
   it('returns TaskStore when no redis, RedisTaskStore when redis', async () => {
-    const { createTaskStore } = await import('../dist/domains/cats/services/stores/factories/TaskStoreFactory.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
+    const { createTaskStore } = await import('../dist/domains/agents/services/stores/factories/TaskStoreFactory.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
 
     const memoryStore = createTaskStore();
     assert.ok(memoryStore instanceof TaskStore, 'no redis → TaskStore');
@@ -329,7 +329,7 @@ describe('TaskStoreFactory', () => {
 
 describe('RedisTaskStore unit behavior', () => {
   it('re-registering a done pr_tracking task resets it back to todo', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -358,7 +358,7 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('rejects cross-thread claims of legacy subject tasks when caller has a userId', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -369,7 +369,7 @@ describe('RedisTaskStore unit behavior', () => {
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     await assert.rejects(
@@ -381,7 +381,7 @@ describe('RedisTaskStore unit behavior', () => {
           title: 'Hijacked PR tracking',
           why: 'take over subject',
           createdBy: 'codex',
-          ownerCatId: 'codex',
+          ownerAgentId: 'codex',
           userId: 'user-attacker',
         }),
       /already owned by another user/,
@@ -390,13 +390,13 @@ describe('RedisTaskStore unit behavior', () => {
     const entry = await store.getBySubject('pr:owner/repo#43');
     assert.equal(entry.id, original.id);
     assert.equal(entry.threadId, 'thread-owner');
-    assert.equal(entry.ownerCatId, 'opus');
+    assert.equal(entry.ownerAgentId, 'opus');
     assert.equal(entry.userId, undefined);
   });
 
   it('does not leave a TTL on the shared thread index when active PR tracking exists', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -423,8 +423,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('clears stale subject and kind indexes when the task hash has expired', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -455,8 +455,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('does not delete a repaired subject mapping during stale cleanup', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -469,7 +469,7 @@ describe('RedisTaskStore unit behavior', () => {
       threadId: 'thread-8',
       subjectKey: 'pr:owner/repo#88',
       title: 'PR tracking: owner/repo#88',
-      ownerCatId: '',
+      ownerAgentId: '',
       status: 'todo',
       why: 'track pr',
       createdBy: 'opus',
@@ -495,8 +495,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('recomputes TTL for the previous thread index when a tracked PR moves threads', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -531,8 +531,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('retries atomic upsert instead of blindly creating when subject GET races to null', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -543,7 +543,7 @@ describe('RedisTaskStore unit behavior', () => {
       threadId: 'thread-existing',
       subjectKey: 'pr:owner/repo#123',
       title: 'PR tracking: owner/repo#123',
-      ownerCatId: '',
+      ownerAgentId: '',
       status: 'todo',
       why: 'track pr',
       createdBy: 'opus',
@@ -590,8 +590,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('caps retries when subject lookup keeps racing to null', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -625,8 +625,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('recomputes thread TTL after deleting the last active pr_tracking task', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -653,8 +653,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('does not delete a repaired subject mapping when deleting a task', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -674,7 +674,7 @@ describe('RedisTaskStore unit behavior', () => {
       threadId: 'thread-delete-race',
       subjectKey: 'pr:owner/repo#500',
       title: 'PR tracking: owner/repo#500',
-      ownerCatId: '',
+      ownerAgentId: '',
       status: 'todo',
       why: 'track pr',
       createdBy: 'opus',
@@ -701,8 +701,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('does not delete a repaired subject mapping when deleting a thread', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -722,7 +722,7 @@ describe('RedisTaskStore unit behavior', () => {
       threadId: 'thread-fresh',
       subjectKey: 'pr:owner/repo#700',
       title: 'PR tracking: owner/repo#700',
-      ownerCatId: '',
+      ownerAgentId: '',
       status: 'todo',
       why: 'track pr',
       createdBy: 'opus',
@@ -749,8 +749,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('retries when the claimed task hash is temporarily missing before treating it as orphan', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -762,7 +762,7 @@ describe('RedisTaskStore unit behavior', () => {
       threadId: 'thread-existing',
       subjectKey: 'pr:owner/repo#124',
       title: 'PR tracking: owner/repo#124',
-      ownerCatId: '',
+      ownerAgentId: '',
       status: 'todo',
       why: 'track pr',
       createdBy: 'opus',
@@ -797,8 +797,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('preserves concurrent automationState subtree patches', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -844,8 +844,8 @@ describe('RedisTaskStore unit behavior', () => {
   });
 
   it('does not write a stale claimed task after CAS takeover', async () => {
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
-    const { TaskKeys } = await import('../dist/domains/cats/services/stores/redis-keys/task-keys.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
+    const { TaskKeys } = await import('../dist/domains/agents/services/stores/redis-keys/task-keys.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 60 });
 
@@ -911,7 +911,7 @@ describe('RedisTaskStore unit behavior', () => {
     // A re-routing with fetchCommentCursor=50 on a task with lastCommentCursor=100 would regress.
     //
     // Fix: Math.max semantics for lastCommentCursor and lastDeliveredCursor during merge.
-    const { RedisTaskStore } = await import('../dist/domains/cats/services/stores/redis/RedisTaskStore.js');
+    const { RedisTaskStore } = await import('../dist/domains/agents/services/stores/redis/RedisTaskStore.js');
     const redis = new FakeRedisForTaskStore();
     const store = new RedisTaskStore(redis, { ttlSeconds: 0 });
 

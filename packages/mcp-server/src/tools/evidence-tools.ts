@@ -6,14 +6,14 @@
  * 不依赖 callback 鉴权 — evidence 路由是公开 GET。
  */
 
-import type { SuggestedCrossPostAction } from '@cat-cafe/shared';
+import type { SuggestedCrossPostAction } from '@agent-studio/shared';
 import { z } from 'zod';
 import { formatSuggestedCrossPostActionLines } from './cross-post-suggestion-format.js';
 import { composeCoverageIntentNudge } from './evidence-coverage-nudge.js';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 const DOC_SOURCE_TYPES = new Set(['feature', 'decision', 'phase', 'lesson', 'plan', 'research']);
 const EVIDENCE_RESULT_MARKER = 'Evidence search results:';
@@ -109,7 +109,7 @@ export async function handleSearchEvidence(input: {
   if (input.dateTo) params.set('dateTo', input.dateTo);
   if (input.contextWindow != null) params.set('contextWindow', String(input.contextWindow));
   if (input.threadId) params.set('threadId', input.threadId);
-  const currentThreadId = process.env['CAT_CAFE_THREAD_ID']?.trim();
+  const currentThreadId = process.env['AGENT_STUDIO_THREAD_ID']?.trim();
   if (currentThreadId) params.set('currentThreadId', currentThreadId);
   params.set('dimension', dimension);
   if (input.collections) params.set('collections', input.collections);
@@ -124,7 +124,7 @@ export async function handleSearchEvidence(input: {
     if (!response.ok) {
       const text = await response.text();
       console.error(
-        `[cat-cafe-search-evidence] HTTP error ${response.status} for ${url}\n  query=${queryLabel}\n  body=${text.slice(0, 500)}`,
+        `[agent-studio-search-evidence] HTTP error ${response.status} for ${url}\n  query=${queryLabel}\n  body=${text.slice(0, 500)}`,
       );
       return errorResult(`Evidence search failed for ${queryLabel} (${response.status}): ${text}`);
     }
@@ -178,7 +178,7 @@ export async function handleSearchEvidence(input: {
       (r) => (r.confidence === 'high' || r.confidence === 'mid') && DOC_SOURCE_TYPES.has(r.sourceType),
     );
     console.error(
-      `[cat-cafe-search-depth] ${JSON.stringify({
+      `[agent-studio-search-depth] ${JSON.stringify({
         metric: 'search_depth',
         searchCount,
         resultCount: data.results.length,
@@ -300,7 +300,7 @@ export async function handleSearchEvidence(input: {
     const stack = err instanceof Error ? err.stack : undefined;
     const cause = err instanceof Error ? (err as Error & { cause?: unknown }).cause : undefined;
     console.error(
-      `[cat-cafe-search-evidence] fetch threw for ${url}\n  query=${queryLabel}\n  err=${message}\n  cause=${JSON.stringify(cause)}\n  stack=${stack?.split('\n').slice(0, 5).join('\n')}`,
+      `[agent-studio-search-evidence] fetch threw for ${url}\n  query=${queryLabel}\n  err=${message}\n  cause=${JSON.stringify(cause)}\n  stack=${stack?.split('\n').slice(0, 5).join('\n')}`,
     );
     return errorResult(`Evidence search request failed for ${queryLabel}: ${message}`);
   }
@@ -313,7 +313,7 @@ export async function handleSearchEvidence(input: {
  *   - low_hit (no high/mid confidence doc anchors among results)
  *
  * Replaces PostToolUse hook (KD-7 v1 strategy). FM-5 measures effectiveness:
- * if猫 ignores nudge AND falls back to Bash grep, nudge has failed.
+ * if智能体 ignores nudge AND falls back to Bash grep, nudge has failed.
  */
 function composeMemoryNavigationNudge(data: {
   results: Array<{ confidence: string; sourceType: string }>;
@@ -321,8 +321,8 @@ function composeMemoryNavigationNudge(data: {
   if (data.results.length === 0) {
     return [
       '🧭 Memory navigation — no match, try a different entry:',
-      '  • 精确 anchor (F186 / ADR-019 等) → cat_cafe_graph_resolve',
-      '  • 零先验 / 扫一眼最近活动 → cat_cafe_list_recent(scope="all", since="7d")',
+      '  • 精确 anchor (F186 / ADR-019 等) → agent_studio_graph_resolve',
+      '  • 零先验 / 扫一眼最近活动 → agent_studio_list_recent(scope="all", since="7d")',
     ].join('\n');
   }
   const hasHighOrMidDocHit = data.results.some(
@@ -331,8 +331,8 @@ function composeMemoryNavigationNudge(data: {
   if (!hasHighOrMidDocHit) {
     return [
       '🧭 Memory navigation — low confidence hits, consider an alternate entry:',
-      '  • 看 anchor 周边关系 → cat_cafe_graph_resolve',
-      '  • 时间窗口扫描 → cat_cafe_list_recent',
+      '  • 看 anchor 周边关系 → agent_studio_graph_resolve',
+      '  • 时间窗口扫描 → agent_studio_list_recent',
     ].join('\n');
   }
   return null;
@@ -399,10 +399,10 @@ function formatDrillDownLines(drillDown: EvidenceDrillDown): string[] {
 
 export const evidenceTools = [
   {
-    name: 'cat_cafe_search_evidence',
+    name: 'agent_studio_search_evidence',
     description:
       'Search project knowledge base — features, decisions, plans, lessons, session history. ' +
-      'Semantic/fuzzy find entry point for memory recall. For precise anchors (F186, ADR-019), prefer cat_cafe_graph_resolve; for zero-prior scanning, prefer cat_cafe_list_recent; when unsure, start here with mode=hybrid. ' +
+      'Semantic/fuzzy find entry point for memory recall. For precise anchors (F186, ADR-019), prefer agent_studio_graph_resolve; for zero-prior scanning, prefer agent_studio_list_recent; when unsure, start here with mode=hybrid. ' +
       'Supports scope (docs/threads/all), mode (lexical/semantic/hybrid), and depth (summary/raw). ' +
       'SCOPE STRATEGY (decide first!): ' +
       'docs = 结论/真相源 (features, ADRs, plans, lessons). ' +
@@ -419,12 +419,12 @@ export const evidenceTools = [
       'Watch for antonym gaps: searching 记忆 misses 失忆/压缩/丢失 — search the opposite angle separately if needed. ' +
       'SEARCH TIPS — coverage/source-map tasks: this is not an exhaustive all-mentions entrypoint. If the user asks "哪些 / 所有 / 历史上 / 提过 / 沉淀", follow the memory-search-best-practices skill: expand terms yourself, search docs + threads separately, then drill into canonical docs/source threads and report coverage gaps. ' +
       'READING RESULTS: confidence = search match quality (rank-based), authority = document reliability (path-based) — two independent dimensions. ' +
-      'RANKING (F200 live): Results are consumption-weighted — docs that cats actually read/used after searching rank higher. Constitutional docs (ADR/lesson/canon) never get demoted. New docs have 14-day grace period. Near-duplicates are MMR-deduplicated for diversity. No action needed — ranking is automatic. ' +
+      'RANKING (F200 live): Results are consumption-weighted — docs that agents actually read/used after searching rank higher. Constitutional docs (ADR/lesson/canon) never get demoted. New docs have 14-day grace period. Near-duplicates are MMR-deduplicated for diversity. No action needed — ranking is automatic. ' +
       'DEPTH: Start with summary (default). Use depth=raw only after narrowing scope to drill into specific passages. ' +
       'BOUNDARY: Use this tool to FIND information across the project. For READING raw messages in a specific thread, use get_thread_context instead. ' +
       'F188 PHASE F 7-TOOL FAMILY (cross-reference, choose by scenario): ' +
-      'precise anchor + relations → cat_cafe_graph_resolve; ' +
-      'zero-prior / scan recent → cat_cafe_list_recent; ' +
+      'precise anchor + relations → agent_studio_graph_resolve; ' +
+      'zero-prior / scan recent → agent_studio_list_recent; ' +
       'this tool (search_evidence) = semantic/fuzzy find; ' +
       'session drill-down → list_session_chain / read_session_digest / read_session_events / read_invocation_detail. ' +
       'When this tool returns low_hit or no_match, payload appends a deterministic nudge pointing to graph_resolve/list_recent (KD-7).',

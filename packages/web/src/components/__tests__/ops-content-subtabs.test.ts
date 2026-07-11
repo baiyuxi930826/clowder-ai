@@ -6,9 +6,9 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }),
   API_URL: 'http://localhost:3102',
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => null, cats: [] }),
-  formatCatName: () => '',
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => null, agents: [] }),
+  formatAgentName: () => '',
 }));
 vi.mock('@/stores/chatStore', () => {
   const hook = Object.assign(() => ({}), { getState: () => ({}) });

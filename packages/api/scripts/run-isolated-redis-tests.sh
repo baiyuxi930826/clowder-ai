@@ -31,7 +31,7 @@ if ! [[ "$REPEAT" =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-REGISTRY_DIR="${CAT_CAFE_REDIS_TEST_REGISTRY_DIR:-${TMPDIR:-/tmp}/cat-cafe-redis-tests}"
+REGISTRY_DIR="${AGENT_STUDIO_REDIS_TEST_REGISTRY_DIR:-${TMPDIR:-/tmp}/agent-studio-redis-tests}"
 REGISTRY_FILE="${REGISTRY_DIR}/registry.tsv"
 PROTECTED_REDIS_TEST_PORTS_REGEX='^(6398|6399|6401)$'
 
@@ -166,14 +166,14 @@ fi
 
 cleanup_registry
 
-DATADIR="$(mktemp -d -t cat-cafe-redis-test.XXXXXX)"
+DATADIR="$(mktemp -d -t agent-studio-redis-test.XXXXXX)"
 PIDFILE="${DATADIR}/redis.pid"
 LOGFILE="${DATADIR}/redis.log"
 
 cleanup() {
   local pid=""
   if [[ -f "$PIDFILE" ]]; then
-    pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+    pid="$(sed -n '1p' "$PIDFILE" 2>/dev/null || true)"
   fi
   if [[ -n "${PORT:-}" ]]; then
     stop_instance "$PORT" "$pid" "$DATADIR"
@@ -211,7 +211,7 @@ if [[ -z "$PORT" ]]; then
       --pidfile "$PIDFILE" \
       --logfile "$LOGFILE" >/dev/null 2>&1; then
       PORT="$CANDIDATE"
-      register_instance "$PORT" "$(cat "$PIDFILE" 2>/dev/null || true)" "$DATADIR"
+      register_instance "$PORT" "$(sed -n '1p' "$PIDFILE" 2>/dev/null || true)" "$DATADIR"
       break
     fi
   done
@@ -226,14 +226,14 @@ else
     --daemonize yes \
     --pidfile "$PIDFILE" \
     --logfile "$LOGFILE"
-  register_instance "$PORT" "$(cat "$PIDFILE" 2>/dev/null || true)" "$DATADIR"
+  register_instance "$PORT" "$(sed -n '1p' "$PIDFILE" 2>/dev/null || true)" "$DATADIR"
 fi
 
 if [[ -z "$PORT" ]]; then
   echo "[redis-test] failed to allocate an isolated redis port" >&2
   if [[ -f "$LOGFILE" ]]; then
     echo "[redis-test] redis log:" >&2
-    cat "$LOGFILE" >&2
+    sed -n '1,$p' "$LOGFILE" >&2
   fi
   exit 1
 fi
@@ -251,7 +251,7 @@ if command -v redis-cli >/dev/null 2>&1; then
     echo "[redis-test] redis failed to become ready on port ${PORT}" >&2
     if [[ -f "$LOGFILE" ]]; then
       echo "[redis-test] redis log:" >&2
-      cat "$LOGFILE" >&2
+      sed -n '1,$p' "$LOGFILE" >&2
     fi
     exit 1
   fi
@@ -260,7 +260,7 @@ else
 fi
 
 export REDIS_URL="redis://127.0.0.1:${PORT}/15"
-export CAT_CAFE_REDIS_TEST_ISOLATED=1
+export AGENT_STUDIO_REDIS_TEST_ISOLATED=1
 
 cd "$API_DIR"
 

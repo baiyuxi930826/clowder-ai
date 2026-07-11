@@ -19,7 +19,7 @@ describe('session-strategy Phase 3: runtime overrides', () => {
   // ── getSessionStrategyWithSource() ──
 
   describe('getSessionStrategyWithSource()', () => {
-    test('returns source=provider_default for known anthropic cat without overrides', async () => {
+    test('returns source=provider_default for known anthropic agent without overrides', async () => {
       const { getSessionStrategyWithSource } = await loadStrategyModule();
       const { _clearRuntimeOverrides } = await loadOverridesModule();
       _clearRuntimeOverrides();
@@ -29,11 +29,11 @@ describe('session-strategy Phase 3: runtime overrides', () => {
       assert.ok(['provider_default', 'config_file'].includes(result.source));
     });
 
-    test('returns source=global_default for unknown cat', async () => {
+    test('returns source=global_default for unknown agent', async () => {
       const { getSessionStrategyWithSource } = await loadStrategyModule();
       const { _clearRuntimeOverrides } = await loadOverridesModule();
       _clearRuntimeOverrides();
-      const result = getSessionStrategyWithSource('unknown-cat-xyz');
+      const result = getSessionStrategyWithSource('unknown-agent-xyz');
       assert.equal(result.source, 'global_default');
       assert.equal(result.effective.strategy, 'handoff');
     });
@@ -88,12 +88,12 @@ describe('session-strategy Phase 3: runtime overrides', () => {
     });
 
     test('getAllRuntimeOverrides returns all cached overrides', async () => {
-      await overridesModule.setRuntimeOverride('cat-a', { strategy: 'compress' });
-      await overridesModule.setRuntimeOverride('cat-b', { strategy: 'hybrid' });
+      await overridesModule.setRuntimeOverride('agent-a', { strategy: 'compress' });
+      await overridesModule.setRuntimeOverride('agent-b', { strategy: 'hybrid' });
       const all = overridesModule.getAllRuntimeOverrides();
       assert.equal(all.size, 2);
-      assert.equal(all.get('cat-a').strategy, 'compress');
-      assert.equal(all.get('cat-b').strategy, 'hybrid');
+      assert.equal(all.get('agent-a').strategy, 'compress');
+      assert.equal(all.get('agent-b').strategy, 'hybrid');
     });
 
     test('deleteRuntimeOverride removes from cache', async () => {
@@ -109,7 +109,7 @@ describe('session-strategy Phase 3: runtime overrides', () => {
     });
 
     test('_clearRuntimeOverrides empties cache', async () => {
-      await overridesModule.setRuntimeOverride('cat-a', { strategy: 'handoff' });
+      await overridesModule.setRuntimeOverride('agent-a', { strategy: 'handoff' });
       overridesModule._clearRuntimeOverrides();
       assert.equal(overridesModule.getAllRuntimeOverrides().size, 0);
     });
@@ -321,11 +321,11 @@ describe('session-strategy Phase 3: runtime overrides', () => {
         'session-strategy:override:sonnet': JSON.stringify({ thresholds: { warn: 0.6, action: 0.7 } }),
       };
       const stubRedis = {
-        options: { keyPrefix: 'cat-cafe:' },
+        options: { keyPrefix: 'agent-studio:' },
         scan: async (cursor, _match, pattern) => {
           if (cursor !== '0') return ['0', []];
           // Return prefixed keys (as real Redis SCAN would)
-          const keys = Object.keys(storedData).map((k) => `cat-cafe:${k}`);
+          const keys = Object.keys(storedData).map((k) => `agent-studio:${k}`);
           return [
             '0',
             keys.filter((k) => {
@@ -360,10 +360,10 @@ describe('session-strategy Phase 3: runtime overrides', () => {
 
     test('partial runtime override preserves fallback-layer values (not just provider default)', async () => {
       // This test verifies the structural fix: runtime override merges
-      // on top of the fully-resolved fallback (config-file → breed → provider → global),
+      // on top of the fully-resolved fallback (config-file → role → provider → global),
       // not just the provider/global base.
       //
-      // Currently no cats have runtime-config session strategy, so the fallback
+      // Currently no agents have runtime-config session strategy, so the fallback
       // is provider_default. But the code path is correct: resolveFallbackStrategy()
       // is called first, then runtime overlay is applied.
       const { getSessionStrategyWithSource, getSessionStrategy } = await loadStrategyModule();
@@ -449,7 +449,7 @@ describe('session-strategy Phase 3: runtime overrides', () => {
       overridesModule._clearRuntimeOverrides();
 
       const stubRedis = {
-        options: { keyPrefix: 'cat-cafe:' },
+        options: { keyPrefix: 'agent-studio:' },
         scan: async () => ['0', []],
         set: async () => {
           throw new Error('Redis write failure');
@@ -477,7 +477,7 @@ describe('session-strategy Phase 3: runtime overrides', () => {
 
       // Pre-seed cache via a stub that works for set
       const stubRedis = {
-        options: { keyPrefix: 'cat-cafe:' },
+        options: { keyPrefix: 'agent-studio:' },
         scan: async () => ['0', []],
         set: async () => 'OK',
         del: async () => {

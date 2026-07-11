@@ -4,14 +4,23 @@ import { resolve } from 'node:path';
 
 function gitCommonDir(dir: string): string | null {
   try {
-    const d = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+    const d = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
       cwd: dir,
       encoding: 'utf-8',
       timeout: 5000,
     }).trim();
-    return realpathSync(resolve(dir, d));
+    return realpathSync(d);
   } catch {
-    return null;
+    try {
+      const d = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+        cwd: dir,
+        encoding: 'utf-8',
+        timeout: 5000,
+      }).trim();
+      return realpathSync(resolve(dir, d));
+    } catch {
+      return null;
+    }
   }
 }
 

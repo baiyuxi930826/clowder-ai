@@ -19,6 +19,58 @@ const repoRoot = resolve(testDir, '..', '..', '..');
 
 export const installScript = resolve(repoRoot, 'scripts', 'install.sh');
 
+function resolveBashBin() {
+  if (process.env.BASH && existsSync(process.env.BASH)) return process.env.BASH;
+  if (process.platform === 'win32') {
+    const candidates = [
+      'C:\\Program Files\\Git\\bin\\bash.exe',
+      'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+      process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs', 'Git', 'bin', 'bash.exe') : '',
+    ].filter(Boolean);
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return 'bash';
+}
+
+export const bashBin = resolveBashBin();
+
+export function toBashPath(value) {
+  if (process.platform !== 'win32') return value;
+  const result = spawnSync(bashBin, ['-lc', 'cygpath -u "$1"', '_', value], {
+    encoding: 'utf8',
+  });
+  if (result.status === 0 && result.stdout.trim()) {
+    return result.stdout.trim();
+  }
+  return value.replace(/\\/g, '/');
+}
+
+export function toComparablePath(value) {
+  if (process.platform !== 'win32') return value;
+  const normalized = value.replace(/\\/g, '/');
+  const lastSlash = normalized.lastIndexOf('/');
+  if (lastSlash > 0) {
+    const parent = normalized.slice(0, lastSlash);
+    const leaf = normalized.slice(lastSlash + 1);
+    const parentResult = spawnSync(bashBin, ['-lc', 'cygpath -alm "$1"', '_', parent], {
+      encoding: 'utf8',
+    });
+    if (parentResult.status === 0 && parentResult.stdout.trim()) {
+      return `${parentResult.stdout.trim().replace(/\\/g, '/')}/${leaf}`;
+    }
+  }
+
+  const result = spawnSync(bashBin, ['-lc', 'cygpath -alm "$1"', '_', normalized], {
+    encoding: 'utf8',
+  });
+  if (result.status === 0 && result.stdout.trim()) {
+    return result.stdout.trim().replace(/\\/g, '/');
+  }
+  return value.replace(/\\/g, '/');
+}
+
 export {
   assert,
   basename,
@@ -37,8 +89,8 @@ export {
 
 export function runSourceOnlySnippet(snippet) {
   const result = spawnSync(
-    'bash',
-    ['-lc', `set -e\nsource "${installScript}" --source-only >/dev/null 2>&1\n${snippet}`],
+    bashBin,
+    ['-lc', `set -e\nsource "$1" --source-only >/dev/null 2>&1\n${snippet}`, '_', toBashPath(installScript)],
     { encoding: 'utf8' },
   );
 

@@ -1,12 +1,12 @@
 /**
- * Callback Authorization Routes — 猫猫请求权限 + 查询结果
+ * Callback Authorization Routes — Agent permission requests + query results
  * 安全: invocationId + callbackToken 验证 (同 callbacks.ts)
  */
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { AuthorizationManager } from '../domains/cats/services/auth/AuthorizationManager.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { AuthorizationManager } from '../domains/agents/services/auth/AuthorizationManager.js';
 import { registerCallbackAuthHook, requireCallbackAuth } from './callback-auth-prehandler.js';
 
 export interface CallbackAuthRoutesOptions {
@@ -42,7 +42,7 @@ export const callbackAuthRoutes: FastifyPluginAsync<CallbackAuthRoutesOptions> =
     const { action, reason, context } = parseResult.data;
 
     const response = await authManager.requestPermission(
-      record.catId,
+      record.agentId,
       record.threadId,
       {
         invocationId: record.invocationId,
@@ -78,7 +78,7 @@ export const callbackAuthRoutes: FastifyPluginAsync<CallbackAuthRoutesOptions> =
     // P2 fix: 校验 requestId 严格归属当前 invocation
     if (
       status.invocationId !== record.invocationId ||
-      status.catId !== record.catId ||
+      status.agentId !== record.agentId ||
       status.threadId !== record.threadId
     ) {
       reply.status(403);

@@ -8,14 +8,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { MessageStore, generateSortableId } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+const { MessageStore, generateSortableId } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
 describe('MessageStore.markDelivered', () => {
   test('sets deliveredAt on a queued message', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'queued message',
       mentions: ['opus'],
       timestamp: 1000,
@@ -41,7 +41,7 @@ describe('MessageStore.markDelivered', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'test',
       mentions: [],
       timestamp: 1000,
@@ -59,7 +59,7 @@ describe('MessageStore.markDelivered', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'immediate message',
       mentions: [],
       timestamp: 1000,
@@ -76,7 +76,7 @@ describe('MessageStore.getByThreadAfter', () => {
     store.append({
       threadId: 'thread-a',
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'before cursor',
       mentions: [],
       timestamp: 1000,
@@ -84,7 +84,7 @@ describe('MessageStore.getByThreadAfter', () => {
     const afterCursor = store.append({
       threadId: 'thread-a',
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'after missing cursor',
       mentions: [],
       timestamp: 2000,
@@ -92,7 +92,7 @@ describe('MessageStore.getByThreadAfter', () => {
     store.append({
       threadId: 'thread-b',
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'other thread',
       mentions: [],
       timestamp: 3000,

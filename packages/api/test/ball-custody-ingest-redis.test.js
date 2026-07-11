@@ -7,8 +7,8 @@
  * 并发隔离（B2 PR1）：用**唯一 keyPrefix** + 每 it **唯一 subjectKey/messageId** + 免 beforeEach 通配 cleanup。
  * 背景：B1 的 event-log-redis / projector-redis 用全 namespace 通配 cleanup（`ballcustody:*` / `events:*`），
  * node --test 文件级并发时互清对方正用的 key → race（pre-existing，已建独立 task 修测试基础设施）。
- * 本文件不复用那套通配 cleanup，改 keyPrefix 隔离 key 空间（B1 cleanup 的 `cat-cafe:` 前缀匹配不到本前缀）。
- * 关键：sourceEventId = `route:{messageId}:{toCatId}` **不含 threadId**，故 messageId 必须带 threadId 前缀
+ * 本文件不复用那套通配 cleanup，改 keyPrefix 隔离 key 空间（B1 cleanup 的 `agent-studio:` 前缀匹配不到本前缀）。
+ * 关键：sourceEventId = `route:{messageId}:{toAgentId}` **不含 threadId**，故 messageId 必须带 threadId 前缀
  * 才能跨 it 唯一（全局 seen SET 在本 keyPrefix 空间内仍跨 it 共享，无 cleanup 则去重锚需自然唯一）。
  * ioredis keyPrefix 对 Lua eval 的 KEYS 与普通命令一致生效（与 B1 同机制）。
  */
@@ -49,7 +49,7 @@ describe('BallCustodyIngest (Redis end-to-end)', { skip: redisIsolationSkipReaso
     ({ RedisBallCustodyEventLog } = await import('../dist/domains/ball-custody/BallCustodyEventLog.js'));
     ({ RedisBallCustodyProjectionStore } = await import('../dist/domains/ball-custody/BallCustodyProjectionStore.js'));
     ({ BallCustodyProjector } = await import('../dist/domains/ball-custody/BallCustodyProjector.js'));
-    createRedisClient = (await import('@cat-cafe/shared/utils')).createRedisClient;
+    createRedisClient = (await import('@agent-studio/shared/utils')).createRedisClient;
     redis = createRedisClient({ url: REDIS_URL, keyPrefix: TEST_KEY_PREFIX });
     await redis.ping();
     connected = true;
@@ -62,7 +62,7 @@ describe('BallCustodyIngest (Redis end-to-end)', { skip: redisIsolationSkipReaso
   it('handed → projection active + holder（端到端 append+apply）', async () => {
     const threadId = nextThread();
     const { store, ingest } = makeStack();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
     const p = await store.get(`ball:thread:${threadId}`);
     assert.strictEqual(p.state, 'active');
     assert.strictEqual(p.holder, 'opus');
@@ -71,7 +71,7 @@ describe('BallCustodyIngest (Redis end-to-end)', { skip: redisIsolationSkipReaso
   it('void_pass → projection void', async () => {
     const threadId = nextThread();
     const { store, ingest } = makeStack();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
     await ingest.record(buildVoidPassEvent({ threadId, messageId: `${threadId}/m2`, at: 200 }));
     assert.strictEqual((await store.get(`ball:thread:${threadId}`)).state, 'void');
   });
@@ -79,7 +79,7 @@ describe('BallCustodyIngest (Redis end-to-end)', { skip: redisIsolationSkipReaso
   it('幂等：同事件二次 record → 事件流只 1 条 + projection 不漂移（INV-3）', async () => {
     const threadId = nextThread();
     const { eventLog, store, ingest } = makeStack();
-    const e = buildHandedEvent({ toCatId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 });
+    const e = buildHandedEvent({ toAgentId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 });
     await ingest.record(e);
     await ingest.record(e);
     assert.strictEqual((await eventLog.read(`ball:thread:${threadId}`)).length, 1);
@@ -89,9 +89,9 @@ describe('BallCustodyIngest (Redis end-to-end)', { skip: redisIsolationSkipReaso
   it('rebuild 无漂移：record 序列 vs delete+replay 逐字段相同（INV-2）', async () => {
     const threadId = nextThread();
     const { store, projector, ingest } = makeStack();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId, messageId: `${threadId}/m1`, at: 100 }));
     await ingest.record(
-      buildHandedEvent({ fromCatId: 'opus', toCatId: 'codex', threadId, messageId: `${threadId}/m2`, at: 200 }),
+      buildHandedEvent({ fromAgentId: 'opus', toAgentId: 'codex', threadId, messageId: `${threadId}/m2`, at: 200 }),
     );
     const subjectKey = `ball:thread:${threadId}`;
     const before = await store.get(subjectKey);

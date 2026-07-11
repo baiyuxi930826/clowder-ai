@@ -28,14 +28,14 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
     streamCalls = { start: [], chunk: [], end: [], cleanup: [] };
 
     mockOutboundHook = {
-      async deliver(threadId, content, catId, richBlocks, threadMeta) {
-        deliverCalls.push({ threadId, content, catId, richBlocks, threadMeta });
+      async deliver(threadId, content, agentId, richBlocks, threadMeta) {
+        deliverCalls.push({ threadId, content, agentId, richBlocks, threadMeta });
       },
     };
 
     mockStreamingHook = {
-      async onStreamStart(threadId, catId, invocationId) {
-        streamCalls.start.push({ threadId, catId, invocationId });
+      async onStreamStart(threadId, agentId, invocationId) {
+        streamCalls.start.push({ threadId, agentId, invocationId });
       },
       async onStreamChunk(threadId, text, invocationId) {
         streamCalls.chunk.push({ threadId, text, invocationId });
@@ -51,7 +51,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
 
   it('delivers single-turn text to outbound hook', async () => {
     const opts = makeOpts({ outboundHook: mockOutboundHook });
-    const turns = [{ catId: 'opus', textParts: ['Hello ', 'world'] }];
+    const turns = [{ agentId: 'opus', textParts: ['Hello ', 'world'] }];
     const ctx = { failed: false, errors: [] };
 
     await deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['Hello ', 'world'], turns, ctx, undefined, opts, noopLog());
@@ -59,14 +59,14 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
     assert.equal(deliverCalls.length, 1);
     assert.equal(deliverCalls[0].threadId, 't-1');
     assert.equal(deliverCalls[0].content, 'Hello world');
-    assert.equal(deliverCalls[0].catId, 'opus');
+    assert.equal(deliverCalls[0].agentId, 'opus');
   });
 
-  it('delivers multi-turn text per-cat', async () => {
+  it('delivers multi-turn text per-agent', async () => {
     const opts = makeOpts({ outboundHook: mockOutboundHook });
     const turns = [
-      { catId: 'opus', textParts: ['First cat'] },
-      { catId: 'codex', textParts: ['Second cat'] },
+      { agentId: 'opus', textParts: ['First agent'] },
+      { agentId: 'codex', textParts: ['Second agent'] },
     ];
     const ctx = { failed: false, errors: [] };
 
@@ -74,7 +74,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       't-1',
       'opus',
       'inv-1',
-      ['First cat', 'Second cat'],
+      ['First agent', 'Second agent'],
       turns,
       ctx,
       undefined,
@@ -83,10 +83,10 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
     );
 
     assert.equal(deliverCalls.length, 2);
-    assert.equal(deliverCalls[0].content, 'First cat');
-    assert.equal(deliverCalls[0].catId, 'opus');
-    assert.equal(deliverCalls[1].content, 'Second cat');
-    assert.equal(deliverCalls[1].catId, 'codex');
+    assert.equal(deliverCalls[0].content, 'First agent');
+    assert.equal(deliverCalls[0].agentId, 'opus');
+    assert.equal(deliverCalls[1].content, 'Second agent');
+    assert.equal(deliverCalls[1].agentId, 'codex');
   });
 
   it('uses turn-based aggregate for stream end when a later turn was replace-mode rewritten', async () => {
@@ -95,8 +95,8 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       streamingHook: mockStreamingHook,
     });
     const turns = [
-      { catId: 'opus', textParts: ['First cat. '] },
-      { catId: 'antigravity', textParts: ['Second cat rewritten.'] },
+      { agentId: 'opus', textParts: ['First agent. '] },
+      { agentId: 'antigravity', textParts: ['Second agent rewritten.'] },
     ];
     const ctx = { failed: false, errors: [] };
 
@@ -104,7 +104,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       't-1',
       'opus',
       'inv-1',
-      ['Second cat rewritten.'],
+      ['Second agent rewritten.'],
       turns,
       ctx,
       undefined,
@@ -113,12 +113,12 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
     );
 
     assert.equal(streamCalls.end.length, 1);
-    assert.equal(streamCalls.end[0].text, 'First cat. Second cat rewritten.');
+    assert.equal(streamCalls.end[0].text, 'First agent. Second agent rewritten.');
   });
 
   it('does not call deliver when outboundHook is absent', async () => {
     const opts = makeOpts();
-    const turns = [{ catId: 'opus', textParts: ['test'] }];
+    const turns = [{ agentId: 'opus', textParts: ['test'] }];
     const ctx = { failed: false, errors: [] };
 
     await deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['test'], turns, ctx, undefined, opts, noopLog());
@@ -136,7 +136,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
   it('includes richBlocks in delivery', async () => {
     const opts = makeOpts({ outboundHook: mockOutboundHook });
     const blocks = [{ id: 'rb1', kind: 'card' }];
-    const turns = [{ catId: 'opus', textParts: ['msg'], richBlocks: blocks }];
+    const turns = [{ agentId: 'opus', textParts: ['msg'], richBlocks: blocks }];
     const ctx = { failed: false, errors: [] };
 
     await deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['msg'], turns, ctx, undefined, opts, noopLog());
@@ -150,7 +150,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       outboundHook: mockOutboundHook,
       streamingHook: mockStreamingHook,
     });
-    const turns = [{ catId: 'opus', textParts: ['hi'] }];
+    const turns = [{ agentId: 'opus', textParts: ['hi'] }];
     const ctx = { failed: false, errors: [] };
     const startPromise = mockStreamingHook.onStreamStart('t-1', 'opus', 'inv-1');
 
@@ -171,7 +171,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       'opus',
       'inv-1',
       ['text'],
-      [{ catId: 'opus', textParts: ['text'] }],
+      [{ agentId: 'opus', textParts: ['text'] }],
       ctx,
       undefined,
       opts,
@@ -189,7 +189,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       },
     };
     const opts = makeOpts({ outboundHook: failHook });
-    const turns = [{ catId: 'opus', textParts: ['test'] }];
+    const turns = [{ agentId: 'opus', textParts: ['test'] }];
     const ctx = { failed: false, errors: [] };
 
     await assert.doesNotReject(
@@ -216,7 +216,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       outboundHook: mockOutboundHook,
       streamingHook: failStreamHook,
     });
-    const turns = [{ catId: 'opus', textParts: ['msg'] }];
+    const turns = [{ agentId: 'opus', textParts: ['msg'] }];
     const ctx = { failed: false, errors: [] };
     const failedStart = failStreamHook.onStreamStart('t-1', 'opus', 'inv-1').catch(() => {});
 
@@ -235,7 +235,7 @@ describe('deliverOutboundFromWeb (F088 ISSUE-15)', () => {
       outboundHook: mockOutboundHook,
       threadStore: mockThreadStore,
     });
-    const turns = [{ catId: 'opus', textParts: ['hello'] }];
+    const turns = [{ agentId: 'opus', textParts: ['hello'] }];
     const ctx = { failed: false, errors: [] };
 
     await deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['hello'], turns, ctx, undefined, opts, noopLog());
@@ -326,7 +326,7 @@ describe('deliverOutboundFromWeb fire-and-forget safety (P2 regression)', () => 
       },
     };
     const opts = makeOpts({ outboundHook: failHook });
-    const turns = [{ catId: 'opus', textParts: ['msg'] }];
+    const turns = [{ agentId: 'opus', textParts: ['msg'] }];
     const ctx = { failed: false, errors: [] };
 
     const promise = deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['msg'], turns, ctx, undefined, opts, noopLog());
@@ -346,7 +346,7 @@ describe('deliverOutboundFromWeb fire-and-forget safety (P2 regression)', () => 
       },
     };
     const opts = makeOpts({ outboundHook: hook, threadStore: slowThreadStore });
-    const turns = [{ catId: 'opus', textParts: ['msg'] }];
+    const turns = [{ agentId: 'opus', textParts: ['msg'] }];
     const ctx = { failed: false, errors: [] };
 
     await deliverOutboundFromWeb('t-1', 'opus', 'inv-1', ['msg'], turns, ctx, undefined, opts, noopLog());

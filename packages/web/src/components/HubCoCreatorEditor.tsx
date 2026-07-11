@@ -6,14 +6,14 @@ import { primeCoCreatorConfigCache } from '@/hooks/useCoCreatorConfig';
 import { CO_CREATOR_COLOR } from '@/lib/color-defaults';
 import { apiFetch } from '@/utils/api-client';
 import type { CoCreatorConfig } from './config-viewer-types';
-import { uploadAvatarAsset } from './hub-cat-editor.client';
-import { PersistenceBanner, SectionCard, TextField } from './hub-cat-editor-fields';
+import { uploadAvatarAsset } from './hub-agent-editor.client';
+import { PersistenceBanner, SectionCard, TextField } from './hub-agent-editor-fields';
 import { TagEditor } from './hub-tag-editor';
 
 const DEFAULT_CO_CREATOR: CoCreatorConfig = {
   name: 'ME',
   aliases: [],
-  mentionPatterns: ['@co-creator'],
+  mentionPatterns: ['@baiyuxi', '@owner'],
   avatar: '',
   color: { ...CO_CREATOR_COLOR },
 };
@@ -78,7 +78,7 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
     const cleanedName = name.trim();
     const cleanedMentions = uniqueTags(mentionPatterns.map(normalizeMentionTag));
     if (!cleanedName) {
-      setError('Co-Creator 名称不能为空');
+      setError('Owner 名称不能为空');
       return;
     }
     if (cleanedMentions.length === 0) {
@@ -160,15 +160,15 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
             />
 
             <div className="flex items-center gap-3">
-              <span className="w-[150px] shrink-0 text-xs font-bold text-cafe-secondary">Avatar</span>
+              <span className="w-[150px] shrink-0 text-xs font-bold text-studio-secondary">Avatar</span>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-2 rounded-lg border border-[var(--console-border-soft)] bg-transparent px-3 py-1.5 text-sm text-cafe-secondary transition hover:border-[var(--cafe-accent)]"
+                className="flex items-center gap-2 rounded-lg border border-[var(--console-border-soft)] bg-transparent px-3 py-1.5 text-sm text-studio-secondary transition hover:border-[var(--studio-accent)]"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--console-border-soft)] bg-cafe-surface text-micro text-cafe-muted">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--console-border-soft)] bg-studio-surface text-micro text-studio-muted">
                   {avatar ? (
-                    // biome-ignore lint/performance/noImgElement: co-creator avatar may be runtime upload URL
+                    // biome-ignore lint/performance/noImgElement: owner avatar may be runtime upload URL
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatar} alt="Owner avatar preview" className="h-full w-full object-cover" />
                   ) : (
@@ -181,7 +181,7 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
                 <button
                   type="button"
                   onClick={() => setAvatar('')}
-                  className="text-xs text-cafe-muted hover:text-conn-amber-text"
+                  className="text-xs text-studio-muted hover:text-conn-amber-text"
                 >
                   清除
                 </button>
@@ -202,7 +202,7 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="w-[150px] shrink-0 text-xs font-bold text-cafe-secondary">Background Color</span>
+              <span className="w-[150px] shrink-0 text-xs font-bold text-studio-secondary">Background Color</span>
               <div className="flex items-center gap-2">
                 <label title="Primary">
                   <input
@@ -228,7 +228,7 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
 
           <SectionCard title="别名与 @ 路由">
             <div className="flex items-start gap-3">
-              <span className="w-[150px] shrink-0 pt-1 text-xs font-bold text-cafe-secondary">别名</span>
+              <span className="w-[150px] shrink-0 pt-1 text-xs font-bold text-studio-secondary">别名</span>
               <div className="min-w-0 flex-1">
                 <TagEditor
                   tags={aliases}
@@ -242,13 +242,13 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
             </div>
 
             <div className="flex items-start gap-3">
-              <span className="w-[150px] shrink-0 pt-1 text-xs font-bold text-cafe-secondary">@ 标签</span>
+              <span className="w-[150px] shrink-0 pt-1 text-xs font-bold text-studio-secondary">@ 标签</span>
               <div className="min-w-0 flex-1">
                 <TagEditor
                   tags={mentionPatterns}
                   onChange={(next) => setMentionPatterns(next.map(normalizeMentionTag).filter(Boolean))}
                   addLabel="+ 添加"
-                  placeholder="@co-creator"
+                  placeholder="@baiyuxi"
                   emptyLabel="(至少保留 1 个，否则无法 @)"
                   tone="green"
                   normalize={normalizeMentionTag}
@@ -265,7 +265,7 @@ export function HubCoCreatorEditor({ open, coCreator, onClose, onSaved }: HubCoC
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="h-8 rounded-[10px] bg-[var(--cafe-accent)] px-4 text-compact font-extrabold text-[var(--cafe-surface)] transition hover:bg-[var(--cafe-accent-hover)] disabled:opacity-50"
+              className="h-8 rounded-[10px] bg-[var(--studio-accent)] px-4 text-compact font-extrabold text-[var(--studio-surface)] transition hover:bg-[var(--studio-accent-hover)] disabled:opacity-50"
             >
               {saving ? '保存中…' : '保存'}
             </button>

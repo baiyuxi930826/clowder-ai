@@ -13,7 +13,7 @@ function mergeTags(tags: string[], nextTag: string): string[] {
 
 function pillClass(tone: 'purple' | 'green' | 'orange') {
   if (tone === 'green') return 'bg-[var(--console-runtime-field-bg)] text-[var(--console-runtime-label)]';
-  if (tone === 'orange') return 'bg-[var(--console-pill-bg)] text-[var(--cafe-accent)]';
+  if (tone === 'orange') return 'bg-[var(--console-pill-bg)] text-[var(--studio-accent)]';
   return 'bg-conn-purple-bg text-[var(--color-opus-primary)]';
 }
 
@@ -33,7 +33,7 @@ export function TagPillList({
   const locked = useMemo(() => new Set(lockedTags), [lockedTags]);
 
   if (tags.length === 0) {
-    return <span className="text-sm italic text-cafe-muted">{emptyLabel}</span>;
+    return <span className="text-sm italic text-studio-muted">{emptyLabel}</span>;
   }
 
   return (
@@ -150,12 +150,12 @@ export function TagEditor({
               }
             }}
             placeholder={placeholder}
-            className="min-w-[220px] flex-1 rounded-xl border border-transparent bg-[var(--console-pill-bg)] px-3 py-2 text-sm text-cafe outline-none transition focus:border-[var(--cafe-accent)] focus:ring-2 focus:ring-conn-amber-ring"
+            className="min-w-[220px] flex-1 rounded-xl border border-transparent bg-[var(--console-pill-bg)] px-3 py-2 text-sm text-studio outline-none transition focus:border-[var(--studio-accent)] focus:ring-2 focus:ring-conn-amber-ring"
           />
           <button
             type="button"
             onClick={commit}
-            className="rounded-full bg-[var(--console-field-bg)] px-3 py-1.5 text-xs font-medium text-[var(--cafe-accent)]"
+            className="rounded-full bg-[var(--console-field-bg)] px-3 py-1.5 text-xs font-medium text-[var(--studio-accent)]"
           >
             添加
           </button>

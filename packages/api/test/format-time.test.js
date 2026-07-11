@@ -8,14 +8,14 @@ import { describe, it } from 'node:test';
 //   dialog history `getHours()/getMinutes()` (host-local, no marker),
 //   and time ranges `toLocaleTimeString('en-US')` (host-local). The same
 //   instant rendered as `06:40` (UTC) on the nav card and `23:40` (PDT) in
-//   the dialog stream — a 7h gap, neither tagged with a timezone. Cats
+//   the dialog stream — a 7h gap, neither tagged with a timezone. Agents
 //   could not align prompt timestamps with external UTC timestamps
 //   (GitHub, verdict IDs, cron logs).
 //
 // Fix: a single shared formatter — UTC base + explicit "UTC" marker — used
 //   by every prompt-facing call site.
 
-const load = () => import('../dist/domains/cats/services/format-time.js');
+const load = () => import('../dist/domains/agents/services/format-time.js');
 
 describe('format-time — formatPromptTime (UTC-consistent prompt timestamps)', () => {
   it('formats epoch-ms as "HH:mm UTC" with an explicit timezone marker', async () => {

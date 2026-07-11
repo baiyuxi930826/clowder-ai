@@ -5,7 +5,7 @@ export type BubbleOriginPhase = 'draft' | 'stream' | 'callback' | 'history';
 
 export interface BubbleIdentityDescriptor {
   key?: string;
-  catId?: string;
+  agentId?: string;
   invocationId?: string;
   bubbleKind: BubbleKind;
   originPhase: BubbleOriginPhase;
@@ -17,13 +17,13 @@ export interface BubbleIdentityDescriptor {
 /**
  * F194 Phase Z3: dual id contract.
  *   Bubble identity priority:
- *     1. `extra.stream.turnInvocationId` (per-cat-turn invocation, Z3 new — bubble identity SoT)
+ *     1. `extra.stream.turnInvocationId` (per-agent-turn invocation, Z3 new — bubble identity SoT)
  *     2. `extra.stream.invocationId` (parent/chain invocation, legacy fallback for old messages)
  *     3. draft message id slice
  *
  * Why: same parent A2A chain `opus → codex → opus` 共用 `extra.stream.invocationId=parentId`，
  * 如果 bubble identity 用 parent id，第 1 个和第 3 个 opus turn 会被 reducer/merge 视为同一气泡 →
- * cancel 按钮消失 + 第 3 个 opus 失踪（co-creator catch 2026-05-09 17:32, 砚砚 root cause analysis）。
+ * cancel 按钮消失 + 第 3 个 opus 失踪（owner catch 2026-05-09 17:32, root cause analysis）。
  */
 export function getBubbleInvocationId(msg: ChatMessage): string | undefined {
   // #814: explicit post_message is a standalone bubble. It may preserve
@@ -39,8 +39,8 @@ export function getBubbleInvocationId(msg: ChatMessage): string | undefined {
 /**
  * F173 A.3 — Deterministic bubble ID derivation.
  *
- * When a stream/callback event has a known invocationId + catId, derive a
- * deterministic bubble ID `msg-{invocationId}-{catId}`. Two handlers (active,
+ * When a stream/callback event has a known invocationId + agentId, derive a
+ * deterministic bubble ID `msg-{invocationId}-{agentId}`. Two handlers (active,
  * background) creating the "same" bubble for the same invocation will land on
  * the same ID — so hydration merge dedups by ID, no ghost survives.
  *
@@ -50,10 +50,10 @@ export function getBubbleInvocationId(msg: ChatMessage): string | undefined {
  */
 export function deriveBubbleId(
   invocationId: string | undefined | null,
-  catId: string | undefined | null,
+  agentId: string | undefined | null,
   fallback: () => string,
 ): string {
-  if (invocationId && catId) return `msg-${invocationId}-${catId}`;
+  if (invocationId && agentId) return `msg-${invocationId}-${agentId}`;
   return fallback();
 }
 
@@ -65,10 +65,10 @@ export function getBubbleOriginPhase(msg: ChatMessage): BubbleOriginPhase {
 }
 
 export function getBubbleIdentityKey(msg: ChatMessage): string | undefined {
-  if (msg.type !== 'assistant' || !msg.catId) return undefined;
+  if (msg.type !== 'assistant' || !msg.agentId) return undefined;
   const invocationId = getBubbleInvocationId(msg);
   if (!invocationId) return undefined;
-  return `${msg.catId}:${invocationId}:text`;
+  return `${msg.agentId}:${invocationId}:text`;
 }
 
 export function describeBubbleIdentity(msg: ChatMessage): BubbleIdentityDescriptor {
@@ -76,7 +76,7 @@ export function describeBubbleIdentity(msg: ChatMessage): BubbleIdentityDescript
   const isLocalOnly = originPhase === 'draft' || originPhase === 'stream';
   return {
     key: getBubbleIdentityKey(msg),
-    catId: msg.catId,
+    agentId: msg.agentId,
     invocationId: getBubbleInvocationId(msg),
     bubbleKind: 'text',
     originPhase,

@@ -24,7 +24,7 @@ const ANCHOR_THRESHOLD_PX = 40;
 const DRIFT_TOLERANCE_PX = 2;
 
 /** Session-scoped scroll memory for thread switches/remounts. */
-const SCROLL_MEMORY_KEY = 'cat-cafe:sidebar:scrollTop';
+const SCROLL_MEMORY_KEY = 'agent-studio:sidebar:scrollTop';
 
 function getSessionStorage(): Storage | null {
   if (typeof window === 'undefined') return null;

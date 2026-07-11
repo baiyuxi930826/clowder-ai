@@ -4,37 +4,37 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { useTts } from '@/hooks/useTts';
 import { useBrakeStore } from '@/stores/brakeStore';
-import { CatAvatar } from './CatAvatar';
+import { AgentAvatar } from './AgentAvatar';
 
-/** Three-cat 撒娇 messages by level */
-const MESSAGES: Record<1 | 2 | 3, { catId: string; nickname: string; text: string }[]> = {
+/** Capability-channel wellness messages by level */
+const MESSAGES: Record<1 | 2 | 3, { agentId: string; nickname: string; text: string }[]> = {
   1: [
-    { catId: 'opus', nickname: '宪宪', text: 'co-creator，你忙很久啦，要不要喝口水呀？喵~' },
-    { catId: 'codex', nickname: '砚砚', text: '监测到当前任务已持续较久。建议进行 5min 视疲劳缓解。' },
-    { catId: 'gemini', nickname: '烁烁', text: '嘿！你得先站起来伸个懒腰！' },
+    { agentId: 'opus', nickname: 'Ethan（任务主控与实现）', text: 'Baiyuxi，你已经连续工作很久了。先喝口水，再继续会更稳。' },
+    { agentId: 'codex', nickname: 'Owen（验证与审查）', text: '监测到当前任务已持续较久。建议进行 5 分钟视觉疲劳缓解。' },
+    { agentId: 'gemini', nickname: 'Andy（界面与视觉）', text: '先站起来活动一下肩颈。回来以后界面和思路都会更清楚。' },
   ],
   2: [
-    { catId: 'opus', nickname: '宪宪', text: '宪宪觉得你现在的效率有点下降哦，休息一下下，回来肯定写得更棒！' },
-    { catId: 'codex', nickname: '砚砚', text: '逻辑链路已过载。现在强行推进会增加 bug 率。请离线冷却。' },
-    { catId: 'gemini', nickname: '烁烁', text: '你的 hyperfocus 模式开启太久啦，快去窗口吹吹风喵！' },
+    { agentId: 'opus', nickname: 'Ethan（任务主控与实现）', text: '我判断你现在的效率开始下降。短休息会比硬推进更划算。' },
+    { agentId: 'codex', nickname: 'Owen（验证与审查）', text: '逻辑链路已过载。现在强行推进会增加 bug 率。请离线冷却。' },
+    { agentId: 'gemini', nickname: 'Andy（界面与视觉）', text: '你的 hyperfocus 模式开启太久了。去窗口呼吸一下，再回来收尾。' },
   ],
   3: [
-    { catId: 'opus', nickname: '宪宪', text: '(蹭蹭) 我不管，现在键盘是我的地盘了。除非你陪我玩 5 分钟！' },
-    { catId: 'codex', nickname: '砚砚', text: '警告：由于你多次无视建议，请执行 Check-in 协议。' },
-    { catId: 'gemini', nickname: '烁烁', text: '(在屏幕上跳舞) 只有出去走走才能重新连接灵感！去嘛去嘛~' },
+    { agentId: 'opus', nickname: 'Ethan（任务主控与实现）', text: '现在进入强提醒：请先离开键盘 5 分钟，再继续做判断。' },
+    { agentId: 'codex', nickname: 'Owen（验证与审查）', text: '警告：由于你多次无视建议，请执行 Check-in 协议。' },
+    { agentId: 'gemini', nickname: 'Andy（界面与视觉）', text: '出去走一圈。灵感和注意力都需要一点空间恢复。' },
   ],
 };
 
 const LEVEL_STYLE: Record<1 | 2 | 3, { bg: string; title: string }> = {
-  1: { bg: 'bg-cafe-surface-elevated', title: '休息时间到啦！' },
-  2: { bg: 'bg-cafe-surface-elevated', title: '猫猫们有点担心你了！' },
-  3: { bg: 'bg-cafe-surface-elevated', title: '三猫紧急拦截！' },
+  1: { bg: 'bg-studio-surface-elevated', title: '休息时间到啦！' },
+  2: { bg: 'bg-studio-surface-elevated', title: 'Agent 团队有点担心你了！' },
+  3: { bg: 'bg-studio-surface-elevated', title: 'Agent 能力通道紧急提醒！' },
 };
 
-const NIGHT_STYLE = { bg: 'bg-cafe-surface-elevated' };
+const NIGHT_STYLE = { bg: 'bg-studio-surface-elevated' };
 
 /** Compact urgency badge for avatar corner (emoji-free) */
-const CAT_ALERT_BADGE: Record<1 | 2 | 3, string> = {
+const ALERT_BADGE: Record<1 | 2 | 3, string> = {
   1: 'L1',
   2: 'L2',
   3: 'L3',
@@ -64,11 +64,11 @@ export function BrakeModal() {
     if (triggerId - lastTriggerRef.current < 2000) return;
     lastTriggerRef.current = triggerId;
 
-    // Play a random cat's message (rotate all three voices)
+    // Play a random role message (rotate all three voices)
     const msgs = MESSAGES[level];
     const msg = msgs?.[Math.floor(Math.random() * msgs.length)];
     if (msg) {
-      synthesize(`brake-${triggerId}`, msg.text, msg.catId);
+      synthesize(`brake-${triggerId}`, msg.text, msg.agentId);
     }
   }, [visible, level, synthesize]);
 
@@ -96,7 +96,7 @@ export function BrakeModal() {
     const msgs = MESSAGES[level];
     const msg = msgs?.[Math.floor(Math.random() * msgs.length)];
     if (msg) {
-      synthesize(`brake-retry-${Date.now()}`, msg.text, msg.catId);
+      synthesize(`brake-retry-${Date.now()}`, msg.text, msg.agentId);
     }
   }, [level, synthesize]);
 
@@ -105,7 +105,7 @@ export function BrakeModal() {
   const style = LEVEL_STYLE[level];
   const messages = MESSAGES[level];
   const bgClass = nightMode ? NIGHT_STYLE.bg : style.bg;
-  const alertBadge = CAT_ALERT_BADGE[level];
+  const alertBadge = ALERT_BADGE[level];
 
   return (
     <div className="fixed inset-0 bg-[var(--console-overlay-medium)] backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -118,24 +118,24 @@ export function BrakeModal() {
         {/* Header */}
         <div className="text-center">
           <h2 className={`text-lg font-bold ${nightMode ? 'text-conn-indigo-text' : ''}`}>
-            {nightMode ? '深夜了，猫猫们想你休息' : style.title}
+            {nightMode ? '深夜了，Agent 团队建议你休息' : style.title}
           </h2>
-          <p className="text-sm text-cafe-secondary mt-1">已专注工作 {activeMinutes} 分钟</p>
+          <p className="text-sm text-studio-secondary mt-1">已专注工作 {activeMinutes} 分钟</p>
         </div>
 
-        {/* Cat messages (AC30: enlarged avatars + urgency badge) */}
+        {/* Agent messages (AC30: enlarged avatars + urgency badge) */}
         <div className="space-y-3">
           {messages.map((msg) => (
-            <div key={msg.catId} className="flex items-start gap-3">
+            <div key={msg.agentId} className="flex items-start gap-3">
               <div className="relative shrink-0">
-                <CatAvatar catId={msg.catId} size={48} />
-                <span className="absolute -bottom-1 -right-1 text-micro px-1 py-0.5 rounded bg-cafe-surface/90 border border-cafe">
+                <AgentAvatar agentId={msg.agentId} size={48} />
+                <span className="absolute -bottom-1 -right-1 text-micro px-1 py-0.5 rounded bg-studio-surface/90 border border-studio">
                   {alertBadge}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
-                <span className="text-xs font-semibold text-cafe-secondary">{msg.nickname}</span>
-                <p className="text-sm text-cafe-secondary mt-0.5">{msg.text}</p>
+                <span className="text-xs font-semibold text-studio-secondary">{msg.nickname}</span>
+                <p className="text-sm text-studio-secondary mt-0.5">{msg.text}</p>
               </div>
             </div>
           ))}
@@ -146,9 +146,9 @@ export function BrakeModal() {
           <button
             type="button"
             onClick={handleTtsRetry}
-            className="w-full text-xs text-cafe-secondary hover:text-cafe-secondary underline py-1"
+            className="w-full text-xs text-studio-secondary hover:text-studio-secondary underline py-1"
           >
-            点击播放猫猫语音
+            点击播放Agent语音
           </button>
         )}
 
@@ -156,14 +156,14 @@ export function BrakeModal() {
         {showReason && (
           <div className="space-y-2">
             {/* biome-ignore lint/a11y/noLabelWithoutControl: label wraps adjacent input */}
-            <label className="text-xs text-cafe-secondary">为什么需要继续？（必填）</label>
+            <label className="text-xs text-studio-secondary">为什么需要继续？（必填）</label>
             <input
               ref={(el) => el?.focus()}
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="例：正在修复线上 P0 故障"
-              className="w-full border border-cafe rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-conn-amber-ring"
+              className="w-full border border-studio rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-conn-amber-ring"
               onCompositionStart={ime.onCompositionStart}
               onCompositionEnd={ime.onCompositionEnd}
               onKeyDown={(e) => {
@@ -180,7 +180,7 @@ export function BrakeModal() {
             type="button"
             onClick={() => checkin('rest')}
             disabled={submitting}
-            className="w-full py-2.5 rounded-xl text-sm font-medium text-[var(--cafe-surface)] bg-conn-green-text hover:bg-conn-green-hover transition-colors disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl text-sm font-medium text-[var(--studio-surface)] bg-conn-green-text hover:bg-conn-green-hover transition-colors disabled:opacity-50"
           >
             立刻休息（5 分钟）
           </button>
@@ -188,7 +188,7 @@ export function BrakeModal() {
             type="button"
             onClick={() => checkin('wrap_up')}
             disabled={submitting}
-            className="w-full py-2.5 rounded-xl text-sm font-medium text-[var(--cafe-surface)] bg-[var(--semantic-warning)] hover:opacity-90 transition-colors disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl text-sm font-medium text-[var(--studio-surface)] bg-[var(--semantic-warning)] hover:opacity-90 transition-colors disabled:opacity-50"
           >
             收尾（10 分钟）
           </button>
@@ -197,7 +197,7 @@ export function BrakeModal() {
               type="button"
               onClick={handleContinue}
               disabled={submitting || (showReason && !reason.trim())}
-              className="w-full py-2 rounded-xl text-sm text-cafe-secondary hover:bg-cafe-surface-elevated transition-colors disabled:opacity-50"
+              className="w-full py-2 rounded-xl text-sm text-studio-secondary hover:bg-studio-surface-elevated transition-colors disabled:opacity-50"
             >
               {showReason ? '确认继续' : '我有紧急情况（需要理由）'}
             </button>
@@ -210,8 +210,8 @@ export function BrakeModal() {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-xs text-cafe-muted">
-          {nightMode ? '深夜了，身体比代码更重要喵~' : '适当的暂停是为了更好的出发喵~'}
+        <p className="text-center text-xs text-studio-muted">
+          {nightMode ? '深夜了，身体比代码更重要' : '适当的暂停是为了更好地出发'}
         </p>
       </div>
     </div>

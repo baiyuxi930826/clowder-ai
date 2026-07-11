@@ -8,17 +8,17 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
 # Uninstall scripts are spawned by the API without sourcing
-# python-resolve.ps1, so $env:CAT_CAFE_HOME may not be set. Mirror the
-# resolver's default (caller env override -> <repoRoot>/.cat-cafe) so
+# python-resolve.ps1, so $env:AGENT_STUDIO_HOME may not be set. Mirror the
+# resolver's default (caller env override -> <repoRoot>/.agent-studio) so
 # Join-Path doesn't receive $null.
-if (-not $env:CAT_CAFE_HOME) {
+if (-not $env:AGENT_STUDIO_HOME) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $env:CAT_CAFE_HOME = Join-Path $repoRoot '.cat-cafe'
+    $env:AGENT_STUDIO_HOME = Join-Path $repoRoot '.agent-studio'
 }
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "tts-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "tts-venv"
 # Legacy path cleanup -- see embed-uninstall.ps1 for rationale.
-$VenvDirLegacy = Join-Path $HOME ".cat-cafe\tts-venv"
+$VenvDirLegacy = Join-Path $HOME ".agent-studio\tts-venv"
 
 function Remove-VenvDir {
     param([string]$Path)

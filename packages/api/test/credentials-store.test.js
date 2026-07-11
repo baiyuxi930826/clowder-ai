@@ -4,19 +4,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
+const isWindows = process.platform === 'win32';
+
+function assertCredentialFileMode(mode, message = 'credentials file permissions') {
+  if (isWindows) {
+    assert.ok((mode & 0o600) === 0o600, `${message}: expected owner read/write bits, got 0o${mode.toString(8)}`);
+    return;
+  }
+
+  assert.equal(mode, 0o600, `${message}: expected 0o600, got 0o${mode.toString(8)}`);
+}
+
 describe('credentials store', () => {
   let globalRoot;
   let previousGlobalRoot;
 
   beforeEach(async () => {
     globalRoot = await mkdtemp(join(tmpdir(), 'cred-store-'));
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
   });
 
   afterEach(async () => {
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     await rm(globalRoot, { recursive: true, force: true });
   });
 
@@ -40,7 +51,7 @@ describe('credentials store', () => {
     const fileStat = await stat(credPath);
     // 0o600 = owner read+write only
     const mode = fileStat.mode & 0o777;
-    assert.equal(mode, 0o600, `Expected 0o600 permissions, got 0o${mode.toString(8)}`);
+    assertCredentialFileMode(mode);
   });
 
   it('writeCredential + readCredentials roundtrip', async () => {
@@ -119,13 +130,13 @@ describe('credentials store', () => {
     const credPath = resolveCredentialsPath();
     const fileStat = await stat(credPath);
     const mode = fileStat.mode & 0o777;
-    assert.equal(mode, 0o600);
+    assertCredentialFileMode(mode);
   });
 
   it('handles corrupt JSON gracefully', async () => {
     const { readCredentials, resolveCredentialsPath } = await loadModule();
     const credPath = resolveCredentialsPath();
-    await mkdir(join(globalRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(globalRoot, '.agent-studio'), { recursive: true });
     await writeFile(credPath, 'NOT VALID JSON{{{', 'utf-8');
 
     const creds = readCredentials();

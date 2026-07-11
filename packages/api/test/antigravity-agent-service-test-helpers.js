@@ -11,7 +11,7 @@ export function createMockBridge({
     {
       type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
       status: 'CORTEX_STEP_STATUS_DONE',
-      plannerResponse: { response: 'Meow!' },
+      plannerResponse: { response: 'Ready!' },
     },
   ],
   cascadeId = 'test-cascade-001',

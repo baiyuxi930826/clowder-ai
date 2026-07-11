@@ -5,7 +5,7 @@
  * "Overwriting every outbound event to invocationId: createResult.invocationId
  *  collapses per-turn identity to the parent chain ID, but active-stream
  *  suppression still keys off invocationId. In a same-parent multi-turn flow
- *  for one cat (e.g. opus → codex → opus), once the first opus turn is marked
+ *  for one agent (e.g. opus → codex → opus), once the first opus turn is marked
  *  replaced, later opus chunks with the same parent ID are treated as stale
  *  and dropped, so the later bubble can disappear."
  *
@@ -14,7 +14,7 @@
  *   - opus turn 1: turnInvocationId = T-1
  *   - opus turn 3: turnInvocationId = T-3
  *   - After turn 1 is marked replaced (callback finalize), turn 3 stream
- *     chunks must NOT be suppressed because they're a different per-cat-turn.
+ *     chunks must NOT be suppressed because they're a different per-agent-turn.
  *
  * RED: before R16, suppression keys parent → turn 3 dropped → bubble missing.
  * GREEN: after R16, suppression keys turn (msg.turnInvocationId ?? msg.invocationId)
@@ -29,7 +29,7 @@ import { markReplacedInvocation, resetSharedReplacedInvocations } from '../share
 import { type BackgroundAgentMessage, handleBackgroundAgentMessage } from '../useAgentMessages';
 
 let testBgSeq = 0;
-const testBgStreamRefs = new Map<string, { id: string; threadId: string; catId: string }>();
+const testBgStreamRefs = new Map<string, { id: string; threadId: string; agentId: string }>();
 const testBgFinalizedRefs = new Map<string, string>();
 
 function dispatchBg(msg: BackgroundAgentMessage) {
@@ -53,9 +53,9 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       activeInvocations: {},
       currentGame: null,
       threadStates: {},
@@ -80,11 +80,11 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
     // because msg.invocationId / replacementTarget.invocationId is parent SoT.
     markReplacedInvocation('thread-bg', 'opus', 'P-1');
 
-    // Late chunk from opus turn 3 (same parent chain, different per-cat-turn id):
+    // Late chunk from opus turn 3 (same parent chain, different per-agent-turn id):
     // invocationId=parent (P-1), turnInvocationId=T-3
     dispatchBg({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
       content: 'opus turn 3 content (must survive)',
       invocationId: 'P-1',
@@ -108,7 +108,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
 
     dispatchBg({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
       content: 'legacy chunk no turn id (should drop)',
       invocationId: 'inv-legacy',
@@ -134,7 +134,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
   // parent-only. Active-path test setup is heavyweight (needs full hook mount with
   // currentThreadId match); covered by code review + the principle is exercised
   // implicitly via R16 (suppression key turn-aware) + R18 (rebind writes turn key).
-  // Bg invocation_created now has its own same-cat stale-boundary cleanup for live
+  // Bg invocation_created now has its own same-agent stale-boundary cleanup for live
   // stream/hydration parity. This test still targets a different invariant: dual-id
   // rebind must write the turn key so subsequent chunks for the same turn survive
   // stale checks.
@@ -154,9 +154,9 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
     //   Before R18: bg path may write only parent → next chunk's stale check fails.
     dispatchBg({
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
-      content: JSON.stringify({ type: 'invocation_created', catId: 'opus', invocationId: 'inner-T-A' }),
+      content: JSON.stringify({ type: 'invocation_created', agentId: 'opus', invocationId: 'inner-T-A' }),
       invocationId: 'P-3',
       turnInvocationId: 'T-A',
       timestamp: Date.now(),
@@ -164,7 +164,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
 
     dispatchBg({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
       content: 'turn A first chunk',
       invocationId: 'P-3',
@@ -173,14 +173,14 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
     });
 
     const ts = useChatStore.getState().getThreadState('thread-bg');
-    const opusBubbles = ts.messages.filter((m) => m.type === 'assistant' && m.catId === 'opus');
+    const opusBubbles = ts.messages.filter((m) => m.type === 'assistant' && m.agentId === 'opus');
     // Single bubble for turn A (no split). Bubble extra.stream stores turn for future stable-key match.
     expect(opusBubbles.length).toBe(1);
     expect(opusBubbles[0]?.extra?.stream?.turnInvocationId).toBe('T-A');
     expect(opusBubbles[0]?.content).toContain('turn A first chunk');
   });
 
-  it('R17 (cloud Codex P1#2/#3): same-parent multi-turn from one cat creates DISTINCT bg bubbles', () => {
+  it('R17 (cloud Codex P1#2/#3): same-parent multi-turn from one agent creates DISTINCT bg bubbles', () => {
     // Cloud Codex P1#2 (useAgentMessages.ts:1564) + P1#3 (useAgentMessages.ts:1172):
     // bg bubble id derived from parent (chain) → two turns of `opus` under same parent
     // get same id → addMessageToThread dedups by id → later bubble dropped.
@@ -189,7 +189,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
     // Scenario: parent chain P-2, opus turn A (T-A), opus turn B (T-B) — both bg text.
     dispatchBg({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
       content: 'opus turn A content',
       invocationId: 'P-2',
@@ -199,7 +199,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
 
     dispatchBg({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-bg',
       content: 'opus turn B content',
       invocationId: 'P-2',
@@ -211,7 +211,7 @@ describe('F194 Phase Z3 R16 — suppression keys turn id (cloud Codex P1)', () =
     // GREEN: two distinct bg bubbles (one per turn) — turn-keyed bubble id.
     // RED (before R17): only 1 bubble — second dispatch dedups onto first via parent-keyed id.
     const opusStreamBubbles = ts.messages.filter(
-      (m) => m.type === 'assistant' && m.catId === 'opus' && m.origin === 'stream',
+      (m) => m.type === 'assistant' && m.agentId === 'opus' && m.origin === 'stream',
     );
     expect(opusStreamBubbles.length).toBe(2);
   });

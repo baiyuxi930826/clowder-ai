@@ -3,7 +3,7 @@
  *
  * Typed methods for enterprise operations via lark-cli (larksuite/cli, Go binary).
  * This is the governance boundary (ADR-029): audit log, error normalization.
- * All cat-facing Lark enterprise actions go through here — never raw CLI calls.
+ * All agent-facing Lark enterprise actions go through here — never raw CLI calls.
  *
  * Feishu capabilities covered (Phase B):
  *   - docs    (Markdown-backed Lark Docs)

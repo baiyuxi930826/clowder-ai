@@ -1,7 +1,7 @@
 /**
  * MCP Graph Tools Tests — F188 Phase F (AC-F1)
  *
- * Tests cat_cafe_graph_resolve URL encoding, graph/candidates/no_match
+ * Tests agent_studio_graph_resolve URL encoding, graph/candidates/no_match
  * rendering, and KD-8 privacy: schema must NOT accept callerCollections.
  */
 
@@ -14,7 +14,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
     originalFetch = globalThis.fetch;
   });
 
@@ -60,7 +60,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
           nodes: [
             {
               anchor: 'F186',
-              collectionId: 'project:cafe',
+              collectionId: 'project:studio',
               sensitivity: 'internal',
               kind: 'feature',
               title: 'Library',
@@ -68,7 +68,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
             },
             {
               anchor: 'F102',
-              collectionId: 'project:cafe',
+              collectionId: 'project:studio',
               sensitivity: 'internal',
               kind: 'feature',
               title: 'Memory',
@@ -103,7 +103,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
           nodes: [
             {
               anchor: 'F186',
-              collectionId: 'project:cafe',
+              collectionId: 'project:studio',
               sensitivity: 'internal',
               kind: 'feature',
               title: 'Library',
@@ -111,7 +111,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
             },
             {
               anchor: 'F102',
-              collectionId: 'project:cafe',
+              collectionId: 'project:studio',
               sensitivity: 'internal',
               kind: 'feature',
               title: 'Memory',
@@ -119,7 +119,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
             },
             {
               anchor: 'F195',
-              collectionId: 'project:cafe',
+              collectionId: 'project:studio',
               sensitivity: 'internal',
               kind: 'feature',
               title: 'Other',
@@ -154,7 +154,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
             anchor: 'F167',
             title: 'A2A Chain Quality',
             kind: 'feature',
-            collectionId: 'project:cafe',
+            collectionId: 'project:studio',
             sensitivity: 'internal',
             matchReason: 'title',
             snippet: 'harness layer ...',
@@ -163,7 +163,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
             anchor: 'F192',
             title: 'Socio-technical Eval',
             kind: 'feature',
-            collectionId: 'project:cafe',
+            collectionId: 'project:studio',
             sensitivity: 'internal',
             matchReason: 'content',
           },
@@ -207,7 +207,7 @@ describe('MCP Graph Resolve Tool (AC-F1)', () => {
     assert.deepEqual(keys.sort(), ['depth', 'query', 'relations'].sort());
     // tool registration shape
     assert.equal(graphTools.length, 1);
-    assert.equal(graphTools[0].name, 'cat_cafe_graph_resolve');
+    assert.equal(graphTools[0].name, 'agent_studio_graph_resolve');
     assert.ok(graphTools[0].description.includes('KD-8'), 'description must mention KD-8 v1 limitation');
   });
 

@@ -34,7 +34,7 @@ function createNotificationsConfig() {
           secure: false,
         },
         to: 'owner@example.com',
-        from: 'Clowder AI Signals <noreply@example.com>',
+        from: 'Baiyuxi Agent Studio Signals <noreply@example.com>',
       },
       in_app: {
         enabled: true,
@@ -337,7 +337,7 @@ describe('runSignalFetchScheduler', () => {
           sources: [
             createSource({
               id: 'github-api-source',
-              url: 'https://api.github.com/repos/zts212653/clowder-ai/releases',
+              url: 'https://api.github.com/repos/baiyuxi930826/clowder-ai/releases',
               fetch: { method: 'api', headers: { Accept: 'application/json' } },
               schedule: { frequency: 'daily' },
             }),

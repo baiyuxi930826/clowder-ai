@@ -58,7 +58,7 @@ function noopLog() {
  */
 function makePollResult(overrides = {}) {
   return {
-    repoFullName: 'zts212653/cat-cafe',
+    repoFullName: 'baiyuxi930826/agent-studio',
     prNumber: 42,
     headSha: 'abc1234567890',
     prState: 'open',
@@ -113,9 +113,9 @@ describe('CiCdRouter', () => {
     it('delivers CI failure message to tracked thread (AC-A1)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -125,7 +125,7 @@ describe('CiCdRouter', () => {
       assert.strictEqual(result.kind, 'notified');
       if (result.kind === 'notified') {
         assert.strictEqual(result.threadId, 'thread-abc');
-        assert.strictEqual(result.catId, 'opus');
+        assert.strictEqual(result.agentId, 'opus');
         assert.strictEqual(result.bucket, 'fail');
       }
       assert.strictEqual(messageMock.messages.length, 1);
@@ -136,9 +136,9 @@ describe('CiCdRouter', () => {
     it('delivers CI success message to tracked thread (AC-A3)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -156,9 +156,9 @@ describe('CiCdRouter', () => {
     it('returns full formatted content in notified result (P2-1 regression)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -180,9 +180,9 @@ describe('CiCdRouter', () => {
     it('skips pending CI without sending message', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -201,9 +201,9 @@ describe('CiCdRouter', () => {
     it('same SHA + same bucket notifies only once (AC-A4)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -222,9 +222,9 @@ describe('CiCdRouter', () => {
     it('fail then success on same SHA notifies both (AC-A5)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -250,9 +250,9 @@ describe('CiCdRouter', () => {
     it('SHA change re-notifies even for same conclusion (AC-A9)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -276,9 +276,9 @@ describe('CiCdRouter', () => {
     it('merged PR is removed from tracking store (AC-A8)', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -289,7 +289,7 @@ describe('CiCdRouter', () => {
       assert.ok(result.reason.includes('merged'));
 
       // #320: merged/closed sets status=done (not delete)
-      const entry = prTracking.taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+      const entry = prTracking.taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
       assert.ok(entry, 'task should still exist');
       assert.strictEqual(entry.status, 'done');
     });
@@ -297,9 +297,9 @@ describe('CiCdRouter', () => {
     it('closed PR is marked done in task store', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -309,7 +309,7 @@ describe('CiCdRouter', () => {
       assert.strictEqual(result.kind, 'skipped');
       assert.ok(result.reason.includes('closed'));
 
-      const entry = prTracking.taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+      const entry = prTracking.taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
       assert.ok(entry, 'task should still exist');
       assert.strictEqual(entry.status, 'done');
     });
@@ -327,9 +327,9 @@ describe('CiCdRouter', () => {
         onPrLifecycle: (e) => events.push(e),
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -352,9 +352,9 @@ describe('CiCdRouter', () => {
         onPrLifecycle: (e) => events.push(e),
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -373,9 +373,9 @@ describe('CiCdRouter', () => {
         onPrLifecycle: (e) => events.push(e),
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -416,9 +416,9 @@ describe('CiCdRouter', () => {
         eventLog,
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -439,9 +439,9 @@ describe('CiCdRouter', () => {
         eventLog,
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -456,9 +456,9 @@ describe('CiCdRouter', () => {
       // No eventLog → existing tests should be unaffected
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -478,9 +478,9 @@ describe('CiCdRouter', () => {
         }),
       });
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -497,9 +497,9 @@ describe('CiCdRouter', () => {
     it('CI delivery does not change registeredAt', async () => {
       const router = createRouter();
       const registered = prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -507,7 +507,7 @@ describe('CiCdRouter', () => {
 
       await router.route(makePollResult({ aggregateBucket: 'fail' }));
 
-      const updated = prTracking.taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+      const updated = prTracking.taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
       assert.ok(updated, 'entry should still exist after CI delivery');
       assert.strictEqual(updated.createdAt, originalCreatedAt);
       assert.ok(updated.automationState?.ci?.lastFingerprint);
@@ -521,9 +521,9 @@ describe('CiCdRouter', () => {
     it('skips PR when ci tracking is disabled', async () => {
       const router = createRouter();
       const task = prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -547,9 +547,9 @@ describe('CiCdRouter', () => {
         },
       });
       const task = prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -573,9 +573,9 @@ describe('CiCdRouter', () => {
         },
       });
       const task = prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -595,9 +595,9 @@ describe('CiCdRouter', () => {
     it('broadcasts connector_message to thread room', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
@@ -618,16 +618,16 @@ describe('CiCdRouter', () => {
     it('pending poll updates headSha without notifying', async () => {
       const router = createRouter();
       prTracking.register({
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       });
 
       await router.route(makePollResult({ headSha: 'new-sha', aggregateBucket: 'pending' }));
 
-      const entry = prTracking.taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+      const entry = prTracking.taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
       assert.ok(entry, 'entry should exist with updated headSha');
       assert.strictEqual(entry.automationState?.ci?.headSha, 'new-sha');
       assert.strictEqual(messageMock.messages.length, 0);

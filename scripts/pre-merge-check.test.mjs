@@ -93,8 +93,8 @@ const knownCommands = new Set([
   'check',
   '-r --if-present run build',
   '-r exec bash -lc',
-  '--filter @cat-cafe/web lint',
-  '--filter @cat-cafe/api run',
+  '--filter @agent-studio/web lint',
+  '--filter @agent-studio/api run',
 ]);
 if (!knownCommands.has(command)) {
   process.stderr.write(\`unexpected pnpm invocation: \${args.join(' ')}\\n\`);
@@ -139,8 +139,8 @@ function runGate(bash, args = [], extraEnv = {}, options = {}) {
       env: {
         ...process.env,
         ...extraEnv,
-        CAT_CAFE_GATE_GUARD_SKIP_PRESSURE: '1',
-        CAT_CAFE_GATE_LOCK_DIR: path.join(tempDir, 'pre-merge-check.lock'),
+        AGENT_STUDIO_GATE_GUARD_SKIP_PRESSURE: '1',
+        AGENT_STUDIO_GATE_LOCK_DIR: path.join(tempDir, 'pre-merge-check.lock'),
         PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
       },
     });
@@ -206,7 +206,7 @@ describe('pre-merge-check dependency refresh order', () => {
 
     assert.equal(result.status, 0, result.stderr);
     assert.ok(
-      result.logLines.includes('pnpm --filter @cat-cafe/api run test:public'),
+      result.logLines.includes('pnpm --filter @agent-studio/api run test:public'),
       `expected public test suite in public sync target, got:\n${result.logLines.join('\n')}`,
     );
     assert.ok(
@@ -217,12 +217,12 @@ describe('pre-merge-check dependency refresh order', () => {
 
   it('allows full test mode to be forced explicitly', (t) => {
     const bash = requireBash(t);
-    const result = runGate(bash, [], { CAT_CAFE_GATE_TEST_MODE: 'full' });
+    const result = runGate(bash, [], { AGENT_STUDIO_GATE_TEST_MODE: 'full' });
 
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.logLines.includes('pnpm test'), `expected full test suite, got:\n${result.logLines.join('\n')}`);
     assert.ok(
-      !result.logLines.includes('pnpm --filter @cat-cafe/api run test:public'),
+      !result.logLines.includes('pnpm --filter @agent-studio/api run test:public'),
       `full mode must not run public test suite, got:\n${result.logLines.join('\n')}`,
     );
   });

@@ -3,9 +3,9 @@ import type { HealthReportData } from './HealthReport';
 function MetricCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="flex-1 rounded-xl bg-[var(--console-card-bg)] p-4">
-      <div className="text-xs text-cafe-secondary">{label}</div>
-      <div className="mt-1 text-base font-bold text-cafe-black">{value}</div>
-      <div className="mt-0.5 text-micro text-cafe-muted">{sub}</div>
+      <div className="text-xs text-studio-secondary">{label}</div>
+      <div className="mt-1 text-base font-bold text-studio-black">{value}</div>
+      <div className="mt-0.5 text-micro text-studio-muted">{sub}</div>
     </div>
   );
 }
@@ -16,7 +16,7 @@ export function LibraryHealthSection({ report }: { report: HealthReportData }) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-cafe-black">图书馆健康度</h3>
+      <h3 className="text-sm font-semibold text-studio-black">图书馆健康度</h3>
 
       <div className="flex gap-3">
         {report.staleAnchors != null && (
@@ -36,19 +36,19 @@ export function LibraryHealthSection({ report }: { report: HealthReportData }) {
 
       {report.searchQuality && report.searchQuality.totalSearches > 0 && (
         <div className="rounded-xl bg-[var(--console-card-bg)] p-5">
-          <h4 className="mb-3 text-sm font-semibold text-cafe-black">搜索质量</h4>
-          <div className="mb-3 flex gap-4 text-xs text-cafe-secondary">
+          <h4 className="mb-3 text-sm font-semibold text-studio-black">搜索质量</h4>
+          <div className="mb-3 flex gap-4 text-xs text-studio-secondary">
             <span>共 {report.searchQuality.totalSearches} 次搜索</span>
             <span>{report.searchQuality.zeroHitCount} 次零命中</span>
             <span>{report.searchQuality.lowHitCount} 次低命中（≤2）</span>
           </div>
           {report.searchQuality.recentMisses.length > 0 && (
             <div className="space-y-1">
-              <div className="text-micro font-medium text-cafe-muted">近期未命中</div>
+              <div className="text-micro font-medium text-studio-muted">近期未命中</div>
               {report.searchQuality.recentMisses.slice(0, 5).map((m) => (
                 <div key={`${m.query}-${m.searchedAt}`} className="flex items-center gap-2 text-xs">
-                  <span className="font-mono text-cafe-black">{m.query}</span>
-                  <span className="text-cafe-muted">{new Date(m.searchedAt).toLocaleDateString()}</span>
+                  <span className="font-mono text-studio-black">{m.query}</span>
+                  <span className="text-studio-muted">{new Date(m.searchedAt).toLocaleDateString()}</span>
                 </div>
               ))}
             </div>
@@ -58,8 +58,8 @@ export function LibraryHealthSection({ report }: { report: HealthReportData }) {
 
       {report.replayDrift?.available && (
         <div className="rounded-xl bg-[var(--console-card-bg)] p-5">
-          <h4 className="mb-2 text-sm font-semibold text-cafe-black">重放漂移</h4>
-          <div className="flex gap-4 text-xs text-cafe-secondary">
+          <h4 className="mb-2 text-sm font-semibold text-studio-black">重放漂移</h4>
+          <div className="flex gap-4 text-xs text-studio-secondary">
             <span>{report.replayDrift.sampleCount} 条重复查询</span>
             {report.replayDrift.avgSimilarity != null && (
               <span>平均相似度: {(report.replayDrift.avgSimilarity * 100).toFixed(1)}%</span>

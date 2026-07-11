@@ -11,7 +11,7 @@ import {
   settingsResourceCardClass,
   settingsResourceRowClass,
 } from '../SettingsResourceCard';
-import { PerCatToggles, PluginManagedLink, ProjectSelector, ToggleSwitch } from './capability-settings-ui';
+import { PerAgentToggles, PluginManagedLink, ProjectSelector, ToggleSwitch } from './capability-settings-ui';
 import { SettingsBadge, SettingsEmptyState, SettingsPrimaryButton, SettingsText } from './primitives';
 import { useCapabilityState } from './useCapabilityState';
 
@@ -104,7 +104,7 @@ export function McpManageContent() {
       {!cap.loading && cap.items.length === 0 && (
         <SettingsEmptyState
           icon={
-            <span className="mb-3" style={{ color: 'var(--cafe-text-muted)' }}>
+            <span className="mb-3" style={{ color: 'var(--studio-text-muted)' }}>
               <HubIcon name="box" className="h-10 w-10 opacity-40" />
             </span>
           }
@@ -168,12 +168,12 @@ export function McpManageContent() {
                     }}
                   />
                   {pluginId && <PluginManagedLink pluginId={pluginId} />}
-                  {!pluginManaged && cap.catFamilies.length > 0 && (
+                  {!pluginManaged && cap.agentFamilies.length > 0 && (
                     <SettingsResourceIconButton
                       onClick={() => setExpandedId(expanded ? null : item.id)}
-                      title="按猫开关"
-                      aria-label="按猫开关"
-                      className={expanded ? 'bg-[var(--console-hover-bg)] text-cafe-accent' : undefined}
+                      title="按角色开关"
+                      aria-label="按角色开关"
+                      className={expanded ? 'bg-[var(--console-hover-bg)] text-studio-accent' : undefined}
                     >
                       <HubIcon name="users" className="h-4 w-4" />
                     </SettingsResourceIconButton>
@@ -197,9 +197,9 @@ export function McpManageContent() {
                 </div>
               </div>
               {expanded && !pluginManaged && (
-                <PerCatToggles
+                <PerAgentToggles
                   item={item}
-                  catFamilies={cap.catFamilies}
+                  agentFamilies={cap.agentFamilies}
                   toggling={cap.toggling}
                   onToggle={cap.handleToggle}
                 />

@@ -69,7 +69,7 @@ describe('WorldDriverBridge', () => {
     const errors = bridge.validateEnvelope({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'perform_dialogue', characterId: 'ch1', content: 'hello' }],
       idempotencyKey: 'k1',
@@ -79,7 +79,7 @@ describe('WorldDriverBridge', () => {
     const errors2 = bridge.validateEnvelope({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'transition_scene', targetSceneId: 's2' }],
       idempotencyKey: 'k2',
@@ -92,7 +92,7 @@ describe('WorldDriverBridge', () => {
     const result = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'transition_scene', targetSceneId: 's2' }],
       idempotencyKey: 'k3',
@@ -105,7 +105,7 @@ describe('WorldDriverBridge', () => {
     const result = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'narrate', content: '夜幕降临' }],
       idempotencyKey: 'k4',

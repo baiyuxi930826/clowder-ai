@@ -81,7 +81,7 @@ const requirements = collectSkillRequirements(skillsMap);
 const capabilities = loadCapabilitiesConfig(repoRoot);
 
 if (requirements.size === 0) {
-  console.log('MCP doctor: no requires_mcp declarations found in cat-cafe-skills/manifest.yaml');
+  console.log('MCP doctor: no requires_mcp declarations found in agent-studio-skills/manifest.yaml');
   process.exit(0);
 }
 

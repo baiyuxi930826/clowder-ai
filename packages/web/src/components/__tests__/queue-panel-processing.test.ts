@@ -23,7 +23,7 @@ const QUEUED_ENTRY: QueueEntry = {
   messageId: 'm1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,

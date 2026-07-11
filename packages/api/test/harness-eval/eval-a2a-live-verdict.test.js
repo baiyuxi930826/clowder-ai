@@ -9,7 +9,7 @@ const domain = {
   domainId: 'eval:a2a',
   displayName: 'A2A Harness Eval',
   systemThreadId: 'thread_eval_a2a',
-  evalCat: { catId: 'codex', handle: '@codex', model: 'gpt-5.5' },
+  evalAgent: { agentId: 'codex', handle: '@codex', model: 'gpt-5.5' },
   frequency: 'daily',
   sourceAdapter: 'f167-runtime-eval',
   threadPolicy: {
@@ -18,7 +18,7 @@ const domain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: ['harness-fit-digest'],
-  handoffTargetResolver: { featureId: 'F167', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F167', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 24, reevalWithinHours: 72 },
 };
 
@@ -268,31 +268,31 @@ describe('eval:a2a live verdict generator', () => {
     );
   });
 
-  // 砚砚 R8 P1 + cloud R8 P1: submittedPacket honored — cat owns verdict, tool
-  // does NOT silently regenerate from evidence. Critical for Phase H cat-mediated
-  // publish (cat_cafe_publish_verdict MCP) where cat sends keep_observe but
+  // 砚砚 R8 P1 + cloud R8 P1: submittedPacket honored — agent owns verdict, tool
+  // does NOT silently regenerate from evidence. Critical for Phase H agent-mediated
+  // publish (agent_studio_publish_verdict MCP) where agent sends keep_observe but
   // generator's strongestFinding heuristic would derive fix.
-  it('honors submittedPacket — verdict.md reflects cat verdict, not regenerated', () => {
+  it('honors submittedPacket — verdict.md reflects agent verdict, not regenerated', () => {
     const { root, snapshotPath, attributionPath } = createRawArtifacts();
     const harnessFeedbackRoot = join(root, 'docs/harness-feedback');
     const submitted = {
-      id: '2026-05-22-cat-mediated-test',
+      id: '2026-05-22-agent-mediated-test',
       domainId: 'eval:a2a',
       createdAt: '2026-05-22T18:00:00.000Z',
-      phenomenon: 'Cat says: confounding factor present, prefer observe',
-      harnessUnderEval: { featureId: 'F167', componentId: 'cat-judged-component', name: 'cat-named' },
+      phenomenon: 'Agent says: confounding factor present, prefer observe',
+      harnessUnderEval: { featureId: 'F167', componentId: 'agent-judged-component', name: 'agent-named' },
       evidencePacket: {
         snapshotRefs: ['placeholder:will-be-overridden'],
         attributionRefs: ['placeholder:will-be-overridden'],
-        metricRefs: ['metric:cat.signal'],
-        sampleTraceRefs: ['trace:cat-001'],
+        metricRefs: ['metric:agent.signal'],
+        sampleTraceRefs: ['trace:agent-001'],
       },
       dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
       rootCauseHypothesis: { summary: 'noise', confidence: 'medium', alternatives: ['alt'] },
       verdict: 'keep_observe',
-      ownerAsk: { targetFeatureId: 'F167', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+      ownerAsk: { targetFeatureId: 'F167', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
       acceptanceReevalPlan: { nextEvalAt: '2026-05-29T18:00:00.000Z', closureCondition: 'stable for 1 week' },
-      counterarguments: ['evidence strongestFinding may suggest fix; cat sees confounder'],
+      counterarguments: ['evidence strongestFinding may suggest fix; agent sees confounder'],
     };
 
     const artifact = generateA2aLiveVerdict({
@@ -306,12 +306,12 @@ describe('eval:a2a live verdict generator', () => {
 
     // Verdict.md must contain CAT's verdict + phenomenon, not regenerated
     assert.match(artifact.markdown, /Verdict: `keep_observe`/);
-    assert.match(artifact.markdown, /Cat says: confounding factor present, prefer observe/);
+    assert.match(artifact.markdown, /Agent says: confounding factor present, prefer observe/);
     assert.match(artifact.markdown, /Owner ask: observe/);
     // 砚砚 R14 P2 + cloud R14 P2: metric ref must NOT be double-prefixed.
-    // submittedPacket here uses pre-prefixed 'metric:cat.signal' — renderer must
-    // produce '- metric:cat.signal' (not '- metric:metric:cat.signal').
-    assert.match(artifact.markdown, /^- metric:cat\.signal$/m, 'metric ref must have exactly one metric: prefix');
+    // submittedPacket here uses pre-prefixed 'metric:agent.signal' — renderer must
+    // produce '- metric:agent.signal' (not '- metric:metric:agent.signal').
+    assert.match(artifact.markdown, /^- metric:agent\.signal$/m, 'metric ref must have exactly one metric: prefix');
     assert.doesNotMatch(artifact.markdown, /metric:metric:/, 'no double prefix allowed');
     // evidencePacket refs must be authoritatively overridden to bundle refs
     assert.notEqual(artifact.packet.evidencePacket.snapshotRefs[0], 'placeholder:will-be-overridden');
@@ -331,7 +331,7 @@ describe('eval:a2a live verdict generator', () => {
       dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
       rootCauseHypothesis: { summary: 'x', confidence: 'low', alternatives: ['x'] },
       verdict: 'keep_observe',
-      ownerAsk: { targetFeatureId: 'F999', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+      ownerAsk: { targetFeatureId: 'F999', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
       acceptanceReevalPlan: { nextEvalAt: '2026-05-29T18:00:00.000Z', closureCondition: 'x' },
       counterarguments: ['x'],
     };

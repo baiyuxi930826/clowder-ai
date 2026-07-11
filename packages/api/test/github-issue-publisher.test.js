@@ -11,11 +11,11 @@ let originalFetch;
 
 const validConfig = {
   token: 'ghp_testtoken1234567890abcdef',
-  repoAllowlist: ['clowder-ai/cat-cafe'],
+  repoAllowlist: ['baiyuxi930826/clowder-ai'],
 };
 
 const validInput = {
-  repo: 'clowder-ai/cat-cafe',
+  repo: 'baiyuxi930826/clowder-ai',
   title: 'Permission prompts too frequent',
   body: '## Problem\nUser cancelled 4 times.',
   labels: ['bug', 'user-reported'],
@@ -44,14 +44,14 @@ describe('F235: GitHubIssuePublisher', () => {
   it('creates issue and returns number + URL', async () => {
     globalThis.fetch = mockFetch(201, {
       number: 347,
-      html_url: 'https://github.com/clowder-ai/cat-cafe/issues/347',
+      html_url: 'https://github.com/baiyuxi930826/clowder-ai/issues/347',
     });
 
     const publisher = new GitHubIssuePublisher(validConfig);
     const result = await publisher.publish(validInput);
 
     assert.equal(result.issueNumber, 347);
-    assert.equal(result.issueUrl, 'https://github.com/clowder-ai/cat-cafe/issues/347');
+    assert.equal(result.issueUrl, 'https://github.com/baiyuxi930826/clowder-ai/issues/347');
   });
 
   it('sends correct request to GitHub API', async () => {
@@ -70,7 +70,7 @@ describe('F235: GitHubIssuePublisher', () => {
     const publisher = new GitHubIssuePublisher(validConfig);
     await publisher.publish(validInput);
 
-    assert.equal(capturedUrl, 'https://api.github.com/repos/clowder-ai/cat-cafe/issues');
+    assert.equal(capturedUrl, 'https://api.github.com/repos/baiyuxi930826/clowder-ai/issues');
     assert.equal(capturedOpts.method, 'POST');
     assert.ok(capturedOpts.headers.Authorization.includes('Bearer'));
     assert.equal(capturedOpts.headers.Accept, 'application/vnd.github+json');

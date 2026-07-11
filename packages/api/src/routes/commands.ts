@@ -3,14 +3,14 @@
  * POST /api/commands/extract-tasks - Extract tasks from conversation
  */
 
-import { type CommandSurface, catRegistry } from '@cat-cafe/shared';
+import { type CommandSurface, agentRegistry } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { extractTasks, toCreateTaskInputs } from '../domains/cats/services/orchestration/TaskExtractor.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
-import type { AgentService } from '../domains/cats/services/types.js';
+import { extractTasks, toCreateTaskInputs } from '../domains/agents/services/orchestration/TaskExtractor.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
+import type { AgentService } from '../domains/agents/services/types.js';
 import type { CommandRegistry } from '../infrastructure/commands/CommandRegistry.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { resolveUserId } from '../utils/request-identity.js';
@@ -29,7 +29,7 @@ export interface CommandsRoutesOptions {
 
 const extractTasksSchema = z.object({
   threadId: z.string().min(1).max(100),
-  /** Legacy fallback only; preferred identity source is X-Cat-Cafe-User header. */
+  /** Legacy fallback only; preferred identity source is X-Agent-Studio-User header. */
   userId: z.string().min(1).max(100).optional(),
   /** Number of recent messages to analyze (default: 50) */
   messageCount: z.number().int().min(1).max(200).optional(),
@@ -63,7 +63,7 @@ export const commandsRoutes: FastifyPluginAsync<CommandsRoutesOptions> = async (
     const userId = resolveUserId(request, { fallbackUserId: legacyUserId });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     // Ownership guard: default thread is shared; non-default threads are owner-scoped.
@@ -82,7 +82,7 @@ export const commandsRoutes: FastifyPluginAsync<CommandsRoutesOptions> = async (
     // Get thread history
     const messages = await opts.messageStore.getByThread(threadId, messageCount ?? 50, userId);
 
-    if (messages.length === 0 || catRegistry.getAllIds().length === 0) {
+    if (messages.length === 0 || agentRegistry.getAllIds().length === 0) {
       return { tasks: [], degraded: false, count: 0 };
     }
 

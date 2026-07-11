@@ -1,6 +1,6 @@
 // F186 Phase B: Level 1 scanner — uses existing frontmatter, WikiLinks, SUMMARY.md
 
-import { extractAnchor, extractFrontmatter } from './CatCafeScanner.js';
+import { extractAnchor, extractFrontmatter } from './AgentStudioScanner.js';
 import { FlatScanner } from './FlatScanner.js';
 import type { EvidenceKind, ScannedEvidence } from './interfaces.js';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CliDiagnostics, ReplyPreview } from '@cat-cafe/shared';
+import type { CliDiagnostics, ReplyPreview } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef } from 'react';
 import { deriveBubbleId, getBubbleInvocationId } from '@/debug/bubbleIdentity';
 import { recordBubbleInvariantViolation } from '@/debug/bubbleInvariantDiagnostics';
@@ -10,8 +10,8 @@ import { deriveBubbleKindFromMessage } from '@/stores/bubble-invariants';
 import { projectCanonicalBubbles } from '@/stores/bubble-projection';
 import { applyBubbleEvent, type BubbleReducerInput, type BubbleReducerOutput } from '@/stores/bubble-reducer';
 import type {
-  CatInvocationInfo,
-  CatStatusType,
+  AgentInvocationInfo,
+  AgentStatusType,
   ChatMessage,
   ChatMessageMetadata,
   ChatMessagePatch,
@@ -70,7 +70,7 @@ const FRESH_PARENT_SEED_MAX_SEQ_GAP = 100;
 /** Monotonic counter for collision-safe callback bubble IDs */
 let cbSeq = 0;
 // F173 a2a-handoff bug fix (cloud Codex R2 P2-2): monotonic suffix to prevent
-// id collisions when two same-ms handoff events from the same cat arrive.
+// id collisions when two same-ms handoff events from the same agent arrive.
 // Background path uses options.nextBgSeq for the same purpose.
 let activeA2AHandoffSeq = 0;
 function nextActiveA2AHandoffSeq(): number {
@@ -90,7 +90,7 @@ export function applyBubbleEventWithRecovery(input: BubbleReducerInput): BubbleR
   // finalContent. To preserve stream raw facts AND keep Z7 dropLocalOnlyStreamSiblings
   // cleanup, baseline = result.nextMessages (which already has Z7 cleanup applied),
   // then append a synthetic raw-stream record so projection sees both stream content
-  // and callback content. Projection groups by (catId, invocationId) — they collapse
+  // and callback content. Projection groups by (agentId, invocationId) — they collapse
   // into one canonical bubble with concat content. cloud R2 P1: bypassing reducer's
   // dropLocalOnlyStreamSiblings would re-introduce stale local-only stream siblings.
   // cloud R3 P1 (codex): match using stable invocation key (`getBubbleInvocationId`,
@@ -104,14 +104,14 @@ export function applyBubbleEventWithRecovery(input: BubbleReducerInput): BubbleR
     const preReducerStream = input.currentMessages.find(
       (m) =>
         m.type === 'assistant' &&
-        m.catId === matchActorId &&
+        m.agentId === matchActorId &&
         m.origin === 'stream' &&
         getBubbleInvocationId(m) === matchInvId,
     );
     let projectionInput = result.nextMessages;
     if (preReducerStream && preReducerStream.content && preReducerStream.content.length > 0) {
       // Synthesize a raw-stream record with a distinct id so projection sees it as a
-      // separate raw fact in the same (catId, invocationId) group.
+      // separate raw fact in the same (agentId, invocationId) group.
       const earlierTimestamp = (preReducerStream.timestamp ?? 0) - 1;
       const syntheticStream: ChatMessage = {
         ...preReducerStream,
@@ -141,7 +141,7 @@ function shouldCatchUpEmptyFinalStreamBubble(message: ChatMessage | undefined): 
 
 interface AgentMsg {
   type: string;
-  catId: string;
+  agentId: string;
   content?: string;
   textMode?: 'append' | 'replace';
   error?: string;
@@ -167,18 +167,18 @@ interface AgentMsg {
   /** F173 a2a-handoff bug fix: server-side timestamp (epoch ms). Required for
    *  timestamp-ordered insert of a2a_handoff system messages. */
   timestamp?: number;
-  /** Machine-readable A2A target cat for handoff events. */
-  targetCatId?: string;
-  /** F67: Whether this message @mentions the co-creator */
+  /** Machine-readable A2A target agent for handoff events. */
+  targetAgentId?: string;
+  /** F67: Whether this message @mentions the owner */
   mentionsUser?: boolean;
   /** F52: Cross-thread origin metadata */
   extra?: {
     crossPost?: { sourceThreadId: string; sourceInvocationId?: string };
-    a2aRouting?: { fromCatId?: string; targetCatId?: string; invocationId?: string };
+    a2aRouting?: { fromAgentId?: string; targetAgentId?: string; invocationId?: string };
     /** #814: True when message originated from an explicit post_message callback */
     isExplicitPost?: boolean;
-    /** F098-C1: Explicit target cats from post_message (direction pills) */
-    targetCats?: string[];
+    /** F098-C1: Explicit target agents from post_message (direction pills) */
+    targetAgents?: string[];
   };
   /** F121: Reply-to message ID */
   replyTo?: string;
@@ -187,8 +187,8 @@ interface AgentMsg {
   /** F108: Invocation ID — distinguishes messages from concurrent invocations.
    *  F194 Phase Z3 dual id: parent/chain id (legacy SoT for liveness/queue/cancel). */
   invocationId?: string;
-  /** F194 Phase Z3 (砚砚 R2): per-cat-turn invocation id from backend dual id broadcast.
-   *  Frontend uses for bubble identity stable key (prevents same-parent multi-turn-same-cat merge). */
+  /** F194 Phase Z3 (砚砚 R2): per-agent-turn invocation id from backend dual id broadcast.
+   *  Frontend uses for bubble identity stable key (prevents same-parent multi-turn-same-agent merge). */
   turnInvocationId?: string;
   /** F173 Phase E (KD-1 handler unification): handleAgentMessage 现在是 single dispatch
    *  entry，需要 threadId 区分 active vs background。useSocket 一直传 msg.threadId。 */
@@ -197,22 +197,22 @@ interface AgentMsg {
   seq?: number;
 }
 
-function normalizeInvocationForCat(invocationId: string | undefined, catId: string): string | undefined {
-  const suffix = `-${catId}`;
+function normalizeInvocationForAgent(invocationId: string | undefined, agentId: string): string | undefined {
+  const suffix = `-${agentId}`;
   return invocationId?.endsWith(suffix) ? invocationId.slice(0, -suffix.length) : invocationId;
 }
 
-type ActiveInvocationSlots = Record<string, { catId: string; mode: string; startedAt?: number }>;
+type ActiveInvocationSlots = Record<string, { agentId: string; mode: string; startedAt?: number }>;
 
 function findTerminalActiveInvocationSlot(
   activeInvocations: ActiveInvocationSlots | undefined,
-  catInvocations: Record<string, CatInvocationInfo> | undefined,
-  catId: string,
+  agentInvocations: Record<string, AgentInvocationInfo> | undefined,
+  agentId: string,
   invocationId: string | undefined,
   turnInvocationId: string | undefined,
 ): string | undefined {
   const slots: ActiveInvocationSlots = activeInvocations === undefined ? {} : activeInvocations;
-  const direct = catInvocations?.[catId];
+  const direct = agentInvocations?.[agentId];
   let terminalTurn = turnInvocationId;
   if (terminalTurn === undefined) {
     terminalTurn = invocationId;
@@ -221,46 +221,46 @@ function findTerminalActiveInvocationSlot(
   const exactKeys = new Set<string>();
   if (invocationId) {
     exactKeys.add(invocationId);
-    exactKeys.add(`${invocationId}-${catId}`);
+    exactKeys.add(`${invocationId}-${agentId}`);
   }
   if (turnInvocationId) {
     exactKeys.add(turnInvocationId);
-    exactKeys.add(`${turnInvocationId}-${catId}`);
+    exactKeys.add(`${turnInvocationId}-${agentId}`);
   }
 
   const entries = Object.entries(slots);
   for (let i = entries.length - 1; i >= 0; i -= 1) {
     const [key, info] = entries[i]!;
-    if (info.catId === catId && exactKeys.has(key)) return key;
+    if (info.agentId === agentId && exactKeys.has(key)) return key;
   }
 
   // Z9 dual identity: activeInvocations is keyed by the parent liveness id from
-  // intent_mode, while terminal stream events can carry the per-cat turn id.
-  // If catInvocations confirms this terminal turn belongs to the parent slot,
-  // remove that parent-key slot too. This stays safe for same-cat preemption:
+  // intent_mode, while terminal stream events can carry the per-agent turn id.
+  // If agentInvocations confirms this terminal turn belongs to the parent slot,
+  // remove that parent-key slot too. This stays safe for same-agent preemption:
   // a newer slot has a different parent key, so it won't match direct.invocationId.
   if (terminalTurn && direct?.turnInvocationId === terminalTurn && direct.invocationId) {
     for (let i = entries.length - 1; i >= 0; i -= 1) {
       const [key, info] = entries[i]!;
-      if (info.catId !== catId) continue;
+      if (info.agentId !== agentId) continue;
       if (key.startsWith('hydrated-')) continue;
-      if (normalizeInvocationForCat(key, catId) === direct.invocationId) return key;
+      if (normalizeInvocationForAgent(key, agentId) === direct.invocationId) return key;
     }
   }
 
   return undefined;
 }
 
-function sameInvocationForCat(candidate: string | undefined, expected: string, catId: string): boolean {
-  return normalizeInvocationForCat(candidate, catId) === expected;
+function sameInvocationForAgent(candidate: string | undefined, expected: string, agentId: string): boolean {
+  return normalizeInvocationForAgent(candidate, agentId) === expected;
 }
 
 /**
- * F194 Phase Z3 R4 P1-3 (砚砚): dual-id-aware variant of sameInvocationForCat. Tries both stored
+ * F194 Phase Z3 R4 P1-3 (砚砚): dual-id-aware variant of sameInvocationForAgent. Tries both stored
  * message's stable key (turn > parent) and direct parent, so same-parent multi-turn callback/done
  * matches against the right turn (not stuck on legacy parent-only comparison).
  */
-function sameBubbleStableKey(message: ChatMessage | undefined, expected: string, catId: string): boolean {
+function sameBubbleStableKey(message: ChatMessage | undefined, expected: string, agentId: string): boolean {
   if (!message) return false;
   // #814: explicit post_message bubbles are standalone. They may retain stream
   // identity after hydration for correlation, but must never be recovered,
@@ -270,12 +270,12 @@ function sameBubbleStableKey(message: ChatMessage | undefined, expected: string,
   // F194 Phase Z3 R5 P1-1 (砚砚): turn-bearing bubble matches ONLY against turn (parent reserved
   // for liveness/cancel; same-parent multi-turn must NOT cross-match via parent fallback).
   // Legacy bubble (no turn): fall back to parent direct match.
-  if (turn) return sameInvocationForCat(turn, expected, catId);
-  return sameInvocationForCat(message.extra?.stream?.invocationId, expected, catId);
+  if (turn) return sameInvocationForAgent(turn, expected, agentId);
+  return sameInvocationForAgent(message.extra?.stream?.invocationId, expected, agentId);
 }
 
-function pendingCallbackKey(threadId: string | undefined, catId: string, invocationId: string): string {
-  return `${threadId ?? 'active'}::${catId}::${invocationId}`;
+function pendingCallbackKey(threadId: string | undefined, agentId: string, invocationId: string): string {
+  return `${threadId ?? 'active'}::${agentId}::${invocationId}`;
 }
 
 type PendingCallbackMessage = AgentMsg | BackgroundAgentMessage;
@@ -294,29 +294,29 @@ function safeJsonPreview(value: unknown, maxLength: number): string {
   }
 }
 
-function findLatestActiveInvocationIdForCat(
-  activeInvocations: Record<string, { catId: string; mode: string }> | undefined,
-  catId: string,
+function findLatestActiveInvocationIdForAgent(
+  activeInvocations: Record<string, { agentId: string; mode: string }> | undefined,
+  agentId: string,
 ): string | undefined {
   if (!activeInvocations) return undefined;
   const entries = Object.entries(activeInvocations);
   for (let i = entries.length - 1; i >= 0; i--) {
     const [invocationId, info] = entries[i]!;
-    if (info.catId === catId) return invocationId;
+    if (info.agentId === agentId) return invocationId;
   }
   return undefined;
 }
 
 // F194 cloud R3 (2026-06-15, 砚砚) ③: provisional bubble id source. A fresh seed created before
-// the turn id is known must NOT collide with the deterministic `msg-{parent}-{cat}` id — an
+// the turn id is known must NOT collide with the deterministic `msg-{parent}-{agent}` id — an
 // earlier same-parent residue may already own it, and addMessage no-ops on a duplicate id. The
 // monotonic counter + timestamp guarantees a distinct id; it is rebound to the turn-derived id at
 // the invocation_created boundary. The `msg-prov-` prefix can never collide with a deterministic
-// `msg-{invocationId}-{cat}` id (invocation ids are never literally `prov-...`).
+// `msg-{invocationId}-{agent}` id (invocation ids are never literally `prov-...`).
 let provisionalBubbleSeq = 0;
-function nextProvisionalBubbleId(catId: string): string {
+function nextProvisionalBubbleId(agentId: string): string {
   provisionalBubbleSeq += 1;
-  return `msg-prov-${Date.now()}-${provisionalBubbleSeq}-${catId}`;
+  return `msg-prov-${Date.now()}-${provisionalBubbleSeq}-${agentId}`;
 }
 
 function isRecoverableInFlightError(msg: { type: string; errorCode?: string; isFinal?: boolean }): boolean {
@@ -370,7 +370,7 @@ function isCurrentFreshParentSeed(
 
 export interface BackgroundAgentMessage {
   type: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   content?: string;
   textMode?: 'append' | 'replace';
@@ -396,24 +396,24 @@ export interface BackgroundAgentMessage {
     crossPost?: { sourceThreadId: string; sourceInvocationId?: string };
     /** #814: True when message originated from an explicit post_message callback */
     isExplicitPost?: boolean;
-    /** F098-C1: Explicit target cats from post_message (direction pills) */
-    targetCats?: string[];
+    /** F098-C1: Explicit target agents from post_message (direction pills) */
+    targetAgents?: string[];
   };
-  /** F057-C2: Whether this message mentions the user (@user / @co-creator) */
+  /** F057-C2: Whether this message mentions the user (@user / @owner) */
   mentionsUser?: boolean;
   /** F121: Reply-to message ID */
   replyTo?: string;
   /** F121: Server-hydrated reply preview */
-  replyPreview?: { senderCatId: string | null; content: string; deleted?: true };
+  replyPreview?: { senderAgentId: string | null; content: string; deleted?: true };
   /** F108: Invocation ID — distinguishes messages from concurrent invocations.
    *  F194 Phase Z3 dual id: this is the chain/parent invocation id (legacy SoT for liveness/queue/cancel).
-   *  Per-cat-turn id is `turnInvocationId` below — frontend uses turn for bubble identity. */
+   *  Per-agent-turn id is `turnInvocationId` below — frontend uses turn for bubble identity. */
   invocationId?: string;
-  /** Machine-readable A2A target cat for handoff events. */
-  targetCatId?: string;
-  /** F194 Phase Z3 (砚砚 R P1-1): per-cat-turn invocation id for bubble identity stable key
-   *  (prevents same-parent multi-turn-same-cat bubble merge). Backend `messages.ts` broadcastPayload
-   *  sets this from inner invokeSingleCat invocation_created event. Frontend writes to
+  /** Machine-readable A2A target agent for handoff events. */
+  targetAgentId?: string;
+  /** F194 Phase Z3 (砚砚 R P1-1): per-agent-turn invocation id for bubble identity stable key
+   *  (prevents same-parent multi-turn-same-agent bubble merge). Backend `messages.ts` broadcastPayload
+   *  sets this from inner invokeSingleAgent invocation_created event. Frontend writes to
    *  `extra.stream.turnInvocationId` so bubble dedup uses the turn dimension. */
   turnInvocationId?: string;
   /**
@@ -437,7 +437,7 @@ export interface BackgroundAgentMessage {
 export interface BackgroundStreamRef {
   id: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   seedSource?: ActiveSeedSource;
   freshParentSeedAt?: number;
   freshParentSeedSeq?: number;
@@ -458,7 +458,7 @@ export interface BackgroundStoreLike {
   appendToolEventToThread: (threadId: string, messageId: string, event: ToolEvent) => void;
   /** F22: Append a rich block to a message in a specific thread */
   appendRichBlockToThread: (threadId: string, messageId: string, block: RichBlock) => void;
-  setThreadCatInvocation: (threadId: string, catId: string, info: Partial<CatInvocationInfo>) => void;
+  setThreadAgentInvocation: (threadId: string, agentId: string, info: Partial<AgentInvocationInfo>) => void;
   setThreadMessageMetadata: (threadId: string, messageId: string, metadata: ChatMessageMetadata) => void;
   setThreadMessageUsage: (threadId: string, messageId: string, usage: TokenUsage) => void;
   /** F045: Set or append extended thinking on an assistant message in a background thread */
@@ -474,23 +474,23 @@ export interface BackgroundStoreLike {
   setThreadLoading: (threadId: string, loading: boolean) => void;
   setThreadHasActiveInvocation: (threadId: string, active: boolean) => void;
   /** F108: Add an active invocation slot to a thread */
-  addThreadActiveInvocation: (threadId: string, invocationId: string, catId: string, mode: string) => void;
+  addThreadActiveInvocation: (threadId: string, invocationId: string, agentId: string, mode: string) => void;
   /** F108: Remove an active invocation slot from a thread */
   removeThreadActiveInvocation: (threadId: string, invocationId: string) => void;
-  updateThreadCatStatus: (threadId: string, catId: string, status: CatStatusType, detail?: string) => void;
-  /** Batch content-append + metadata + streaming + catStatus into one set(). */
+  updateThreadAgentStatus: (threadId: string, agentId: string, status: AgentStatusType, detail?: string) => void;
+  /** Batch content-append + metadata + streaming + agentStatus into one set(). */
   batchStreamChunkUpdate: (params: {
     threadId: string;
     messageId: string;
-    catId: string;
+    agentId: string;
     content: string;
     metadata?: ChatMessageMetadata;
     streaming: boolean;
-    catStatus: CatStatusType;
+    agentStatus: AgentStatusType;
   }) => void;
   clearThreadActiveInvocation: (threadId: string) => void;
   getThreadState: (threadId: string) => ThreadState;
-  replaceThreadTargetCats: (threadId: string, cats: string[]) => void;
+  replaceThreadTargetAgents: (threadId: string, agents: string[]) => void;
   replaceThreadMessageId: (threadId: string, fromId: string, toId: string) => void;
   patchThreadMessage: (threadId: string, messageId: string, patch: ChatMessagePatch) => void;
   /** F183 Phase B1.7 — thread-scoped reducer write entry. See chatStore.ts. */
@@ -518,12 +518,12 @@ export interface HandleBackgroundMessageOptions {
   /** Central pending-callback deferral hook; schedules the fallback drain. */
   deferPendingCallback?: (pending: PendingCallbackMessage, threadId: string | undefined) => void;
   /** Central pending-callback deletion hook; clears paired fallback timers. */
-  deletePendingCallback?: (threadId: string | undefined, catId: string, invocationId: string) => void;
+  deletePendingCallback?: (threadId: string | undefined, agentId: string, invocationId: string) => void;
 }
 
 export type ActiveRoutedAgentMessage = {
   type: string;
-  catId: string;
+  agentId: string;
   threadId?: string;
   isFinal?: boolean;
 };
@@ -538,17 +538,17 @@ function recoverBackgroundStreamingMessage(
   msg: BackgroundAgentMessage,
   options: HandleBackgroundMessageOptions,
 ): string | undefined {
-  const streamKey = `${msg.threadId}::${msg.catId}`;
+  const streamKey = `${msg.threadId}::${msg.agentId}`;
   const activeRef = options.bgStreamRefs.get(streamKey);
   const threadMessages = options.store.getThreadState(msg.threadId).messages;
   for (let i = threadMessages.length - 1; i >= 0; i--) {
     const message = threadMessages[i];
-    if (message.type === 'assistant' && message.catId === msg.catId && message.isStreaming) {
+    if (message.type === 'assistant' && message.agentId === msg.agentId && message.isStreaming) {
       if (shouldSkipBackgroundParentOnlyResidueRecovery(message, msg, options, activeRef)) continue;
       options.bgStreamRefs.set(streamKey, {
         id: message.id,
         threadId: msg.threadId,
-        catId: msg.catId,
+        agentId: msg.agentId,
         seedSource: 'recovered',
       });
       if (msg.metadata) {
@@ -581,7 +581,7 @@ function shouldSkipBackgroundParentOnlyResidueRecovery(
   const incomingInvocationId = msg.invocationId ?? getThreadInvocationId(msg, options);
   if (!incomingInvocationId) return false;
   const incomingTurnInvocationId =
-    msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).catInvocations[msg.catId]?.turnInvocationId;
+    msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
   if (incomingTurnInvocationId) return false;
   const boundInv = message.extra?.stream?.invocationId;
   const boundTurn = message.extra?.stream?.turnInvocationId;
@@ -603,7 +603,7 @@ function hasBackgroundParentOnlyResidue(
     .messages.some(
       (message) =>
         message.type === 'assistant' &&
-        message.catId === msg.catId &&
+        message.agentId === msg.agentId &&
         message.origin === 'stream' &&
         message.extra?.stream?.invocationId === invocationId &&
         !message.extra.stream.turnInvocationId &&
@@ -611,13 +611,13 @@ function hasBackgroundParentOnlyResidue(
     );
 }
 
-function isBackgroundStreamingAssistant(message: ChatMessage, catId: string): boolean {
-  return message.type === 'assistant' && message.catId === catId && message.isStreaming === true;
+function isBackgroundStreamingAssistant(message: ChatMessage, agentId: string): boolean {
+  return message.type === 'assistant' && message.agentId === agentId && message.isStreaming === true;
 }
 
 function finalizeStaleBackgroundInvocationStreams(
   threadId: string,
-  catId: string,
+  agentId: string,
   incomingStableKey: string,
   options: HandleBackgroundMessageOptions,
   incomingInvocationId?: string,
@@ -625,17 +625,17 @@ function finalizeStaleBackgroundInvocationStreams(
   incomingTimestamp?: number,
   incomingSeq?: number,
 ): void {
-  const streamKey = `${threadId}::${catId}`;
+  const streamKey = `${threadId}::${agentId}`;
   const activeRef = options.bgStreamRefs.get(streamKey);
   const closedStableKeys = new Set<string>();
   const threadMessages = options.store.getThreadState(threadId).messages;
   for (const message of threadMessages) {
-    if (!isBackgroundStreamingAssistant(message, catId)) continue;
+    if (!isBackgroundStreamingAssistant(message, agentId)) continue;
     const stableKey = getStreamStableInvocationKey(message);
     if (!stableKey || stableKey === incomingStableKey) continue;
     // F194 follow-up (codex live-split, cloud P1 2026-06-15): mirror the active-path
     // boundary fix. A parent-ONLY seed of THIS incoming invocation (CLI tool_use built
-    // the work-log bubble before invocation_created stamped the per-cat-turn id) is the
+    // the work-log bubble before invocation_created stamped the per-agent-turn id) is the
     // current turn's work-log, not a leftover stale stream. Finalizing it here (set
     // non-streaming + markReplaced) is exactly what splits the work-log bubble from the
     // later turn text. Upgrade it to the turn id + key (keep streaming) instead.
@@ -657,14 +657,14 @@ function finalizeStaleBackgroundInvocationStreams(
         incomingInvocationId,
         incomingTurnInvocationId,
       );
-      const turnDerivedId = deriveBubbleId(incomingTurnInvocationId, catId, () => message.id);
+      const turnDerivedId = deriveBubbleId(incomingTurnInvocationId, agentId, () => message.id);
       if (turnDerivedId !== message.id) {
         options.store.replaceThreadMessageId(threadId, message.id, turnDerivedId);
         if (activeRef?.id === message.id) {
-          options.bgStreamRefs.set(streamKey, { id: turnDerivedId, threadId, catId, seedSource: 'bound' });
+          options.bgStreamRefs.set(streamKey, { id: turnDerivedId, threadId, agentId, seedSource: 'bound' });
         }
       } else if (activeRef?.id === message.id) {
-        options.bgStreamRefs.set(streamKey, { id: message.id, threadId, catId, seedSource: 'bound' });
+        options.bgStreamRefs.set(streamKey, { id: message.id, threadId, agentId, seedSource: 'bound' });
       }
       continue;
     }
@@ -675,21 +675,21 @@ function finalizeStaleBackgroundInvocationStreams(
     }
   }
   for (const stableKey of closedStableKeys) {
-    markReplacedInvocation(threadId, catId, stableKey);
+    markReplacedInvocation(threadId, agentId, stableKey);
   }
 }
 
 function findBackgroundInvocationCreatedTarget(
   msg: BackgroundAgentMessage,
-  targetCatId: string,
+  targetAgentId: string,
   existingRef: BackgroundStreamRef | undefined,
   incomingStableKey: string,
   options: HandleBackgroundMessageOptions,
 ): string | undefined {
-  const streamKey = `${msg.threadId}::${targetCatId}`;
+  const streamKey = `${msg.threadId}::${targetAgentId}`;
   const threadMessages = options.store.getThreadState(msg.threadId).messages;
   const isEligible = (message: ChatMessage | undefined): message is ChatMessage => {
-    if (!message || !isBackgroundStreamingAssistant(message, targetCatId)) return false;
+    if (!message || !isBackgroundStreamingAssistant(message, targetAgentId)) return false;
     const stableKey = getStreamStableInvocationKey(message);
     return !stableKey || stableKey === incomingStableKey;
   };
@@ -700,7 +700,7 @@ function findBackgroundInvocationCreatedTarget(
       options.bgStreamRefs.set(streamKey, {
         id: existing.id,
         threadId: msg.threadId,
-        catId: targetCatId,
+        agentId: targetAgentId,
         seedSource: 'bound',
       });
       if (msg.metadata) {
@@ -716,7 +716,7 @@ function findBackgroundInvocationCreatedTarget(
     options.bgStreamRefs.set(streamKey, {
       id: message.id,
       threadId: msg.threadId,
-      catId: targetCatId,
+      agentId: targetAgentId,
       seedSource: 'bound',
     });
     if (msg.metadata) {
@@ -743,15 +743,15 @@ export function consumeBackgroundSystemInfo(
       sysContent = visible.content;
       sysVariant = visible.variant;
     } else if (parsed?.type === 'invocation_created') {
-      const targetCatId = parsed.catId ?? msg.catId;
+      const targetAgentId = parsed.agentId ?? msg.agentId;
       // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer wrapper invocationId
       // is the user-turn parent; parsed JSON content invocationId is inner auth child.
       // Prefer outer to keep bubble identity stable across stream/callback/done events
-      // (otherwise active path gets `msg-outer-cat` and bg path gets `msg-inner-cat` →
+      // (otherwise active path gets `msg-outer-agent` and bg path gets `msg-inner-agent` →
       // dup bubble). thread_mogj6kvwp3l80x56 case.
       const invocationId =
         msg.invocationId ?? (typeof parsed.invocationId === 'string' ? parsed.invocationId : undefined);
-      // F194 Phase Z3 P1-1 (砚砚 R): turn id (per-cat-turn invocation) for bubble identity SoT.
+      // F194 Phase Z3 P1-1 (砚砚 R): turn id (per-agent-turn invocation) for bubble identity SoT.
       // Priority: msg.turnInvocationId (Z3 broadcast) > parsed.invocationId (raw inner child id)
       // > undefined. invocationId stays parent (legacy chain SoT for liveness/queue/cancel).
       const turnInvocationId =
@@ -761,13 +761,13 @@ export function consumeBackgroundSystemInfo(
           : undefined);
       // #586: Clear stale finalizedBgRef so previous invocation's finalized bubble
       // can't be overwritten by the next invocation's callback.
-      const bgStreamKey = `${msg.threadId}::${targetCatId}`;
+      const bgStreamKey = `${msg.threadId}::${targetAgentId}`;
       options.finalizedBgRefs.delete(bgStreamKey);
-      if (targetCatId && invocationId) {
+      if (targetAgentId && invocationId) {
         const incomingStableKey = turnInvocationId ?? invocationId;
         finalizeStaleBackgroundInvocationStreams(
           msg.threadId,
-          targetCatId,
+          targetAgentId,
           incomingStableKey,
           options,
           invocationId,
@@ -775,7 +775,7 @@ export function consumeBackgroundSystemInfo(
           msg.timestamp,
           msg.seq,
         );
-        options.store.setThreadCatInvocation(msg.threadId, targetCatId, {
+        options.store.setThreadAgentInvocation(msg.threadId, targetAgentId, {
           invocationId,
           ...(turnInvocationId ? { turnInvocationId } : {}),
           startedAt: Date.now(),
@@ -788,7 +788,7 @@ export function consumeBackgroundSystemInfo(
         });
         const targetId = findBackgroundInvocationCreatedTarget(
           msg,
-          targetCatId,
+          targetAgentId,
           existingRef,
           incomingStableKey,
           options,
@@ -802,10 +802,10 @@ export function consumeBackgroundSystemInfo(
     } else if (parsed?.type === 'invocation_metrics') {
       if (parsed.kind === 'session_started') {
         // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer first to keep
-        // catInvocations[catId].invocationId aligned with bubble identity.
+        // agentInvocations[agentId].invocationId aligned with bubble identity.
         const sessionInvocationId =
           msg.invocationId ?? (typeof parsed.invocationId === 'string' ? parsed.invocationId : undefined);
-        options.store.setThreadCatInvocation(msg.threadId, msg.catId, {
+        options.store.setThreadAgentInvocation(msg.threadId, msg.agentId, {
           sessionId: parsed.sessionId,
           invocationId: sessionInvocationId,
           startedAt: Date.now(),
@@ -813,14 +813,14 @@ export function consumeBackgroundSystemInfo(
           ...(parsed.sessionSeq !== undefined ? { sessionSeq: parsed.sessionSeq, sessionSealed: false } : {}),
         });
       } else if (parsed.kind === 'invocation_complete') {
-        options.store.setThreadCatInvocation(msg.threadId, msg.catId, {
+        options.store.setThreadAgentInvocation(msg.threadId, msg.agentId, {
           durationMs: parsed.durationMs,
           sessionId: parsed.sessionId,
         });
       }
       consumed = true;
     } else if (parsed?.type === 'invocation_usage') {
-      options.store.setThreadCatInvocation(msg.threadId, msg.catId, {
+      options.store.setThreadAgentInvocation(msg.threadId, msg.agentId, {
         usage: parsed.usage,
       });
       if (existingRef?.id) {
@@ -837,18 +837,18 @@ export function consumeBackgroundSystemInfo(
       }
       consumed = true;
     } else if (parsed?.type === 'context_briefing') {
-      // Suppress: internal routing context for cats, not user-facing timeline.
-      // The briefing is already persisted in messageStore for cat context assembly.
+      // Suppress: internal routing context for agents, not user-facing timeline.
+      // The briefing is already persisted in messageStore for agent context assembly.
       consumed = true;
     } else if (parsed?.type === 'context_health') {
-      const targetCatId = parsed.catId ?? msg.catId;
-      options.store.setThreadCatInvocation(msg.threadId, targetCatId, {
+      const targetAgentId = parsed.agentId ?? msg.agentId;
+      options.store.setThreadAgentInvocation(msg.threadId, targetAgentId, {
         contextHealth: parsed.health,
       });
       consumed = true;
     } else if (parsed?.type === 'rate_limit') {
-      const targetCatId = parsed.catId ?? msg.catId;
-      options.store.setThreadCatInvocation(msg.threadId, targetCatId, {
+      const targetAgentId = parsed.agentId ?? msg.agentId;
+      options.store.setThreadAgentInvocation(msg.threadId, targetAgentId, {
         rateLimit: {
           ...(typeof parsed.utilization === 'number' ? { utilization: parsed.utilization } : {}),
           ...(typeof parsed.resetsAt === 'string' ? { resetsAt: parsed.resetsAt } : {}),
@@ -856,24 +856,24 @@ export function consumeBackgroundSystemInfo(
       });
       consumed = true;
     } else if (parsed?.type === 'compact_boundary') {
-      const targetCatId = parsed.catId ?? msg.catId;
-      options.store.setThreadCatInvocation(msg.threadId, targetCatId, {
+      const targetAgentId = parsed.agentId ?? msg.agentId;
+      options.store.setThreadAgentInvocation(msg.threadId, targetAgentId, {
         compactBoundary: {
           ...(typeof parsed.preTokens === 'number' ? { preTokens: parsed.preTokens } : {}),
         },
       });
       consumed = true;
     } else if (parsed?.type === 'task_progress') {
-      const targetCatId = parsed.catId ?? msg.catId;
+      const targetAgentId = parsed.agentId ?? msg.agentId;
       // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer first so
       // taskProgress.lastInvocationId stays consistent with bubble identity.
       const currentInvocationId =
         msg.invocationId ??
         (typeof parsed.invocationId === 'string'
           ? parsed.invocationId
-          : options.store.getThreadState(msg.threadId).catInvocations[targetCatId]?.invocationId);
+          : options.store.getThreadState(msg.threadId).agentInvocations[targetAgentId]?.invocationId);
       const tasks = (parsed.tasks ?? []) as TaskProgressItem[];
-      options.store.setThreadCatInvocation(msg.threadId, targetCatId, {
+      options.store.setThreadAgentInvocation(msg.threadId, targetAgentId, {
         taskProgress: {
           tasks,
           lastUpdate: Date.now(),
@@ -891,17 +891,17 @@ export function consumeBackgroundSystemInfo(
       }
       if (!targetId) {
         // Create placeholder assistant bubble if needed (mirrors thinking path)
-        const streamKey = `${msg.threadId}::${msg.catId}`;
-        targetId = `bg-web-${Date.now()}-${msg.catId}-${options.nextBgSeq()}`;
+        const streamKey = `${msg.threadId}::${msg.agentId}`;
+        targetId = `bg-web-${Date.now()}-${msg.agentId}-${options.nextBgSeq()}`;
         const threadState = options.store.getThreadState(msg.threadId);
-        const invocationId = msg.invocationId ?? threadState.catInvocations[msg.catId]?.invocationId;
-        const turnInvocationId = msg.turnInvocationId ?? threadState.catInvocations[msg.catId]?.turnInvocationId;
+        const invocationId = msg.invocationId ?? threadState.agentInvocations[msg.agentId]?.invocationId;
+        const turnInvocationId = msg.turnInvocationId ?? threadState.agentInvocations[msg.agentId]?.turnInvocationId;
         setBackgroundPlaceholderStreamRef(
           options,
           streamKey,
           targetId,
           msg.threadId,
-          msg.catId,
+          msg.agentId,
           invocationId,
           turnInvocationId,
           msg.timestamp,
@@ -910,7 +910,7 @@ export function consumeBackgroundSystemInfo(
         options.store.addMessageToThread(msg.threadId, {
           id: targetId,
           type: 'assistant',
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: '',
           ...(msg.metadata ? { metadata: msg.metadata } : {}),
           ...(invocationId
@@ -932,7 +932,7 @@ export function consumeBackgroundSystemInfo(
       options.store.appendToolEventToThread(msg.threadId, targetId, {
         id: `bg-web-search-${msg.timestamp}-${options.nextBgSeq()}`,
         type: 'tool_use',
-        label: `${msg.catId} → web_search${count > 1 ? ` x${count}` : ''}`,
+        label: `${msg.agentId} → web_search${count > 1 ? ` x${count}` : ''}`,
         timestamp: msg.timestamp,
       });
       consumed = true;
@@ -948,12 +948,12 @@ export function consumeBackgroundSystemInfo(
         if (found) targetId = found.id;
       }
 
-      // Fallback: most recent callback message from this cat
+      // Fallback: most recent callback message from this agent
       if (!targetId) {
         const threadMessages = options.store.getThreadState(msg.threadId).messages;
         for (let i = threadMessages.length - 1; i >= 0; i--) {
           const m = threadMessages[i];
-          if (m.type !== 'assistant' || m.catId !== msg.catId) continue;
+          if (m.type !== 'assistant' || m.agentId !== msg.agentId) continue;
           if (m.origin === 'stream' && m.isStreaming) break;
           if (m.origin === 'callback') {
             targetId = m.id;
@@ -976,30 +976,30 @@ export function consumeBackgroundSystemInfo(
         // Cloud P1 (PR #1623): this fallback is only safe for invocationless late events.
         // If the rich block already carries a new invocation/turn id, using the previous
         // finalized ref would splice the next turn's media into the old bubble.
-        const streamKey = `${msg.threadId}::${msg.catId}`;
+        const streamKey = `${msg.threadId}::${msg.agentId}`;
         const finalizedId = options.finalizedBgRefs.get(streamKey);
         const finalized = finalizedId
           ? options.store
               .getThreadState(msg.threadId)
               .messages.find(
-                (m) => m.id === finalizedId && m.type === 'assistant' && m.catId === msg.catId && m.origin === 'stream',
+                (m) => m.id === finalizedId && m.type === 'assistant' && m.agentId === msg.agentId && m.origin === 'stream',
               )
           : undefined;
         if (finalized) targetId = finalized.id;
       }
       if (!targetId) {
         // No existing bubble — create placeholder (mirrors foreground ensureActiveAssistantMessage)
-        const streamKey = `${msg.threadId}::${msg.catId}`;
-        targetId = `bg-rich-${Date.now()}-${msg.catId}-${options.nextBgSeq()}`;
+        const streamKey = `${msg.threadId}::${msg.agentId}`;
+        targetId = `bg-rich-${Date.now()}-${msg.agentId}-${options.nextBgSeq()}`;
         const threadState = options.store.getThreadState(msg.threadId);
-        const invocationId = msg.invocationId ?? threadState.catInvocations[msg.catId]?.invocationId;
-        const turnInvocationId = msg.turnInvocationId ?? threadState.catInvocations[msg.catId]?.turnInvocationId;
+        const invocationId = msg.invocationId ?? threadState.agentInvocations[msg.agentId]?.invocationId;
+        const turnInvocationId = msg.turnInvocationId ?? threadState.agentInvocations[msg.agentId]?.turnInvocationId;
         setBackgroundPlaceholderStreamRef(
           options,
           streamKey,
           targetId,
           msg.threadId,
-          msg.catId,
+          msg.agentId,
           invocationId,
           turnInvocationId,
           msg.timestamp,
@@ -1008,7 +1008,7 @@ export function consumeBackgroundSystemInfo(
         options.store.addMessageToThread(msg.threadId, {
           id: targetId,
           type: 'assistant',
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: '',
           ...(msg.metadata ? { metadata: msg.metadata } : {}),
           ...(invocationId
@@ -1032,10 +1032,10 @@ export function consumeBackgroundSystemInfo(
       }
       consumed = true;
     } else if (parsed?.type === 'liveness_warning') {
-      // F118 Phase C: Liveness warning — update cat status + invocation snapshot (mirror foreground)
+      // F118 Phase C: Liveness warning — update agent status + invocation snapshot (mirror foreground)
       const level = parsed.level as 'alive_but_silent' | 'suspected_stall';
-      options.store.updateThreadCatStatus(msg.threadId, msg.catId, level);
-      options.store.setThreadCatInvocation(msg.threadId, msg.catId, {
+      options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, level);
+      options.store.setThreadAgentInvocation(msg.threadId, msg.agentId, {
         livenessWarning: {
           level,
           state: parsed.state as 'active' | 'busy-silent' | 'idle-silent' | 'dead',
@@ -1052,10 +1052,10 @@ export function consumeBackgroundSystemInfo(
       // background threads don't have that mechanism, so we just suppress the raw JSON.
       consumed = true;
     } else if (parsed?.type === 'agy_trajectory_progress') {
-      // F210-H3: 累积进度到 thread 级 catStatusDetails（折叠单行 "AGY working · N steps · latest"），
-      // 由 ThreadCatStatus 显示；不渲染 system bubble（承接 H1-hotfix 避免 per-step 刷屏）。
-      if (msg.catId && msg.threadId) {
-        options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'streaming', formatAgyProgressDetail(parsed));
+      // F210-H3: 累积进度到 thread 级 agentStatusDetails（折叠单行 "AGY working · N steps · latest"），
+      // 由 ThreadAgentStatus 显示；不渲染 system bubble（承接 H1-hotfix 避免 per-step 刷屏）。
+      if (msg.agentId && msg.threadId) {
+        options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'streaming', formatAgyProgressDetail(parsed));
       }
       consumed = true;
     } else if (parsed?.type === 'governance_blocked') {
@@ -1089,21 +1089,21 @@ export function consumeBackgroundSystemInfo(
       // Internal telemetry — suppress to avoid raw JSON bubbles in background threads
       consumed = true;
     } else if (parsed?.type === 'session_seal_requested') {
-      if (parsed.catId) {
-        options.store.setThreadCatInvocation(msg.threadId, parsed.catId, {
+      if (parsed.agentId) {
+        options.store.setThreadAgentInvocation(msg.threadId, parsed.agentId, {
           sessionSeq: parsed.sessionSeq,
           sessionSealed: true,
         });
         const pct = parsed.healthSnapshot?.fillRatio ? Math.round(parsed.healthSnapshot.fillRatio * 100) : '?';
-        sysContent = `${parsed.catId} 的会话 #${parsed.sessionSeq} 已封存（上下文 ${pct}%），下次调用将自动创建新会话`;
+        sysContent = `${parsed.agentId} 的会话 #${parsed.sessionSeq} 已封存（上下文 ${pct}%），下次调用将自动创建新会话`;
       }
     } else if (parsed?.type === 'mode_switch_proposal') {
-      const by = parsed.proposedBy ?? '猫猫';
+      const by = parsed.proposedBy ?? 'Agent';
       sysContent = `${by} 提议切换到 ${parsed.proposedMode} 模式。`;
     } else if (parsed?.type === 'silent_completion') {
-      // Bugfix: silent-exit — cat ran tools but produced no text response
+      // Bugfix: silent-exit — agent ran tools but produced no text response
       const detail = typeof parsed.detail === 'string' ? parsed.detail : '';
-      sysContent = detail || `${msg.catId} completed without a text response.`;
+      sysContent = detail || `${msg.agentId} completed without a text response.`;
     } else if (parsed?.type === 'invocation_preempted') {
       // Bugfix: silent-exit — invocation was superseded by a newer request
       sysContent = 'This response was superseded by a newer request.';
@@ -1117,17 +1117,17 @@ export function consumeBackgroundSystemInfo(
         }
         if (!targetId) {
           // Thinking arrived before any text/tool chunk — create placeholder assistant bubble
-          const streamKey = `${msg.threadId}::${msg.catId}`;
-          targetId = `bg-think-${Date.now()}-${msg.catId}-${options.nextBgSeq()}`;
+          const streamKey = `${msg.threadId}::${msg.agentId}`;
+          targetId = `bg-think-${Date.now()}-${msg.agentId}-${options.nextBgSeq()}`;
           const threadState = options.store.getThreadState(msg.threadId);
-          const invocationId = msg.invocationId ?? threadState.catInvocations[msg.catId]?.invocationId;
-          const turnInvocationId = msg.turnInvocationId ?? threadState.catInvocations[msg.catId]?.turnInvocationId;
+          const invocationId = msg.invocationId ?? threadState.agentInvocations[msg.agentId]?.invocationId;
+          const turnInvocationId = msg.turnInvocationId ?? threadState.agentInvocations[msg.agentId]?.turnInvocationId;
           setBackgroundPlaceholderStreamRef(
             options,
             streamKey,
             targetId,
             msg.threadId,
-            msg.catId,
+            msg.agentId,
             invocationId,
             turnInvocationId,
             msg.timestamp,
@@ -1136,7 +1136,7 @@ export function consumeBackgroundSystemInfo(
           options.store.addMessageToThread(msg.threadId, {
             id: targetId,
             type: 'assistant',
-            catId: msg.catId,
+            agentId: msg.agentId,
             content: '',
             ...(msg.metadata ? { metadata: msg.metadata } : {}),
             ...(invocationId
@@ -1165,14 +1165,14 @@ export function consumeBackgroundSystemInfo(
   return { consumed, content: sysContent, variant: sysVariant };
 }
 
-const BACKGROUND_STATUS_MAP: Record<string, CatStatusType> = {
+const BACKGROUND_STATUS_MAP: Record<string, AgentStatusType> = {
   streaming: 'streaming',
   thinking: 'pending',
   done: 'done',
 };
 
-function getStreamKey(msg: Pick<BackgroundAgentMessage, 'threadId' | 'catId'>): string {
-  return `${msg.threadId}::${msg.catId}`;
+function getStreamKey(msg: Pick<BackgroundAgentMessage, 'threadId' | 'agentId'>): string {
+  return `${msg.threadId}::${msg.agentId}`;
 }
 
 /**
@@ -1192,7 +1192,7 @@ function getStreamKey(msg: Pick<BackgroundAgentMessage, 'threadId' | 'catId'>): 
  * - msg.seq present, lastSeq=0 → first event for this thread, seed lastSeq + epoch
  * - msg.seq <= lastSeq → late event (out-of-order or duplicate); record debug, don't update
  * - msg.seq === lastSeq+1 → monotonic advance, update lastSeq
- * - msg.seq > lastSeq+1 → GAP. record `pendingCatchUpTargetSeq=incomingSeq`,
+ * - msg.seq > lastSeq+1 → GAP. record `pendingAgentchUpTargetSeq=incomingSeq`,
  *   fire `requestStreamCatchUp(threadId)`, do **NOT** advance lastSeq (cloud
  *   P1 watermark preservation — failed/canceled fetch must keep retrying).
  *   useChatHistory's fetchHistory.then() captures pending at fetch START and
@@ -1208,7 +1208,7 @@ interface ThreadSeqStore {
   readonly lastSeqByThread: Record<string, number>;
   readonly lastSeqEpochByThread: Record<string, string>;
   /** Cloud R2 P1-B fix — pending lookup needed in seed branch to detect ongoing recovery. */
-  readonly pendingCatchUpTargetSeqByThread: Record<string, number>;
+  readonly pendingAgentchUpTargetSeqByThread: Record<string, number>;
   setLastSeq: (threadId: string, seq: number) => void;
   setLastSeqEpoch: (threadId: string, epoch: string) => void;
   /** 砚砚 R5 P1 fix — record pending target so acknowledgeCatchUp can advance lastSeq on success. */
@@ -1227,7 +1227,7 @@ export function processThreadSeq(
   const lastSeq = store.lastSeqByThread[msg.threadId] ?? 0;
   const lastEpoch = store.lastSeqEpochByThread[msg.threadId] ?? '';
   const incomingEpoch = msg.seqEpoch ?? '';
-  const pendingTarget = store.pendingCatchUpTargetSeqByThread[msg.threadId] ?? 0;
+  const pendingTarget = store.pendingAgentchUpTargetSeqByThread[msg.threadId] ?? 0;
 
   // Epoch change detection (砚砚 R1 P1 fix). Only fires when:
   //   - we have a tracked lastEpoch (i.e. we've seen at least one seq before)
@@ -1325,13 +1325,13 @@ function shouldClearBackgroundRefOnActiveEvent(msg: ActiveRoutedAgentMessage): b
 }
 
 function getThreadInvocationId(
-  msg: Pick<BackgroundAgentMessage, 'threadId' | 'catId'>,
+  msg: Pick<BackgroundAgentMessage, 'threadId' | 'agentId'>,
   options: HandleBackgroundMessageOptions,
 ): string | undefined {
   const threadState = options.store.getThreadState(msg.threadId);
   return (
-    threadState.catInvocations[msg.catId]?.invocationId ??
-    findLatestActiveInvocationIdForCat(threadState.activeInvocations, msg.catId)
+    threadState.agentInvocations[msg.agentId]?.invocationId ??
+    findLatestActiveInvocationIdForAgent(threadState.activeInvocations, msg.agentId)
   );
 }
 
@@ -1349,14 +1349,14 @@ function setBackgroundPlaceholderStreamRef(
   streamKey: string,
   id: string,
   threadId: string,
-  catId: string,
+  agentId: string,
   invocationId: string | undefined,
   turnInvocationId: string | undefined,
   timestamp: number | undefined,
   seq: number | undefined,
 ): void {
   const seedSource = getBackgroundPlaceholderSeedSource(invocationId, turnInvocationId);
-  const ref: BackgroundStreamRef = { id, threadId, catId };
+  const ref: BackgroundStreamRef = { id, threadId, agentId };
   if (seedSource) ref.seedSource = seedSource;
   Object.assign(ref, freshParentSeedProof(seedSource, timestamp, seq));
   options.bgStreamRefs.set(streamKey, ref);
@@ -1367,7 +1367,7 @@ export function clearBackgroundStreamRefForActiveEvent(
   bgStreamRefs: Map<string, BackgroundStreamRef>,
 ): void {
   if (!shouldClearBackgroundRefOnActiveEvent(msg) || !msg.threadId) return;
-  bgStreamRefs.delete(`${msg.threadId}::${msg.catId}`);
+  bgStreamRefs.delete(`${msg.threadId}::${msg.agentId}`);
 }
 
 function stopTrackedStream(
@@ -1395,12 +1395,12 @@ function addBackgroundSystemMessage(
   const id =
     extra?.systemKind === 'a2a_routing' && msg.messageId
       ? msg.messageId
-      : `bg-sys-${msg.timestamp}-${msg.catId}-${options.nextBgSeq()}`;
+      : `bg-sys-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`;
   options.store.addMessageToThread(msg.threadId, {
     id,
     type: 'system',
     variant,
-    catId: msg.catId,
+    agentId: msg.agentId,
     content,
     timestamp: msg.timestamp,
     ...(extra ? { extra } : {}),
@@ -1422,12 +1422,12 @@ function recoverStreamingMessage(
   const activeRef = options.bgStreamRefs.get(streamKey);
   for (let i = threadMessages.length - 1; i >= 0; i--) {
     const m = threadMessages[i];
-    if (m.type === 'assistant' && m.catId === msg.catId && m.isStreaming) {
+    if (m.type === 'assistant' && m.agentId === msg.agentId && m.isStreaming) {
       if (shouldSkipBackgroundParentOnlyResidueRecovery(m, msg, options, activeRef)) continue;
       options.bgStreamRefs.set(streamKey, {
         id: m.id,
         threadId: msg.threadId,
-        catId: msg.catId,
+        agentId: msg.agentId,
         seedSource: 'recovered',
       });
       recordDebugEvent({
@@ -1436,7 +1436,7 @@ function recoverStreamingMessage(
         timestamp: msg.timestamp,
         action: 'recover',
         reason: 'background_ref_lost',
-        catId: msg.catId,
+        agentId: msg.agentId,
         messageId: m.id,
         invocationId: m.extra?.stream?.invocationId,
         origin: 'stream',
@@ -1464,7 +1464,7 @@ function findBackgroundCallbackReplacementTarget(
       const m = threadMessages[i];
       if (
         m?.type === 'assistant' &&
-        m.catId === msg.catId &&
+        m.agentId === msg.agentId &&
         m.origin === 'stream' &&
         getBubbleInvocationId(m) === incomingStableKey
       ) {
@@ -1475,7 +1475,7 @@ function findBackgroundCallbackReplacementTarget(
     }
   }
 
-  // #586 Bug 1: Fallback — find invocationless stream placeholder from the same cat.
+  // #586 Bug 1: Fallback — find invocationless stream placeholder from the same agent.
   // Background system-info creates bg-rich/bg-think placeholders without invocationId;
   // without this fallback, callback creates a duplicate bubble alongside the placeholder.
   // #586 P1-2 fix: Return real invocationId (may be null) — callers must guard
@@ -1487,7 +1487,7 @@ function findBackgroundCallbackReplacementTarget(
     const m = threadMessages[i];
     if (
       m?.type === 'assistant' &&
-      m.catId === msg.catId &&
+      m.agentId === msg.agentId &&
       m.origin === 'stream' &&
       m.isStreaming &&
       !m.extra?.stream?.invocationId
@@ -1503,11 +1503,11 @@ function findBackgroundCallbackReplacementTarget(
   // #586 follow-up: Check finalizedBgRefs — the done handler records the exact
   // message ID of the just-finalized stream bubble. This avoids the greedy scan
   // that could match arbitrary historical messages (P1 from review).
-  const streamKey = `${msg.threadId}::${msg.catId}`;
+  const streamKey = `${msg.threadId}::${msg.agentId}`;
   const finalizedId = options.finalizedBgRefs.get(streamKey);
   if (finalizedId) {
     const finalized = threadMessages.find(
-      (m) => m.id === finalizedId && m.type === 'assistant' && m.catId === msg.catId && m.origin === 'stream',
+      (m) => m.id === finalizedId && m.type === 'assistant' && m.agentId === msg.agentId && m.origin === 'stream',
     );
     if (finalized) {
       // Finalized fallback — read turn key from the stored bubble's extra.stream
@@ -1532,24 +1532,24 @@ function shouldSuppressLateBackgroundStreamChunk(
   // siblings under same parent chain don't get cross-suppressed by parent-keyed entry.
   const suppressionKey = msg.turnInvocationId ?? msg.invocationId;
   if (suppressionKey) {
-    if (isInvocationReplaced(msg.threadId, msg.catId, suppressionKey)) {
+    if (isInvocationReplaced(msg.threadId, msg.agentId, suppressionKey)) {
       recordDebugEvent({
         event: 'bubble_lifecycle',
         threadId: msg.threadId,
         timestamp: msg.timestamp,
         action: 'drop',
         reason: 'late_stream_after_callback_replace',
-        catId: msg.catId,
+        agentId: msg.agentId,
         invocationId: suppressionKey,
         origin: 'stream',
       });
       return true;
     }
-    // Cloud P1#6 (PR#1352): fresh explicit invocationId — clean stale catInvocations
+    // Cloud P1#6 (PR#1352): fresh explicit invocationId — clean stale agentInvocations
     // entry from replaced set so subsequent invocationless follow-ups aren't mis-suppressed.
     const stale = getThreadInvocationId(msg, options);
-    if (stale && stale !== suppressionKey && isInvocationReplaced(msg.threadId, msg.catId, stale)) {
-      removeReplacedInvocation(msg.threadId, msg.catId, stale);
+    if (stale && stale !== suppressionKey && isInvocationReplaced(msg.threadId, msg.agentId, stale)) {
+      removeReplacedInvocation(msg.threadId, msg.agentId, stale);
     }
     return false;
   }
@@ -1557,7 +1557,7 @@ function shouldSuppressLateBackgroundStreamChunk(
   // semantics for fresh same-inv chunks). Fail-open if no signal.
   const fallbackInv = getThreadInvocationId(msg, options);
   if (!fallbackInv) return false;
-  if (!isInvocationReplaced(msg.threadId, msg.catId, fallbackInv)) return false;
+  if (!isInvocationReplaced(msg.threadId, msg.agentId, fallbackInv)) return false;
 
   recordDebugEvent({
     event: 'bubble_lifecycle',
@@ -1565,7 +1565,7 @@ function shouldSuppressLateBackgroundStreamChunk(
     timestamp: msg.timestamp,
     action: 'drop',
     reason: 'late_stream_after_callback_replace',
-    catId: msg.catId,
+    agentId: msg.agentId,
     invocationId: fallbackInv,
     origin: 'stream',
   });
@@ -1582,10 +1582,10 @@ function isBackgroundCallbackStillStreaming(
     .messages.some(
       (m) =>
         m.type === 'assistant' &&
-        m.catId === msg.catId &&
+        m.agentId === msg.agentId &&
         m.origin === 'stream' &&
         m.isStreaming === true &&
-        sameBubbleStableKey(m, (msg.turnInvocationId ?? msg.invocationId)!, msg.catId),
+        sameBubbleStableKey(m, (msg.turnInvocationId ?? msg.invocationId)!, msg.agentId),
     );
 }
 
@@ -1598,28 +1598,28 @@ function deferBackgroundCallbackIfStreamOpen(
   if (options.deferPendingCallback) {
     options.deferPendingCallback(msg, msg.threadId);
   } else {
-    options.pendingCallbacks.set(pendingCallbackKey(msg.threadId, msg.catId, msg.invocationId), msg);
+    options.pendingCallbacks.set(pendingCallbackKey(msg.threadId, msg.agentId, msg.invocationId), msg);
   }
   return true;
 }
 
 function drainPendingBackgroundCallback(msg: BackgroundAgentMessage, options: HandleBackgroundMessageOptions): void {
   if (!msg.invocationId || !options.pendingCallbacks) return;
-  const key = pendingCallbackKey(msg.threadId, msg.catId, msg.invocationId);
+  const key = pendingCallbackKey(msg.threadId, msg.agentId, msg.invocationId);
   const pending = options.pendingCallbacks.get(key) as BackgroundAgentMessage | undefined;
   if (!pending) return;
   if (options.deletePendingCallback) {
-    options.deletePendingCallback(msg.threadId, msg.catId, msg.invocationId);
+    options.deletePendingCallback(msg.threadId, msg.agentId, msg.invocationId);
   } else {
     options.pendingCallbacks.delete(key);
   }
   for (const message of options.store.getThreadState(msg.threadId).messages) {
     if (
       message.type === 'assistant' &&
-      message.catId === msg.catId &&
+      message.agentId === msg.agentId &&
       message.origin === 'stream' &&
       message.isStreaming === true &&
-      sameBubbleStableKey(message, msg.turnInvocationId ?? msg.invocationId, msg.catId)
+      sameBubbleStableKey(message, msg.turnInvocationId ?? msg.invocationId, msg.agentId)
     ) {
       options.store.setThreadMessageStreaming(msg.threadId, message.id, false);
     }
@@ -1635,7 +1635,7 @@ function ensureBackgroundAssistantMessage(
 ): string {
   const invocationId = msg.invocationId ?? getThreadInvocationId(msg, options);
   const turnInvocationId =
-    msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).catInvocations[msg.catId]?.turnInvocationId;
+    msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
   const forceFreshParentSeed =
     (msg.type === 'tool_use' || msg.type === 'tool_result') && turnInvocationId === undefined;
   const canReuseExisting =
@@ -1659,23 +1659,23 @@ function ensureBackgroundAssistantMessage(
 
   const hasResidue = !turnInvocationId && hasBackgroundParentOnlyResidue(msg, invocationId, existing, options);
   // F194 Phase Z3 R17 (cloud Codex P1#3): bubble id seeded with turn-priority key so
-  // same-parent multi-turn from one cat produces distinct bubbles (otherwise dedup
+  // same-parent multi-turn from one agent produces distinct bubbles (otherwise dedup
   // by parent-only id collapses sibling turns under same chain).
-  const messageId = deriveBubbleId(turnInvocationId ?? (hasResidue ? undefined : invocationId), msg.catId, () =>
-    nextProvisionalBubbleId(msg.catId),
+  const messageId = deriveBubbleId(turnInvocationId ?? (hasResidue ? undefined : invocationId), msg.agentId, () =>
+    nextProvisionalBubbleId(msg.agentId),
   );
   const seedSource: ActiveSeedSource = turnInvocationId ? 'bound' : 'fresh-parent-seed';
   options.bgStreamRefs.set(streamKey, {
     id: messageId,
     threadId: msg.threadId,
-    catId: msg.catId,
+    agentId: msg.agentId,
     seedSource,
     ...freshParentSeedProof(seedSource, msg.timestamp, msg.seq),
   });
   options.store.addMessageToThread(msg.threadId, {
     id: messageId,
     type: 'assistant',
-    catId: msg.catId,
+    agentId: msg.agentId,
     content: '',
     ...(msg.metadata ? { metadata: msg.metadata } : {}),
     ...(invocationId && (turnInvocationId || !hasResidue)
@@ -1702,7 +1702,7 @@ function markThreadInvocationActive(msg: BackgroundAgentMessage, options: Handle
   }
   // F108: slot-aware — register specific invocation if ID available
   if (msg.invocationId) {
-    options.store.addThreadActiveInvocation(msg.threadId, msg.invocationId, msg.catId, 'execute');
+    options.store.addThreadActiveInvocation(msg.threadId, msg.invocationId, msg.agentId, 'execute');
   } else if (!threadState.hasActiveInvocation) {
     options.store.setThreadHasActiveInvocation(msg.threadId, true);
   }
@@ -1710,49 +1710,49 @@ function markThreadInvocationActive(msg: BackgroundAgentMessage, options: Handle
 
 function markThreadInvocationComplete(msg: BackgroundAgentMessage, options: HandleBackgroundMessageOptions): void {
   options.store.setThreadLoading(msg.threadId, false);
-  options.store.setThreadCatInvocation(msg.threadId, msg.catId, { invocationId: undefined });
+  options.store.setThreadAgentInvocation(msg.threadId, msg.agentId, { invocationId: undefined });
 
   // Snapshot slot count before removal to detect actual transition to zero.
   const stateBefore = options.store.getThreadState(msg.threadId);
   const slotsBefore = Object.keys(stateBefore.activeInvocations ?? {}).length;
 
   // F108: slot-aware — remove specific invocation if ID available.
-  // Cancel fallback: find and remove only this cat's latest active slot to avoid
-  // clearing other cats' slots during multi-cat concurrent dispatch.
+  // Cancel fallback: find and remove only this agent's latest active slot to avoid
+  // clearing other agents' slots during multi-agent concurrent dispatch.
   if (msg.invocationId) {
-    // F869: Multi-cat slot-aware cleanup. Only remove the slot that belongs to
-    // THIS cat (primary key or synthetic key), not another cat's slot.
+    // F869: Multi-agent slot-aware cleanup. Only remove the slot that belongs to
+    // THIS agent (primary key or synthetic key), not another agent's slot.
     const primarySlot = stateBefore.activeInvocations[msg.invocationId];
-    if (primarySlot?.catId === msg.catId) {
+    if (primarySlot?.agentId === msg.agentId) {
       options.store.removeThreadActiveInvocation(msg.threadId, msg.invocationId);
     }
-    options.store.removeThreadActiveInvocation(msg.threadId, `${msg.invocationId}-${msg.catId}`);
+    options.store.removeThreadActiveInvocation(msg.threadId, `${msg.invocationId}-${msg.agentId}`);
     // Clean up hydrated-* placeholder slots from F5/reconnect.
     // Matches useAgentMessages.ts active-thread behavior: hydrated- slots are
     // always synthetic placeholders that should yield to real done events.
     const stateAfter = options.store.getThreadState(msg.threadId);
-    const orphan = findLatestActiveInvocationIdForCat(stateAfter.activeInvocations, msg.catId);
+    const orphan = findLatestActiveInvocationIdForAgent(stateAfter.activeInvocations, msg.agentId);
     if (orphan?.startsWith('hydrated-')) {
       options.store.removeThreadActiveInvocation(msg.threadId, orphan);
     }
   } else {
-    const catSlot = findLatestActiveInvocationIdForCat(stateBefore.activeInvocations, msg.catId);
-    if (catSlot) {
-      options.store.removeThreadActiveInvocation(msg.threadId, catSlot);
+    const agentSlot = findLatestActiveInvocationIdForAgent(stateBefore.activeInvocations, msg.agentId);
+    if (agentSlot) {
+      options.store.removeThreadActiveInvocation(msg.threadId, agentSlot);
     } else {
       options.store.setThreadHasActiveInvocation(msg.threadId, false);
     }
   }
 
-  // Fix: clear targetCats/catStatuses when the last tracked invocation ends.
+  // Fix: clear targetAgents/agentStatuses when the last tracked invocation ends.
   // Only fire when we actually transitioned from >0 to 0 slots — not when
   // there were never any tracked slots (e.g. legacy paths without activeInvocations).
-  // Without this, stale cats accumulate via merge semantics in setThreadTargetCats,
-  // causing the status panel to display the wrong cat after thread switch.
+  // Without this, stale agents accumulate via merge semantics in setThreadTargetAgents,
+  // causing the status panel to display the wrong agent after thread switch.
   if (slotsBefore > 0) {
     const slotsAfter = Object.keys(options.store.getThreadState(msg.threadId).activeInvocations ?? {}).length;
     if (slotsAfter === 0) {
-      options.store.replaceThreadTargetCats(msg.threadId, []);
+      options.store.replaceThreadTargetAgents(msg.threadId, []);
     }
   }
 }
@@ -1774,7 +1774,7 @@ export function handleBackgroundAgentMessage(
 
     if (msg.origin === 'callback') {
       // #814 P2: explicit post_message must bypass stream-open deferral. The deferral
-      // stores callbacks keyed by thread/cat/invocation (no messageId), so multiple
+      // stores callbacks keyed by thread/agent/invocation (no messageId), so multiple
       // explicit posts from the same invocation overwrite each other and are delayed
       // until stream end. Explicit posts are standalone — apply them immediately.
       if (!msg.extra?.isExplicitPost && deferBackgroundCallbackIfStreamOpen(msg, options)) {
@@ -1855,19 +1855,19 @@ export function handleBackgroundAgentMessage(
           // F173 A.6 — write to shared module so active handler also sees suppression on switch back.
           // F194 Phase Z3 R16 (cloud Codex P1): suppressionKey is per-turn (turn > parent) so
           // same-parent multi-turn doesn't cross-suppress sibling turns under same chain.
-          markReplacedInvocation(msg.threadId, msg.catId, replacementTarget.suppressionKey);
+          markReplacedInvocation(msg.threadId, msg.agentId, replacementTarget.suppressionKey);
         }
         finalMsgId = cbId;
       } else {
         // F173 A.3 — server-issued messageId wins; otherwise derive from invocationId.
         // F194 Phase Z3 R17 (cloud Codex P1#2): bg callback bubble id seeded with
-        // turn-priority key so same-parent multi-turn callbacks from one cat
+        // turn-priority key so same-parent multi-turn callbacks from one agent
         // produce distinct bubbles instead of dedup-collapsing onto first turn.
         const cbInvocationId = msg.invocationId ?? getThreadInvocationId(msg, options);
         const cbBubbleSeed = msg.turnInvocationId ?? cbInvocationId;
         const cbId =
           msg.messageId ??
-          deriveBubbleId(cbBubbleSeed, msg.catId, () => `bg-cb-${msg.timestamp}-${msg.catId}-${options.nextBgSeq()}`);
+          deriveBubbleId(cbBubbleSeed, msg.agentId, () => `bg-cb-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`);
 
         // F183 Phase B1.8 — bg callback (no replacementTarget) wire-up via reducer。
         // canonical invocationId 走 reducer 的 reduceCallbackFinal — 没 existing 时
@@ -1905,15 +1905,15 @@ export function handleBackgroundAgentMessage(
           options.store.addMessageToThread(msg.threadId, {
             id: cbId,
             type: 'assistant',
-            catId: msg.catId,
+            agentId: msg.agentId,
             content: msg.content,
             ...(msg.metadata ? { metadata: msg.metadata } : {}),
-            ...(msg.extra?.crossPost || msg.extra?.isExplicitPost || msg.extra?.targetCats
+            ...(msg.extra?.crossPost || msg.extra?.isExplicitPost || msg.extra?.targetAgents
               ? {
                   extra: {
                     ...(msg.extra.crossPost ? { crossPost: msg.extra.crossPost } : {}),
                     ...(msg.extra.isExplicitPost ? { isExplicitPost: true as const } : {}),
-                    ...(msg.extra.targetCats ? { targetCats: msg.extra.targetCats } : {}),
+                    ...(msg.extra.targetAgents ? { targetAgents: msg.extra.targetAgents } : {}),
                   },
                 }
               : {}),
@@ -1927,12 +1927,12 @@ export function handleBackgroundAgentMessage(
           // Side-fields after reducer success (reducer 不 model 这些)
           const sidePatch: Partial<ChatMessage> = {
             ...(msg.metadata ? { metadata: msg.metadata } : {}),
-            ...(msg.extra?.crossPost || msg.extra?.isExplicitPost || msg.extra?.targetCats
+            ...(msg.extra?.crossPost || msg.extra?.isExplicitPost || msg.extra?.targetAgents
               ? {
                   extra: {
                     ...(msg.extra.crossPost ? { crossPost: msg.extra.crossPost } : {}),
                     ...(msg.extra.isExplicitPost ? { isExplicitPost: true as const } : {}),
-                    ...(msg.extra.targetCats ? { targetCats: msg.extra.targetCats } : {}),
+                    ...(msg.extra.targetAgents ? { targetAgents: msg.extra.targetAgents } : {}),
                   },
                 }
               : {}),
@@ -1957,7 +1957,7 @@ export function handleBackgroundAgentMessage(
           const bgSuppressionKey = msg.turnInvocationId ?? bgInvocationId;
           if (bgSuppressionKey) {
             // F173 A.6 — shared module Map.
-            markReplacedInvocation(msg.threadId, msg.catId, bgSuppressionKey);
+            markReplacedInvocation(msg.threadId, msg.agentId, bgSuppressionKey);
           }
         }
         finalMsgId = cbId;
@@ -1970,8 +1970,8 @@ export function handleBackgroundAgentMessage(
       // canonical invocationId 走 reducer 的 reduceStreamChunk — existing bubble
       // append/replace content；no existing 时 makePlaceholder 创建新 bubble (origin=
       // stream + isStreaming=true + extra.stream.invocationId)。reducer 不 model
-      // isStreaming 翻转和 catStatus，必须 caller 显式调 setThreadMessageStreaming +
-      // updateThreadCatStatus（msg.isFinal 时 false/done，否则保持 streaming）。
+      // isStreaming 翻转和 agentStatus，必须 caller 显式调 setThreadMessageStreaming +
+      // updateThreadAgentStatus（msg.isFinal 时 false/done，否则保持 streaming）。
       // reducer no-op 时 fallback legacy hot path (batchStreamChunkUpdate 单 set
       // 优化 + addMessageToThread 新 bubble 路径)。
       let bgStreamHandled = false;
@@ -1980,18 +1980,18 @@ export function handleBackgroundAgentMessage(
         const event = adaptIncomingToBubbleEvent(msg, { sourcePath: 'background' });
         if (event) {
           // F183 B1.8 (cross-thread-handoff invariant): bg canonical bubble id
-          // 必须跟 legacy `deriveBubbleId(invocationId, catId, ...)` 同格式 — 不带
+          // 必须跟 legacy `deriveBubbleId(invocationId, agentId, ...)` 同格式 — 不带
           // bubbleKind 后缀 — 否则 active path / legacy bg path 创建的同 invocation
           // bubble 跟 reducer 创建的会用不同 id，破坏 AC-E3 single-bubble 不变量。
           // 把预 derive 的 id 通过 event.messageId 传给 reducer 的 ensureMessageId
           // (优先返回 event.messageId)。stable-key match (existing) 时 event.messageId
-          // 不影响 lookup（lookup 走 invocationId+catId+kind），所以 append 路径不变。
+          // 不影响 lookup（lookup 走 invocationId+agentId+kind），所以 append 路径不变。
           // F194 Phase Z3 R3 P1-2 (砚砚): pre-derived id MUST use turn-priority bubble identity
-          // (turnInvocationId ?? invocationId), 否则同 parent 同 cat 多 turn 仍复用第一轮 id。
+          // (turnInvocationId ?? invocationId), 否则同 parent 同 agent 多 turn 仍复用第一轮 id。
           const preDerivedId = deriveBubbleId(
             msg.turnInvocationId ?? msg.invocationId,
-            msg.catId,
-            () => `bg-${msg.timestamp}-${msg.catId}-${options.nextBgSeq()}`,
+            msg.agentId,
+            () => `bg-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`,
           );
           const eventWithId = { ...event, messageId: msg.messageId ?? preDerivedId };
           const threadState = options.store.getThreadState(msg.threadId);
@@ -2003,7 +2003,7 @@ export function handleBackgroundAgentMessage(
           if (result.recoveryAction === 'none' && result.nextMessages !== threadState.messages) {
             options.store.replaceThreadMessages(msg.threadId, result.nextMessages, threadState.hasMore);
             bgStreamHandled = true;
-            // 找出 reducer 写入/创建的 bubble id（last canonical bubble for this catId+invocation）。
+            // 找出 reducer 写入/创建的 bubble id（last canonical bubble for this agentId+invocation）。
             // F183 B1.8 (砚砚 R1 P1): 必须 kind filter 'assistant_text'。ADR-033 允许同
             // invocation 多 kind 共存 (thinking + assistant_text)；如果 thinking bubble 排
             // 在 text 前面，find 不带 kind filter 会先命中 thinking → bgStreamRefs 指错 +
@@ -2012,8 +2012,8 @@ export function handleBackgroundAgentMessage(
             const target = result.nextMessages.find(
               (m) =>
                 m.type === 'assistant' &&
-                m.catId === msg.catId &&
-                sameBubbleStableKey(m, (msg.turnInvocationId ?? msg.invocationId)!, msg.catId) &&
+                m.agentId === msg.agentId &&
+                sameBubbleStableKey(m, (msg.turnInvocationId ?? msg.invocationId)!, msg.agentId) &&
                 deriveBubbleKindFromMessage(m) === 'assistant_text',
             );
             reducerMessageId = target?.id;
@@ -2025,7 +2025,7 @@ export function handleBackgroundAgentMessage(
               options.bgStreamRefs.set(streamKey, {
                 id: reducerMessageId,
                 threadId: msg.threadId,
-                catId: msg.catId,
+                agentId: msg.agentId,
                 seedSource,
                 ...freshParentSeedProof(seedSource, msg.timestamp, msg.seq),
               });
@@ -2041,8 +2041,8 @@ export function handleBackgroundAgentMessage(
       if (bgStreamHandled && reducerMessageId) {
         messageId = reducerMessageId;
         // Side-effects: metadata / replyTo / replyPreview reducer 不 model；isStreaming
-        // 翻转 + catStatus 也是 caller 责任。msg.isFinal=true 时 streaming=false +
-        // catStatus=done；非 final 保持 streaming（reducer 在 makePlaceholder 已置
+        // 翻转 + agentStatus 也是 caller 责任。msg.isFinal=true 时 streaming=false +
+        // agentStatus=done；非 final 保持 streaming（reducer 在 makePlaceholder 已置
         // isStreaming=true，append 不动 isStreaming）。
         const sidePatch: Partial<ChatMessage> = {
           ...(msg.metadata ? { metadata: msg.metadata } : {}),
@@ -2055,7 +2055,7 @@ export function handleBackgroundAgentMessage(
         if (msg.isFinal) {
           options.store.setThreadMessageStreaming(msg.threadId, messageId, false);
         }
-        options.store.updateThreadCatStatus(msg.threadId, msg.catId, msg.isFinal ? 'done' : 'streaming');
+        options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, msg.isFinal ? 'done' : 'streaming');
         if (msg.isFinal) {
           options.bgStreamRefs.delete(streamKey);
         }
@@ -2073,18 +2073,18 @@ export function handleBackgroundAgentMessage(
               ...(msg.metadata ? { metadata: msg.metadata } : {}),
               isStreaming: !msg.isFinal,
             });
-            options.store.updateThreadCatStatus(msg.threadId, msg.catId, msg.isFinal ? 'done' : 'streaming');
+            options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, msg.isFinal ? 'done' : 'streaming');
           } else {
-            // HOT PATH: batch content + metadata + streaming + catStatus into ONE set()
+            // HOT PATH: batch content + metadata + streaming + agentStatus into ONE set()
             // to prevent React update-depth overflow during high-frequency streaming.
             options.store.batchStreamChunkUpdate({
               threadId: msg.threadId,
               messageId,
-              catId: msg.catId,
+              agentId: msg.agentId,
               content: msg.content,
               metadata: msg.metadata,
               streaming: !msg.isFinal,
-              catStatus: msg.isFinal ? 'done' : 'streaming',
+              agentStatus: msg.isFinal ? 'done' : 'streaming',
             });
           }
           if (msg.replyTo || msg.replyPreview) {
@@ -2102,24 +2102,24 @@ export function handleBackgroundAgentMessage(
           // F194 Phase Z3 P1-1: turnInvocationId from msg (broadcast Z3 dual id) or store fallback
           const turnInvocationId =
             msg.turnInvocationId ??
-            options.store.getThreadState(msg.threadId).catInvocations[msg.catId]?.turnInvocationId;
+            options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
           const hasResidue = !turnInvocationId && hasBackgroundParentOnlyResidue(msg, invocationId, existing, options);
           // F194 Phase Z3 R17 (cloud Codex P1#2): bubble id seeded with turn-priority key.
-          messageId = deriveBubbleId(turnInvocationId ?? (hasResidue ? undefined : invocationId), msg.catId, () =>
-            nextProvisionalBubbleId(msg.catId),
+          messageId = deriveBubbleId(turnInvocationId ?? (hasResidue ? undefined : invocationId), msg.agentId, () =>
+            nextProvisionalBubbleId(msg.agentId),
           );
           const seedSource: ActiveSeedSource = turnInvocationId ? 'bound' : 'fresh-parent-seed';
           options.bgStreamRefs.set(streamKey, {
             id: messageId,
             threadId: msg.threadId,
-            catId: msg.catId,
+            agentId: msg.agentId,
             seedSource,
             ...freshParentSeedProof(seedSource, msg.timestamp, msg.seq),
           });
           options.store.addMessageToThread(msg.threadId, {
             id: messageId,
             type: 'assistant',
-            catId: msg.catId,
+            agentId: msg.agentId,
             content: msg.content,
             ...(msg.metadata ? { metadata: msg.metadata } : {}),
             ...(invocationId && (turnInvocationId || !hasResidue)
@@ -2138,8 +2138,8 @@ export function handleBackgroundAgentMessage(
             isStreaming: !msg.isFinal,
             origin: 'stream',
           });
-          // Cat status for new message (not batched — fires once per stream start)
-          options.store.updateThreadCatStatus(msg.threadId, msg.catId, msg.isFinal ? 'done' : 'streaming');
+          // Agent status for new message (not batched — fires once per stream start)
+          options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, msg.isFinal ? 'done' : 'streaming');
           if (msg.isFinal) {
             options.bgStreamRefs.delete(streamKey);
           }
@@ -2149,9 +2149,9 @@ export function handleBackgroundAgentMessage(
       finalMsgId = messageId;
     }
 
-    // Callback-only: update cat status on isFinal (non-callback handled by batch/new-message above)
+    // Callback-only: update agent status on isFinal (non-callback handled by batch/new-message above)
     if (isCallbackText && msg.isFinal) {
-      options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'done');
+      options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'done');
     }
     if (msg.isFinal) {
       // #80 fix-C: Clear timeout guard for text(isFinal) path
@@ -2164,7 +2164,7 @@ export function handleBackgroundAgentMessage(
       drainPendingBackgroundCallback(msg, options);
       options.addToast({
         type: 'success',
-        title: `${msg.catId} 完成`,
+        title: `${msg.agentId} 完成`,
         message: preview.slice(0, 80) + (preview.length > 80 ? '...' : ''),
         threadId: msg.threadId,
         duration: 5000,
@@ -2180,9 +2180,9 @@ export function handleBackgroundAgentMessage(
       stopTrackedStream(streamKey, msg, options);
       if (msg.invocationId) {
         if (options.deletePendingCallback) {
-          options.deletePendingCallback(msg.threadId, msg.catId, msg.invocationId);
+          options.deletePendingCallback(msg.threadId, msg.agentId, msg.invocationId);
         } else {
-          options.pendingCallbacks?.delete(pendingCallbackKey(msg.threadId, msg.catId, msg.invocationId));
+          options.pendingCallbacks?.delete(pendingCallbackKey(msg.threadId, msg.agentId, msg.invocationId));
         }
       }
     }
@@ -2234,17 +2234,17 @@ export function handleBackgroundAgentMessage(
     }
     if (!bgErrorReducerHandled) {
       options.store.addMessageToThread(msg.threadId, {
-        id: `bg-err-${msg.timestamp}-${msg.catId}-${options.nextBgSeq()}`,
+        id: `bg-err-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`,
         type: 'system',
         variant: 'error',
-        catId: msg.catId,
+        agentId: msg.agentId,
         content: errorContent,
         timestamp: msg.timestamp,
         ...(bgErrorExtra ? { extra: bgErrorExtra } : {}),
       });
     }
     if (!recoverableInFlightError) {
-      options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'error');
+      options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'error');
     }
     if (msg.isFinal) {
       // #80 fix-C: Clear timeout guard for error(isFinal) path
@@ -2253,7 +2253,7 @@ export function handleBackgroundAgentMessage(
     }
     options.addToast({
       type: 'error',
-      title: `${msg.catId} 出错`,
+      title: `${msg.agentId} 出错`,
       message: msg.error ?? 'Unknown error',
       threadId: msg.threadId,
       duration: 8000,
@@ -2263,13 +2263,13 @@ export function handleBackgroundAgentMessage(
 
   if (msg.type === 'done') {
     stopTrackedStream(streamKey, msg, options);
-    const currentStatus = options.store.getThreadState(msg.threadId).catStatuses[msg.catId];
+    const currentStatus = options.store.getThreadState(msg.threadId).agentStatuses[msg.agentId];
     if (currentStatus !== 'error') {
-      options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'done');
+      options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'done');
       options.addToast({
         type: 'success',
-        title: `${msg.catId} 完成`,
-        message: `${msg.catId} 已完成处理`,
+        title: `${msg.agentId} 完成`,
+        message: `${msg.agentId} 已完成处理`,
         threadId: msg.threadId,
         duration: 5000,
       });
@@ -2286,7 +2286,7 @@ export function handleBackgroundAgentMessage(
   if (msg.type === 'status') {
     const mapped = BACKGROUND_STATUS_MAP[msg.content ?? ''] ?? 'streaming';
     const detail = msg.content && !BACKGROUND_STATUS_MAP[msg.content] ? msg.content : undefined;
-    options.store.updateThreadCatStatus(msg.threadId, msg.catId, mapped, detail);
+    options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, mapped, detail);
     return;
   }
 
@@ -2296,7 +2296,7 @@ export function handleBackgroundAgentMessage(
     const detail = msg.toolInput ? safeJsonPreview(msg.toolInput, 200) : undefined;
     const messageId = ensureBackgroundAssistantMessage(msg, streamKey, existing, options);
     const bgTurnInvocationId =
-      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).catInvocations[msg.catId]?.turnInvocationId;
+      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
     const bgActiveRef = options.bgStreamRefs.get(streamKey);
     const useFreshParentSeedDirectly =
       !bgTurnInvocationId &&
@@ -2305,7 +2305,7 @@ export function handleBackgroundAgentMessage(
     const toolUseEventData: ToolEvent = {
       id: `bg-tool-use-${msg.timestamp}-${options.nextBgSeq()}`,
       type: 'tool_use',
-      label: `${msg.catId} → ${toolName}`,
+      label: `${msg.agentId} → ${toolName}`,
       ...(detail ? { detail } : {}),
       timestamp: msg.timestamp,
     };
@@ -2343,7 +2343,7 @@ export function handleBackgroundAgentMessage(
       options.store.appendToolEventToThread(msg.threadId, messageId, toolUseEventData);
     }
     options.store.setThreadMessageStreaming(msg.threadId, messageId, true);
-    options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'streaming');
+    options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'streaming');
     return;
   }
 
@@ -2352,7 +2352,7 @@ export function handleBackgroundAgentMessage(
     const detail = compactToolResultDetail(msg.content ?? '');
     const messageId = ensureBackgroundAssistantMessage(msg, streamKey, existing, options);
     const bgTurnInvocationId =
-      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).catInvocations[msg.catId]?.turnInvocationId;
+      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
     const bgActiveRef = options.bgStreamRefs.get(streamKey);
     const useFreshParentSeedDirectly =
       !bgTurnInvocationId &&
@@ -2361,7 +2361,7 @@ export function handleBackgroundAgentMessage(
     const toolResultEventData: ToolEvent = {
       id: `bg-tool-result-${msg.timestamp}-${options.nextBgSeq()}`,
       type: 'tool_result',
-      label: `${msg.catId} ← result`,
+      label: `${msg.agentId} ← result`,
       detail,
       timestamp: msg.timestamp,
     };
@@ -2394,7 +2394,7 @@ export function handleBackgroundAgentMessage(
       options.store.appendToolEventToThread(msg.threadId, messageId, toolResultEventData);
     }
     options.store.setThreadMessageStreaming(msg.threadId, messageId, true);
-    options.store.updateThreadCatStatus(msg.threadId, msg.catId, 'streaming');
+    options.store.updateThreadAgentStatus(msg.threadId, msg.agentId, 'streaming');
     return;
   }
 
@@ -2402,12 +2402,12 @@ export function handleBackgroundAgentMessage(
     if (!msg.content) return;
     if (msg.type === 'a2a_handoff') {
       // F173 bug fix: routing pill needs systemKind marker so chatStore
-      // inserts it at the right position vs. next cat's stream bubble.
+      // inserts it at the right position vs. next agent's stream bubble.
       addBackgroundSystemMessage(msg, options, msg.content, 'info', {
         systemKind: 'a2a_routing',
         a2aRouting: {
-          fromCatId: msg.catId,
-          targetCatId: msg.targetCatId,
+          fromAgentId: msg.agentId,
+          targetAgentId: msg.targetAgentId,
           invocationId: msg.invocationId,
         },
       });
@@ -2430,7 +2430,7 @@ export function handleBackgroundAgentMessage(
 
 /**
  * Hook for handling agent message streaming (parallel-aware).
- * Tracks active streams via Map<catId, ref> for simultaneous multi-cat output.
+ * Tracks active streams via Map<agentId, ref> for simultaneous multi-agent output.
  *
  * Returns:
  * - handleAgentMessage: socket event handler
@@ -2453,15 +2453,15 @@ export function useAgentMessages() {
     addActiveInvocation,
     clearAllActiveInvocations,
     setIntentMode,
-    setCatStatus,
-    clearCatStatuses,
-    setCatInvocation,
+    setAgentStatus,
+    clearAgentStatuses,
+    setAgentInvocation,
     setMessageUsage,
     setMessageMetadata,
     setMessageThinking,
     setMessageStreamInvocation,
     requestStreamCatchUp,
-    replaceThreadTargetCats,
+    replaceThreadTargetAgents,
   } = useChatStore();
 
   // F173 Phase E: bg-message processing refs (moved from useSocket).
@@ -2473,8 +2473,8 @@ export function useAgentMessages() {
 
   /**
    * F173 Phase B AC-B1 (integration step 4): activeRefs migrated to ledger.
-   * Old `Map<catId, {id, catId}>` ref → ledger setActiveBubble keyed by
-   * (threadId, catId). The wrappers below resolve threadId via useChatStore
+   * Old `Map<agentId, {id, agentId}>` ref → ledger setActiveBubble keyed by
+   * (threadId, agentId). The wrappers below resolve threadId via useChatStore
    * and delegate to the ledger.
    *
    * `id` field is renamed to `messageId` in the ledger schema; for callback
@@ -2482,7 +2482,7 @@ export function useAgentMessages() {
    */
   const setActive = useCallback(
     (
-      catId: string,
+      agentId: string,
       messageId: string,
       invocationId?: string,
       seedSource?: ActiveSeedSource,
@@ -2490,7 +2490,7 @@ export function useAgentMessages() {
     ) => {
       const tid = useChatStore.getState().currentThreadId;
       if (!tid) return;
-      setActiveBubbleLedger(getThreadRuntimeLedger(), tid, catId, {
+      setActiveBubbleLedger(getThreadRuntimeLedger(), tid, agentId, {
         messageId,
         ...(invocationId ? { invocationId } : {}),
         ...(seedSource ? { seedSource } : {}),
@@ -2502,11 +2502,11 @@ export function useAgentMessages() {
   );
   const getActive = useCallback(
     (
-      catId: string,
+      agentId: string,
     ):
       | {
           id: string;
-          catId: string;
+          agentId: string;
           seedSource?: ActiveSeedSource;
           freshParentSeedAt?: number;
           freshParentSeedSeq?: number;
@@ -2514,11 +2514,11 @@ export function useAgentMessages() {
       | undefined => {
       const tid = useChatStore.getState().currentThreadId;
       if (!tid) return undefined;
-      const entry = getActiveBubbleLedger(getThreadRuntimeLedger(), tid, catId);
+      const entry = getActiveBubbleLedger(getThreadRuntimeLedger(), tid, agentId);
       return entry
         ? {
             id: entry.messageId,
-            catId,
+            agentId,
             ...(entry.seedSource ? { seedSource: entry.seedSource } : {}),
             ...(entry.freshParentSeedAt !== undefined ? { freshParentSeedAt: entry.freshParentSeedAt } : {}),
             ...(entry.freshParentSeedSeq !== undefined ? { freshParentSeedSeq: entry.freshParentSeedSeq } : {}),
@@ -2527,17 +2527,17 @@ export function useAgentMessages() {
     },
     [],
   );
-  const deleteActive = useCallback((catId: string) => {
+  const deleteActive = useCallback((agentId: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    clearActiveBubbleLedger(getThreadRuntimeLedger(), tid, catId);
+    clearActiveBubbleLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
-  const getAllActiveValues = useCallback((): Iterable<{ id: string; catId: string }> => {
+  const getAllActiveValues = useCallback((): Iterable<{ id: string; agentId: string }> => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return [];
-    const out: { id: string; catId: string }[] = [];
-    for (const [catId, entry] of getAllActiveBubblesForThreadLedger(getThreadRuntimeLedger(), tid)) {
-      out.push({ id: entry.messageId, catId });
+    const out: { id: string; agentId: string }[] = [];
+    for (const [agentId, entry] of getAllActiveBubblesForThreadLedger(getThreadRuntimeLedger(), tid)) {
+      out.push({ id: entry.messageId, agentId });
     }
     return out;
   }, []);
@@ -2553,87 +2553,87 @@ export function useAgentMessages() {
   }, []);
   // F173 A.6 — replacedInvocations is now a shared module-level Map (`shared-replaced-invocations.ts`).
   // Both active (this hook) and background (`useAgentMessages.ts`) handlers read/write the SAME Map,
-  // keyed by `${threadId}::${catId}`, so suppression handoff works in BOTH directions
+  // keyed by `${threadId}::${agentId}`, so suppression handoff works in BOTH directions
   // (background→active was patched in A.5; A.6 closes the active→background gap that 砚砚 P1-1 round 2 found).
 
   /**
-   * Bug C P2: Track whether stream data was received per cat (avoids false
+   * Bug C P2: Track whether stream data was received per agent (avoids false
    * catch-up on callback-only flows).
    *
    * F173 Phase B AC-B1: migrated to thread-runtime-ledger singleton — state
-   * is now keyed by (threadId, catId) instead of a hook-local Set<catId>.
+   * is now keyed by (threadId, agentId) instead of a hook-local Set<agentId>.
    * The helpers below resolve threadId from `useChatStore.getState()` and
    * delegate to the ledger so call sites stay short.
    */
-  const markSawStream = useCallback((catId: string, invocationId?: string) => {
+  const markSawStream = useCallback((agentId: string, invocationId?: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    markStreamDataLedger(getThreadRuntimeLedger(), tid, catId, invocationId);
+    markStreamDataLedger(getThreadRuntimeLedger(), tid, agentId, invocationId);
     // AC-B9: also record explicit observation when invocationId is present so
     // shouldSuppressLateStreamChunk can fall back to ledger-local state instead
-    // of the global catInvocations Map (which can drift on F5/thread switch).
+    // of the global agentInvocations Map (which can drift on F5/thread switch).
     if (invocationId) {
-      markExplicitInvocationObservedLedger(getThreadRuntimeLedger(), tid, catId, invocationId);
+      markExplicitInvocationObservedLedger(getThreadRuntimeLedger(), tid, agentId, invocationId);
     }
   }, []);
-  const hadSawStream = useCallback((catId: string): boolean => {
+  const hadSawStream = useCallback((agentId: string): boolean => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return false;
-    return hadStreamDataLedger(getThreadRuntimeLedger(), tid, catId);
+    return hadStreamDataLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
-  const clearSawStream = useCallback((catId: string) => {
+  const clearSawStream = useCallback((agentId: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    clearStreamDataLedger(getThreadRuntimeLedger(), tid, catId);
+    clearStreamDataLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
 
   /**
    * F173 Phase B AC-B5: finalized bubble lookup migrated to ledger.
-   * Old `Map<catId, messageId>` ref → ledger setFinalizedBubble with TTL.
+   * Old `Map<agentId, messageId>` ref → ledger setFinalizedBubble with TTL.
    * TTL = FINALIZED_TTL_MS (5min) — generous callback merge window so a late
    * callback can still bridge to an already-finalized stream bubble.
    */
-  const setFinalized = useCallback((catId: string, messageId: string, invocationId?: string) => {
+  const setFinalized = useCallback((agentId: string, messageId: string, invocationId?: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
     setFinalizedBubbleLedger(
       getThreadRuntimeLedger(),
       tid,
-      catId,
+      agentId,
       { messageId, ...(invocationId ? { invocationId } : {}) },
       FINALIZED_TTL_MS,
     );
   }, []);
-  const getFinalized = useCallback((catId: string): string | undefined => {
+  const getFinalized = useCallback((agentId: string): string | undefined => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return undefined;
-    return getFinalizedMessageIdLedger(getThreadRuntimeLedger(), tid, catId);
+    return getFinalizedMessageIdLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
-  const clearFinalized = useCallback((catId: string) => {
+  const clearFinalized = useCallback((agentId: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    clearFinalizedLedger(getThreadRuntimeLedger(), tid, catId);
+    clearFinalizedLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
 
   /**
-   * F118 AC-C3: Pending timeout diagnostics keyed by (thread, cat).
-   * F173 Phase B: migrated to ledger — was previously a top-level Map<catId>
+   * F118 AC-C3: Pending timeout diagnostics keyed by (thread, agent).
+   * F173 Phase B: migrated to ledger — was previously a top-level Map<agentId>
    * that risked cross-thread mismatch on rapid switches.
    */
-  const setPendingTimeoutDiag = useCallback((catId: string, diag: Record<string, unknown>) => {
+  const setPendingTimeoutDiag = useCallback((agentId: string, diag: Record<string, unknown>) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    setPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, catId, diag);
+    setPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, agentId, diag);
   }, []);
-  const getPendingTimeoutDiag = useCallback((catId: string): Record<string, unknown> | null => {
+  const getPendingTimeoutDiag = useCallback((agentId: string): Record<string, unknown> | null => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return null;
-    return getPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, catId);
+    return getPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
-  const clearPendingTimeoutDiag = useCallback((catId: string) => {
+  const clearPendingTimeoutDiag = useCallback((agentId: string) => {
     const tid = useChatStore.getState().currentThreadId;
     if (!tid) return;
-    clearPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, catId);
+    clearPendingTimeoutDiagLedger(getThreadRuntimeLedger(), tid, agentId);
   }, []);
 
   /** Timeout ref for done(isFinal) reachability */
@@ -2685,7 +2685,7 @@ export function useAgentMessages() {
       setLoading(false);
       clearAllActiveInvocations();
       setIntentMode(null);
-      clearCatStatuses();
+      clearAgentStatuses();
       for (const ref of getAllActiveValues()) {
         setStreaming(ref.id, false);
       }
@@ -2706,7 +2706,7 @@ export function useAgentMessages() {
     setLoading,
     clearAllActiveInvocations,
     setIntentMode,
-    clearCatStatuses,
+    clearAgentStatuses,
     getAllActiveValues,
     setStreaming,
     clearAllActive,
@@ -2740,14 +2740,14 @@ export function useAgentMessages() {
     [],
   );
 
-  const getCurrentInvocationStateForCat = useCallback(
-    (catId: string): { invocationId?: string; source: 'catInvocations' | 'activeInvocations' | 'none' } => {
+  const getCurrentInvocationStateForAgent = useCallback(
+    (agentId: string): { invocationId?: string; source: 'agentInvocations' | 'activeInvocations' | 'none' } => {
       const state = useChatStore.getState();
-      const direct = state.catInvocations?.[catId]?.invocationId;
+      const direct = state.agentInvocations?.[agentId]?.invocationId;
       if (direct) {
-        return { invocationId: direct, source: 'catInvocations' };
+        return { invocationId: direct, source: 'agentInvocations' };
       }
-      const active = findLatestActiveInvocationIdForCat(state.activeInvocations, catId);
+      const active = findLatestActiveInvocationIdForAgent(state.activeInvocations, agentId);
       if (active) {
         return { invocationId: active, source: 'activeInvocations' };
       }
@@ -2756,7 +2756,7 @@ export function useAgentMessages() {
     [],
   );
 
-  const recordLateBindBubbleCreate = useCallback((catId: string, messageId: string, invocationId?: string) => {
+  const recordLateBindBubbleCreate = useCallback((agentId: string, messageId: string, invocationId?: string) => {
     if (!invocationId) return;
     recordDebugEvent({
       event: 'bubble_lifecycle',
@@ -2764,60 +2764,60 @@ export function useAgentMessages() {
       timestamp: Date.now(),
       action: 'create',
       reason: 'active_late_bind',
-      catId,
+      agentId,
       messageId,
       invocationId,
       origin: 'stream',
     });
   }, []);
 
-  const getCurrentInvocationIdForCat = useCallback(
-    (catId: string): string | undefined => {
-      return getCurrentInvocationStateForCat(catId).invocationId;
+  const getCurrentInvocationIdForAgent = useCallback(
+    (agentId: string): string | undefined => {
+      return getCurrentInvocationStateForAgent(agentId).invocationId;
     },
-    [getCurrentInvocationStateForCat],
+    [getCurrentInvocationStateForAgent],
   );
 
-  const resolveCurrentTurnInvocationIdForCat = useCallback(
-    (catId: string, parentInvocationId: string | undefined): string | undefined => {
+  const resolveCurrentTurnInvocationIdForAgent = useCallback(
+    (agentId: string, parentInvocationId: string | undefined): string | undefined => {
       if (!parentInvocationId) return undefined;
-      const direct = useChatStore.getState().catInvocations?.[catId];
+      const direct = useChatStore.getState().agentInvocations?.[agentId];
       if (direct?.invocationId !== parentInvocationId) return undefined;
       return direct.turnInvocationId;
     },
     [],
   );
 
-  const resolveEffectiveTurnInvocationIdForCat = useCallback(
-    (catId: string, parentInvocationId: string | undefined, explicitTurnInvocationId?: string): string | undefined => {
+  const resolveEffectiveTurnInvocationIdForAgent = useCallback(
+    (agentId: string, parentInvocationId: string | undefined, explicitTurnInvocationId?: string): string | undefined => {
       if (explicitTurnInvocationId) return explicitTurnInvocationId;
-      return resolveCurrentTurnInvocationIdForCat(catId, parentInvocationId);
+      return resolveCurrentTurnInvocationIdForAgent(agentId, parentInvocationId);
     },
-    [resolveCurrentTurnInvocationIdForCat],
+    [resolveCurrentTurnInvocationIdForAgent],
   );
 
   /**
    * Stale terminal event guard (Bug-G, shared by `done` + `error`):
    * Returns true when `msgInvocationId` identifies an older invocation than the
-   * one this cat is currently executing. Used to skip bubble/cat side effects
+   * one this agent is currently executing. Used to skip bubble/agent side effects
    * for late arrivals that would otherwise terminate a newer invocation's bubble.
    *
-   * Resolution order (latest real slot → catInvocations direct):
-   * 1. `activeInvocations` latest slot for catId, EXCLUDING synthetic
-   *    `hydrated-${threadId}-${catId}` keys from reconnect reconciliation
+   * Resolution order (latest real slot → agentInvocations direct):
+   * 1. `activeInvocations` latest slot for agentId, EXCLUDING synthetic
+   *    `hydrated-${threadId}-${agentId}` keys from reconnect reconciliation
    *    (cloud R7: hydrated slots do not represent a real in-flight invocation
    *    and must yield to a concrete direct binding).
-   * 2. `catInvocations[catId].invocationId` as fallback.
+   * 2. `agentInvocations[agentId].invocationId` as fallback.
    *
    * We prefer activeSlot over direct because `intent_mode` registers fresh
    * `activeInvocations[inv-2]` BEFORE the new `invocation_created` clears the
-   * previous `catInvocations=inv-1`. A late `done/error(inv-1)` needs the
+   * previous `agentInvocations=inv-1`. A late `done/error(inv-1)` needs the
    * freshest signal to be marked stale.
    *
-   * Slot key normalization: non-primary cats are registered as
-   * `${invocationId}-${catId}` in activeInvocations (useSocket.ts), while
+   * Slot key normalization: non-primary agents are registered as
+   * `${invocationId}-${agentId}` in activeInvocations (useSocket.ts), while
    * terminal events broadcast the bare parent `invocationId`. Strip the
-   * `-${catId}` suffix before comparison so both key forms accept equivalently.
+   * `-${agentId}` suffix before comparison so both key forms accept equivalently.
    *
    * Returns false when `msgInvocationId` is absent (we can't judge).
    * Returns true when resolved signal is undefined (no authoritative source →
@@ -2825,10 +2825,10 @@ export function useAgentMessages() {
    * stale to avoid touching a newer bubble whose events were also lost).
    */
   const isStaleTerminalEvent = useCallback(
-    (catId: string, msgInvocationId: string | undefined): boolean => {
+    (agentId: string, msgInvocationId: string | undefined): boolean => {
       if (!msgInvocationId) return false;
       const state = useChatStore.getState();
-      const suffix = `-${catId}`;
+      const suffix = `-${agentId}`;
       const normalize = (k: string | undefined): string | undefined =>
         k?.endsWith(suffix) ? k.slice(0, -suffix.length) : k;
 
@@ -2839,7 +2839,7 @@ export function useAgentMessages() {
       //    invocation — freshest.
       //  - activeBinding / direct: updated by invocation_created — can lag if
       //    that event is lost over a flaky WS.
-      //  - latest same-cat streaming bubble binding: reconnect fallback.
+      //  - latest same-agent streaming bubble binding: reconnect fallback.
       //
       // Cloud R15 pathway: previous done(inv-1) lost → bubble.extra.stream.invocationId
       // still inv-1; user starts inv-2 → activeInvocations[inv-2] set; invocation_created
@@ -2854,14 +2854,14 @@ export function useAgentMessages() {
       const activeEntries = Object.entries(state.activeInvocations ?? {});
       for (let i = activeEntries.length - 1; i >= 0; i--) {
         const [key, info] = activeEntries[i]!;
-        if (info.catId !== catId) continue;
+        if (info.agentId !== agentId) continue;
         if (key.startsWith('hydrated-')) continue;
         latestRealSlot = normalize(key);
         break;
       }
       if (latestRealSlot === msgInvocationId) return false; // slot-fresh override
 
-      const directState = state.catInvocations?.[catId];
+      const directState = state.agentInvocations?.[agentId];
       if (
         directState?.turnInvocationId === msgInvocationId &&
         directState.invocationId &&
@@ -2870,10 +2870,10 @@ export function useAgentMessages() {
         return false;
       }
 
-      const activeRefId = getActive(catId)?.id;
+      const activeRefId = getActive(agentId)?.id;
       if (activeRefId) {
         const activeBubble = state.messages.find((m) => m.id === activeRefId);
-        if (activeBubble?.type === 'assistant' && activeBubble.catId === catId) {
+        if (activeBubble?.type === 'assistant' && activeBubble.agentId === agentId) {
           const activeBinding = activeBubble.extra?.stream?.invocationId;
           if (activeBinding !== undefined) {
             return activeBinding !== msgInvocationId;
@@ -2895,7 +2895,7 @@ export function useAgentMessages() {
 
       for (let i = state.messages.length - 1; i >= 0; i--) {
         const m = state.messages[i];
-        if (m.type !== 'assistant' || m.catId !== catId) continue;
+        if (m.type !== 'assistant' || m.agentId !== agentId) continue;
         if (!m.isStreaming) continue;
         const bound = m.extra?.stream?.invocationId;
         if (bound !== undefined) {
@@ -2920,75 +2920,75 @@ export function useAgentMessages() {
    *   - none → ledger silent, decision delegated to legacy 4-source resolver
    */
   const decideTerminalEvent = useCallback(
-    (catId: string, msgInvocationId: string | undefined): TerminalDecision => {
+    (agentId: string, msgInvocationId: string | undefined): TerminalDecision => {
       const tid = useChatStore.getState().currentThreadId;
       if (tid) {
-        const ledgerDecision = decideTerminalEventTargetLedger(getThreadRuntimeLedger(), tid, catId, msgInvocationId);
+        const ledgerDecision = decideTerminalEventTargetLedger(getThreadRuntimeLedger(), tid, agentId, msgInvocationId);
         // If ledger has explicit signal (anything except 'none'), trust it.
         if (ledgerDecision.source !== 'none') return ledgerDecision;
       }
       // Ledger silent → legacy 4-source resolver. Wrap its boolean in a decision
       // object so callers always get the same shape.
-      const legacyStale = isStaleTerminalEvent(catId, msgInvocationId);
+      const legacyStale = isStaleTerminalEvent(agentId, msgInvocationId);
       return { stale: legacyStale, source: 'none' };
     },
     [isStaleTerminalEvent],
   );
 
   const maybeMigrateSequentialInvocationOwnership = useCallback(
-    (nextCatId: string, invocationId: string) => {
+    (nextAgentId: string, invocationId: string) => {
       const store = useChatStore.getState();
 
       const activeInvocations = store.activeInvocations ?? {};
       const primarySlot = activeInvocations[invocationId];
-      if (primarySlot?.catId === nextCatId) return;
+      if (primarySlot?.agentId === nextAgentId) return;
 
-      const hasExplicitNextCatSlot =
-        Boolean(activeInvocations[`${invocationId}-${nextCatId}`]) ||
-        Object.values(activeInvocations).some((slot) => slot.catId === nextCatId);
-      if (hasExplicitNextCatSlot) return;
+      const hasExplicitNextAgentSlot =
+        Boolean(activeInvocations[`${invocationId}-${nextAgentId}`]) ||
+        Object.values(activeInvocations).some((slot) => slot.agentId === nextAgentId);
+      if (hasExplicitNextAgentSlot) return;
 
-      // Serial handoff reuses the parent invocationId for follow-up cats. If the
-      // previous cat's done(isFinal=false) is lost, the old primary slot would
-      // stay pinned to the first cat forever. Conversely, if that done event has
+      // Serial handoff reuses the parent invocationId for follow-up agents. If the
+      // previous agent's done(isFinal=false) is lost, the old primary slot would
+      // stay pinned to the first agent forever. Conversely, if that done event has
       // already cleared the slot, the handoff gap would briefly hide cancel state.
-      // Rebind or recreate the parent slot as soon as the next cat is announced.
+      // Rebind or recreate the parent slot as soon as the next agent is announced.
       if (primarySlot) {
         removeActiveInvocation(invocationId);
-        addActiveInvocation(invocationId, nextCatId, primarySlot.mode, primarySlot.startedAt);
+        addActiveInvocation(invocationId, nextAgentId, primarySlot.mode, primarySlot.startedAt);
       } else {
-        addActiveInvocation(invocationId, nextCatId, store.intentMode ?? 'execute');
+        addActiveInvocation(invocationId, nextAgentId, store.intentMode ?? 'execute');
       }
 
-      const currentTargets = Array.isArray(store.targetCats) ? store.targetCats : [];
-      if (store.currentThreadId && currentTargets.length === 1 && currentTargets[0] !== nextCatId) {
-        replaceThreadTargetCats(store.currentThreadId, [nextCatId]);
+      const currentTargets = Array.isArray(store.targetAgents) ? store.targetAgents : [];
+      if (store.currentThreadId && currentTargets.length === 1 && currentTargets[0] !== nextAgentId) {
+        replaceThreadTargetAgents(store.currentThreadId, [nextAgentId]);
       }
 
-      const currentStatus = store.catStatuses?.[nextCatId];
+      const currentStatus = store.agentStatuses?.[nextAgentId];
       if (
         currentStatus !== 'spawning' &&
         currentStatus !== 'streaming' &&
         currentStatus !== 'alive_but_silent' &&
         currentStatus !== 'suspected_stall'
       ) {
-        setCatStatus(nextCatId, 'spawning');
+        setAgentStatus(nextAgentId, 'spawning');
       }
     },
-    [addActiveInvocation, removeActiveInvocation, replaceThreadTargetCats, setCatStatus],
+    [addActiveInvocation, removeActiveInvocation, replaceThreadTargetAgents, setAgentStatus],
   );
 
-  const resolveSequentialHandoffInvocationId = useCallback((fromCatId?: string, explicitInvocationId?: string) => {
+  const resolveSequentialHandoffInvocationId = useCallback((fromAgentId?: string, explicitInvocationId?: string) => {
     if (explicitInvocationId) return explicitInvocationId;
 
     const store = useChatStore.getState();
     const activeEntries = Object.entries(store.activeInvocations);
-    if (fromCatId) {
-      const fromCatSlot = activeEntries.find(([, slot]) => slot.catId === fromCatId);
-      if (fromCatSlot) return fromCatSlot[0];
+    if (fromAgentId) {
+      const fromAgentSlot = activeEntries.find(([, slot]) => slot.agentId === fromAgentId);
+      if (fromAgentSlot) return fromAgentSlot[0];
 
-      const fromCatInvocationId = store.catInvocations?.[fromCatId]?.invocationId;
-      if (fromCatInvocationId) return fromCatInvocationId;
+      const fromAgentInvocationId = store.agentInvocations?.[fromAgentId]?.invocationId;
+      if (fromAgentInvocationId) return fromAgentInvocationId;
     }
 
     return activeEntries.length === 1 ? activeEntries[0]?.[0] : undefined;
@@ -2996,7 +2996,7 @@ export function useAgentMessages() {
 
   const findRecoverableAssistantMessage = useCallback(
     (
-      catId: string,
+      agentId: string,
       explicitInvocationId?: string,
       options?: {
         requireStreamOrigin?: boolean;
@@ -3006,20 +3006,20 @@ export function useAgentMessages() {
       },
     ) => {
       // F173 hotfix (砚砚 4 件套 #1) — recovery MUST be identity-aware.
-      // Old behavior: first pass matched any isStreaming=true bubble of this cat, which
+      // Old behavior: first pass matched any isStreaming=true bubble of this agent, which
       // allowed new invocation's chunks to append onto a previous invocation's bubble
       // whose done event was lost (the "ea0973e7 ghost" case at 2026-04-23 06:48).
       // New behavior:
       //   1) If we know the target invocationId (from event payload or active slot),
       //      match it exactly via extra.stream.invocationId.
-      //   2) Otherwise, only adopt an UNBOUND placeholder (same cat, origin=stream,
+      //   2) Otherwise, only adopt an UNBOUND placeholder (same agent, origin=stream,
       //      isStreaming=true, NO stream.invocationId). Bound-to-old-invocation
       //      bubbles are NEVER adopted — they must be finalized by invocation_created's
       //      rebind step, not silently mutated by a newer invocation's stream chunk.
       const currentMessages = useChatStore.getState().messages;
-      const invocationId = explicitInvocationId ?? getCurrentInvocationIdForCat(catId);
+      const invocationId = explicitInvocationId ?? getCurrentInvocationIdForAgent(agentId);
       let stableLookupId = invocationId;
-      const currentTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(catId, invocationId);
+      const currentTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(agentId, invocationId);
       if (currentTurnInvocationId) stableLookupId = currentTurnInvocationId;
 
       // F194 cloud R3 (2026-06-15, 砚砚): recovery guard. When the turn id is unknown,
@@ -3036,7 +3036,7 @@ export function useAgentMessages() {
         const boundInv = m.extra?.stream?.invocationId;
         const boundTurn = m.extra?.stream?.turnInvocationId;
         if (!boundInv || boundTurn) return false; // not a parent-only bound bubble
-        const active = getActive(catId);
+        const active = getActive(agentId);
         return !(
           active?.id === m.id &&
           isCurrentFreshParentSeed(active, options?.currentEventTimestamp, options?.currentEventSeq)
@@ -3044,7 +3044,7 @@ export function useAgentMessages() {
       };
 
       if (stableLookupId) {
-        const lastFinalizedIdForCat = getFinalized(catId);
+        const lastFinalizedIdForAgent = getFinalized(agentId);
         // Cloud P1#4 (PR#1352): streaming-first preference. With explicit invocationId,
         // a newest→oldest scan could pick a non-streaming callback bubble before the
         // still-streaming placeholder for the same invocation, leaving the real bubble
@@ -3055,33 +3055,33 @@ export function useAgentMessages() {
         // F194 Phase Z3 R7 P1-3 (砚砚): turn-only matching for dual-id bubbles, parent fallback only for legacy.
         for (let i = currentMessages.length - 1; i >= 0; i--) {
           const msg = currentMessages[i];
-          if (msg.type !== 'assistant' || msg.catId !== catId) continue;
+          if (msg.type !== 'assistant' || msg.agentId !== agentId) continue;
           if (options?.requireStreamOrigin && msg.origin && msg.origin !== 'stream') continue;
-          if (!sameBubbleStableKey(msg, stableLookupId, catId)) continue;
+          if (!sameBubbleStableKey(msg, stableLookupId, agentId)) continue;
           if (shouldSkipParentOnlyResidue(msg)) continue; // F194 R3 (砚砚): recovery guard
           if (!msg.isStreaming) continue;
           return { id: msg.id, needsStreamingRestore: false };
         }
         for (let i = currentMessages.length - 1; i >= 0; i--) {
           const msg = currentMessages[i];
-          if (msg.type !== 'assistant' || msg.catId !== catId) continue;
+          if (msg.type !== 'assistant' || msg.agentId !== agentId) continue;
           if (options?.requireStreamOrigin && msg.origin && msg.origin !== 'stream') continue;
-          if (!sameBubbleStableKey(msg, stableLookupId, catId)) continue;
+          if (!sameBubbleStableKey(msg, stableLookupId, agentId)) continue;
           if (shouldSkipParentOnlyResidue(msg)) continue; // F194 R3 (砚砚): recovery guard
           // Cloud P1#3 (PR#1352) — reject bubbles this session's `done` has already
           // finalized. Hydration-loaded non-streaming bubbles (no finalizedStreamRef
           // entry) remain recoverable for the "replace hydration swaps" test.
-          if (lastFinalizedIdForCat === msg.id) continue;
+          if (lastFinalizedIdForAgent === msg.id) continue;
           return { id: msg.id, needsStreamingRestore: true };
         }
       }
 
-      // Fallback: same-cat streaming bubble that's NOT bound to a different invocation.
+      // Fallback: same-agent streaming bubble that's NOT bound to a different invocation.
       // (Origin is not checked — tests/hydration paths may omit it; the binding check
       // is the real safety gate against the ea0973e7 merge ghost.)
       for (let i = currentMessages.length - 1; i >= 0; i--) {
         const msg = currentMessages[i];
-        if (msg.type !== 'assistant' || msg.catId !== catId) continue;
+        if (msg.type !== 'assistant' || msg.agentId !== agentId) continue;
         if (options?.requireStreamOrigin && msg.origin && msg.origin !== 'stream') continue;
         if (!msg.isStreaming) continue;
         if (msg.extra?.stream?.invocationId) continue; // bound to some invocation — never adopt
@@ -3090,13 +3090,13 @@ export function useAgentMessages() {
 
       return null;
     },
-    [getActive, getCurrentInvocationIdForCat, getFinalized, resolveEffectiveTurnInvocationIdForCat],
+    [getActive, getCurrentInvocationIdForAgent, getFinalized, resolveEffectiveTurnInvocationIdForAgent],
   );
 
-  const findCallbackReplacementTarget = useCallback((catId: string, invocationId: string): { id: string } | null => {
+  const findCallbackReplacementTarget = useCallback((agentId: string, invocationId: string): { id: string } | null => {
     const currentMessages = useChatStore.getState().messages;
     // Strict match only: exact invocationId. Do NOT adopt unbound placeholders —
-    // per clowder-ai#305 absorb (2026-04-01) the placeholder may belong to a newer
+    // per baiyuxi-agent-studio#305 absorb (2026-04-01) the placeholder may belong to a newer
     // invocation, and silently merging callback into it risks content mixing.
     // invocation_created's rebind step handles the unbound → bound transition.
     // F194 Phase Z3 R4 P1-2 (砚砚): use stable-key match (turn > parent) so same-parent
@@ -3105,8 +3105,8 @@ export function useAgentMessages() {
     // (legacy bubble parent fallback inside helper). Caller passes turn-priority expected.
     for (let i = currentMessages.length - 1; i >= 0; i -= 1) {
       const msg = currentMessages[i];
-      if (msg?.type !== 'assistant' || msg.catId !== catId || msg.origin !== 'stream') continue;
-      if (sameBubbleStableKey(msg, invocationId, catId)) {
+      if (msg?.type !== 'assistant' || msg.agentId !== agentId || msg.origin !== 'stream') continue;
+      if (sameBubbleStableKey(msg, invocationId, agentId)) {
         return { id: msg.id };
       }
     }
@@ -3114,16 +3114,16 @@ export function useAgentMessages() {
   }, []);
 
   const findInvocationlessStreamPlaceholder = useCallback(
-    (catId: string): { id: string } | null => {
+    (agentId: string): { id: string } | null => {
       const currentMessages = useChatStore.getState().messages;
-      const activeId = getActive(catId)?.id;
+      const activeId = getActive(agentId)?.id;
 
       if (activeId) {
         const activeMessage = currentMessages.find(
           (msg) =>
             msg.id === activeId &&
             msg.type === 'assistant' &&
-            msg.catId === catId &&
+            msg.agentId === agentId &&
             msg.origin === 'stream' &&
             !msg.extra?.stream?.invocationId,
         );
@@ -3137,7 +3137,7 @@ export function useAgentMessages() {
         const msg = currentMessages[i];
         if (
           msg?.type === 'assistant' &&
-          msg.catId === catId &&
+          msg.agentId === agentId &&
           msg.origin === 'stream' &&
           msg.isStreaming &&
           !msg.extra?.stream?.invocationId
@@ -3149,10 +3149,10 @@ export function useAgentMessages() {
       // #586 follow-up: Check finalizedStreamRef — the done handler records the
       // exact message ID of the just-finalized stream bubble. This avoids the
       // greedy scan that could match arbitrary historical messages (P1 from review).
-      const finalizedId = getFinalized(catId);
+      const finalizedId = getFinalized(agentId);
       if (finalizedId) {
         const finalized = currentMessages.find(
-          (m) => m.id === finalizedId && m.type === 'assistant' && m.catId === catId && m.origin === 'stream',
+          (m) => m.id === finalizedId && m.type === 'assistant' && m.agentId === agentId && m.origin === 'stream',
         );
         if (finalized) {
           return { id: finalized.id };
@@ -3174,20 +3174,20 @@ export function useAgentMessages() {
    *   can be reclaimed before their real callback lands, reintroducing split bubbles.
    */
   const findInvocationlessRichPlaceholder = useCallback(
-    (catId: string): { id: string } | null => {
+    (agentId: string): { id: string } | null => {
       const currentMessages = useChatStore.getState().messages;
       const isRichOrToolOnlyPlaceholder = (
         msg: (typeof currentMessages)[number] | undefined,
       ): msg is NonNullable<typeof msg> =>
         !!msg &&
         msg.type === 'assistant' &&
-        msg.catId === catId &&
+        msg.agentId === agentId &&
         msg.origin === 'stream' &&
         !msg.extra?.stream?.invocationId &&
         msg.content.trim().length === 0 &&
         ((msg.extra?.rich?.blocks.length ?? 0) > 0 || (msg.toolEvents?.length ?? 0) > 0);
 
-      const activeId = getActive(catId)?.id;
+      const activeId = getActive(agentId)?.id;
       if (activeId) {
         const activeMessage = currentMessages.find((msg) => msg.id === activeId);
         if (isRichOrToolOnlyPlaceholder(activeMessage)) {
@@ -3207,16 +3207,16 @@ export function useAgentMessages() {
     [getActive],
   );
 
-  const isActiveCallbackStillStreaming = useCallback((catId: string, invocationId: string): boolean => {
+  const isActiveCallbackStillStreaming = useCallback((agentId: string, invocationId: string): boolean => {
     return useChatStore
       .getState()
       .messages.some(
         (m) =>
           m.type === 'assistant' &&
-          m.catId === catId &&
+          m.agentId === agentId &&
           m.origin === 'stream' &&
           m.isStreaming === true &&
-          sameBubbleStableKey(m, invocationId, catId),
+          sameBubbleStableKey(m, invocationId, agentId),
       );
   }, []);
 
@@ -3231,12 +3231,12 @@ export function useAgentMessages() {
       // which would kill subsequent stream chunks from the same invocation.
       const replacementTarget = isExplicitPost
         ? null
-        : (findCallbackReplacementTarget(msg.catId, msg.turnInvocationId ?? invocationId) ??
-          findInvocationlessRichPlaceholder(msg.catId));
+        : (findCallbackReplacementTarget(msg.agentId, msg.turnInvocationId ?? invocationId) ??
+          findInvocationlessRichPlaceholder(msg.agentId));
       // F194 Phase Z3 R3 P1-2: callback bubble id 用 turn-priority (turnInvocationId ?? invocationId)
       const bubbleIdSeed = msg.turnInvocationId ?? invocationId;
       const finalId =
-        msg.messageId ?? deriveBubbleId(bubbleIdSeed, msg.catId, () => `msg-${Date.now()}-${msg.catId}-cb-${++cbSeq}`);
+        msg.messageId ?? deriveBubbleId(bubbleIdSeed, msg.agentId, () => `msg-${Date.now()}-${msg.agentId}-cb-${++cbSeq}`);
       const threadIdForCallback = msg.threadId ?? useChatStore.getState().currentThreadId;
       const event = adaptIncomingToBubbleEvent({ ...msg, threadId: threadIdForCallback } as BackgroundAgentMessage, {
         sourcePath: 'callback',
@@ -3265,7 +3265,7 @@ export function useAgentMessages() {
       }
 
       if (reducerRejected) {
-        const fallbackId = `msg-cb-fallback-${Date.now()}-${msg.catId}-${++cbSeq}`;
+        const fallbackId = `msg-cb-fallback-${Date.now()}-${msg.agentId}-${++cbSeq}`;
         // F194 Phase Z3 (砚砚 R2 P1-3): callback fallback also writes dual id so bubble identity
         // stays consistent (turn for stable key, parent for liveness).
         const turnInvocationIdForFallback = msg.turnInvocationId;
@@ -3274,7 +3274,7 @@ export function useAgentMessages() {
           // #814: propagate isExplicitPost so chatStore.findAssistantDuplicate
           // skips merge for explicit post_message callbacks in fallback path.
           ...(msg.extra?.isExplicitPost ? { isExplicitPost: true } : {}),
-          ...(msg.extra?.targetCats ? { targetCats: msg.extra.targetCats } : {}),
+          ...(msg.extra?.targetAgents ? { targetAgents: msg.extra.targetAgents } : {}),
           stream: {
             invocationId,
             ...(turnInvocationIdForFallback && turnInvocationIdForFallback !== invocationId
@@ -3285,7 +3285,7 @@ export function useAgentMessages() {
         addMessage({
           id: fallbackId,
           type: 'assistant',
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: msg.content ?? '',
           origin: 'callback',
           ...(msg.metadata ? { metadata: msg.metadata } : {}),
@@ -3301,7 +3301,7 @@ export function useAgentMessages() {
       const extraForPatch = {
         ...(msg.extra?.crossPost ? { crossPost: msg.extra.crossPost } : {}),
         ...(msg.extra?.isExplicitPost ? { isExplicitPost: true as const } : {}),
-        ...(msg.extra?.targetCats ? { targetCats: msg.extra.targetCats } : {}),
+        ...(msg.extra?.targetAgents ? { targetAgents: msg.extra.targetAgents } : {}),
       };
       if (
         msg.metadata ||
@@ -3319,8 +3319,8 @@ export function useAgentMessages() {
         });
       }
       if (replacementTarget) {
-        deleteActive(msg.catId);
-        clearFinalized(msg.catId);
+        deleteActive(msg.agentId);
+        clearFinalized(msg.agentId);
       }
       // #814: explicit post_message is standalone — must NOT mark the invocation
       // as replaced, otherwise subsequent stream chunks from the same invocation
@@ -3328,7 +3328,7 @@ export function useAgentMessages() {
       if (!isExplicitPost) {
         // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present so
         // sibling turns under the same parent chain don't get cross-suppressed.
-        markReplacedInvocation(threadIdForCallback, msg.catId, msg.turnInvocationId ?? invocationId);
+        markReplacedInvocation(threadIdForCallback, msg.agentId, msg.turnInvocationId ?? invocationId);
       }
     },
     [
@@ -3350,8 +3350,8 @@ export function useAgentMessages() {
   }, []);
 
   const deletePendingCallback = useCallback(
-    (threadId: string | undefined, catId: string, invocationId: string): void => {
-      const key = pendingCallbackKey(threadId, catId, invocationId);
+    (threadId: string | undefined, agentId: string, invocationId: string): void => {
+      const key = pendingCallbackKey(threadId, agentId, invocationId);
       clearPendingCallbackFallback(key);
       pendingCallbacksRef.current.delete(key);
     },
@@ -3359,9 +3359,9 @@ export function useAgentMessages() {
   );
 
   const drainPendingActiveCallback = useCallback(
-    (threadId: string | undefined, catId: string, invocationId: string | undefined): void => {
+    (threadId: string | undefined, agentId: string, invocationId: string | undefined): void => {
       if (!invocationId) return;
-      const key = pendingCallbackKey(threadId, catId, invocationId);
+      const key = pendingCallbackKey(threadId, agentId, invocationId);
       const pending = pendingCallbacksRef.current.get(key);
       if (!pending) return;
       clearPendingCallbackFallback(key);
@@ -3374,17 +3374,17 @@ export function useAgentMessages() {
   const settlePendingActiveCallbackOnTerminal = useCallback(
     (
       threadId: string | undefined,
-      catId: string,
+      agentId: string,
       invocationId: string | undefined,
       action: 'drain' | 'clear',
     ): void => {
       if (!invocationId) return;
       const resolvedThreadId = threadId ?? useChatStore.getState().currentThreadId;
       if (action === 'drain') {
-        drainPendingActiveCallback(resolvedThreadId, catId, invocationId);
+        drainPendingActiveCallback(resolvedThreadId, agentId, invocationId);
         return;
       }
-      deletePendingCallback(resolvedThreadId, catId, invocationId);
+      deletePendingCallback(resolvedThreadId, agentId, invocationId);
     },
     [deletePendingCallback, drainPendingActiveCallback],
   );
@@ -3392,10 +3392,10 @@ export function useAgentMessages() {
   const settlePendingActiveTextFinalCallback = useCallback(
     (msg: AgentMsg, options?: { stale?: boolean }): void => {
       if (msg.type !== 'text' || msg.origin === 'callback' || !msg.isFinal || !msg.invocationId) return;
-      const stale = options?.stale ?? decideTerminalEvent(msg.catId, msg.invocationId).stale;
+      const stale = options?.stale ?? decideTerminalEvent(msg.agentId, msg.invocationId).stale;
       settlePendingActiveCallbackOnTerminal(
         msg.threadId ?? useChatStore.getState().currentThreadId,
-        msg.catId,
+        msg.agentId,
         msg.invocationId,
         stale ? 'clear' : 'drain',
       );
@@ -3411,10 +3411,10 @@ export function useAgentMessages() {
       for (const message of store.getThreadState(threadId).messages) {
         if (
           message.type === 'assistant' &&
-          message.catId === pending.catId &&
+          message.agentId === pending.agentId &&
           message.origin === 'stream' &&
           message.isStreaming === true &&
-          sameBubbleStableKey(message, pending.turnInvocationId ?? invocationId, pending.catId)
+          sameBubbleStableKey(message, pending.turnInvocationId ?? invocationId, pending.agentId)
         ) {
           store.setThreadMessageStreaming(threadId, message.id, false);
         }
@@ -3457,7 +3457,7 @@ export function useAgentMessages() {
     (pending: PendingCallbackMessage, threadId: string | undefined): void => {
       if (!pending.invocationId) return;
       const pendingThreadId = pending.threadId ?? threadId;
-      const key = pendingCallbackKey(pendingThreadId, pending.catId, pending.invocationId);
+      const key = pendingCallbackKey(pendingThreadId, pending.agentId, pending.invocationId);
       clearPendingCallbackFallback(key);
       pendingCallbacksRef.current.set(key, {
         ...pending,
@@ -3518,7 +3518,7 @@ export function useAgentMessages() {
 
   const getOrRecoverActiveAssistantMessageId = useCallback(
     (
-      catId: string,
+      agentId: string,
       metadata?: AgentMsg['metadata'],
       options?: {
         ensureStreaming?: boolean;
@@ -3529,9 +3529,9 @@ export function useAgentMessages() {
       },
     ): string | null => {
       const currentMessages = useChatStore.getState().messages;
-      const existing = getActive(catId);
-      const effectiveTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(
-        catId,
+      const existing = getActive(agentId);
+      const effectiveTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(
+        agentId,
         options?.invocationId,
         options?.turnInvocationId,
       );
@@ -3560,10 +3560,10 @@ export function useAgentMessages() {
             (!!expectedKey &&
               !!boundInv &&
               !shouldUpgradeParentOnlyActiveStream &&
-              !sameBubbleStableKey(found, expectedKey, catId)) ||
+              !sameBubbleStableKey(found, expectedKey, agentId)) ||
             (options?.ensureStreaming === true && found.origin === 'callback');
           if (stale) {
-            deleteActive(catId);
+            deleteActive(agentId);
           } else {
             if (shouldUpgradeParentOnlyActiveStream) {
               const upgradeInvocationId = options?.invocationId;
@@ -3579,7 +3579,7 @@ export function useAgentMessages() {
               const seedSource: ActiveSeedSource = effectiveTurnInvocationId ? 'bound' : 'fresh-parent-seed';
               setMessageStreamInvocation(found.id, parentBindId, effectiveTurnInvocationId);
               setActive(
-                catId,
+                agentId,
                 found.id,
                 parentBindId,
                 seedSource,
@@ -3595,20 +3595,20 @@ export function useAgentMessages() {
             return found.id;
           }
         } else {
-          deleteActive(catId);
+          deleteActive(agentId);
         }
       }
 
       let recoverKey = options?.invocationId;
       if (effectiveTurnInvocationId) recoverKey = effectiveTurnInvocationId;
-      const recovered = findRecoverableAssistantMessage(catId, recoverKey, {
+      const recovered = findRecoverableAssistantMessage(agentId, recoverKey, {
         requireStreamOrigin: options?.ensureStreaming === true,
         currentEventTimestamp: options?.currentEventTimestamp,
         currentEventSeq: options?.currentEventSeq,
       });
       if (!recovered) return null;
 
-      setActive(catId, recovered.id, options?.invocationId, 'recovered');
+      setActive(agentId, recovered.id, options?.invocationId, 'recovered');
       if (options?.invocationId) {
         const recoveredMessage = useChatStore
           .getState()
@@ -3631,7 +3631,7 @@ export function useAgentMessages() {
     },
     [
       findRecoverableAssistantMessage,
-      resolveEffectiveTurnInvocationIdForCat,
+      resolveEffectiveTurnInvocationIdForAgent,
       setMessageMetadata,
       setMessageStreamInvocation,
       setStreaming,
@@ -3643,7 +3643,7 @@ export function useAgentMessages() {
 
   const ensureActiveAssistantMessage = useCallback(
     (
-      catId: string,
+      agentId: string,
       metadata?: AgentMsg['metadata'],
       options?: {
         invocationId?: string;
@@ -3653,20 +3653,20 @@ export function useAgentMessages() {
         currentEventSeq?: number;
       },
     ): string => {
-      const effectiveTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(
-        catId,
+      const effectiveTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(
+        agentId,
         options?.invocationId,
         options?.turnInvocationId,
       );
       const forceFreshParentSeed =
         options?.avoidParentOnlyResidueRecovery === true && effectiveTurnInvocationId === undefined;
       // F194 Phase Z3 R8 P1-2 (砚砚): forward turnInvocationId so recovery uses turn-priority lookup
-      const activeSeed = getActive(catId);
+      const activeSeed = getActive(agentId);
       const existingId =
         forceFreshParentSeed &&
         !isCurrentFreshParentSeed(activeSeed, options?.currentEventTimestamp, options?.currentEventSeq)
           ? null
-          : getOrRecoverActiveAssistantMessageId(catId, metadata, {
+          : getOrRecoverActiveAssistantMessageId(agentId, metadata, {
               ensureStreaming: true,
               ...(options?.invocationId ? { invocationId: options.invocationId } : {}),
               ...(effectiveTurnInvocationId ? { turnInvocationId: effectiveTurnInvocationId } : {}),
@@ -3681,19 +3681,19 @@ export function useAgentMessages() {
       // F173 hotfix (砚砚 4 件套 #2) — prefer explicit invocationId from event payload.
       // Cloud P2#2 (PR#1352): when no explicit invocationId, fall back to activeInvocations
       // (the FRESH signal — set by intent_mode UPSTREAM of invocation_created). Do NOT
-      // fall back to catInvocations (lags invocation_created — that's the original
+      // fall back to agentInvocations (lags invocation_created — that's the original
       // ea0973e7 trap). With activeInvocations binding, callback strict-match can correlate
       // even when invocation_created was missed; without it, split bubbles result.
       let invocationId = options?.invocationId;
       if (!invocationId) {
-        const fallback = findLatestActiveInvocationIdForCat(useChatStore.getState().activeInvocations, catId);
+        const fallback = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, agentId);
         if (fallback) invocationId = fallback;
       }
       // F194 Phase Z3 P1-1: this path can run before the turn id is resolvable. The parent id remains
       // in the runtime ledger for liveness/cancel, but a fresh message must stay unbound until
       // invocation_created writes the parent+turn pair; otherwise same-parent residues can TD112-merge.
-      const turnInvocationId: string | undefined = resolveEffectiveTurnInvocationIdForCat(
-        catId,
+      const turnInvocationId: string | undefined = resolveEffectiveTurnInvocationIdForAgent(
+        agentId,
         invocationId,
         effectiveTurnInvocationId,
       );
@@ -3713,7 +3713,7 @@ export function useAgentMessages() {
           .messages.some(
             (m) =>
               m.type === 'assistant' &&
-              m.catId === catId &&
+              m.agentId === agentId &&
               m.origin === 'stream' &&
               m.extra?.stream?.invocationId === invocationId &&
               !m.extra.stream.turnInvocationId &&
@@ -3722,16 +3722,16 @@ export function useAgentMessages() {
       // F194 Phase Z3 R8 P1-2: derive id from turn-priority key so same parent multi-turn produces
       // distinct bubbles even when speculative active path creates the placeholder.
       // F194 cloud R3 (砚砚) ③ provisional id: when the turn id is still unknown, do NOT seed the
-      // id from the parent (`msg-{parent}-{cat}`) IF an earlier same-parent residue already owns it;
+      // id from the parent (`msg-{parent}-{agent}`) IF an earlier same-parent residue already owns it;
       // addMessage would otherwise no-op / TD112-merge and the current turn would silently collide
       // into the residue. No-residue parent-only seeds keep the legacy parent-derived id.
       const bubbleIdSeed = turnInvocationId ?? (hasParentOnlyResidue ? undefined : invocationId);
-      const id = deriveBubbleId(bubbleIdSeed, catId, () => nextProvisionalBubbleId(catId));
+      const id = deriveBubbleId(bubbleIdSeed, agentId, () => nextProvisionalBubbleId(agentId));
       // Provenance: a parent-only fresh seed (turn unknown) is THIS turn's seed — mark it so the
       // recovery guard tells it apart from an earlier same-parent residue. Turn-bound → 'bound'.
       const seedSource: ActiveSeedSource = turnInvocationId ? 'bound' : 'fresh-parent-seed';
       setActive(
-        catId,
+        agentId,
         id,
         invocationId,
         seedSource,
@@ -3740,7 +3740,7 @@ export function useAgentMessages() {
       addMessage({
         id,
         type: 'assistant',
-        catId,
+        agentId,
         content: '',
         origin: 'stream',
         ...(metadata ? { metadata } : {}),
@@ -3758,7 +3758,7 @@ export function useAgentMessages() {
         isStreaming: true,
       });
       if (invocationId) {
-        recordLateBindBubbleCreate(catId, id, invocationId);
+        recordLateBindBubbleCreate(agentId, id, invocationId);
       }
       return id;
     },
@@ -3767,41 +3767,41 @@ export function useAgentMessages() {
       getActive,
       getOrRecoverActiveAssistantMessageId,
       recordLateBindBubbleCreate,
-      resolveEffectiveTurnInvocationIdForCat,
+      resolveEffectiveTurnInvocationIdForAgent,
       setActive,
     ],
   );
 
   const shouldSuppressLateStreamChunk = useCallback(
-    (catId: string, invocationId?: string): boolean => {
+    (agentId: string, invocationId?: string): boolean => {
       const tid = useChatStore.getState().currentThreadId;
       // Cloud P2 (PR#1352): membership check against replaced Set (multi-value).
       if (invocationId) {
-        if (isInvocationReplaced(tid, catId, invocationId)) return true;
+        if (isInvocationReplaced(tid, agentId, invocationId)) return true;
         // Cloud P1#6 (PR#1352): observing a fresh explicit invocationId that's NOT in
-        // the replaced set means the cat moved on. catInvocations may still be stale
-        // (prior done lost) — surgically remove the stale catInvocations value from the
+        // the replaced set means the agent moved on. agentInvocations may still be stale
+        // (prior done lost) — surgically remove the stale agentInvocations value from the
         // replaced set so subsequent invocationless follow-ups don't get mis-suppressed
         // by the legacy fallback path below. We DON'T clear other replaced entries —
         // they're independently in-flight stale invocations that may still get late chunks.
-        const stale = getCurrentInvocationIdForCat(catId);
-        if (stale && stale !== invocationId && isInvocationReplaced(tid, catId, stale)) {
-          removeReplacedInvocation(tid, catId, stale);
+        const stale = getCurrentInvocationIdForAgent(agentId);
+        if (stale && stale !== invocationId && isInvocationReplaced(tid, agentId, stale)) {
+          removeReplacedInvocation(tid, agentId, stale);
         }
         return false;
       }
       // AC-B9: ledger `lastObservedExplicit` supplements but does NOT replace
-      // catInvocations. Cloud Codex P1 (2026-04-24): if inv-A is callback-replaced
+      // agentInvocations. Cloud Codex P1 (2026-04-24): if inv-A is callback-replaced
       // and inv-B starts running, `lastObservedExplicit` may still point to
-      // (replaced) inv-A while `catInvocations` already moved to inv-B. We must
-      // prefer the FRESHER signal — catInvocations is updated by `invocation_created`
+      // (replaced) inv-A while `agentInvocations` already moved to inv-B. We must
+      // prefer the FRESHER signal — agentInvocations is updated by `invocation_created`
       // and is the source of truth for "what invocation is currently active for
-      // this cat". Ledger ledger fallback only kicks in when catInvocations is
+      // this agent". Ledger ledger fallback only kicks in when agentInvocations is
       // genuinely empty (cold start / cleared after done).
       const fallbackInv =
-        getCurrentInvocationIdForCat(catId) ?? getLastObservedExplicitLedger(getThreadRuntimeLedger(), tid, catId);
+        getCurrentInvocationIdForAgent(agentId) ?? getLastObservedExplicitLedger(getThreadRuntimeLedger(), tid, agentId);
       if (!fallbackInv) return false;
-      if (!isInvocationReplaced(tid, catId, fallbackInv)) return false;
+      if (!isInvocationReplaced(tid, agentId, fallbackInv)) return false;
 
       recordDebugEvent({
         event: 'bubble_lifecycle',
@@ -3809,13 +3809,13 @@ export function useAgentMessages() {
         timestamp: Date.now(),
         action: 'drop',
         reason: 'late_stream_after_callback_replace',
-        catId,
+        agentId,
         invocationId: invocationId ?? fallbackInv,
         origin: 'stream',
       });
       return true;
     },
-    [getCurrentInvocationIdForCat],
+    [getCurrentInvocationIdForAgent],
   );
 
   const handleAgentMessage = useCallback(
@@ -3854,7 +3854,7 @@ export function useAgentMessages() {
       // Active thread (or malformed missing threadId) — F173 A.5 + A.6 bidirectional
       // suppression handoff. After callback replace (in either direction), late stream
       // chunks for that invocation are dropped; without this guard, store's hard-merge
-      // by (catId, invocationId) would overwrite authoritative callback content.
+      // by (agentId, invocationId) would overwrite authoritative callback content.
       // F194 Phase Z3 R16 (cloud Codex P1): suppression key prefers turn id when present so
       // siblings under same parent chain don't get cross-suppressed.
       const activePathSuppressionKey = msg.turnInvocationId ?? msg.invocationId;
@@ -3864,7 +3864,7 @@ export function useAgentMessages() {
         msg.origin !== 'callback' &&
         activePathSuppressionKey &&
         msg.threadId &&
-        isInvocationReplaced(msg.threadId, msg.catId, activePathSuppressionKey)
+        isInvocationReplaced(msg.threadId, msg.agentId, activePathSuppressionKey)
       ) {
         recordDebugEvent({
           event: 'agent_message',
@@ -3893,20 +3893,20 @@ export function useAgentMessages() {
         // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
         if (
           msg.origin !== 'callback' &&
-          shouldSuppressLateStreamChunk(msg.catId, msg.turnInvocationId ?? msg.invocationId)
+          shouldSuppressLateStreamChunk(msg.agentId, msg.turnInvocationId ?? msg.invocationId)
         ) {
           settlePendingActiveTextFinalCallback(msg, { stale: true });
           return;
         }
-        setCatStatus(msg.catId, 'streaming');
-        // F118: Clear liveness warning when cat resumes output
-        setCatInvocation(msg.catId, { livenessWarning: undefined });
+        setAgentStatus(msg.agentId, 'streaming');
+        // F118: Clear liveness warning when agent resumes output
+        setAgentInvocation(msg.agentId, { livenessWarning: undefined });
         if (msg.origin !== 'callback') {
-          markSawStream(msg.catId, msg.invocationId);
+          markSawStream(msg.agentId, msg.invocationId);
         }
 
         if (msg.origin === 'callback') {
-          const invocationId = msg.invocationId ?? getCurrentInvocationIdForCat(msg.catId);
+          const invocationId = msg.invocationId ?? getCurrentInvocationIdForAgent(msg.agentId);
           // Callback broadcasts now reliably carry invocationId (callbacks.ts #454),
           // but rich-block-only runs can still start with an invocationless stream
           // placeholder before the stream identity is bound. Otherwise one logical
@@ -3921,8 +3921,8 @@ export function useAgentMessages() {
           // - Drop the stream.invocationId write-back below and F5 hydration loses
           //   the identity binding, letting the ghost bubble come back after refresh.
           const replacementTarget = invocationId
-            ? (findCallbackReplacementTarget(msg.catId, invocationId) ?? findInvocationlessRichPlaceholder(msg.catId))
-            : findInvocationlessStreamPlaceholder(msg.catId);
+            ? (findCallbackReplacementTarget(msg.agentId, invocationId) ?? findInvocationlessRichPlaceholder(msg.agentId))
+            : findInvocationlessStreamPlaceholder(msg.agentId);
 
           // F183 Phase B1.2.4 — callback path wire-up to reducer (single-writer)。
           // 仅 explicit msg.invocationId 路径走 reducer；invocationless callback 留 legacy
@@ -3934,12 +3934,12 @@ export function useAgentMessages() {
           if (hasExplicitInvocationId && msg.invocationId) {
             const callbackThreadId = msg.threadId ?? useChatStore.getState().currentThreadId;
             // #814 P2: explicit post_message must bypass stream-open deferral.
-            // The pending map keys by thread/cat/invocation (no messageId), so multiple
+            // The pending map keys by thread/agent/invocation (no messageId), so multiple
             // explicit posts from the same invocation overwrite each other. Explicit
             // posts are standalone bubbles — apply them immediately even while streaming.
             if (
               !msg.extra?.isExplicitPost &&
-              isActiveCallbackStillStreaming(msg.catId, msg.turnInvocationId ?? msg.invocationId)
+              isActiveCallbackStillStreaming(msg.agentId, msg.turnInvocationId ?? msg.invocationId)
             ) {
               deferPendingCallback(
                 {
@@ -4036,13 +4036,13 @@ export function useAgentMessages() {
                 ...(msg.replyPreview ? { replyPreview: msg.replyPreview } : {}),
               });
             }
-            deleteActive(msg.catId);
-            clearFinalized(msg.catId);
+            deleteActive(msg.agentId);
+            clearFinalized(msg.agentId);
             if (invocationId) {
               // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
               markReplacedInvocation(
                 useChatStore.getState().currentThreadId,
-                msg.catId,
+                msg.agentId,
                 msg.turnInvocationId ?? invocationId,
               );
             }
@@ -4053,13 +4053,13 @@ export function useAgentMessages() {
               msg.messageId ??
               deriveBubbleId(
                 msg.turnInvocationId ?? invocationId,
-                msg.catId,
-                () => `msg-${Date.now()}-${msg.catId}-cb-${++cbSeq}`,
+                msg.agentId,
+                () => `msg-${Date.now()}-${msg.agentId}-cb-${++cbSeq}`,
               );
             // F194 Phase Z3 R3 P1-3: invocationless callback add 也写完整 dual id
             const extraForAdd = {
               ...(msg.extra?.crossPost ? { crossPost: msg.extra.crossPost } : {}),
-              ...(msg.extra?.targetCats ? { targetCats: msg.extra.targetCats } : {}),
+              ...(msg.extra?.targetAgents ? { targetAgents: msg.extra.targetAgents } : {}),
               ...(hasExplicitInvocationId && msg.invocationId
                 ? {
                     stream: {
@@ -4074,7 +4074,7 @@ export function useAgentMessages() {
             addMessage({
               id,
               type: 'assistant',
-              catId: msg.catId,
+              agentId: msg.agentId,
               content: msg.content,
               origin: 'callback',
               ...(msg.metadata ? { metadata: msg.metadata } : {}),
@@ -4090,10 +4090,10 @@ export function useAgentMessages() {
             // instead of spawning a second bubble.
             //
             // F173 hotfix round 5 (砚砚 non-blocking observation): the prior condition
-            // `(!hasExplicitInvocationId || getCurrentInvocationIdForCat === msg.invocationId)`
-            // only marked when catInvocations/activeInvocations confirmed the explicit
+            // `(!hasExplicitInvocationId || getCurrentInvocationIdForAgent === msg.invocationId)`
+            // only marked when agentInvocations/activeInvocations confirmed the explicit
             // invocationId. That breaks the "callback first + invocation_created lost + no
-            // active slot" branch: getCurrentInvocationIdForCat returns undefined, the
+            // active slot" branch: getCurrentInvocationIdForAgent returns undefined, the
             // condition becomes false, no mark, and the subsequent stream chunk appends
             // onto the finalized callback bubble via identity-aware recovery. Stale-callback
             // safety is already provided by `shouldSuppressLateStreamChunk`'s
@@ -4104,19 +4104,19 @@ export function useAgentMessages() {
               // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
               markReplacedInvocation(
                 useChatStore.getState().currentThreadId,
-                msg.catId,
+                msg.agentId,
                 msg.turnInvocationId ?? invocationId,
               );
             }
           }
         } else {
           // CLI stream message (thinking): append to active stream bubble
-          const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(
-            msg.catId,
+          const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(
+            msg.agentId,
             msg.invocationId,
             msg.turnInvocationId,
           );
-          const messageId = getOrRecoverActiveAssistantMessageId(msg.catId, msg.metadata, {
+          const messageId = getOrRecoverActiveAssistantMessageId(msg.agentId, msg.metadata, {
             ensureStreaming: true,
             ...(msg.invocationId ? { invocationId: msg.invocationId } : {}),
             ...(activeTurnInvocationId ? { turnInvocationId: activeTurnInvocationId } : {}),
@@ -4141,7 +4141,7 @@ export function useAgentMessages() {
               );
               if (event) {
                 // Caller-provided id 优先于 reducer 自己 derive，保持与 deriveBubbleId
-                // 的 `msg-${inv}-${cat}` 兼容（不带 bubbleKind 后缀），避免 callback
+                // 的 `msg-${inv}-${agent}` 兼容（不带 bubbleKind 后缀），避免 callback
                 // strict-match 用 deriveBubbleId 找不到。
                 const eventWithId = event.messageId ? event : { ...event, messageId };
                 // Round 1 P1 (云端 codex): replaceMessages 同时写 messages 和 hasMore；
@@ -4182,11 +4182,11 @@ export function useAgentMessages() {
             // by intent_mode UPSTREAM of invocation_created) when msg.invocationId is missing.
             let invocationId = msg.invocationId;
             if (!invocationId) {
-              const fallback = findLatestActiveInvocationIdForCat(useChatStore.getState().activeInvocations, msg.catId);
+              const fallback = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
               if (fallback) invocationId = fallback;
             }
-            const activeTurnInvocationIdForNew = resolveEffectiveTurnInvocationIdForCat(
-              msg.catId,
+            const activeTurnInvocationIdForNew = resolveEffectiveTurnInvocationIdForAgent(
+              msg.agentId,
               invocationId,
               activeTurnInvocationId,
             );
@@ -4194,11 +4194,11 @@ export function useAgentMessages() {
             let bubbleIdSeed3 = invocationId;
             if (activeTurnInvocationIdForNew) bubbleIdSeed3 = activeTurnInvocationIdForNew;
             const id = bubbleIdSeed3
-              ? deriveBubbleId(bubbleIdSeed3, msg.catId, () => `msg-${Date.now()}-${msg.catId}`)
-              : `msg-${Date.now()}-${msg.catId}`;
+              ? deriveBubbleId(bubbleIdSeed3, msg.agentId, () => `msg-${Date.now()}-${msg.agentId}`)
+              : `msg-${Date.now()}-${msg.agentId}`;
             const seedSource: ActiveSeedSource = activeTurnInvocationIdForNew ? 'bound' : 'fresh-parent-seed';
             setActive(
-              msg.catId,
+              msg.agentId,
               id,
               invocationId,
               seedSource,
@@ -4248,41 +4248,41 @@ export function useAgentMessages() {
         // Done handler markReplacedInvocation for msg.invocationId; this check drops
         // reordered events before they can collide with the deterministic bubble id.
         // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
-        if (shouldSuppressLateStreamChunk(msg.catId, msg.turnInvocationId ?? msg.invocationId)) return;
-        setCatStatus(msg.catId, 'streaming');
-        markSawStream(msg.catId, msg.invocationId);
+        if (shouldSuppressLateStreamChunk(msg.agentId, msg.turnInvocationId ?? msg.invocationId)) return;
+        setAgentStatus(msg.agentId, 'streaming');
+        markSawStream(msg.agentId, msg.invocationId);
         const toolName = msg.toolName ?? 'unknown';
         const detail = msg.toolInput ? safeJsonPreview(msg.toolInput, 200) : undefined;
         const isFileChange = toolName === 'file_change';
         if (isFileChange) {
           console.info('[agent_message] file_change tool_use received', {
-            catId: msg.catId,
+            agentId: msg.agentId,
             activeRefCount: getActiveCount(),
             skipUi: DEBUG_SKIP_FILE_CHANGE_UI,
             detail: detail ?? null,
           });
           if (DEBUG_SKIP_FILE_CHANGE_UI) {
             console.warn('[agent_message] file_change UI append skipped', {
-              catId: msg.catId,
+              agentId: msg.agentId,
               reason: 'NEXT_PUBLIC_DEBUG_SKIP_FILE_CHANGE_UI=1',
             });
             return;
           }
         }
 
-        const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(
-          msg.catId,
+        const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(
+          msg.agentId,
           msg.invocationId,
           msg.turnInvocationId,
         );
-        const messageId = ensureActiveAssistantMessage(msg.catId, msg.metadata, {
+        const messageId = ensureActiveAssistantMessage(msg.agentId, msg.metadata, {
           ...(msg.invocationId ? { invocationId: msg.invocationId } : {}),
           ...(activeTurnInvocationId ? { turnInvocationId: activeTurnInvocationId } : {}),
           ...(!activeTurnInvocationId ? { avoidParentOnlyResidueRecovery: true } : {}),
           currentEventTimestamp: msg.timestamp,
           currentEventSeq: msg.seq,
         });
-        const activeSeed = getActive(msg.catId);
+        const activeSeed = getActive(msg.agentId);
         const useFreshParentSeedDirectly =
           !activeTurnInvocationId &&
           activeSeed?.id === messageId &&
@@ -4297,7 +4297,7 @@ export function useAgentMessages() {
         const toolUseEventData: ToolEvent = {
           id: `tool-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           type: 'tool_use',
-          label: `${msg.catId} → ${toolName}`,
+          label: `${msg.agentId} → ${toolName}`,
           ...(detail ? { detail } : {}),
           timestamp: Date.now(),
         };
@@ -4344,7 +4344,7 @@ export function useAgentMessages() {
 
         if (isFileChange) {
           console.info('[agent_message] file_change tool_use appended', {
-            catId: msg.catId,
+            agentId: msg.agentId,
             messageId,
             activeRefCount: getActiveCount(),
           });
@@ -4352,21 +4352,21 @@ export function useAgentMessages() {
       } else if (msg.type === 'tool_result') {
         // Cloud P1#3 (PR#1352): see tool_use note — suppress stale tool_result.
         // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
-        if (shouldSuppressLateStreamChunk(msg.catId, msg.turnInvocationId ?? msg.invocationId)) return;
-        setCatStatus(msg.catId, 'streaming');
-        const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForCat(
-          msg.catId,
+        if (shouldSuppressLateStreamChunk(msg.agentId, msg.turnInvocationId ?? msg.invocationId)) return;
+        setAgentStatus(msg.agentId, 'streaming');
+        const activeTurnInvocationId = resolveEffectiveTurnInvocationIdForAgent(
+          msg.agentId,
           msg.invocationId,
           msg.turnInvocationId,
         );
-        const messageId = ensureActiveAssistantMessage(msg.catId, msg.metadata, {
+        const messageId = ensureActiveAssistantMessage(msg.agentId, msg.metadata, {
           ...(msg.invocationId ? { invocationId: msg.invocationId } : {}),
           ...(activeTurnInvocationId ? { turnInvocationId: activeTurnInvocationId } : {}),
           ...(!activeTurnInvocationId ? { avoidParentOnlyResidueRecovery: true } : {}),
           currentEventTimestamp: msg.timestamp,
           currentEventSeq: msg.seq,
         });
-        const activeSeed = getActive(msg.catId);
+        const activeSeed = getActive(msg.agentId);
         const useFreshParentSeedDirectly =
           !activeTurnInvocationId &&
           activeSeed?.id === messageId &&
@@ -4377,7 +4377,7 @@ export function useAgentMessages() {
         const toolResultEventData: ToolEvent = {
           id: `toolr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           type: 'tool_result',
-          label: `${msg.catId} ← result`,
+          label: `${msg.agentId} ← result`,
           detail,
           timestamp: Date.now(),
         };
@@ -4420,33 +4420,33 @@ export function useAgentMessages() {
         }
       } else if (msg.type === 'done') {
         // Stale-terminal guard (Bug-G, shared with `error` via isStaleTerminalEvent):
-        // A stale done must NOT touch cat-level or bubble-level state — doing so
+        // A stale done must NOT touch agent-level or bubble-level state — doing so
         // terminates a newer invocation's bubble, clears its activeRef, and marks
-        // the cat as done while the newer invocation is mid-flight. Only slot
+        // the agent as done while the newer invocation is mid-flight. Only slot
         // cleanup for `msg.invocationId` is still safe (self-guarded below by
-        // `primarySlot?.catId === msg.catId`).
-        const doneDecision = decideTerminalEvent(msg.catId, msg.invocationId);
+        // `primarySlot?.agentId === msg.agentId`).
+        const doneDecision = decideTerminalEvent(msg.agentId, msg.invocationId);
         const isStaleDone = doneDecision.stale;
         // Cloud R5 P1: stale terminal done is still terminal for its own
         // invocation. It must not mutate the current UI, but it must invalidate
         // any deferred callback so a later timeout/thread drain cannot replay it.
         if (isStaleDone && msg.invocationId) {
-          settlePendingActiveCallbackOnTerminal(msg.threadId, msg.catId, msg.invocationId, 'clear');
+          settlePendingActiveCallbackOnTerminal(msg.threadId, msg.agentId, msg.invocationId, 'clear');
         }
         const terminalActiveSlotKey = findTerminalActiveInvocationSlot(
           useChatStore.getState().activeInvocations,
-          useChatStore.getState().catInvocations,
-          msg.catId,
+          useChatStore.getState().agentInvocations,
+          msg.agentId,
           msg.invocationId,
           msg.turnInvocationId,
         );
 
         let messageId: string | null = null;
         if (!isStaleDone) {
-          setCatStatus(msg.catId, 'done');
-          const currentProgress = useChatStore.getState().catInvocations?.[msg.catId]?.taskProgress;
+          setAgentStatus(msg.agentId, 'done');
+          const currentProgress = useChatStore.getState().agentInvocations?.[msg.agentId]?.taskProgress;
           if (currentProgress?.tasks?.length) {
-            setCatInvocation(msg.catId, {
+            setAgentInvocation(msg.agentId, {
               taskProgress: {
                 ...currentProgress,
                 snapshotStatus: currentProgress.snapshotStatus === 'interrupted' ? 'interrupted' : 'completed',
@@ -4454,38 +4454,38 @@ export function useAgentMessages() {
               },
             });
           }
-          messageId = getOrRecoverActiveAssistantMessageId(msg.catId, undefined, {
+          messageId = getOrRecoverActiveAssistantMessageId(msg.agentId, undefined, {
             ...(msg.invocationId ? { invocationId: msg.invocationId } : {}),
             ...(msg.turnInvocationId ? { turnInvocationId: msg.turnInvocationId } : {}),
           });
           // Cloud R15 permissive fallback for terminal events: when strict identity-
           // aware recovery can't find a match but slot-fresh override confirmed this
-          // terminal is legitimate, finalize the same-cat streaming bubble.
+          // terminal is legitimate, finalize the same-agent streaming bubble.
           //
           // Cloud P1#1: gate on `msg.invocationId` presence (no invocationless reach).
           // Cloud P1#7 (PR#1352): bubble-binding policy depends on confirmation source:
-          //   - SLOT-FRESH confirmed (activeInvocations[msg.invocationId] for this cat):
+          //   - SLOT-FRESH confirmed (activeInvocations[msg.invocationId] for this agent):
           //     bubble's stale binding is unreliable (R15 reused-bubble scenario) →
-          //     finalize ANY same-cat streaming bubble.
-          //   - Only catInvocations / weaker signal confirmed: respect bubble binding
+          //     finalize ANY same-agent streaming bubble.
+          //   - Only agentInvocations / weaker signal confirmed: respect bubble binding
           //     (only finalize bubbles bound to msg.invocationId or unbound) — protects
           //     against late done(inv-1) closing a real inv-2 bubble.
           if (!messageId && msg.invocationId) {
             const slotFreshConfirmed = ((): boolean => {
               const s = useChatStore.getState();
-              const suffix = `-${msg.catId}`;
+              const suffix = `-${msg.agentId}`;
               const normalize = (k: string | undefined): string | undefined =>
                 k?.endsWith(suffix) ? k.slice(0, -suffix.length) : k;
               const entries = Object.entries(s.activeInvocations ?? {});
               for (let i = entries.length - 1; i >= 0; i--) {
                 const [key, info] = entries[i]!;
-                if (info.catId !== msg.catId || key.startsWith('hydrated-')) continue;
+                if (info.agentId !== msg.agentId || key.startsWith('hydrated-')) continue;
                 return normalize(key) === msg.invocationId;
               }
               return false;
             })();
             const permissive = useChatStore.getState().messages.findLast((m) => {
-              if (m.type !== 'assistant' || m.catId !== msg.catId || !m.isStreaming) return false;
+              if (m.type !== 'assistant' || m.agentId !== msg.agentId || !m.isStreaming) return false;
               if (slotFreshConfirmed) return true;
               // F194 Phase Z3 R8 P1-3 (砚砚): turn-only matching for dual-id bubbles. Reject newer
               // turn (bound, with turn key, ≠ msg's turn?? parent). Allow unbound or matching key.
@@ -4493,7 +4493,7 @@ export function useAgentMessages() {
               const bound = m.extra?.stream?.invocationId;
               if (!bound) return true; // unbound placeholder eligible
               if (!expected) return false;
-              return sameBubbleStableKey(m, expected, msg.catId);
+              return sameBubbleStableKey(m, expected, msg.agentId);
             });
             if (permissive) {
               messageId = permissive.id;
@@ -4515,8 +4515,8 @@ export function useAgentMessages() {
             // #586 follow-up: Record the finalized bubble so callback can find it
             // even after isStreaming=false + activeRefs cleared. Unlike a greedy
             // scan, this is scoped to the exact just-finalized message only.
-            setFinalized(msg.catId, messageId, msg.invocationId);
-            deleteActive(msg.catId);
+            setFinalized(msg.agentId, messageId, msg.invocationId);
+            deleteActive(msg.agentId);
             // Cloud P1#3 (PR#1352): mark the just-closed invocation as replaced so
             // that reordered / late non-terminal events (text / tool_use / tool_result
             // / web_search / thinking / rich_block) for the SAME invocationId are
@@ -4526,14 +4526,14 @@ export function useAgentMessages() {
               // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
               markReplacedInvocation(
                 useChatStore.getState().currentThreadId,
-                msg.catId,
+                msg.agentId,
                 msg.turnInvocationId ?? msg.invocationId,
               );
             }
           }
           // F183 Phase B1.3 — finalize cross-kind bubbles via reducer (single-writer).
           // ORDER MATTERS (cloud P1, R3 review): reducer must run AFTER legacy
-          // recovery + setFinalized — reduceDoneEvent flips ALL {catId, invocationId,
+          // recovery + setFinalized — reduceDoneEvent flips ALL {agentId, invocationId,
           // isStreaming} matches to isStreaming=false, which would make
           // getOrRecoverActiveAssistantMessageId fall through to a non-streaming
           // callback bubble, then setFinalized records that callback id (origin=
@@ -4570,7 +4570,7 @@ export function useAgentMessages() {
             if (shouldCatchUpEmptyFinalStreamBubble(finalized)) {
               const tid = msg.threadId ?? stateAfterFinalize.currentThreadId;
               console.warn('[stream-catchup] done(isFinal) with empty stream CLI bubble — requesting catch-up', {
-                catId: msg.catId,
+                agentId: msg.agentId,
                 threadId: tid,
                 messageId,
                 invocationId: msg.invocationId,
@@ -4582,7 +4582,7 @@ export function useAgentMessages() {
           }
 
           if (!isStaleDone && msg.invocationId) {
-            settlePendingActiveCallbackOnTerminal(msg.threadId, msg.catId, msg.invocationId, 'drain');
+            settlePendingActiveCallbackOnTerminal(msg.threadId, msg.agentId, msg.invocationId, 'drain');
           }
 
           // Bugfix: clear stale invocationId so findRecoverableAssistantMessage
@@ -4591,43 +4591,43 @@ export function useAgentMessages() {
           // the old bubble, causing messages to visually merge until page refresh.
           // Cloud review P2: Do NOT clear taskProgress here — lines 552-559 already
           // transition it to 'completed'/'interrupted'. Wiping it would remove the
-          // cat from PlanBoardPanel and defeat clearCatStatuses' snapshot preservation.
-          setCatInvocation(msg.catId, { invocationId: undefined });
+          // agent from PlanBoardPanel and defeat clearAgentStatuses' snapshot preservation.
+          setAgentInvocation(msg.agentId, { invocationId: undefined });
         }
         // Stale-done direct cleanup (cloud R12 P1): even when the bubble-side
-        // processing was skipped as stale, we MUST still clear `catInvocations
-        // [msg.catId].invocationId` when it matches `msg.invocationId` —
+        // processing was skipped as stale, we MUST still clear `agentInvocations
+        // [msg.agentId].invocationId` when it matches `msg.invocationId` —
         // otherwise a stale `inv-1` survives in direct binding while
         // `activeInvocations` already holds the fresh `inv-2` slot, and
-        // downstream `getCurrentInvocationStateForCat` (catInvocations-first)
+        // downstream `getCurrentInvocationStateForAgent` (agentInvocations-first)
         // would return the stale `inv-1` and misbind inv-2's first stream
         // bubble. Conditional on `direct === msg.invocationId` so we never
         // clobber a newer direct value set by the new invocation_created.
         if (
           isStaleDone &&
           msg.invocationId &&
-          (useChatStore.getState().catInvocations?.[msg.catId]?.invocationId === msg.invocationId ||
-            useChatStore.getState().catInvocations?.[msg.catId]?.turnInvocationId === msg.invocationId)
+          (useChatStore.getState().agentInvocations?.[msg.agentId]?.invocationId === msg.invocationId ||
+            useChatStore.getState().agentInvocations?.[msg.agentId]?.turnInvocationId === msg.invocationId)
         ) {
-          setCatInvocation(msg.catId, { invocationId: undefined, turnInvocationId: undefined });
+          setAgentInvocation(msg.agentId, { invocationId: undefined, turnInvocationId: undefined });
         }
-        // Always remove the finishing cat's invocation slot, regardless of isFinal.
-        // isFinal=false means "more cats coming" but THIS cat is done — its slot must go.
-        // Without this, non-final cats (e.g. 缅因猫 in 缅因猫→布偶猫 sequence) leave
+        // Always remove the finishing agent's invocation slot, regardless of isFinal.
+        // isFinal=false means "more agents coming" but THIS agent is done — its slot must go.
+        // Without this, non-final agents in a handoff sequence leave
         // orphan slots that keep ThreadExecutionBar showing "执行中" until F5 refresh.
         if (msg.invocationId) {
           const slotState = useChatStore.getState();
           const primarySlot = slotState.activeInvocations[msg.invocationId];
-          if (primarySlot?.catId === msg.catId) {
+          if (primarySlot?.agentId === msg.agentId) {
             removeActiveInvocation(msg.invocationId);
           }
-          removeActiveInvocation(`${msg.invocationId}-${msg.catId}`);
+          removeActiveInvocation(`${msg.invocationId}-${msg.agentId}`);
           if (terminalActiveSlotKey) {
             removeActiveInvocation(terminalActiveSlotKey);
           }
-          // Hydrated synthetic IDs (hydrated-${threadId}-${catId}) won't match the real
+          // Hydrated synthetic IDs (hydrated-${threadId}-${agentId}) won't match the real
           // invocationId from the server. Only clean up hydrated- prefixed orphans to
-          // avoid accidentally deleting a NEW invocation's slot during same-cat preempt
+          // avoid accidentally deleting a NEW invocation's slot during same-agent preempt
           // (where old done arrives after new invocation starts).
           //
           // Stale-done P1 (砚砚 R10): in reconnect hydration the hydrated slot IS
@@ -4635,45 +4635,45 @@ export function useAgentMessages() {
           // away on stale done. Gate on !isStaleDone.
           if (!isStaleDone) {
             const stateAfter = useChatStore.getState();
-            const orphan = findLatestActiveInvocationIdForCat(stateAfter.activeInvocations, msg.catId);
+            const orphan = findLatestActiveInvocationIdForAgent(stateAfter.activeInvocations, msg.agentId);
             if (orphan?.startsWith('hydrated-')) {
               removeActiveInvocation(orphan);
             }
           }
         } else {
-          const catSlot = findLatestActiveInvocationIdForCat(useChatStore.getState().activeInvocations, msg.catId);
-          if (catSlot) {
-            removeActiveInvocation(catSlot);
+          const agentSlot = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
+          if (agentSlot) {
+            removeActiveInvocation(agentSlot);
           } else if (Object.keys(useChatStore.getState().activeInvocations ?? {}).length === 0) {
             // Only reset global flag when no active invocations remain.
-            // Without this guard, a non-final cat with no slot would incorrectly
-            // clear hasActiveInvocation while other cats are still running.
+            // Without this guard, a non-final agent with no slot would incorrectly
+            // clear hasActiveInvocation while other agents are still running.
             setHasActiveInvocation(false);
           }
         }
         if (msg.isFinal) {
           // F108 P1 fix: Only clear global state when the LAST active invocation ends.
-          // During concurrent multi-cat execution, cancelling one cat must not wipe
-          // the execution state (loading/intentMode/catStatuses) of remaining cats.
+          // During concurrent multi-agent execution, cancelling one agent must not wipe
+          // the execution state (loading/intentMode/agentStatuses) of remaining agents.
           //
           // Stale-done guard (cloud R14 P1): a stale done with isFinal=true must not
           // trigger global teardown — in reconnect/loss windows the live invocation
           // can have no tracked slot while still streaming, so `remainingInvocations
-          // === 0` spuriously fires and wipes `loading` / `intentMode` / `catStatuses`
+          // === 0` spuriously fires and wipes `loading` / `intentMode` / `agentStatuses`
           // mid-run. Mirror the error branch gate on !isStaleDone.
           const remainingInvocations = Object.keys(useChatStore.getState().activeInvocations ?? {}).length;
           if (remainingInvocations === 0 && !isStaleDone) {
             clearDoneTimeout();
             setLoading(false);
             setIntentMode(null);
-            clearCatStatuses();
+            clearAgentStatuses();
           }
           // Note: do NOT clear replacedInvocationsRef here. The suppression guard
           // is designed to persist until a *different* invocationId is observed
           // (F123 PR #465, symptom-fixture-matrix.md:23). Clearing on done(isFinal)
           // would allow reordered stale chunks to recreate ghost bubbles.
           // Bug C safety net: if done(isFinal) arrived but no streaming bubble
-          // was ever created for this cat, events were lost (socket transport
+          // was ever created for this agent, events were lost (socket transport
           // drop, micro-disconnect, dual-pointer guard mismatch, etc.).
           // Request a history catch-up so the user sees the response without F5.
           // Unconditional: covers ghost-message scenario where ALL events
@@ -4685,34 +4685,34 @@ export function useAgentMessages() {
           if (!messageId && !isStaleDone) {
             const tid = useChatStore.getState().currentThreadId;
             console.warn('[stream-catchup] done(isFinal) with no active bubble — requesting catch-up', {
-              catId: msg.catId,
+              agentId: msg.agentId,
               threadId: tid,
-              hadStreamData: hadSawStream(msg.catId),
+              hadStreamData: hadSawStream(msg.agentId),
             });
             if (tid) {
               requestStreamCatchUp(tid);
             }
           }
           if (!isStaleDone) {
-            clearSawStream(msg.catId);
+            clearSawStream(msg.agentId);
           }
         }
       } else if (msg.type === 'a2a_handoff') {
-        const handoffInvocationId = msg.targetCatId
-          ? resolveSequentialHandoffInvocationId(msg.catId, msg.invocationId)
+        const handoffInvocationId = msg.targetAgentId
+          ? resolveSequentialHandoffInvocationId(msg.agentId, msg.invocationId)
           : undefined;
-        if (msg.targetCatId && handoffInvocationId) {
-          maybeMigrateSequentialInvocationOwnership(msg.targetCatId, handoffInvocationId);
+        if (msg.targetAgentId && handoffInvocationId) {
+          maybeMigrateSequentialInvocationOwnership(msg.targetAgentId, handoffInvocationId);
         }
         // F173 bug fix: use server timestamp + marker so chatStore inserts
-        // this routing pill at the right position relative to the next cat's
+        // this routing pill at the right position relative to the next agent's
         // stream bubble (WebSocket race could otherwise put it after).
         // Cloud Codex R2 P2-2: include monotonic suffix so two same-ms handoff
-        // events from the same cat don't collide on `addMessage`'s id-based dedup
+        // events from the same agent don't collide on `addMessage`'s id-based dedup
         // (background path already uses nextBgSeq for the same reason).
         const serverTs = msg.timestamp ?? Date.now();
         addMessage({
-          id: msg.messageId ?? `a2a-${serverTs}-${msg.catId}-${nextActiveA2AHandoffSeq()}`,
+          id: msg.messageId ?? `a2a-${serverTs}-${msg.agentId}-${nextActiveA2AHandoffSeq()}`,
           type: 'system',
           variant: 'info',
           content: msg.content ?? '',
@@ -4720,8 +4720,8 @@ export function useAgentMessages() {
           extra: {
             systemKind: 'a2a_routing',
             a2aRouting: {
-              fromCatId: msg.catId,
-              targetCatId: msg.targetCatId,
+              fromAgentId: msg.agentId,
+              targetAgentId: msg.targetAgentId,
               invocationId: msg.invocationId,
             },
           },
@@ -4734,7 +4734,7 @@ export function useAgentMessages() {
         // frontend silently dropped them — the user saw the bubble just hang
         // without explanation. Route them through the same `formatVisibleSystemInfo`
         // pipeline as system_info so the warning text becomes a ⚠️ system bubble.
-        markSawStream(msg.catId, msg.invocationId);
+        markSawStream(msg.agentId, msg.invocationId);
         let providerContent = msg.content ?? '';
         try {
           const parsed = JSON.parse(providerContent);
@@ -4745,16 +4745,16 @@ export function useAgentMessages() {
         }
         if (providerContent) {
           addMessage({
-            id: `provider-${Date.now()}-${msg.catId}`,
+            id: `provider-${Date.now()}-${msg.agentId}`,
             type: 'system',
             variant: 'info',
-            catId: msg.catId,
+            agentId: msg.agentId,
             content: providerContent,
             timestamp: Date.now(),
           });
         }
       } else if (msg.type === 'system_info') {
-        markSawStream(msg.catId, msg.invocationId);
+        markSawStream(msg.agentId, msg.invocationId);
         // System notifications: budget warnings, cancel feedback, A2A follow-up hints, invocation metrics
         let sysContent = msg.content ?? '';
         let sysVariant: 'info' | 'a2a_followup' = 'info';
@@ -4766,16 +4766,16 @@ export function useAgentMessages() {
             sysContent = visible.content;
             sysVariant = visible.variant;
           } else if (parsed?.type === 'invocation_created') {
-            // New invocation boundary: clear stale task snapshot + finalized ref for this cat.
+            // New invocation boundary: clear stale task snapshot + finalized ref for this agent.
             // #586: Without clearing finalizedStreamRef here, a stale ref from the
             // previous invocation could cause the next callback to overwrite the old message.
-            const targetCatId = parsed.catId ?? msg.catId;
-            clearFinalized(targetCatId);
+            const targetAgentId = parsed.agentId ?? msg.agentId;
+            clearFinalized(targetAgentId);
             // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer wrapper
             // invocationId is the user-turn parent; parsed JSON content invocationId
             // is inner auth child. Prefer outer to keep bubble identity stable across
-            // active vs background streams (otherwise active path gets `msg-outer-cat`
-            // and bg path gets `msg-inner-cat` → dup bubble). thread_mogj6kvwp3l80x56 case.
+            // active vs background streams (otherwise active path gets `msg-outer-agent`
+            // and bg path gets `msg-inner-agent` → dup bubble). thread_mogj6kvwp3l80x56 case.
             const invocationId =
               msg.invocationId ?? (typeof parsed.invocationId === 'string' ? parsed.invocationId : undefined);
             // F194 Phase Z3 R18 (cloud Codex P1#3): extract turn id (mirror bg handler at line 382-386)
@@ -4788,8 +4788,8 @@ export function useAgentMessages() {
               (typeof parsed.invocationId === 'string' && parsed.invocationId !== invocationId
                 ? parsed.invocationId
                 : undefined);
-            if (targetCatId && invocationId) {
-              setCatInvocation(targetCatId, {
+            if (targetAgentId && invocationId) {
+              setAgentInvocation(targetAgentId, {
                 invocationId,
                 ...(turnInvocationId ? { turnInvocationId } : {}),
                 startedAt: Date.now(),
@@ -4801,8 +4801,8 @@ export function useAgentMessages() {
                 },
               });
 
-              // F173 hotfix (砚砚 4 件套 #3) — invocation_created is a REBIND BOUNDARY for this cat:
-              // (a) Finalize any same-cat streaming bubble bound to a DIFFERENT invocationId,
+              // F173 hotfix (砚砚 4 件套 #3) — invocation_created is a REBIND BOUNDARY for this agent:
+              // (a) Finalize any same-agent streaming bubble bound to a DIFFERENT invocationId,
               //     so findRecoverableAssistantMessage no longer picks it up. This prevents
               //     the ghost-bubble race where a previous invocation's done event was lost
               //     and its streaming=true bubble got reused by the new invocation's chunks.
@@ -4820,11 +4820,11 @@ export function useAgentMessages() {
               // would resurrect the boundary-finalized bubble via ensureStreaming).
               const boundaryReplacedInvs = new Set<string>();
               // F194 Phase Z3 R19 (cloud Codex P1): boundary cleanup compares TURN-aware stable keys,
-              // not parent-only. Otherwise two turns from same cat share parent → old streaming bubble
+              // not parent-only. Otherwise two turns from same agent share parent → old streaming bubble
               // (whose done was dropped) skips cleanup → stale streaming UI + late events keep mutating.
               const incomingStableKey = turnInvocationId ?? invocationId;
               for (const m of messagesSnapshot) {
-                if (m.type !== 'assistant' || m.catId !== targetCatId || m.origin !== 'stream') continue;
+                if (m.type !== 'assistant' || m.agentId !== targetAgentId || m.origin !== 'stream') continue;
                 if (!m.isStreaming) continue;
                 const boundInv = m.extra?.stream?.invocationId;
                 if (!boundInv) continue;
@@ -4835,7 +4835,7 @@ export function useAgentMessages() {
                   // F194 follow-up (codex live-split, cloud P1 2026-06-15 / 宪宪 opus-48):
                   // a parent-ONLY seed of THIS incoming invocation is NOT stale. When the
                   // CLI tool_use builds the work-log bubble before invocation_created stamps
-                  // the per-cat-turn id, that bubble is bound to the parent (boundInv ===
+                  // the per-agent-turn id, that bubble is bound to the parent (boundInv ===
                   // incoming invocationId, no turn). It is the current turn's work-log, not a
                   // leftover from a prior invocation. Finalizing it here (set non-streaming +
                   // markReplaced) is exactly what defeats the later turn-text merge and splits
@@ -4849,7 +4849,7 @@ export function useAgentMessages() {
                   // matches boundInv===invocationId && !boundTurn; only the current
                   // fresh-parent-seed may be upgraded, the stale/recovered one must still
                   // fall through to finalize.
-                  const activeRefForBoundary = getActive(targetCatId);
+                  const activeRefForBoundary = getActive(targetAgentId);
                   if (
                     turnInvocationId &&
                     boundInv === invocationId &&
@@ -4858,9 +4858,9 @@ export function useAgentMessages() {
                     isCurrentFreshParentSeed(activeRefForBoundary, msg.timestamp, msg.seq)
                   ) {
                     setMessageStreamInvocation(m.id, invocationId, turnInvocationId);
-                    const turnDerivedId = deriveBubbleId(turnInvocationId, targetCatId, () => m.id);
+                    const turnDerivedId = deriveBubbleId(turnInvocationId, targetAgentId, () => m.id);
                     if (turnDerivedId !== m.id) replaceMessageId(m.id, turnDerivedId);
-                    setActive(targetCatId, turnDerivedId, invocationId, 'bound');
+                    setActive(targetAgentId, turnDerivedId, invocationId, 'bound');
                     continue;
                   }
                   setStreaming(m.id, false);
@@ -4871,16 +4871,16 @@ export function useAgentMessages() {
               }
               const tidForBoundary = useChatStore.getState().currentThreadId;
               for (const oldInv of boundaryReplacedInvs) {
-                markReplacedInvocation(tidForBoundary, targetCatId, oldInv);
+                markReplacedInvocation(tidForBoundary, targetAgentId, oldInv);
               }
               // Pass (b): pick rebind target.
               let unboundPlaceholderId: string | undefined;
-              const activeRefId = getActive(targetCatId)?.id;
+              const activeRefId = getActive(targetAgentId)?.id;
               if (activeRefId) {
                 const activeMsg = messagesSnapshot.find((m) => m.id === activeRefId);
                 if (
                   activeMsg?.type === 'assistant' &&
-                  activeMsg.catId === targetCatId &&
+                  activeMsg.agentId === targetAgentId &&
                   activeMsg.origin === 'stream' &&
                   activeMsg.isStreaming &&
                   !activeMsg.extra?.stream?.invocationId
@@ -4892,7 +4892,7 @@ export function useAgentMessages() {
                 // Newest-to-oldest scan so historical unbound bubbles (e.g. hydrated) lose.
                 for (let i = messagesSnapshot.length - 1; i >= 0; i -= 1) {
                   const m = messagesSnapshot[i];
-                  if (!m || m.type !== 'assistant' || m.catId !== targetCatId || m.origin !== 'stream') continue;
+                  if (!m || m.type !== 'assistant' || m.agentId !== targetAgentId || m.origin !== 'stream') continue;
                   if (!m.isStreaming) continue;
                   if (m.extra?.stream?.invocationId) continue;
                   unboundPlaceholderId = m.id;
@@ -4903,7 +4903,7 @@ export function useAgentMessages() {
                 // F194 Phase Z3 R18 (cloud Codex P1#3): bubble id seeded with turn-priority key + write dual id
                 // so subsequent chunks (with both ids) match via sameBubbleStableKey instead of marking stale.
                 const deterministicSeed = turnInvocationId ?? invocationId;
-                const deterministicId = deriveBubbleId(deterministicSeed, targetCatId, () => unboundPlaceholderId!);
+                const deterministicId = deriveBubbleId(deterministicSeed, targetAgentId, () => unboundPlaceholderId!);
                 if (deterministicId !== unboundPlaceholderId) {
                   replaceMessageId(unboundPlaceholderId, deterministicId);
                   setMessageStreamInvocation(deterministicId, invocationId, turnInvocationId);
@@ -4916,12 +4916,12 @@ export function useAgentMessages() {
                 // older bubble would let later invocationless chunks reuse it via
                 // ensureStreaming and append into the previous invocation's bubble.
                 const reboundId = deterministicId !== unboundPlaceholderId ? deterministicId : unboundPlaceholderId;
-                setActive(targetCatId, reboundId, invocationId, 'bound');
+                setActive(targetAgentId, reboundId, invocationId, 'bound');
               } else {
                 // Legacy path: no unbound placeholder but there's some existing message we can
                 // bind invocationId onto (preserves behavior for messages already matching newInv).
                 // F194 Phase Z3 R18: forward turnInvocationId so recovery uses turn-priority lookup.
-                const targetId = getOrRecoverActiveAssistantMessageId(targetCatId, undefined, {
+                const targetId = getOrRecoverActiveAssistantMessageId(targetAgentId, undefined, {
                   invocationId,
                   ...(turnInvocationId ? { turnInvocationId } : {}),
                 });
@@ -4930,17 +4930,17 @@ export function useAgentMessages() {
                 }
               }
 
-              maybeMigrateSequentialInvocationOwnership(targetCatId, invocationId);
+              maybeMigrateSequentialInvocationOwnership(targetAgentId, invocationId);
               consumed = true;
             }
           } else if (parsed?.type === 'invocation_metrics') {
             // Store metrics silently — don't show as system message
             if (parsed.kind === 'session_started') {
               // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer first to keep
-              // catInvocations[catId].invocationId aligned with bubble identity.
+              // agentInvocations[agentId].invocationId aligned with bubble identity.
               const sessionInvocationId =
                 msg.invocationId ?? (typeof parsed.invocationId === 'string' ? parsed.invocationId : undefined);
-              setCatInvocation(msg.catId, {
+              setAgentInvocation(msg.agentId, {
                 sessionId: parsed.sessionId,
                 invocationId: sessionInvocationId,
                 startedAt: Date.now(),
@@ -4948,7 +4948,7 @@ export function useAgentMessages() {
                 ...(parsed.sessionSeq !== undefined ? { sessionSeq: parsed.sessionSeq, sessionSealed: false } : {}),
               });
             } else if (parsed.kind === 'invocation_complete') {
-              setCatInvocation(msg.catId, {
+              setAgentInvocation(msg.agentId, {
                 durationMs: parsed.durationMs,
                 sessionId: parsed.sessionId,
               });
@@ -4956,11 +4956,11 @@ export function useAgentMessages() {
             consumed = true;
           } else if (parsed?.type === 'invocation_usage') {
             // F8: Store token usage silently — don't show as system message
-            setCatInvocation(msg.catId, {
+            setAgentInvocation(msg.agentId, {
               usage: parsed.usage,
             });
-            // Also persist usage on the cat's last assistant message (message-scoped)
-            const ref = getActive(msg.catId);
+            // Also persist usage on the agent's last assistant message (message-scoped)
+            const ref = getActive(msg.agentId);
             if (ref) {
               // F230: write model/provider FIRST so setMessageMetadata creates the metadata
               // object when absent (PTY text events carry no metadata).
@@ -4976,22 +4976,22 @@ export function useAgentMessages() {
             }
             consumed = true;
           } else if (parsed?.type === 'context_briefing') {
-            // Suppress: internal routing context for cats, not user-facing timeline.
+            // Suppress: internal routing context for agents, not user-facing timeline.
             consumed = true;
           } else if (parsed?.type === 'context_health') {
             // F24: Store context health silently
-            const targetCatId = parsed.catId ?? msg.catId;
-            if (targetCatId) {
-              setCatInvocation(targetCatId, {
+            const targetAgentId = parsed.agentId ?? msg.agentId;
+            if (targetAgentId) {
+              setAgentInvocation(targetAgentId, {
                 contextHealth: parsed.health,
               });
               consumed = true;
             }
           } else if (parsed?.type === 'rate_limit') {
             // F045: Telemetry only — don't show as chat bubble
-            const targetCatId = parsed.catId ?? msg.catId;
-            if (targetCatId) {
-              setCatInvocation(targetCatId, {
+            const targetAgentId = parsed.agentId ?? msg.agentId;
+            if (targetAgentId) {
+              setAgentInvocation(targetAgentId, {
                 rateLimit: {
                   ...(typeof parsed.utilization === 'number' ? { utilization: parsed.utilization } : {}),
                   ...(typeof parsed.resetsAt === 'string' ? { resetsAt: parsed.resetsAt } : {}),
@@ -5001,9 +5001,9 @@ export function useAgentMessages() {
             consumed = true;
           } else if (parsed?.type === 'compact_boundary') {
             // F045: Telemetry only — don't show as chat bubble
-            const targetCatId = parsed.catId ?? msg.catId;
-            if (targetCatId) {
-              setCatInvocation(targetCatId, {
+            const targetAgentId = parsed.agentId ?? msg.agentId;
+            if (targetAgentId) {
+              setAgentInvocation(targetAgentId, {
                 compactBoundary: {
                   ...(typeof parsed.preTokens === 'number' ? { preTokens: parsed.preTokens } : {}),
                 },
@@ -5012,16 +5012,16 @@ export function useAgentMessages() {
             consumed = true;
           } else if (parsed?.type === 'task_progress') {
             // F26: Store task progress silently
-            const targetCatId = parsed.catId ?? msg.catId;
+            const targetAgentId = parsed.agentId ?? msg.agentId;
             // Identity canonicalization (砚砚 GPT-5.5 2026-04-26): outer first so
             // taskProgress.lastInvocationId stays consistent with bubble identity.
             const currentInvocationId =
               msg.invocationId ??
               (typeof parsed.invocationId === 'string'
                 ? parsed.invocationId
-                : useChatStore.getState().catInvocations?.[targetCatId]?.invocationId);
+                : useChatStore.getState().agentInvocations?.[targetAgentId]?.invocationId);
             const tasks = (parsed.tasks ?? []) as import('../stores/chat-types').TaskProgressItem[];
-            setCatInvocation(targetCatId, {
+            setAgentInvocation(targetAgentId, {
               taskProgress: {
                 tasks,
                 lastUpdate: Date.now(),
@@ -5038,10 +5038,10 @@ export function useAgentMessages() {
             const effectiveInv = msg.invocationId ?? parsedInv;
             // Cloud P1#3 (PR#1352): suppress stale web_search for completed invocation.
             // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
-            if (!shouldSuppressLateStreamChunk(msg.catId, msg.turnInvocationId ?? effectiveInv)) {
-              setCatStatus(msg.catId, 'streaming');
+            if (!shouldSuppressLateStreamChunk(msg.agentId, msg.turnInvocationId ?? effectiveInv)) {
+              setAgentStatus(msg.agentId, 'streaming');
               const count = typeof parsed.count === 'number' ? parsed.count : 1;
-              const messageId = ensureActiveAssistantMessage(msg.catId, msg.metadata, {
+              const messageId = ensureActiveAssistantMessage(msg.agentId, msg.metadata, {
                 ...(effectiveInv ? { invocationId: effectiveInv as string } : {}),
                 ...(msg.turnInvocationId ? { turnInvocationId: msg.turnInvocationId } : {}),
                 currentEventTimestamp: msg.timestamp,
@@ -5051,7 +5051,7 @@ export function useAgentMessages() {
               appendToolEvent(messageId, {
                 id: `toolws-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 type: 'tool_use',
-                label: `${msg.catId} → web_search${count > 1 ? ` x${count}` : ''}`,
+                label: `${msg.agentId} → web_search${count > 1 ? ` x${count}` : ''}`,
                 timestamp: Date.now(),
               });
             }
@@ -5065,8 +5065,8 @@ export function useAgentMessages() {
             const effectiveInv = msg.invocationId ?? parsedInv;
             // Cloud P1#3 (PR#1352): suppress stale thinking for completed invocation.
             // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
-            if (thinkingText && !shouldSuppressLateStreamChunk(msg.catId, msg.turnInvocationId ?? effectiveInv)) {
-              const messageId = ensureActiveAssistantMessage(msg.catId, msg.metadata, {
+            if (thinkingText && !shouldSuppressLateStreamChunk(msg.agentId, msg.turnInvocationId ?? effectiveInv)) {
+              const messageId = ensureActiveAssistantMessage(msg.agentId, msg.metadata, {
                 ...(effectiveInv ? { invocationId: effectiveInv as string } : {}),
                 ...(msg.turnInvocationId ? { turnInvocationId: msg.turnInvocationId } : {}),
                 currentEventTimestamp: msg.timestamp,
@@ -5076,10 +5076,10 @@ export function useAgentMessages() {
             }
             consumed = true;
           } else if (parsed?.type === 'liveness_warning') {
-            // F118 Phase C: Liveness warning — update cat status + invocation snapshot
+            // F118 Phase C: Liveness warning — update agent status + invocation snapshot
             const level = parsed.level as 'alive_but_silent' | 'suspected_stall';
-            setCatStatus(msg.catId, level);
-            setCatInvocation(msg.catId, {
+            setAgentStatus(msg.agentId, level);
+            setAgentInvocation(msg.agentId, {
               livenessWarning: {
                 level,
                 state: parsed.state as 'active' | 'busy-silent' | 'idle-silent' | 'dead',
@@ -5091,20 +5091,20 @@ export function useAgentMessages() {
             });
             consumed = true;
           } else if (parsed?.type === 'timeout_diagnostics') {
-            // F118 AC-C3: Store diagnostics keyed by catId to prevent cross-cat mismatch
-            if (msg.catId) {
-              setPendingTimeoutDiag(msg.catId, parsed as Record<string, unknown>);
+            // F118 AC-C3: Store diagnostics keyed by agentId to prevent cross-agent mismatch
+            if (msg.agentId) {
+              setPendingTimeoutDiag(msg.agentId, parsed as Record<string, unknown>);
             }
             consumed = true;
           } else if (parsed?.type === 'agy_trajectory_progress') {
-            // F210-H3: 累积进度到 thread 级 catStatusDetails（折叠单行 "AGY working · N steps · latest"），
-            // 由 ThreadCatStatus 显示；不渲染 system bubble（承接 H1-hotfix 避免 per-step 刷屏）。
-            if (msg.catId) {
+            // F210-H3: 累积进度到 thread 级 agentStatusDetails（折叠单行 "AGY working · N steps · latest"），
+            // 由 ThreadAgentStatus 显示；不渲染 system bubble（承接 H1-hotfix 避免 per-step 刷屏）。
+            if (msg.agentId) {
               const tid = msg.threadId ?? useChatStore.getState().currentThreadId;
               if (tid) {
                 useChatStore
                   .getState()
-                  .updateThreadCatStatus(tid, msg.catId, 'streaming', formatAgyProgressDetail(parsed));
+                  .updateThreadAgentStatus(tid, msg.agentId, 'streaming', formatAgyProgressDetail(parsed));
               }
             }
             consumed = true;
@@ -5139,9 +5139,9 @@ export function useAgentMessages() {
             // Internal telemetry — suppress to avoid raw JSON bubbles
             consumed = true;
           } else if (parsed?.type === 'silent_completion') {
-            // Bugfix: silent-exit — cat ran tools but produced no text response
+            // Bugfix: silent-exit — agent ran tools but produced no text response
             const detail = typeof parsed.detail === 'string' ? parsed.detail : '';
-            sysContent = detail || `${msg.catId} completed without a text response.`;
+            sysContent = detail || `${msg.agentId} completed without a text response.`;
           } else if (parsed?.type === 'invocation_preempted') {
             // Bugfix: silent-exit — invocation was superseded by a newer request
             sysContent = 'This response was superseded by a newer request.';
@@ -5163,12 +5163,12 @@ export function useAgentMessages() {
             }
 
             // Bugfix: standalone create_rich_block (no messageId) — prefer most recent
-            // callback message from this cat over the active streaming message.
+            // callback message from this agent over the active streaming message.
             if (!targetId) {
               const currentMessages = useChatStore.getState().messages;
               for (let i = currentMessages.length - 1; i >= 0; i--) {
                 const m = currentMessages[i];
-                if (m.type !== 'assistant' || m.catId !== msg.catId) continue;
+                if (m.type !== 'assistant' || m.agentId !== msg.agentId) continue;
                 if (m.origin === 'stream' && m.isStreaming) break;
                 if (m.origin === 'callback') {
                   targetId = m.id;
@@ -5179,7 +5179,7 @@ export function useAgentMessages() {
 
             // F194 Phase Z3 R16 (cloud Codex P1): suppression key uses turn id when present.
             const suppressedLateRichBlock = shouldSuppressLateStreamChunk(
-              msg.catId,
+              msg.agentId,
               msg.turnInvocationId ?? effectiveInv,
             );
             const richBlockHasExplicitInvocation = Boolean(msg.turnInvocationId ?? effectiveInv);
@@ -5190,12 +5190,12 @@ export function useAgentMessages() {
               // assistant container instead of spawning a second small bubble until F5.
               // Cloud P1 (PR #1623): keep this fallback invocationless-only. Rich blocks
               // with a fresh invocation/turn id must not patch the previous finalized turn.
-              targetId = findInvocationlessStreamPlaceholder(msg.catId)?.id;
+              targetId = findInvocationlessStreamPlaceholder(msg.agentId)?.id;
             }
 
             if (!targetId && !suppressedLateRichBlock) {
               // Final fallback: recover the active stream bubble before creating a placeholder.
-              targetId = ensureActiveAssistantMessage(msg.catId, msg.metadata, {
+              targetId = ensureActiveAssistantMessage(msg.agentId, msg.metadata, {
                 ...(effectiveInv ? { invocationId: effectiveInv as string } : {}),
                 ...(msg.turnInvocationId ? { turnInvocationId: msg.turnInvocationId } : {}),
                 currentEventTimestamp: msg.timestamp,
@@ -5209,12 +5209,12 @@ export function useAgentMessages() {
             consumed = true;
           } else if (parsed?.type === 'session_seal_requested') {
             // F24 Phase B: Session sealed — update session info + show notification
-            setCatInvocation(parsed.catId, {
+            setAgentInvocation(parsed.agentId, {
               sessionSeq: parsed.sessionSeq,
               sessionSealed: true,
             });
             const pct = parsed.healthSnapshot?.fillRatio ? Math.round(parsed.healthSnapshot.fillRatio * 100) : '?';
-            sysContent = `${parsed.catId} 的会话 #${parsed.sessionSeq} 已封存（上下文 ${pct}%），下次调用将自动创建新会话`;
+            sysContent = `${parsed.agentId} 的会话 #${parsed.sessionSeq} 已封存（上下文 ${pct}%），下次调用将自动创建新会话`;
           }
         } catch {
           /* not JSON, use raw content */
@@ -5235,34 +5235,34 @@ export function useAgentMessages() {
         // arriving after inv-2 has already started must NOT touch inv-2's bubble
         // or clear activeRefs for the newer invocation. See isStaleTerminalEvent
         // for the full resolver + normalization rationale.
-        const errorDecision = decideTerminalEvent(msg.catId, msg.invocationId);
+        const errorDecision = decideTerminalEvent(msg.agentId, msg.invocationId);
         const isStaleError = errorDecision.stale;
         const recoverableInFlightError = isRecoverableInFlightError(msg);
 
-        // Cloud R9 P2: `pendingTimeoutDiagRef` is keyed by `catId` alone — if we
+        // Cloud R9 P2: `pendingTimeoutDiagRef` is keyed by `agentId` alone — if we
         // skip cleanup under the stale guard, the entry leaks and would wrongly
-        // attach to a later non-stale error for the same cat on a different
+        // attach to a later non-stale error for the same agent on a different
         // invocation. Delete unconditionally on any error arrival; the only
         // read happens inside the `!isStaleError` branch below, so stale errors
         // correctly drop the diagnostics (rather than consuming them for wrong
         // invocation).
-        const timeoutDiag = msg.catId ? getPendingTimeoutDiag(msg.catId) : null;
-        if (msg.catId) clearPendingTimeoutDiag(msg.catId);
+        const timeoutDiag = msg.agentId ? getPendingTimeoutDiag(msg.agentId) : null;
+        if (msg.agentId) clearPendingTimeoutDiag(msg.agentId);
 
         // Cloud R4 P1: pending callback ownership is invocation-terminal.
         // A stale nonrecoverable error must not mutate the current UI, but it is
         // still the terminal event for its own invocation and must invalidate the
         // deferred callback so a later timeout/thread drain cannot replay it.
         if (!recoverableInFlightError && msg.invocationId) {
-          settlePendingActiveCallbackOnTerminal(msg.threadId, msg.catId, msg.invocationId, 'clear');
+          settlePendingActiveCallbackOnTerminal(msg.threadId, msg.agentId, msg.invocationId, 'clear');
         }
 
         if (!isStaleError) {
           if (!recoverableInFlightError) {
-            setCatStatus(msg.catId, 'error');
-            const currentProgress = useChatStore.getState().catInvocations?.[msg.catId]?.taskProgress;
+            setAgentStatus(msg.agentId, 'error');
+            const currentProgress = useChatStore.getState().agentInvocations?.[msg.agentId]?.taskProgress;
             if (currentProgress?.tasks?.length) {
-              setCatInvocation(msg.catId, {
+              setAgentInvocation(msg.agentId, {
                 taskProgress: {
                   ...currentProgress,
                   snapshotStatus: 'interrupted',
@@ -5271,7 +5271,7 @@ export function useAgentMessages() {
                 },
               });
             }
-            let messageId = getOrRecoverActiveAssistantMessageId(msg.catId, undefined, {
+            let messageId = getOrRecoverActiveAssistantMessageId(msg.agentId, undefined, {
               ...(msg.invocationId ? { invocationId: msg.invocationId } : {}),
               ...(msg.turnInvocationId ? { turnInvocationId: msg.turnInvocationId } : {}),
             });
@@ -5279,26 +5279,26 @@ export function useAgentMessages() {
             if (!messageId && msg.invocationId) {
               const slotFreshConfirmed = ((): boolean => {
                 const s = useChatStore.getState();
-                const suffix = `-${msg.catId}`;
+                const suffix = `-${msg.agentId}`;
                 const normalize = (k: string | undefined): string | undefined =>
                   k?.endsWith(suffix) ? k.slice(0, -suffix.length) : k;
                 const entries = Object.entries(s.activeInvocations ?? {});
                 for (let i = entries.length - 1; i >= 0; i--) {
                   const [key, info] = entries[i]!;
-                  if (info.catId !== msg.catId || key.startsWith('hydrated-')) continue;
+                  if (info.agentId !== msg.agentId || key.startsWith('hydrated-')) continue;
                   return normalize(key) === msg.invocationId;
                 }
                 return false;
               })();
               const permissive = useChatStore.getState().messages.findLast((m) => {
-                if (m.type !== 'assistant' || m.catId !== msg.catId || !m.isStreaming) return false;
+                if (m.type !== 'assistant' || m.agentId !== msg.agentId || !m.isStreaming) return false;
                 if (slotFreshConfirmed) return true;
                 // F194 Phase Z3 R8 P1-3 (砚砚): mirror done path turn-only matching.
                 const expected = msg.turnInvocationId ?? msg.invocationId;
                 const bound = m.extra?.stream?.invocationId;
                 if (!bound) return true;
                 if (!expected) return false;
-                return sameBubbleStableKey(m, expected, msg.catId);
+                return sameBubbleStableKey(m, expected, msg.agentId);
               });
               if (permissive) {
                 messageId = permissive.id;
@@ -5306,7 +5306,7 @@ export function useAgentMessages() {
             }
             if (messageId) {
               setStreaming(messageId, false);
-              deleteActive(msg.catId);
+              deleteActive(msg.agentId);
             }
           }
 
@@ -5392,10 +5392,10 @@ export function useAgentMessages() {
 
           if (!errorReducerHandled) {
             addMessage({
-              id: `err-${Date.now()}-${msg.catId}`,
+              id: `err-${Date.now()}-${msg.agentId}`,
               type: 'system',
               variant: 'error',
-              catId: msg.catId,
+              agentId: msg.agentId,
               content: errorDisplayContent,
               timestamp: Date.now(),
               ...(errorExtra ? { extra: errorExtra as ChatMessage['extra'] } : {}),
@@ -5404,54 +5404,54 @@ export function useAgentMessages() {
         }
         // Only stop loading on isFinal; size===0 would false-positive in serial gaps.
         // Slot cleanup for `msg.invocationId` is always safe (self-guarded by
-        // `primarySlot?.catId === msg.catId`) — the old inv-1 slot really should
-        // be removed regardless of staleness. But global cleanup (catStatuses,
+        // `primarySlot?.agentId === msg.agentId`) — the old inv-1 slot really should
+        // be removed regardless of staleness. But global cleanup (agentStatuses,
         // loading, intentMode, streaming refs) must NOT fire for stale error —
         // it would wipe inv-2's state.
         if (msg.isFinal) {
-          // F108: clear this cat's invocation slot on terminal error
+          // F108: clear this agent's invocation slot on terminal error
           if (msg.invocationId) {
-            // F869: Same multi-cat slot-aware cleanup as the done(isFinal) path.
+            // F869: Same multi-agent slot-aware cleanup as the done(isFinal) path.
             const slotState = useChatStore.getState();
             const primarySlot = slotState.activeInvocations[msg.invocationId];
-            if (primarySlot?.catId === msg.catId) {
+            if (primarySlot?.agentId === msg.agentId) {
               removeActiveInvocation(msg.invocationId);
             }
-            removeActiveInvocation(`${msg.invocationId}-${msg.catId}`);
+            removeActiveInvocation(`${msg.invocationId}-${msg.agentId}`);
             // Hydrated-only orphan cleanup (same as done path).
             // Stale-error R10: gate on !isStaleError — hydrated slot may represent
             // the current in-flight invocation (reconnect hydration).
             if (!isStaleError) {
               const stateAfter = useChatStore.getState();
-              const orphan = findLatestActiveInvocationIdForCat(stateAfter.activeInvocations, msg.catId);
+              const orphan = findLatestActiveInvocationIdForAgent(stateAfter.activeInvocations, msg.agentId);
               if (orphan?.startsWith('hydrated-')) {
                 removeActiveInvocation(orphan);
               }
             }
           } else if (!isStaleError) {
-            // No msg.invocationId: fall back to "latest slot for this cat" removal.
+            // No msg.invocationId: fall back to "latest slot for this agent" removal.
             // Skip under stale guard — without msg.invocationId we can't distinguish
             // stale from current, and this branch is the dangerous one (removes the
-            // NEWER invocation's slot if it's the latest for this cat).
-            const catSlot = findLatestActiveInvocationIdForCat(useChatStore.getState().activeInvocations, msg.catId);
-            if (catSlot) {
-              removeActiveInvocation(catSlot);
+            // NEWER invocation's slot if it's the latest for this agent).
+            const agentSlot = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
+            if (agentSlot) {
+              removeActiveInvocation(agentSlot);
             } else {
               setHasActiveInvocation(false);
             }
           }
           // F108 P1 fix: Only clear global state when the LAST active invocation ends.
           // Gate on !isStaleError: a stale error must not wipe newer invocation's
-          // streaming refs / catStatuses / loading flag.
+          // streaming refs / agentStatuses / loading flag.
           if (!isStaleError) {
             const remainingInvocations = Object.keys(useChatStore.getState().activeInvocations ?? {}).length;
             if (remainingInvocations === 0) {
               clearDoneTimeout();
               setLoading(false);
               setIntentMode(null);
-              clearCatStatuses();
-              // Clear ALL remaining streaming refs — global catch uses catId='opus' which may
-              // not match the cat that was actually running (e.g. codex/gemini)
+              clearAgentStatuses();
+              // Clear ALL remaining streaming refs — global catch uses agentId='opus' which may
+              // not match the agent that was actually running (e.g. codex/gemini)
               for (const ref of getAllActiveValues()) {
                 setStreaming(ref.id, false);
               }
@@ -5471,9 +5471,9 @@ export function useAgentMessages() {
       setLoading,
       removeActiveInvocation,
       setIntentMode,
-      setCatStatus,
-      clearCatStatuses,
-      setCatInvocation,
+      setAgentStatus,
+      clearAgentStatuses,
+      setAgentInvocation,
       setMessageThinking,
       setMessageStreamInvocation,
       replaceMessageId,
@@ -5488,12 +5488,12 @@ export function useAgentMessages() {
       findCallbackReplacementTarget,
       findInvocationlessRichPlaceholder,
       findInvocationlessStreamPlaceholder,
-      getCurrentInvocationIdForCat,
+      getCurrentInvocationIdForAgent,
       getOrRecoverActiveAssistantMessageId,
       isActiveCallbackStillStreaming,
       ensureActiveAssistantMessage,
       maybeMigrateSequentialInvocationOwnership,
-      resolveEffectiveTurnInvocationIdForCat,
+      resolveEffectiveTurnInvocationIdForAgent,
       resolveSequentialHandoffInvocationId,
       shouldSuppressLateStreamChunk,
       setHasActiveInvocation,
@@ -5521,13 +5521,13 @@ export function useAgentMessages() {
   );
 
   const handleStop = useCallback(
-    (cancelFn: (threadId: string, catId?: string) => void, threadId: string) => {
+    (cancelFn: (threadId: string, agentId?: string) => void, threadId: string) => {
       const store = useChatStore.getState();
-      // When exactly one cat is active, cancel only that cat to avoid
-      // thread-level cancelAll accidentally killing other cats.
+      // When exactly one agent is active, cancel only that agent to avoid
+      // thread-level cancelAll accidentally killing other agents.
       const activeSlots = Object.values(store.getThreadState(threadId).activeInvocations ?? {});
-      const singleCatId = activeSlots.length === 1 ? activeSlots[0]?.catId : undefined;
-      cancelFn(threadId, singleCatId);
+      const singleAgentId = activeSlots.length === 1 ? activeSlots[0]?.agentId : undefined;
+      cancelFn(threadId, singleAgentId);
       clearPendingCallbacksForThread(threadId);
       const isActiveThreadStop = threadId === store.currentThreadId;
 
@@ -5552,7 +5552,7 @@ export function useAgentMessages() {
       // F108: stop clears all invocation slots (user cancel-all)
       clearAllActiveInvocations();
       setIntentMode(null);
-      clearCatStatuses();
+      clearAgentStatuses();
       // Stop all active streams
       for (const ref of getAllActiveValues()) {
         setStreaming(ref.id, false);
@@ -5569,7 +5569,7 @@ export function useAgentMessages() {
       clearAllActiveInvocations,
       setStreaming,
       setIntentMode,
-      clearCatStatuses,
+      clearAgentStatuses,
       clearDoneTimeout,
       clearPendingCallbacksForThread,
       clearAllActive,
@@ -5586,7 +5586,7 @@ export function useAgentMessages() {
     //   2) Invocationless flow → fail-open, suppression doesn't drop legitimate output
     //   3) Explicit user stop → handleStop clears (legitimate cancel boundary)
     // Threading/navigation actions never invalidate an in-flight invocation's suppression.
-    // clowder-ai#378: clear ALL ref maps so stale IDs from prior invocation
+    // baiyuxi-agent-studio#378: clear ALL ref maps so stale IDs from prior invocation
     // don't cause findInvocationlessStreamPlaceholder to match old bubbles.
     // Without this, scheduler callbacks (no invocationId) could patch a
     // finalized bubble from the previous invocation after thread switch.

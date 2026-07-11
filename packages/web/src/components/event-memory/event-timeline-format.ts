@@ -3,7 +3,7 @@
  *
  * Split out of EventTimeline.tsx so each file stays under the 350-line redline
  * (cloud review P2). Pure module (no JSX): confidence/trigger style tables +
- * relative-time formatting + the deterministic per-cat hue placeholder.
+ * relative-time formatting + the deterministic per-agent hue placeholder.
  */
 
 /** word → L0 meaning/action (AC-A5: from GET /api/memory/magic-words, never hardcoded). */
@@ -19,10 +19,10 @@ export function timeAgo(ts: number): string {
   return `${Math.floor(hr / 24)} 天前`;
 }
 
-/** Deterministic per-cat hue (hash) — placeholder; runtime CatHueInjector owns the real palette. */
-export function catHue(catId: string): number {
+/** Deterministic per-agent hue (hash) — placeholder; runtime AgentHueInjector owns the real palette. */
+export function agentHue(agentId: string): number {
   let h = 0;
-  for (let i = 0; i < catId.length; i += 1) h = (h * 31 + catId.charCodeAt(i)) % 360;
+  for (let i = 0; i < agentId.length; i += 1) h = (h * 31 + agentId.charCodeAt(i)) % 360;
   return h;
 }
 
@@ -40,8 +40,8 @@ export const CONF: Record<string, { badge: string; node: string; size: string; l
     label: '中置信',
   },
   low: {
-    badge: 'bg-cafe-surface-sunken text-cafe-muted',
-    node: 'bg-cafe-border',
+    badge: 'bg-studio-surface-sunken text-studio-muted',
+    node: 'bg-studio-border',
     size: 'w-[9px] h-[9px]',
     label: '低置信',
   },
@@ -49,8 +49,8 @@ export const CONF: Record<string, { badge: string; node: string; size: string; l
 
 export const TRIGGER_LABEL: Record<string, string> = {
   human_brake: '人工拉闸',
-  cat_brake: '猫自拉闸',
-  cat_shout: '猫呼叫',
+  agent_brake: 'Agent 自检拉闸',
+  agent_shout: 'Agent 呼叫',
   flywheel_selffix: '飞轮自修',
   lesson_settle: '教训沉淀',
 };

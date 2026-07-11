@@ -20,7 +20,7 @@ import type { VerdictGenerator } from './types.js';
  *   3. provider.resolve(selector) → ClassifiedCapabilityWakeupTrial[]
  *   4. Load EvalDomainRegistryEntry from registry inside isolated harness root
  *      (registry is on origin/main, included in isolated worktree)
- *   5. generateCapabilityWakeupLiveVerdict with submittedPacket (砚砚 R8 P1: cat
+ *   5. generateCapabilityWakeupLiveVerdict with submittedPacket (砚砚 R8 P1: agent
  *      owns verdict; tool only overrides bundle refs)
  *
  * Adapter is constructed at bootstrap (index.ts) with a real `provider` —

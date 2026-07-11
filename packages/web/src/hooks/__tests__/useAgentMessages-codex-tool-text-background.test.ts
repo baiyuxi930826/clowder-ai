@@ -12,7 +12,7 @@ const BG = 'thread-bg';
 function bgTool(parent: string, ts = 1000) {
   return {
     type: 'tool_use' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: BG,
     toolName: 'shell',
     toolInput: { command: 'rg --files' },
@@ -24,7 +24,7 @@ function bgTool(parent: string, ts = 1000) {
 function bgText(parent: string, turn: string, content = '我来查，不靠记忆猜。', ts = 1100) {
   return {
     type: 'text' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: BG,
     content,
     origin: 'stream' as const,
@@ -37,9 +37,9 @@ function bgText(parent: string, turn: string, content = '我来查，不靠记�
 function bgInvocationCreated(parent: string, turn: string, ts = 1050) {
   return {
     type: 'system_info' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: BG,
-    content: JSON.stringify({ type: 'invocation_created', catId: 'codex', invocationId: turn }),
+    content: JSON.stringify({ type: 'invocation_created', agentId: 'codex', invocationId: turn }),
     invocationId: parent,
     turnInvocationId: turn,
     timestamp: ts,
@@ -93,14 +93,14 @@ describe('Codex background path — tool work-log + text converge', () => {
       threadStates: {
         [BG]: {
           ...useChatStore.getState().getThreadState(BG),
-          catInvocations: { codex: { invocationId: PARENT } },
+          agentInvocations: { codex: { invocationId: PARENT } },
         },
       },
     });
 
     bg.dispatchBg({
       type: 'system_info' as const,
-      catId: 'codex' as const,
+      agentId: 'codex' as const,
       threadId: BG,
       content,
       timestamp: 950,
@@ -126,7 +126,7 @@ describe('Codex background path — tool work-log + text converge', () => {
     useChatStore.getState().addMessageToThread(BG, {
       id: 'bg-earlier-seed',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'earlier background work-log',
       origin: 'stream',
       isStreaming: true,
@@ -163,7 +163,7 @@ describe('Codex background path — tool work-log + text converge', () => {
     useChatStore.getState().addMessageToThread(BG, {
       id: residueId,
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'recovered background work-log',
       origin: 'stream',
       isStreaming: true,
@@ -173,7 +173,7 @@ describe('Codex background path — tool work-log + text converge', () => {
     bg.bgStreamRefs.set(`${BG}::codex`, {
       id: residueId,
       threadId: BG,
-      catId: 'codex',
+      agentId: 'codex',
       seedSource: 'recovered',
     });
 
@@ -206,7 +206,7 @@ describe('Codex background path — tool work-log + text converge', () => {
     useChatStore.getState().addMessageToThread(BG, {
       id: residueId,
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'stale fresh background work-log',
       origin: 'stream',
       isStreaming: true,
@@ -216,7 +216,7 @@ describe('Codex background path — tool work-log + text converge', () => {
     bg.bgStreamRefs.set(`${BG}::codex`, {
       id: residueId,
       threadId: BG,
-      catId: 'codex',
+      agentId: 'codex',
       seedSource: 'fresh-parent-seed',
     });
 

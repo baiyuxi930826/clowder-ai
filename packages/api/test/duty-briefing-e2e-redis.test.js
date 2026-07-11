@@ -12,7 +12,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { cleanupPrefixedRedisKeys } from './helpers/redis-test-helpers.js';
 
 const REDIS_URL = process.env.REDIS_URL;
-const ISOLATED = process.env.CAT_CAFE_REDIS_TEST_ISOLATED === '1';
+const ISOLATED = process.env.AGENT_STUDIO_REDIS_TEST_ISOLATED === '1';
 const shouldSkip = !REDIS_URL || !ISOLATED;
 const CLEAN = ['msg:*', 'messages:*', 'message:*', 'thread:*', 'threads:*'];
 
@@ -34,10 +34,10 @@ describe(
 
     before(async () => {
       ({ deliverBriefingCard, hasBriefingToday } = await import(
-        '../dist/domains/cats/services/duty-briefing/briefing-delivery.js'
+        '../dist/domains/agents/services/duty-briefing/briefing-delivery.js'
       ));
-      ({ createMessageStore } = await import('../dist/domains/cats/services/stores/factories/MessageStoreFactory.js'));
-      ({ createRedisClient } = await import('@cat-cafe/shared/utils'));
+      ({ createMessageStore } = await import('../dist/domains/agents/services/stores/factories/MessageStoreFactory.js'));
+      ({ createRedisClient } = await import('@agent-studio/shared/utils'));
       redis = createRedisClient({ url: REDIS_URL });
       try {
         await redis.ping();
@@ -92,7 +92,7 @@ describe(
         await messageStore.append({
           threadId,
           userId: 'default-user',
-          catId: null,
+          agentId: null,
           content: `noise-${i}`,
           mentions: [],
           timestamp: morningBriefing + (i + 1) * 60_000,

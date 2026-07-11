@@ -52,7 +52,7 @@ export function PushDiagnosticsSection({ permission, status, pushConfigured }: P
       <button
         type="button"
         onClick={() => setShowDiagnostics((v) => !v)}
-        className="text-xs text-cafe-muted hover:text-cafe-secondary transition-colors"
+        className="text-xs text-studio-muted hover:text-studio-secondary transition-colors"
       >
         {showDiagnostics ? '▾ 收起诊断' : '▸ 诊断信息'}
         {status?.subscription.count ? ` · ${status.subscription.count} 设备` : ''}
@@ -62,23 +62,23 @@ export function PushDiagnosticsSection({ permission, status, pushConfigured }: P
         <div className={`mt-3 console-list-card rounded-xl p-4 ${CARD_SHADOW} space-y-4`}>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
             <div className="rounded-lg bg-[var(--console-field-bg)] px-3 py-2">
-              <div className="text-cafe-muted">权限</div>
+              <div className="text-studio-muted">权限</div>
               <div className={`font-semibold ${permissionColor(permission)}`}>{describePermission(permission)}</div>
             </div>
             <div className="rounded-lg bg-[var(--console-field-bg)] px-3 py-2">
-              <div className="text-cafe-muted">推送服务</div>
+              <div className="text-studio-muted">推送服务</div>
               <div className={`font-semibold ${boolColor(status?.capability.enabled)}`}>
                 {status?.capability.enabled ? '已启用' : '未启用'}
               </div>
             </div>
             <div className="rounded-lg bg-[var(--console-field-bg)] px-3 py-2">
-              <div className="text-cafe-muted">设备</div>
+              <div className="text-studio-muted">设备</div>
               <div className={`font-semibold ${boolColor(status?.subscription.count)}`}>
                 {status?.subscription.count ?? 0} 台
               </div>
             </div>
             <div className="rounded-lg bg-[var(--console-field-bg)] px-3 py-2">
-              <div className="text-cafe-muted">VAPID</div>
+              <div className="text-studio-muted">VAPID</div>
               <div className={`font-semibold ${boolColor(status?.capability.vapidPublicKeyConfigured)}`}>
                 {status?.capability.vapidPublicKeyConfigured ? '已配置' : '未配置'}
               </div>
@@ -87,15 +87,15 @@ export function PushDiagnosticsSection({ permission, status, pushConfigured }: P
 
           {status?.subscription.targets && status.subscription.targets.length > 0 && (
             <div>
-              <div className="text-xs font-medium text-cafe mb-1.5">已绑定设备</div>
-              <ul className="space-y-1 text-xs text-cafe-secondary">
+              <div className="text-xs font-medium text-studio mb-1.5">已绑定设备</div>
+              <ul className="space-y-1 text-xs text-studio-secondary">
                 {status.subscription.targets.slice(0, 5).map((target) => (
                   <li
                     key={`${target.endpoint}-${target.createdAt}`}
                     className="flex items-center justify-between gap-2"
                   >
                     <span className="font-medium">{target.uaFamily.toUpperCase()}</span>
-                    <span className="truncate text-cafe-muted">{target.endpoint}</span>
+                    <span className="truncate text-studio-muted">{target.endpoint}</span>
                   </li>
                 ))}
               </ul>
@@ -103,7 +103,7 @@ export function PushDiagnosticsSection({ permission, status, pushConfigured }: P
           )}
 
           {status && (
-            <div className="text-xs text-cafe-secondary">
+            <div className="text-xs text-studio-secondary">
               最近投递：
               {describeDelivery(
                 (status.delivery.lastResult as 'ok' | 'error' | 'not_attempted') ?? 'not_attempted',
@@ -114,7 +114,7 @@ export function PushDiagnosticsSection({ permission, status, pushConfigured }: P
 
           {pushConfigured && <PushServiceConfig />}
 
-          <p className="text-xs text-cafe-muted">
+          <p className="text-xs text-studio-muted">
             iPhone/iPad：PWA Web Push 需先&ldquo;添加到主屏幕&rdquo;再开启通知（Safari 普通标签页不支持）。
           </p>
         </div>

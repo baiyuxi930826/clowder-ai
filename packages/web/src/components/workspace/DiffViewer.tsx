@@ -117,14 +117,14 @@ function pairLines(lines: DiffLine[]): SidePair[] {
 const lineStyles: Record<DiffLine['type'], string> = {
   add: 'bg-green-900/30 text-green-300',
   remove: 'bg-red-900/30 text-red-300',
-  context: 'text-cafe-muted',
+  context: 'text-studio-muted',
   header: 'bg-[var(--semantic-info-surface)] text-[var(--semantic-info)] italic',
 };
 
 const gutterStyles: Record<DiffLine['type'], string> = {
   add: 'bg-green-900/40 text-conn-emerald-text',
   remove: 'bg-red-900/40 text-conn-red-text',
-  context: 'text-cafe-secondary',
+  context: 'text-studio-secondary',
   header: 'bg-[var(--semantic-info-surface)] text-conn-blue-text',
 };
 
@@ -151,7 +151,7 @@ function UnifiedView({ hunks }: { hunks: DiffHunk[] }) {
                 {line.newLine ?? ''}
               </td>
               <td className="px-2 whitespace-pre overflow-x-auto">
-                <span className="select-none text-cafe-secondary mr-1">{prefixMap[line.type]}</span>
+                <span className="select-none text-studio-secondary mr-1">{prefixMap[line.type]}</span>
                 {line.content}
               </td>
             </tr>
@@ -172,23 +172,23 @@ function SideBySideView({ hunks }: { hunks: DiffHunk[] }) {
           <tr key={i}>
             {/* Left (old) */}
             <td
-              className={`w-8 text-right px-1 select-none console-divider-r ${pair.left ? gutterStyles[pair.left.type] : 'bg-cafe-surface-sunken/50'}`}
+              className={`w-8 text-right px-1 select-none console-divider-r ${pair.left ? gutterStyles[pair.left.type] : 'bg-studio-surface-sunken/50'}`}
             >
               {pair.left?.oldLine ?? ''}
             </td>
             <td
-              className={`w-1/2 px-2 whitespace-pre overflow-x-auto ${pair.left ? lineStyles[pair.left.type] : 'bg-cafe-surface-sunken/50'}`}
+              className={`w-1/2 px-2 whitespace-pre overflow-x-auto ${pair.left ? lineStyles[pair.left.type] : 'bg-studio-surface-sunken/50'}`}
             >
               {pair.left?.content ?? ''}
             </td>
             {/* Right (new) */}
             <td
-              className={`w-8 text-right px-1 select-none console-divider-l console-divider-r ${pair.right ? gutterStyles[pair.right.type] : 'bg-cafe-surface-sunken/50'}`}
+              className={`w-8 text-right px-1 select-none console-divider-l console-divider-r ${pair.right ? gutterStyles[pair.right.type] : 'bg-studio-surface-sunken/50'}`}
             >
               {pair.right?.newLine ?? ''}
             </td>
             <td
-              className={`w-1/2 px-2 whitespace-pre overflow-x-auto ${pair.right ? lineStyles[pair.right.type] : 'bg-cafe-surface-sunken/50'}`}
+              className={`w-1/2 px-2 whitespace-pre overflow-x-auto ${pair.right ? lineStyles[pair.right.type] : 'bg-studio-surface-sunken/50'}`}
             >
               {pair.right?.content ?? ''}
             </td>
@@ -218,7 +218,7 @@ export function DiffViewer({ diff, filePath, compact }: DiffViewerProps) {
 
   if (filtered.length === 0) {
     return (
-      <div className="p-4 text-center text-cafe-secondary text-xs">
+      <div className="p-4 text-center text-studio-secondary text-xs">
         {diff.trim() ? 'No parseable diff hunks found' : 'No changes'}
       </div>
     );
@@ -233,8 +233,8 @@ export function DiffViewer({ diff, filePath, compact }: DiffViewerProps) {
             onClick={() => setMode('unified')}
             className={`px-2 py-0.5 rounded text-micro font-medium transition-colors ${
               mode === 'unified'
-                ? 'bg-cafe-accent/80 text-[var(--cafe-surface)]'
-                : 'text-cafe-secondary hover:text-cafe-muted hover:bg-cafe-surface/10'
+                ? 'bg-studio-accent/80 text-[var(--studio-surface)]'
+                : 'text-studio-secondary hover:text-studio-muted hover:bg-studio-surface/10'
             }`}
           >
             Unified
@@ -244,13 +244,13 @@ export function DiffViewer({ diff, filePath, compact }: DiffViewerProps) {
             onClick={() => setMode('split')}
             className={`px-2 py-0.5 rounded text-micro font-medium transition-colors ${
               mode === 'split'
-                ? 'bg-cafe-accent/80 text-[var(--cafe-surface)]'
-                : 'text-cafe-secondary hover:text-cafe-muted hover:bg-cafe-surface/10'
+                ? 'bg-studio-accent/80 text-[var(--studio-surface)]'
+                : 'text-studio-secondary hover:text-studio-muted hover:bg-studio-surface/10'
             }`}
           >
             Side-by-side
           </button>
-          <span className="ml-auto text-micro text-cafe-secondary">
+          <span className="ml-auto text-micro text-studio-secondary">
             {filtered.length} file{filtered.length !== 1 ? 's' : ''} changed
           </span>
         </div>
@@ -258,7 +258,7 @@ export function DiffViewer({ diff, filePath, compact }: DiffViewerProps) {
       {filtered.map((file) => (
         <div key={file.path} className="rounded border border-[var(--console-border-soft)] overflow-hidden">
           {!compact && (
-            <div className="bg-[var(--ws-editor-bg)] px-3 py-1.5 text-xs font-mono text-cafe-muted console-divider-b truncate">
+            <div className="bg-[var(--ws-editor-bg)] px-3 py-1.5 text-xs font-mono text-studio-muted console-divider-b truncate">
               {file.path}
             </div>
           )}

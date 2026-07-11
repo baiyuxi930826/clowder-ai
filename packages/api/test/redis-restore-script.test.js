@@ -8,7 +8,7 @@ import { test } from 'node:test';
 test('redis-restore script restarts with AOF enabled and quarantines old appendonly dir', () => {
   const repoRoot = resolve(process.cwd(), '../..');
   const scriptPath = join(repoRoot, 'scripts', 'redis-restore-from-rdb.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-restore-script-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-restore-script-'));
   const fakeBin = join(tempRoot, 'bin');
   const targetDir = join(tempRoot, 'redis-data');
   const sourceDump = join(tempRoot, 'source.rdb');
@@ -75,7 +75,7 @@ case "$cmd" in
     echo 123
     ;;
   --scan)
-    echo 'cat-cafe:sample-key'
+    echo 'agent-studio:sample-key'
     ;;
   *)
     exit 0
@@ -119,7 +119,7 @@ exit 0
     const restoredDump = readFileSync(join(targetDir, 'dump.rdb'), 'utf8');
     assert.equal(restoredDump, 'restored-data');
 
-    const backupDir = join(targetDir, 'cat-cafe-redis-backups');
+    const backupDir = join(targetDir, 'agent-studio-redis-backups');
     const backupEntries = readdirSync(backupDir);
     assert.ok(
       backupEntries.some((entry) => entry.startsWith('appendonlydir.') && entry.endsWith('.bak')),
@@ -141,7 +141,7 @@ exit 0
 test('redis-restore script tolerates Redis 6 without appenddirname config', () => {
   const repoRoot = resolve(process.cwd(), '../..');
   const scriptPath = join(repoRoot, 'scripts', 'redis-restore-from-rdb.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-restore-redis6-script-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-restore-redis6-script-'));
   const fakeBin = join(tempRoot, 'bin');
   const targetDir = join(tempRoot, 'redis-data');
   const sourceDump = join(tempRoot, 'source.rdb');
@@ -204,7 +204,7 @@ case "$cmd" in
     echo 123
     ;;
   --scan)
-    echo 'cat-cafe:sample-key'
+    echo 'agent-studio:sample-key'
     ;;
   *)
     exit 0
@@ -247,7 +247,7 @@ exit 0
     const restoredDump = readFileSync(join(targetDir, 'dump.rdb'), 'utf8');
     assert.equal(restoredDump, 'restored-data');
 
-    const backupDir = join(targetDir, 'cat-cafe-redis-backups');
+    const backupDir = join(targetDir, 'agent-studio-redis-backups');
     const backupEntries = readdirSync(backupDir);
     assert.ok(
       backupEntries.some((entry) => entry.startsWith('appendonly.aof.') && entry.endsWith('.bak')),

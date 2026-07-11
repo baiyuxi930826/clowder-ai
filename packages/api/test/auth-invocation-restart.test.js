@@ -26,17 +26,17 @@ describe('F174 Phase B — restart resilience (AC-B3, AC-B5)', () => {
       return;
     }
 
-    const { createRedisClient } = await import('@cat-cafe/shared/utils');
+    const { createRedisClient } = await import('@agent-studio/shared/utils');
     const { RedisAuthInvocationBackend } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisAuthInvocationBackend.js'
+      '../dist/domains/agents/services/agents/invocation/RedisAuthInvocationBackend.js'
     );
 
     // === Process 1 ===
-    const redis1 = createRedisClient({ url: REDIS_URL, keyPrefix: 'cat-cafe-test:' });
+    const redis1 = createRedisClient({ url: REDIS_URL, keyPrefix: 'agent-studio-test:' });
     // Cleanup any leftovers from prior runs (test keyspace isolated by prefix)
-    const leftovers = await redis1.keys('cat-cafe-test:auth:*');
+    const leftovers = await redis1.keys('agent-studio-test:auth:*');
     if (leftovers.length > 0) {
-      await redis1.del(...leftovers.map((k) => k.replace('cat-cafe-test:', '')));
+      await redis1.del(...leftovers.map((k) => k.replace('agent-studio-test:', '')));
     }
 
     const backend1 = new RedisAuthInvocationBackend(redis1);
@@ -45,7 +45,7 @@ describe('F174 Phase B — restart resilience (AC-B3, AC-B5)', () => {
         invocationId: 'survive-restart-1',
         callbackToken: 'tok-survive',
         userId: 'u-1',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 't-1',
         clientMessageIds: new Set(),
         createdAt: Date.now(),
@@ -55,21 +55,21 @@ describe('F174 Phase B — restart resilience (AC-B3, AC-B5)', () => {
     await redis1.quit(); // simulate process exit — in-process state gone
 
     // === Process 2 (fresh client, no prior in-memory state) ===
-    const redis2 = createRedisClient({ url: REDIS_URL, keyPrefix: 'cat-cafe-test:' });
+    const redis2 = createRedisClient({ url: REDIS_URL, keyPrefix: 'agent-studio-test:' });
     const backend2 = new RedisAuthInvocationBackend(redis2);
 
     const result = await backend2.verify('survive-restart-1', 'tok-survive', 60_000);
     assert.equal(result.ok, true, 'token must verify after simulated process restart');
     if (result.ok) {
       assert.equal(result.record.userId, 'u-1');
-      assert.equal(result.record.catId, 'opus');
+      assert.equal(result.record.agentId, 'opus');
       assert.equal(result.record.threadId, 't-1');
     }
 
     // Cleanup
-    const keys = await redis2.keys('cat-cafe-test:auth:*');
+    const keys = await redis2.keys('agent-studio-test:auth:*');
     if (keys.length > 0) {
-      await redis2.del(...keys.map((k) => k.replace('cat-cafe-test:', '')));
+      await redis2.del(...keys.map((k) => k.replace('agent-studio-test:', '')));
     }
     await redis2.quit();
   });

@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { apiFetch } from '@/utils/api-client';
-import { CatSelector } from './CatSelector';
+import { AgentSelector } from './AgentSelector';
 import { DirectoryBrowser } from './DirectoryBrowser';
 import { projectDisplayName } from './thread-utils';
 
 /** F33: Session binding passed alongside thread creation */
 export interface SessionBinding {
-  catId: string;
+  agentId: string;
   cliSessionId: string;
 }
 
 /** F095 Phase C: All options collected by the new-thread modal */
 export interface NewThreadOptions {
   projectPath?: string;
-  preferredCats?: string[];
+  preferredAgents?: string[];
   sessionBindings?: SessionBinding[];
   title?: string;
   pinned?: boolean;
@@ -37,14 +37,14 @@ export function DirectoryPickerModal({
   onSelect: (opts: NewThreadOptions) => void;
   onCancel: () => void;
 }) {
-  const [selectedCats, setSelectedCats] = useState<string[]>([]);
+  const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
   const [sessionInputs, setSessionInputs] = useState<Record<string, string>>({});
   const [bindExpanded, setBindExpanded] = useState(false);
   const [cwdPath, setCwdPath] = useState<string | null>(null);
   const [showBrowser, setShowBrowser] = useState(false);
   const [pathInput, setPathInput] = useState('');
   const [pathError, setPathError] = useState<string | null>(null);
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const modalRef = useRef<HTMLDivElement>(null);
   const ime = useIMEGuard();
 
@@ -84,22 +84,22 @@ export function DirectoryPickerModal({
   const selectWithOptions = useCallback(
     (projectPath: string | undefined) => {
       const bindings: SessionBinding[] = [];
-      for (const [catId, sid] of Object.entries(sessionInputs)) {
+      for (const [agentId, sid] of Object.entries(sessionInputs)) {
         const trimmed = sid.trim();
-        if (trimmed && selectedCats.includes(catId)) {
-          bindings.push({ catId, cliSessionId: trimmed });
+        if (trimmed && selectedAgents.includes(agentId)) {
+          bindings.push({ agentId, cliSessionId: trimmed });
         }
       }
       onSelect({
         projectPath,
-        preferredCats: selectedCats.length > 0 ? selectedCats : undefined,
+        preferredAgents: selectedAgents.length > 0 ? selectedAgents : undefined,
         sessionBindings: bindings.length > 0 ? bindings : undefined,
         title: threadTitle.trim() || undefined,
         pinned: pinOnCreate || undefined,
         backlogItemId: selectedBacklogItemId || undefined,
       });
     },
-    [onSelect, selectedCats, sessionInputs, threadTitle, pinOnCreate, selectedBacklogItemId],
+    [onSelect, selectedAgents, sessionInputs, threadTitle, pinOnCreate, selectedBacklogItemId],
   );
 
   // F068-R7: Confirm creation with currently selected project
@@ -170,8 +170,8 @@ export function DirectoryPickerModal({
     return () => document.removeEventListener('keydown', handler);
   }, [onCancel]);
 
-  const [catsExpanded, setCatsExpanded] = useState(false);
-  const catSummary = selectedCats.length > 0 ? `已选 ${selectedCats.length} 只猫` : '';
+  const [agentsExpanded, setAgentsExpanded] = useState(false);
+  const agentSummary = selectedAgents.length > 0 ? `已选 ${selectedAgents.length} 个角色` : '';
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: modal backdrop click-to-close
@@ -187,13 +187,13 @@ export function DirectoryPickerModal({
         className="bg-[var(--console-card-bg)] rounded-2xl shadow-2xl w-full max-w-[640px] mx-4 max-h-[85vh] flex flex-col overflow-hidden"
       >
         {/* ── Header + Title ── */}
-        <div className="px-5 pt-4 pb-3 border-b border-cafe-subtle">
+        <div className="px-5 pt-4 pb-3 border-b border-studio-subtle">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-cafe-black">新建对话</h2>
+            <h2 className="text-base font-semibold text-studio-black">新建对话</h2>
             <button
               type="button"
               onClick={onCancel}
-              className="text-cafe-muted hover:text-cafe-secondary transition-colors p-1"
+              className="text-studio-muted hover:text-studio-secondary transition-colors p-1"
             >
               <svg aria-hidden="true" className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                 <path
@@ -210,27 +210,27 @@ export function DirectoryPickerModal({
             onChange={(e) => setThreadTitle(e.target.value)}
             placeholder="对话标题（可选）"
             maxLength={200}
-            className="w-full text-sm px-3 py-2 rounded-lg border border-cafe bg-cafe-surface focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+            className="w-full text-sm px-3 py-2 rounded-lg border border-studio bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent"
           />
         </div>
 
         {/* ── Project list (PRIMARY ACTION — takes most space, hidden when browser is open) ── */}
         <div className={`overflow-y-auto px-5 py-3 space-y-1 ${showBrowser ? 'hidden' : 'flex-1 min-h-[180px]'}`}>
-          <div className="text-micro text-cafe-muted font-medium mb-1">选择项目</div>
+          <div className="text-micro text-studio-muted font-medium mb-1">选择项目</div>
 
           {cwdPath && !existingProjects.includes(cwdPath) && (
             <button
               type="button"
               onClick={() => handleSelectPath(cwdPath)}
-              className={`w-full text-left px-3 py-2.5 text-sm text-cafe-secondary hover:bg-cafe-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === cwdPath ? 'ring-2 ring-cafe-accent bg-cafe-surface' : ''}`}
+              className={`w-full text-left px-3 py-2.5 text-sm text-studio-secondary hover:bg-studio-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === cwdPath ? 'ring-2 ring-studio-accent bg-studio-surface' : ''}`}
               title={cwdPath}
             >
               <FolderIcon />
               <div className="min-w-0 flex-1">
                 <span className="font-medium block truncate">{projectDisplayName(cwdPath)}</span>
-                <span className="text-micro text-cafe-muted block truncate">{cwdPath}</span>
+                <span className="text-micro text-studio-muted block truncate">{cwdPath}</span>
               </div>
-              <span className="text-micro text-cafe-accent flex-shrink-0">推荐</span>
+              <span className="text-micro text-studio-accent flex-shrink-0">推荐</span>
             </button>
           )}
 
@@ -242,15 +242,15 @@ export function DirectoryPickerModal({
               <button
                 type="button"
                 onClick={() => handleSelectPath(selectedPath)}
-                className="w-full text-left px-3 py-2.5 text-sm text-cafe-secondary hover:bg-cafe-surface rounded-lg transition-colors flex items-center gap-2 ring-2 ring-cafe-accent bg-cafe-surface"
+                className="w-full text-left px-3 py-2.5 text-sm text-studio-secondary hover:bg-studio-surface rounded-lg transition-colors flex items-center gap-2 ring-2 ring-studio-accent bg-studio-surface"
                 title={selectedPath}
               >
                 <FolderIcon />
                 <div className="min-w-0 flex-1">
                   <span className="font-medium block truncate">{projectDisplayName(selectedPath)}</span>
-                  <span className="text-micro text-cafe-muted block truncate">{selectedPath}</span>
+                  <span className="text-micro text-studio-muted block truncate">{selectedPath}</span>
                 </div>
-                <span className="text-micro text-cafe-accent flex-shrink-0">已选</span>
+                <span className="text-micro text-studio-accent flex-shrink-0">已选</span>
               </button>
             )}
 
@@ -259,13 +259,13 @@ export function DirectoryPickerModal({
               type="button"
               key={path}
               onClick={() => handleSelectPath(path)}
-              className={`w-full text-left px-3 py-2.5 text-sm text-cafe-secondary hover:bg-cafe-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === path ? 'ring-2 ring-cafe-accent bg-cafe-surface' : ''}`}
+              className={`w-full text-left px-3 py-2.5 text-sm text-studio-secondary hover:bg-studio-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === path ? 'ring-2 ring-studio-accent bg-studio-surface' : ''}`}
               title={path}
             >
               <FolderIcon />
               <div className="min-w-0 flex-1">
                 <span className="font-medium block truncate">{projectDisplayName(path)}</span>
-                <span className="text-micro text-cafe-muted block truncate">{path}</span>
+                <span className="text-micro text-studio-muted block truncate">{path}</span>
               </div>
             </button>
           ))}
@@ -273,23 +273,23 @@ export function DirectoryPickerModal({
           <button
             type="button"
             onClick={() => handleSelectPath('lobby')}
-            className={`w-full text-left px-3 py-2.5 text-sm text-cafe-secondary hover:bg-cafe-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === 'lobby' ? 'ring-2 ring-cafe-accent bg-cafe-surface' : ''}`}
+            className={`w-full text-left px-3 py-2.5 text-sm text-studio-secondary hover:bg-studio-surface rounded-lg transition-colors flex items-center gap-2 ${selectedPath === 'lobby' ? 'ring-2 ring-studio-accent bg-studio-surface' : ''}`}
           >
             <span className="text-base">🏠</span>
             <span>大厅 (无项目)</span>
           </button>
         </div>
 
-        {/* ── Options bar: feat + pin + cats toggle (hidden when browser is open) ── */}
+        {/* ── Options bar: feat + pin + agents toggle (hidden when browser is open) ── */}
         <div
-          className={`px-5 py-2 border-t border-cafe-subtle flex items-center gap-3 flex-wrap ${showBrowser ? 'hidden' : ''}`}
+          className={`px-5 py-2 border-t border-studio-subtle flex items-center gap-3 flex-wrap ${showBrowser ? 'hidden' : ''}`}
         >
           {backlogItems.length > 0 && (
             <div className="flex-1 min-w-[140px]">
               <select
                 value={selectedBacklogItemId}
                 onChange={(e) => setSelectedBacklogItemId(e.target.value)}
-                className="w-full text-xs px-2 py-1.5 rounded border border-cafe bg-cafe-surface focus:outline-none focus:ring-1 focus:ring-cafe-accent text-cafe-secondary"
+                className="w-full text-xs px-2 py-1.5 rounded border border-studio bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent text-studio-secondary"
               >
                 <option value="">关联 Feature（可选）</option>
                 {backlogItems.map((item) => (
@@ -300,25 +300,25 @@ export function DirectoryPickerModal({
               </select>
             </div>
           )}
-          <label className="flex items-center gap-1.5 text-xs text-cafe-secondary cursor-pointer flex-shrink-0">
+          <label className="flex items-center gap-1.5 text-xs text-studio-secondary cursor-pointer flex-shrink-0">
             <input
               type="checkbox"
               checked={pinOnCreate}
               onChange={(e) => setPinOnCreate(e.target.checked)}
-              className="rounded border-cafe text-cafe-accent focus:ring-cafe-accent"
+              className="rounded border-studio text-studio-accent focus:ring-studio-accent"
             />
             <span>创建后置顶</span>
           </label>
           <button
             type="button"
-            onClick={() => setCatsExpanded((v) => !v)}
-            className="flex items-center gap-1 text-xs text-cafe-secondary hover:text-cafe-secondary transition-colors ml-auto"
+            onClick={() => setAgentsExpanded((v) => !v)}
+            className="flex items-center gap-1 text-xs text-studio-secondary hover:text-studio-secondary transition-colors ml-auto"
           >
-            <span>{catsExpanded ? '收起猫猫' : '选猫猫'}</span>
-            {catSummary && <span className="text-cafe-accent">({catSummary})</span>}
+            <span>{agentsExpanded ? '收起角色选择' : '选角色'}</span>
+            {agentSummary && <span className="text-studio-accent">({agentSummary})</span>}
             <svg
               aria-hidden="true"
-              className={`w-3 h-3 transition-transform ${catsExpanded ? 'rotate-180' : ''}`}
+              className={`w-3 h-3 transition-transform ${agentsExpanded ? 'rotate-180' : ''}`}
               viewBox="0 0 20 20"
               fill="currentColor"
             >
@@ -331,17 +331,17 @@ export function DirectoryPickerModal({
           </button>
         </div>
 
-        {/* ── Cat selector (collapsed by default, hidden when browser is open) ── */}
-        {catsExpanded && !showBrowser && (
-          <div className="px-5 py-2 border-t border-cafe-subtle overflow-y-auto max-h-[40vh]">
-            <CatSelector selectedCats={selectedCats} onSelectionChange={setSelectedCats} />
+        {/* ── Agent selector (collapsed by default, hidden when browser is open) ── */}
+        {agentsExpanded && !showBrowser && (
+          <div className="px-5 py-2 border-t border-studio-subtle overflow-y-auto max-h-[40vh]">
+            <AgentSelector selectedAgents={selectedAgents} onSelectionChange={setSelectedAgents} />
             {/* F33: Session binding */}
-            {selectedCats.length > 0 && (
+            {selectedAgents.length > 0 && (
               <div className="mt-2">
                 <button
                   type="button"
                   onClick={() => setBindExpanded((v) => !v)}
-                  className="w-full text-xs text-cafe-secondary hover:text-cafe-secondary flex items-center justify-between transition-colors py-1"
+                  className="w-full text-xs text-studio-secondary hover:text-studio-secondary flex items-center justify-between transition-colors py-1"
                 >
                   <span>绑定外部 Session (可选)</span>
                   <svg
@@ -359,21 +359,23 @@ export function DirectoryPickerModal({
                 </button>
                 {bindExpanded && (
                   <div className="mt-1.5 space-y-2">
-                    <p className="text-micro text-cafe-muted">粘贴 Claude Code / Codex 的 Session ID，创建后自动绑定</p>
-                    {selectedCats.map((catId) => {
-                      const cat = getCatById(catId);
-                      const label = cat ? formatCatName(cat) : catId;
+                    <p className="text-micro text-studio-muted">
+                      粘贴 Claude Code / Codex 的 Session ID，创建后自动绑定
+                    </p>
+                    {selectedAgents.map((agentId) => {
+                      const agent = getAgentById(agentId);
+                      const label = agent ? formatAgentName(agent) : agentId;
                       return (
-                        <div key={catId} className="flex items-center gap-2">
-                          <span className="text-xs text-cafe-secondary w-16 truncate flex-shrink-0" title={label}>
+                        <div key={agentId} className="flex items-center gap-2">
+                          <span className="text-xs text-studio-secondary w-16 truncate flex-shrink-0" title={label}>
                             {label}
                           </span>
                           <input
-                            value={sessionInputs[catId] ?? ''}
-                            onChange={(e) => setSessionInputs((prev) => ({ ...prev, [catId]: e.target.value }))}
+                            value={sessionInputs[agentId] ?? ''}
+                            onChange={(e) => setSessionInputs((prev) => ({ ...prev, [agentId]: e.target.value }))}
                             placeholder="CLI Session ID"
                             maxLength={500}
-                            className="flex-1 text-xs font-mono px-2 py-1 rounded border border-cafe bg-cafe-surface-elevated focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+                            className="flex-1 text-xs font-mono px-2 py-1 rounded border border-studio bg-studio-surface-elevated focus:outline-none focus:ring-1 focus:ring-studio-accent"
                           />
                         </div>
                       );
@@ -387,7 +389,7 @@ export function DirectoryPickerModal({
 
         {/* ── F113: Inline directory browser (replaces osascript picker) ── */}
         {showBrowser && (
-          <div className="border-t border-cafe-subtle flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="border-t border-studio-subtle flex-1 min-h-0 flex flex-col overflow-hidden">
             <DirectoryBrowser
               initialPath={cwdPath ?? undefined}
               activeProjectPath={cwdPath ?? undefined}
@@ -398,15 +400,15 @@ export function DirectoryPickerModal({
         )}
 
         {/* ── Bottom: browse button + path input + confirm ── */}
-        <div className="px-5 py-3 border-t border-cafe-subtle space-y-2 flex-shrink-0">
+        <div className="px-5 py-3 border-t border-studio-subtle space-y-2 flex-shrink-0">
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setShowBrowser((v) => !v)}
               className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
                 showBrowser
-                  ? 'bg-cafe-accent text-[var(--cafe-surface)]'
-                  : 'bg-cafe-surface-elevated hover:bg-[var(--console-hover-bg)] text-cafe-secondary'
+                  ? 'bg-studio-accent text-[var(--studio-surface)]'
+                  : 'bg-studio-surface-elevated hover:bg-[var(--console-hover-bg)] text-studio-secondary'
               }`}
             >
               <FolderOpenIcon />
@@ -422,13 +424,13 @@ export function DirectoryPickerModal({
                 if (e.key === 'Enter' && !ime.isComposing()) handlePathSubmit();
               }}
               placeholder="或输入路径..."
-              className="flex-1 text-xs px-3 py-2 rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="flex-1 text-xs px-3 py-2 rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
             {pathInput.trim() && (
               <button
                 type="button"
                 onClick={handlePathSubmit}
-                className="px-2.5 py-2 rounded-lg bg-cafe-surface-elevated text-cafe-secondary hover:bg-[var(--console-hover-bg)] transition-colors"
+                className="px-2.5 py-2 rounded-lg bg-studio-surface-elevated text-studio-secondary hover:bg-[var(--console-hover-bg)] transition-colors"
                 aria-label="跳转到路径"
               >
                 <svg aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -448,8 +450,8 @@ export function DirectoryPickerModal({
               <span
                 className={`truncate flex-1 ${
                   showBrowser
-                    ? 'text-xs font-medium text-cafe-accent bg-cafe-surface px-2 py-1 rounded-md'
-                    : 'text-xs text-cafe-secondary'
+                    ? 'text-xs font-medium text-studio-accent bg-studio-surface px-2 py-1 rounded-md'
+                    : 'text-xs text-studio-secondary'
                 }`}
                 title={selectedPath === 'lobby' ? '大厅' : selectedPath}
               >
@@ -460,7 +462,7 @@ export function DirectoryPickerModal({
               type="button"
               onClick={confirmCreate}
               disabled={selectedPath === null}
-              className="ml-auto px-5 py-2 rounded-lg bg-cafe-accent hover:bg-cafe-interactive text-[var(--cafe-surface)] text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="ml-auto px-5 py-2 rounded-lg bg-studio-accent hover:bg-studio-interactive text-[var(--studio-surface)] text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               创建对话
             </button>

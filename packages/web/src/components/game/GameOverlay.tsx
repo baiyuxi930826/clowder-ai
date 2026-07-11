@@ -1,6 +1,6 @@
 'use client';
 
-import type { GameView, SeatId } from '@cat-cafe/shared';
+import type { GameView, SeatId } from '@agent-studio/shared';
 import { useCountdown } from '@/hooks/useCountdown';
 import { PHASE_NAMES_ZH } from '@/stores/gameStore';
 import { ActionDock } from './ActionDock';
@@ -92,10 +92,10 @@ export function GameOverlay({
   })();
 
   // H6: Build maps for EventFlow (actorId → display name, seatId → actorId)
-  const catDisplayNames: Record<string, string> = {};
+  const agentDisplayNames: Record<string, string> = {};
   const seatToActor: Record<string, string> = {};
   for (const seat of view.seats) {
-    catDisplayNames[seat.actorId] = seat.displayName;
+    agentDisplayNames[seat.actorId] = seat.displayName;
     seatToActor[seat.seatId] = seat.actorId;
   }
 
@@ -142,7 +142,7 @@ export function GameOverlay({
             </div>
           ) : (
             <>
-              <EventFlow events={view.visibleEvents} catDisplayNames={catDisplayNames} seatToActor={seatToActor} />
+              <EventFlow events={view.visibleEvents} agentDisplayNames={agentDisplayNames} seatToActor={seatToActor} />
               {!isNight && <ActionDock onVote={onVote} onSpeak={onSpeak} />}
             </>
           )}

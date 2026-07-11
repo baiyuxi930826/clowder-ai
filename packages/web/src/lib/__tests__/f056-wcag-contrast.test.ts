@@ -9,18 +9,18 @@
  *
  * Token 派生公式来源：
  *   theme-tokens.css        — primitives（neutral / accent / semantic / chart）
- *   cat-persona-tokens.css  — text 走中性 --cafe-text（neutral-900）；
- *                            surface light L=0.85 / dark L=0.30（per-cat 派生）
+ *   agent-persona-tokens.css  — text 走中性 --studio-text（neutral-900）；
+ *                            surface light L=0.85 / dark L=0.30（per-agent 派生）
  */
 import { describe, expect, it } from 'vitest';
 import { type OklchColor, oklchContrast } from '../color-utils';
 
 const oklch = (l: number, c: number, h: number): OklchColor => ({ l, c, h });
 
-/** 按 cat-persona-derived.css + INIT_LIGHT/INIT_DARK 派生 bubble/surface/ring；
- * text = --cat-msg-text（Tuner msgText 控制，接近中性）。
+/** 按 agent-persona-derived.css + INIT_LIGHT/INIT_DARK 派生 bubble/surface/ring；
+ * text = --agent-msg-text（Tuner msgText 控制，接近中性）。
  * 值必须与 oklch-tuner-engine.ts INIT_LIGHT/dark 保持一致。 */
-function catPersonaDerived(hue: number, chroma: number, mode: 'light' | 'dark') {
+function agentPersonaDerived(hue: number, chroma: number, mode: 'light' | 'dark') {
   if (mode === 'light') {
     return {
       bubble: oklch(0.62, chroma, hue),
@@ -37,7 +37,7 @@ function catPersonaDerived(hue: number, chroma: number, mode: 'light' | 'dark') 
   };
 }
 
-const CAT_ANCHORS: ReadonlyArray<[string, number, number]> = [
+const AGENT_ANCHORS: ReadonlyArray<[string, number, number]> = [
   ['opus', 297, 0.13],
   ['sonnet', 290, 0.1],
   ['codex', 145, 0.1],
@@ -48,20 +48,20 @@ const CAT_ANCHORS: ReadonlyArray<[string, number, number]> = [
 ];
 
 describe('F056 Phase E AC-E10 — WCAG contrast (OKLCH derived tokens)', () => {
-  describe('Cat Persona — text ↔ surface 对比度（light ≥6.5 / dark AA ≥4.5）', () => {
-    for (const [slug, hue, chroma] of CAT_ANCHORS) {
+  describe('Agent Persona — text ↔ surface 对比度（light ≥6.5 / dark AA ≥4.5）', () => {
+    for (const [slug, hue, chroma] of AGENT_ANCHORS) {
       it(`${slug} light: text vs surface`, () => {
-        const { text, surface } = catPersonaDerived(hue, chroma, 'light');
+        const { text, surface } = agentPersonaDerived(hue, chroma, 'light');
         const ratio = oklchContrast(text, surface);
-        // --cat-msg-text (L=0.25) is intentionally softer than --cafe-text (L=0.2)
+        // --agent-msg-text (L=0.25) is intentionally softer than --studio-text (L=0.2)
         // inside colored bubbles. INIT_LIGHT.msgText tuned for readability + aesthetics.
-        // Threshold: enhanced AA (6.5) — all cats score 6.86–6.97. Full AAA (7.0)
+        // Threshold: enhanced AA (6.5) — all agents score 6.86–6.97. Full AAA (7.0)
         // would require L≤0.33 which conflicts with the tuned visual design.
         expect(ratio, `${slug} light text-vs-surface = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(6.5);
       });
 
       it(`${slug} dark: text vs surface`, () => {
-        const { text, surface } = catPersonaDerived(hue, chroma, 'dark');
+        const { text, surface } = agentPersonaDerived(hue, chroma, 'dark');
         const ratio = oklchContrast(text, surface);
         expect(ratio, `${slug} dark text-vs-surface = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
       });
@@ -81,13 +81,13 @@ describe('F056 Phase E AC-E10 — WCAG contrast (OKLCH derived tokens)', () => {
     });
   });
 
-  describe('Cafe Surface — text vs surface 三档', () => {
-    it('light: cafe-text (neutral-900) vs cafe-surface', () => {
+  describe('Studio Surface — text vs surface 三档', () => {
+    it('light: studio-text (neutral-900) vs studio-surface', () => {
       const ratio = oklchContrast(oklch(0.2, 0.005, 30), oklch(0.97, 0.005, 30));
       expect(ratio).toBeGreaterThanOrEqual(7);
     });
 
-    it('dark: cafe-text (neutral-900) vs cafe-surface', () => {
+    it('dark: studio-text (neutral-900) vs studio-surface', () => {
       const ratio = oklchContrast(oklch(0.95, 0.005, 30), oklch(0.28, 0.0018, 30));
       expect(ratio).toBeGreaterThanOrEqual(7);
     });
@@ -104,7 +104,7 @@ describe('F056 Phase E AC-E10 — WCAG contrast (OKLCH derived tokens)', () => {
   });
 
   describe('Semantic — critical/success/warning/info icon vs surface（icon ≥3:1）', () => {
-    const cafeSurfaceLight = oklch(0.97, 0.005, 30);
+    const studioSurfaceLight = oklch(0.97, 0.005, 30);
     const cases: ReadonlyArray<[string, OklchColor]> = [
       ['critical', oklch(0.55, 0.22, 25)],
       ['success', oklch(0.55, 0.17, 145)],
@@ -112,8 +112,8 @@ describe('F056 Phase E AC-E10 — WCAG contrast (OKLCH derived tokens)', () => {
       ['info', oklch(0.55, 0.15, 230)],
     ];
     for (const [name, color] of cases) {
-      it(`light: semantic-${name} icon vs cafe-surface`, () => {
-        const ratio = oklchContrast(color, cafeSurfaceLight);
+      it(`light: semantic-${name} icon vs studio-surface`, () => {
+        const ratio = oklchContrast(color, studioSurfaceLight);
         expect(ratio, `semantic-${name} light icon = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
       });
     }

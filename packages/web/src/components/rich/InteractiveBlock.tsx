@@ -6,7 +6,7 @@ import type { InteractiveOption, RichInteractiveBlock } from '@/stores/chat-type
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 import { getUserId } from '@/utils/userId';
-import { CafeIcon } from './CafeIcons';
+import { StudioIcon } from './StudioIcons';
 import {
   dispatchGuideStartIfNeeded,
   GUIDE_PREVIEW_CALLBACK_PATH,
@@ -57,12 +57,12 @@ function patchBlockState(messageId: string, blockId: string, patch: { disabled?:
 }
 
 function dispatchInteractiveSend(text: string, sendContext?: string) {
-  window.dispatchEvent(new CustomEvent('cat-cafe:interactive-send', { detail: { text, sendContext } }));
+  window.dispatchEvent(new CustomEvent('agent-studio:interactive-send', { detail: { text, sendContext } }));
 }
 
 /** Render option icon: prefer SVG icon over emoji */
 function OptionIcon({ opt, className = 'w-5 h-5' }: { opt: InteractiveOption; className?: string }) {
-  if (opt.icon) return <CafeIcon name={opt.icon} className={`${className} text-conn-amber-text shrink-0`} />;
+  if (opt.icon) return <StudioIcon name={opt.icon} className={`${className} text-conn-amber-text shrink-0`} />;
   if (opt.emoji) return <span className="text-base shrink-0 leading-none">{opt.emoji}</span>;
   return null;
 }
@@ -122,14 +122,14 @@ function SelectInteraction({
                 isSelected
                   ? 'border-conn-amber-ring bg-conn-amber-bg '
                   : disabled
-                    ? 'border-cafe opacity-50 cursor-not-allowed'
-                    : 'border-cafe hover:border-conn-amber-ring hover:bg-conn-amber-bg/50 cursor-pointer'
+                    ? 'border-studio opacity-50 cursor-not-allowed'
+                    : 'border-studio hover:border-conn-amber-ring hover:bg-conn-amber-bg/50 cursor-pointer'
               }`}
           >
             <OptionIcon opt={opt} />
             <div className="flex-1 min-w-0">
               <span className={`font-semibold ${isSelected ? 'text-conn-amber-text' : ''}`}>{opt.label}</span>
-              {opt.description && <span className="block text-xs text-cafe-secondary mt-0.5">{opt.description}</span>}
+              {opt.description && <span className="block text-xs text-studio-secondary mt-0.5">{opt.description}</span>}
             </div>
             {isSelected && (
               <svg
@@ -160,7 +160,7 @@ function SelectInteraction({
               if (e.key === 'Enter' && !ime.isComposing() && customText.trim()) handleSubmit();
             }}
             placeholder={pendingOpt?.customInputPlaceholder ?? '输入你的想法...'}
-            className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-conn-amber-ring bg-cafe-surface text-sm focus:outline-none focus:border-conn-amber-ring focus:ring-1 focus:ring-conn-amber-ring/30 placeholder:text-cafe-muted"
+            className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-conn-amber-ring bg-studio-surface text-sm focus:outline-none focus:border-conn-amber-ring focus:ring-1 focus:ring-conn-amber-ring/30 placeholder:text-studio-muted"
           />
         </div>
       )}
@@ -172,8 +172,8 @@ function SelectInteraction({
           className={`mt-2 w-full py-2.5 rounded-full text-sm font-semibold transition-colors flex items-center justify-center gap-1.5
             ${
               showCustomInput && !customText.trim()
-                ? 'bg-cafe-surface-elevated -elevated text-cafe-muted cursor-not-allowed'
-                : 'bg-[var(--semantic-warning)] text-[var(--cafe-surface)] hover:opacity-90'
+                ? 'bg-studio-surface-elevated -elevated text-studio-muted cursor-not-allowed'
+                : 'bg-[var(--semantic-warning)] text-[var(--studio-surface)] hover:opacity-90'
             }`}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -229,17 +229,17 @@ function MultiSelectInteraction({
             disabled={disabled}
             onClick={() => toggle(opt.id)}
             className={`flex items-center gap-2.5 w-full px-4 py-3 rounded-xl border-[1.5px] text-sm transition-all text-left
-              ${isChecked ? 'border-conn-amber-ring bg-conn-amber-bg ' : 'border-cafe hover:border-conn-amber-ring'}
+              ${isChecked ? 'border-conn-amber-ring bg-conn-amber-bg ' : 'border-studio hover:border-conn-amber-ring'}
               ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
           >
             <span
               className={`shrink-0 w-5 h-5 rounded-md flex items-center justify-center transition-colors ${
-                isChecked ? 'bg-[var(--semantic-warning)]' : 'border-[1.5px] border-cafe'
+                isChecked ? 'bg-[var(--semantic-warning)]' : 'border-[1.5px] border-studio'
               }`}
             >
               {isChecked && (
                 <svg
-                  className="w-3.5 h-3.5 text-[var(--cafe-surface)]"
+                  className="w-3.5 h-3.5 text-[var(--studio-surface)]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -258,7 +258,7 @@ function MultiSelectInteraction({
         <button
           type="button"
           onClick={() => onSelect([...checked])}
-          className="mt-2 w-full py-2.5 bg-[var(--semantic-warning)] text-[var(--cafe-surface)] rounded-full text-sm font-semibold hover:opacity-90 transition-colors flex items-center justify-center gap-1.5"
+          className="mt-2 w-full py-2.5 bg-[var(--semantic-warning)] text-[var(--studio-surface)] rounded-full text-sm font-semibold hover:opacity-90 transition-colors flex items-center justify-center gap-1.5"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -343,7 +343,7 @@ function CardGridInteraction({
     <div>
       {[...groups.entries()].map(([groupName, groupOpts]) => (
         <div key={groupName}>
-          {groupName && <div className="text-xs text-cafe-secondary mb-1 mt-2 font-medium">{groupName}</div>}
+          {groupName && <div className="text-xs text-studio-secondary mb-1 mt-2 font-medium">{groupName}</div>}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {groupOpts.map((opt) => {
               const isSelected = selectedIds.includes(opt.id);
@@ -362,8 +362,8 @@ function CardGridInteraction({
                         : isHighlighted
                           ? 'border-conn-amber-ring bg-conn-amber-bg/80 scale-105'
                           : disabled
-                            ? 'border-cafe opacity-50 cursor-not-allowed'
-                            : 'border-cafe bg-cafe-surface-elevated hover:border-conn-amber-ring hover:shadow-sm cursor-pointer'
+                            ? 'border-studio opacity-50 cursor-not-allowed'
+                            : 'border-studio bg-studio-surface-elevated hover:border-conn-amber-ring hover:shadow-sm cursor-pointer'
                     }`}
                 >
                   {(opt.icon || opt.emoji) && (
@@ -374,7 +374,7 @@ function CardGridInteraction({
                   <div className={`font-semibold ${isSelected || isPending ? 'text-conn-amber-text' : ''}`}>
                     {opt.label}
                   </div>
-                  {opt.description && <div className="text-xs text-cafe-secondary mt-0.5">{opt.description}</div>}
+                  {opt.description && <div className="text-xs text-studio-secondary mt-0.5">{opt.description}</div>}
                 </button>
               );
             })}
@@ -387,16 +387,16 @@ function CardGridInteraction({
             <button
               type="button"
               onClick={handleRandom}
-              className="px-4 py-1.5 bg-gradient-to-r from-[var(--semantic-warning)] to-[var(--semantic-warning)] text-[var(--cafe-surface)] rounded-lg text-sm hover:from-[var(--semantic-warning)] hover:to-[var(--semantic-warning)] transition-all"
+              className="px-4 py-1.5 bg-gradient-to-r from-[var(--semantic-warning)] to-[var(--semantic-warning)] text-[var(--studio-surface)] rounded-lg text-sm hover:from-[var(--semantic-warning)] hover:to-[var(--semantic-warning)] transition-all"
             >
-              <CafeIcon name="shuffle" className="w-4 h-4 inline-block" /> 随机抽
+              <StudioIcon name="shuffle" className="w-4 h-4 inline-block" /> 随机抽
             </button>
           )}
           {!disabled && !pendingMode && pendingId && (
             <button
               type="button"
               onClick={handleSubmit}
-              className="flex-1 py-2.5 bg-[var(--semantic-warning)] text-[var(--cafe-surface)] rounded-full text-sm font-semibold hover:opacity-90 transition-colors flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 bg-[var(--semantic-warning)] text-[var(--studio-surface)] rounded-full text-sm font-semibold hover:opacity-90 transition-colors flex items-center justify-center gap-1.5"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -449,9 +449,9 @@ function ConfirmInteraction({
             selectedId === '__cancel__'
               ? 'bg-conn-red-bg border-conn-red-ring text-conn-red-text -text'
               : disabled && selectedId
-                ? 'bg-cafe-surface-elevated border-cafe text-cafe-muted opacity-50 cursor-not-allowed'
+                ? 'bg-studio-surface-elevated border-studio text-studio-muted opacity-50 cursor-not-allowed'
                 : disabled
-                  ? 'bg-cafe-surface-elevated border-cafe text-cafe-muted cursor-not-allowed'
+                  ? 'bg-studio-surface-elevated border-studio text-studio-muted cursor-not-allowed'
                   : 'bg-conn-red-bg/50 border-conn-red-ring text-conn-red-text hover:bg-conn-red-bg hover:border-conn-red-ring cursor-pointer'
           }`}
       >
@@ -471,9 +471,9 @@ function ConfirmInteraction({
             selectedId === '__confirm__'
               ? 'bg-conn-green-bg border-conn-green-ring text-conn-green-text '
               : disabled && selectedId
-                ? 'bg-cafe-surface-elevated border-cafe text-cafe-muted opacity-50 cursor-not-allowed'
+                ? 'bg-studio-surface-elevated border-studio text-studio-muted opacity-50 cursor-not-allowed'
                 : disabled
-                  ? 'bg-cafe-surface-elevated border-cafe text-cafe-muted cursor-not-allowed'
+                  ? 'bg-studio-surface-elevated border-studio text-studio-muted cursor-not-allowed'
                   : 'bg-conn-green-bg/50 border-conn-green-ring text-conn-green-text hover:bg-conn-green-bg hover:border-conn-green-ring cursor-pointer'
           }`}
       >
@@ -503,7 +503,7 @@ export interface InteractiveBlockProps {
   groupDisabled?: boolean;
   /** Phase C: externally controlled selectedIds (group submitted) */
   groupSelectedIds?: string[];
-  /** F229 Bug 2 fix: context tag for cat-cafe:interactive-send events.
+  /** F229 Bug 2 fix: context tag for agent-studio:interactive-send events.
    *  Listeners can filter on this to avoid cross-panel message leaks. */
   sendContext?: string;
 }
@@ -574,7 +574,7 @@ export function InteractiveBlock({
           await dispatchGuideStartIfNeeded(safeEndpoint, payload as Record<string, unknown> | undefined);
 
           // F155: Preview callback self-heals state, then sends chat message
-          // so the routing layer (now with awaiting_choice state) triggers the cat
+          // so the routing layer (now with awaiting_choice state) triggers the agent
           // to respond with a formatted step list.
           if (safeEndpoint === GUIDE_PREVIEW_CALLBACK_PATH) {
             const text = buildSelectionMessage(
@@ -622,9 +622,9 @@ export function InteractiveBlock({
   );
 
   return (
-    <div className="rounded-2xl border border-cafe p-4">
+    <div className="rounded-2xl border border-studio p-4">
       {block.title && <div className="font-semibold text-sm mb-1">{block.title}</div>}
-      {block.description && <div className="text-xs text-cafe-secondary mb-3">{block.description}</div>}
+      {block.description && <div className="text-xs text-studio-secondary mb-3">{block.description}</div>}
       {block.interactiveType === 'select' && (
         <SelectInteraction
           options={block.options}

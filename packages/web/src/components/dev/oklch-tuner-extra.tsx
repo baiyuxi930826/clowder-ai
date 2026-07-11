@@ -5,7 +5,7 @@
  * Sections: 6. Semantic status · 7. Queue accent · 8. Text/Border (neutral)
  */
 
-/* eslint-disable cafe/no-hardcoded-colors -- OKLCH Tuner sub-module; preview swatches
+/* eslint-disable studio/no-hardcoded-colors -- OKLCH Tuner sub-module; preview swatches
  * must render dynamic oklch() literals computed from live params. AC-E11 exception. */
 import {
   type Mode,
@@ -103,7 +103,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
     <>
       {/* ── 6. Semantic status colors ── */}
       <div className="space-y-1 pb-2 border-b border-[var(--console-border-soft)]">
-        <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+        <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
           <TrafficLightIcon /> 语义状态色
         </div>
         <div className="flex gap-0.5 pl-4">
@@ -119,7 +119,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
                   className="h-3 rounded-sm border border-[var(--console-border-soft)]"
                   style={{ background: `oklch(${sp.surfL} ${sp.surfC} ${h})` }}
                 />
-                <span className="text-[8px] text-cafe-muted block mt-0.5">{k}</span>
+                <span className="text-[8px] text-studio-muted block mt-0.5">{k}</span>
               </div>
             );
           })}
@@ -128,10 +128,10 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
           const field = SEMANTIC_H_FIELD[k] as keyof SemanticP;
           return (
             <div key={k} className="flex items-center gap-1 pl-4">
-              <span className="w-12 text-[9px] text-cafe-muted shrink-0 truncate">
+              <span className="w-12 text-[9px] text-studio-muted shrink-0 truncate">
                 {SEMANTIC_LABELS[k].split(' ')[0]}
               </span>
-              <span className="w-5 text-[9px] text-cafe-muted shrink-0">H</span>
+              <span className="w-5 text-[9px] text-studio-muted shrink-0">H</span>
               <input
                 type="range"
                 aria-label={`${k} hue`}
@@ -140,7 +140,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
                 step={1}
                 value={sp[field] as number}
                 onChange={(e) => onSemantic(field, +e.target.value)}
-                className="flex-1 h-1 accent-[var(--color-cafe-accent)]"
+                className="flex-1 h-1 accent-[var(--color-studio-accent)]"
               />
               <span className="w-8 text-right text-[9px] tabular-nums shrink-0">{sp[field] as number}</span>
             </div>
@@ -168,7 +168,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
 
       {/* ── 7. Queue accent ── */}
       <div className="space-y-1 pb-2 border-b border-[var(--console-border-soft)]">
-        <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+        <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
           <InboxIcon /> 队列强调色
         </div>
         <div className="flex gap-0.5 pl-4">
@@ -213,7 +213,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
 
       {/* ── 8. Text/Border (also drives console tokens via alias) ── */}
       <div className="space-y-1">
-        <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+        <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
           <TypeIcon /> 文字/边框 (L)
         </div>
         {NEUTRAL_ROWS.map(([f, lbl]) => (
@@ -222,7 +222,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
               className="w-3 h-3 rounded border border-[var(--console-border-soft)] shrink-0"
               style={{ background: `oklch(${np[f]} ${params.neutralChroma} ${params.neutralHue})` }}
             />
-            <span className="w-14 text-[9px] text-cafe-muted shrink-0">{lbl}</span>
+            <span className="w-14 text-[9px] text-studio-muted shrink-0">{lbl}</span>
             <input
               type="range"
               aria-label={lbl}
@@ -231,7 +231,7 @@ export function TunerExtraSections({ mode, params, onSemantic, onQueue, onNeutra
               step={0.005}
               value={np[f]}
               onChange={(e) => onNeutral(f, +e.target.value)}
-              className="flex-1 h-1 accent-[var(--color-cafe-accent)]"
+              className="flex-1 h-1 accent-[var(--color-studio-accent)]"
             />
             <span className="w-9 text-right text-[9px] tabular-nums shrink-0">{np[f].toFixed(3)}</span>
           </div>

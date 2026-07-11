@@ -8,9 +8,9 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
-import { InvocationQueue } from '../dist/domains/cats/services/agents/invocation/InvocationQueue.js';
+import { InvocationQueue } from '../dist/domains/agents/services/agents/invocation/InvocationQueue.js';
 import { registerCallbackAuthHook } from '../dist/routes/callback-auth-prehandler.js';
 import {
   getMultiMentionOrchestrator,
@@ -22,10 +22,10 @@ import {
 function createMockRegistry() {
   const records = new Map();
   return {
-    register(catId, threadId, userId) {
+    register(agentId, threadId, userId) {
       const id = `inv-${records.size}`;
       const token = `tok-${records.size}`;
-      records.set(id, { catId, threadId, userId, invocationId: id, callbackToken: token });
+      records.set(id, { agentId, threadId, userId, invocationId: id, callbackToken: token });
       return { invocationId: id, callbackToken: token };
     },
     async verify(invocationId, callbackToken) {
@@ -79,7 +79,7 @@ function createMockInvocationRecordStore() {
 
 function createMockInvocationTracker() {
   return {
-    start(threadId, catId, userId, catIds) {
+    start(threadId, agentId, userId, agentIds) {
       return new AbortController();
     },
     startAll() {
@@ -96,10 +96,10 @@ function createMockInvocationTracker() {
 function createMockRouter() {
   const executions = [];
   return {
-    async *routeExecution(userId, message, threadId, _invId, targetCats) {
-      executions.push({ userId, message, threadId, targetCats });
-      yield { type: 'text', catId: targetCats[0], content: `Response from ${targetCats[0]}`, timestamp: Date.now() };
-      yield { type: 'done', catId: targetCats[0], isFinal: true, timestamp: Date.now() };
+    async *routeExecution(userId, message, threadId, _invId, targetAgents) {
+      executions.push({ userId, message, threadId, targetAgents });
+      yield { type: 'text', agentId: targetAgents[0], content: `Response from ${targetAgents[0]}`, timestamp: Date.now() };
+      yield { type: 'done', agentId: targetAgents[0], isFinal: true, timestamp: Date.now() };
     },
     getExecutions: () => executions,
   };
@@ -318,7 +318,7 @@ describe('B6: multi_mention queue dispatch', () => {
     const entry = entries[0];
     assert.equal(entry.source, 'agent');
     assert.equal(entry.autoExecute, true);
-    assert.deepEqual(entry.targetCats, ['codex']);
+    assert.deepEqual(entry.targetAgents, ['codex']);
     assert.ok(entry.content.includes('[Multi-Mention from opus]'));
     assert.ok(entry.content.includes('Test queue entry fields'));
   });
@@ -331,7 +331,7 @@ describe('B6: multi_mention queue dispatch', () => {
         userId: 'user-1',
         content: `fill-${i}`,
         source: 'agent',
-        targetCats: [`cat-${i}`],
+        targetAgents: [`agent-${i}`],
         intent: 'execute',
       });
     }
@@ -352,14 +352,14 @@ describe('B6: multi_mention queue dispatch', () => {
     assert.equal(mockQueueProcessor.getHooks().size, 0);
   });
 
-  test('duplicate cat detection skips already-queued cats', async () => {
+  test('duplicate agent detection skips already-queued agents', async () => {
     // Pre-enqueue codex as agent
     invocationQueue.enqueue({
       threadId: 'thread-1',
       userId: 'user-1',
       content: 'existing',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
     });
 
@@ -424,8 +424,8 @@ describe('B6: multi_mention queue dispatch', () => {
 
 describe('B6: QueueProcessor entryCompleteHook integration', () => {
   test('executeEntry fires registered hook with response text', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-    const { QueueProcessor: QP } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
     let hookResult = null;
@@ -445,9 +445,9 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
         update: () => {},
       },
       router: {
-        async *routeExecution(_u, _c, _t, _m, targetCats) {
-          yield { type: 'text', catId: targetCats[0], content: 'Hello from hook', timestamp: Date.now() };
-          yield { type: 'done', catId: targetCats[0], isFinal: true, timestamp: Date.now() };
+        async *routeExecution(_u, _c, _t, _m, targetAgents) {
+          yield { type: 'text', agentId: targetAgents[0], content: 'Hello from hook', timestamp: Date.now() };
+          yield { type: 'done', agentId: targetAgents[0], isFinal: true, timestamp: Date.now() };
         },
         ackCollectedCursors: () => Promise.resolve(),
       },
@@ -470,7 +470,7 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
       userId: 'user-1',
       content: 'test',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
     });
@@ -491,8 +491,8 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('hook is auto-removed after firing (one-shot)', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-    const { QueueProcessor: QP } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
     let hookCallCount = 0;
@@ -512,8 +512,8 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
         update: () => {},
       },
       router: {
-        async *routeExecution(_u, _c, _t, _m, targetCats) {
-          yield { type: 'done', catId: targetCats[0], isFinal: true, timestamp: Date.now() };
+        async *routeExecution(_u, _c, _t, _m, targetAgents) {
+          yield { type: 'done', agentId: targetAgents[0], isFinal: true, timestamp: Date.now() };
         },
         ackCollectedCursors: () => Promise.resolve(),
       },
@@ -536,7 +536,7 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
       userId: 'user-1',
       content: 'test',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
     });
@@ -552,8 +552,8 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('P1: aborted entry fires hook with canceled status, not succeeded', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-    const { QueueProcessor: QP } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
     let hookResult = null;
@@ -574,10 +574,10 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
         update: () => {},
       },
       router: {
-        async *routeExecution(_u, _c, _t, _m, targetCats) {
-          yield { type: 'text', catId: targetCats[0], content: 'partial', timestamp: Date.now() };
+        async *routeExecution(_u, _c, _t, _m, targetAgents) {
+          yield { type: 'text', agentId: targetAgents[0], content: 'partial', timestamp: Date.now() };
           abortController.abort();
-          yield { type: 'done', catId: targetCats[0], isFinal: true, timestamp: Date.now() };
+          yield { type: 'done', agentId: targetAgents[0], isFinal: true, timestamp: Date.now() };
         },
         ackCollectedCursors: () => Promise.resolve(),
       },
@@ -600,7 +600,7 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
       userId: 'user-1',
       content: 'test',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
     });
@@ -617,8 +617,8 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('R4-P1: duplicate invocation fires hook with succeeded, not failed', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-    const { QueueProcessor: QP } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
     let hookResult = null;
@@ -662,7 +662,7 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
       userId: 'user-1',
       content: 'test-dup',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
     });

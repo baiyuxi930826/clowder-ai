@@ -5,6 +5,7 @@ import { CHAT_THREAD_ROUTE_EVENT } from '../ThreadSidebar/thread-navigation';
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
 const routerPushMock = vi.hoisted(() => vi.fn());
+const addToastMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPushMock }),
@@ -17,6 +18,12 @@ vi.mock('../../stores/chatStore', () => ({
 
 vi.mock('../../utils/api-client', () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+}));
+
+vi.mock('../../stores/toastStore', () => ({
+  useToastStore: {
+    getState: () => ({ addToast: addToastMock }),
+  },
 }));
 
 const { BootcampListModal } = await import('../BootcampListModal');
@@ -32,6 +39,7 @@ describe('BootcampListModal navigation', () => {
   beforeEach(() => {
     apiFetchMock.mockReset();
     routerPushMock.mockReset();
+    addToastMock.mockReset();
     window.history.replaceState({}, '', '/');
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -52,7 +60,7 @@ describe('BootcampListModal navigation', () => {
     apiFetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({
-        threads: [{ id: 'thread-bootcamp', title: '🎓 猫猫训练营', phase: 'phase-2-env-check' }],
+        threads: [{ id: 'thread-bootcamp', title: '🎓 Agent 新手工作流', phase: 'phase-2-env-check' }],
       }),
     });
     const onClose = vi.fn();
@@ -78,5 +86,43 @@ describe('BootcampListModal navigation', () => {
     expect(dispatchSpy.mock.calls.some(([event]) => event.type === CHAT_THREAD_ROUTE_EVENT)).toBe(true);
     expect(routerPushMock).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows an error toast when creating a bootcamp thread fails', async () => {
+    apiFetchMock.mockImplementation((path: string) => {
+      if (path === '/api/bootcamp/threads') {
+        return Promise.resolve({ ok: true, json: async () => ({ threads: [] }) });
+      }
+      if (path === '/api/threads') {
+        return Promise.resolve({
+          ok: false,
+          status: 500,
+          json: async () => ({ error: 'Bootcamp workspace root is not configured' }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      root.render(React.createElement(BootcampListModal, { open: true, onClose: vi.fn(), currentThreadId: 'default' }));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const createButton = container.querySelector('[data-testid="bootcamp-list-create"]');
+    expect(createButton).toBeTruthy();
+
+    await act(async () => {
+      createButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(addToastMock).toHaveBeenCalledOnce();
+    expect(addToastMock.mock.calls[0]?.[0]).toMatchObject({
+      type: 'error',
+      title: '训练营创建失败',
+      message: 'Bootcamp workspace root is not configured',
+    });
   });
 });

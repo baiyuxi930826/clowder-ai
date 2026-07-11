@@ -6,7 +6,7 @@
  * - Published: collapsed success card with GitHub issue link
  */
 
-import type { CommunityIssueDraft, RichCardBlock } from '@cat-cafe/shared';
+import type { CommunityIssueDraft, RichCardBlock } from '@agent-studio/shared';
 
 // ── Draft preview card ────────────────────────────────────────
 

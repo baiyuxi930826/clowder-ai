@@ -65,7 +65,7 @@ describe('GET /api/library/graph/resolve', () => {
   }
 
   async function setup() {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = createStore(
       [
         item('F186', { title: 'Library Memory Architecture' }),
@@ -83,8 +83,8 @@ describe('GET /api/library/graph/resolve', () => {
             {
               anchor: 'F102',
               relation: 'related_to',
-              fromCollectionId: 'project:cat-cafe',
-              toCollectionId: 'project:cat-cafe',
+              fromCollectionId: 'project:agent-studio',
+              toCollectionId: 'project:agent-studio',
               edgeSensitivity: 'internal',
               provenance: 'frontmatter',
             },
@@ -95,14 +95,14 @@ describe('GET /api/library/graph/resolve', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: catalog(manifests),
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
   }
 
   async function setupDuplicateAnchor() {
     const manifests = [
-      { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+      { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
       { id: 'private:lab', sensitivity: 'internal', kind: 'domain' },
     ];
     const projectStore = createStore([item('F301', { title: 'Project Harness' })]);
@@ -111,7 +111,7 @@ describe('GET /api/library/graph/resolve', () => {
     await app.register(libraryRoutes, {
       catalog: catalog(manifests),
       stores: new Map([
-        ['project:cat-cafe', projectStore],
+        ['project:agent-studio', projectStore],
         ['private:lab', privateStore],
       ]),
     });
@@ -120,7 +120,7 @@ describe('GET /api/library/graph/resolve', () => {
 
   async function setupHiddenDuplicateAnchor() {
     const manifests = [
-      { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+      { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
       { id: 'private:lab', sensitivity: 'private', kind: 'domain' },
     ];
     const projectStore = createStore([item('F301', { title: 'Project Harness' })]);
@@ -129,7 +129,7 @@ describe('GET /api/library/graph/resolve', () => {
     await app.register(libraryRoutes, {
       catalog: catalog(manifests),
       stores: new Map([
-        ['project:cat-cafe', projectStore],
+        ['project:agent-studio', projectStore],
         ['private:lab', privateStore],
       ]),
     });
@@ -141,7 +141,7 @@ describe('GET /api/library/graph/resolve', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/library/graph/resolve?query=f186&depth=1&collections=project:cat-cafe',
+      url: '/api/library/graph/resolve?query=f186&depth=1&collections=project:agent-studio',
     });
 
     assert.equal(res.statusCode, 200);
@@ -157,7 +157,7 @@ describe('GET /api/library/graph/resolve', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/library/graph/resolve?query=harness&collections=project:cat-cafe',
+      url: '/api/library/graph/resolve?query=harness&collections=project:agent-studio',
     });
 
     assert.equal(res.statusCode, 200);
@@ -251,14 +251,14 @@ describe('GET /api/library/graph/resolve', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/library/graph/resolve?query=F301&collections=project:cat-cafe&depth=0',
+      url: '/api/library/graph/resolve?query=F301&collections=project:agent-studio&depth=0',
     });
 
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.status, 'graph');
     assert.equal(body.graph.nodes.length, 1);
-    assert.equal(body.graph.nodes[0].collectionId, 'project:cat-cafe');
+    assert.equal(body.graph.nodes[0].collectionId, 'project:agent-studio');
     assert.equal(body.graph.nodes[0].title, 'Project Harness');
     assert.ok(!JSON.stringify(body).includes('Private Harness'));
   });

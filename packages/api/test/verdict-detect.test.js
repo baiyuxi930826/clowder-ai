@@ -15,7 +15,7 @@ import {
   hasHoldBallCall,
   hasReviewVerdict,
   shouldWarnVerdictWithoutPass,
-} from '../dist/domains/cats/services/agents/routing/verdict-detect.js';
+} from '../dist/domains/agents/services/agents/routing/verdict-detect.js';
 
 describe('F167 C2 AC-C7: hasReviewVerdict', () => {
   test('detects LGTM (case-insensitive)', () => {
@@ -169,9 +169,9 @@ describe('F167 C2 AC-C7: detectMatchedVerdictKeyword (F192 build verdict 2026-06
 });
 
 describe('F167 C2 AC-C7: hasHoldBallCall', () => {
-  test('detects cat_cafe_hold_ball in tool names', () => {
-    assert.equal(hasHoldBallCall(['cat_cafe_hold_ball']), true);
-    assert.equal(hasHoldBallCall(['cat_cafe_post_message', 'cat_cafe_hold_ball']), true);
+  test('detects agent_studio_hold_ball in tool names', () => {
+    assert.equal(hasHoldBallCall(['agent_studio_hold_ball']), true);
+    assert.equal(hasHoldBallCall(['agent_studio_post_message', 'agent_studio_hold_ball']), true);
   });
 
   test('empty tool names → false', () => {
@@ -179,12 +179,12 @@ describe('F167 C2 AC-C7: hasHoldBallCall', () => {
   });
 
   test('other tools only → false', () => {
-    assert.equal(hasHoldBallCall(['cat_cafe_post_message', 'cat_cafe_multi_mention']), false);
+    assert.equal(hasHoldBallCall(['agent_studio_post_message', 'agent_studio_multi_mention']), false);
   });
 
-  test('accepts string prefix cat_cafe_hold_ball* (provider variants)', () => {
-    // Some providers wrap MCP tool names with prefixes like mcp__cat-cafe__cat_cafe_hold_ball
-    assert.equal(hasHoldBallCall(['mcp__cat-cafe__cat_cafe_hold_ball']), true);
+  test('accepts string prefix agent_studio_hold_ball* (provider variants)', () => {
+    // Some providers wrap MCP tool names with prefixes like mcp__agent-studio__agent_studio_hold_ball
+    assert.equal(hasHoldBallCall(['mcp__agent-studio__agent_studio_hold_ball']), true);
   });
 });
 
@@ -195,7 +195,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'LGTM, all tests pass',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
       }),
       true,
     );
@@ -207,7 +207,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'LGTM\n@co-creator review done',
         lineStartMentions: ['you'],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
       }),
       false,
     );
@@ -218,20 +218,20 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
       shouldWarnVerdictWithoutPass({
         text: 'P1 found, waiting on CI',
         lineStartMentions: [],
-        toolNames: ['cat_cafe_hold_ball'],
-        structuredTargetCats: [],
+        toolNames: ['agent_studio_hold_ball'],
+        structuredTargetAgents: [],
       }),
       false,
     );
   });
 
-  test('verdict + structured routing (post_message.targetCats) → false (MCP ball-pass)', () => {
+  test('verdict + structured routing (post_message.targetAgents) → false (MCP ball-pass)', () => {
     assert.equal(
       shouldWarnVerdictWithoutPass({
         text: 'LGTM, review done',
         lineStartMentions: [],
-        toolNames: ['cat_cafe_post_message'],
-        structuredTargetCats: ['opus'],
+        toolNames: ['agent_studio_post_message'],
+        structuredTargetAgents: ['opus'],
       }),
       false,
     );
@@ -242,8 +242,8 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
       shouldWarnVerdictWithoutPass({
         text: '修改建议：重命名 foo',
         lineStartMentions: [],
-        toolNames: ['cat_cafe_multi_mention'],
-        structuredTargetCats: ['opus', 'gemini'],
+        toolNames: ['agent_studio_multi_mention'],
+        structuredTargetAgents: ['opus', 'gemini'],
       }),
       false,
     );
@@ -255,7 +255,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'let me think more before replying',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
       }),
       false,
     );
@@ -267,7 +267,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: '修改建议：重命名 foo → bar',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
       }),
       true,
     );
@@ -280,16 +280,16 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'LGTM, maybe ask @codex to double check',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
       }),
       true,
     );
   });
 
   test('verdict + co-creator line-start mention (hasCoCreatorLineStartMention=true) → false (砚砚 GPT-5.5 fix)', () => {
-    // 2026-04-25 false-positive root cause: parseA2AMentions only parses cat handles,
+    // 2026-04-25 false-positive root cause: parseA2AMentions only parses agent handles,
     // never returns co-creator handles like 'you'. route-serial passes that empty
-    // array to shouldWarnVerdictWithoutPass, so a cat ending its summary report with
+    // array to shouldWarnVerdictWithoutPass, so a agent ending its summary report with
     // line-start `@co-creator` (legitimate ball-pass to co-creator) gets flagged as
     // "verdict without pass". Fix: route-serial computes hasCoCreatorLineStartMention
     // via detectUserMention and passes it; shouldWarnVerdictWithoutPass treats it as
@@ -299,7 +299,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: '放行延续到 abc12345\n\n@co-creator',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
         hasCoCreatorLineStartMention: true,
       }),
       false,
@@ -313,7 +313,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'LGTM, ask @co-creator to confirm later',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
         hasCoCreatorLineStartMention: false,
       }),
       true,
@@ -326,7 +326,7 @@ describe('F167 C2 AC-C7: shouldWarnVerdictWithoutPass', () => {
         text: 'P1 已修\n\n@co-creator',
         lineStartMentions: [],
         toolNames: [],
-        structuredTargetCats: [],
+        structuredTargetAgents: [],
         hasCoCreatorLineStartMention: true,
       }),
       false,

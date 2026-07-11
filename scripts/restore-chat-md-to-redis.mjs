@@ -6,10 +6,10 @@ import path from 'node:path';
 import process from 'node:process';
 import Redis from 'ioredis';
 
-const CAT_SPEAKERS = [
-  { catId: 'opus', tokens: ['布偶', 'opus', 'claude'] },
-  { catId: 'codex', tokens: ['缅因', 'codex', 'maine'] },
-  { catId: 'gemini', tokens: ['暹罗', 'gemini'] },
+const AGENT_SPEAKERS = [
+  { agentId: 'opus', tokens: ['Ethan', 'opus', 'claude'] },
+  { agentId: 'codex', tokens: ['Owen', 'codex', 'maine'] },
+  { agentId: 'gemini', tokens: ['Andy', 'gemini'] },
 ];
 const HELP = `Usage: node scripts/restore-chat-md-to-redis.mjs [--apply --yes] [--redis-url <url>] [--docs-root <dir>] [--user-id <id>]
 
@@ -70,17 +70,17 @@ function parseDateBase(text) {
   return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) };
 }
 
-function speakerToCatId(raw) {
+function speakerToAgentId(raw) {
   const s = raw.trim().toLowerCase();
-  for (const r of CAT_SPEAKERS) if (r.tokens.some((t) => s.includes(t))) return r.catId;
+  for (const r of AGENT_SPEAKERS) if (r.tokens.some((t) => s.includes(t))) return r.agentId;
   return null;
 }
 
 function parseMentions(content) {
   const got = new Set();
-  if (/@(布偶|opus)/i.test(content)) got.add('opus');
-  if (/@(缅因|codex)/i.test(content)) got.add('codex');
-  if (/@(暹罗|gemini)/i.test(content)) got.add('gemini');
+  if (/@(Ethan|opus)/i.test(content)) got.add('opus');
+  if (/@(Owen|codex)/i.test(content)) got.add('codex');
+  if (/@(Andy|gemini)/i.test(content)) got.add('gemini');
   return [...got];
 }
 
@@ -107,8 +107,8 @@ function parseConversation(file, userId) {
     .split(/[，,]/)
     .map((v) => v.trim())
     .filter(Boolean)) {
-    const catId = speakerToCatId(p);
-    if (catId) participants.add(catId);
+    const agentId = speakerToAgentId(p);
+    if (agentId) participants.add(agentId);
   }
 
   const lines = text.split(/\r?\n/);
@@ -122,9 +122,9 @@ function parseConversation(file, userId) {
     if (!cur) return;
     const content = cleanContent(cur.lines);
     if (!content) return;
-    const catId = speakerToCatId(cur.speaker);
+    const agentId = speakerToAgentId(cur.speaker);
     const mentions = parseMentions(content);
-    if (catId) participants.add(catId);
+    if (agentId) participants.add(agentId);
     for (const m of mentions) participants.add(m);
     messages.push({
       sourceFile: file,
@@ -134,7 +134,7 @@ function parseConversation(file, userId) {
       speaker: cur.speaker,
       timestamp: cur.ts,
       userId,
-      catId,
+      agentId,
       content,
       mentions,
     });
@@ -198,7 +198,7 @@ function buildRecovery(conversations, userId) {
   for (const m of msgs) {
     const t = threads.get(m.threadId);
     if (!t) continue;
-    if (m.catId) t.participants.add(m.catId);
+    if (m.agentId) t.participants.add(m.agentId);
     m.mentions.forEach((x) => t.participants.add(x));
     t.createdAt = Math.min(t.createdAt, m.timestamp);
     t.lastActiveAt = Math.max(t.lastActiveAt, m.timestamp);
@@ -221,7 +221,7 @@ async function backupBeforeApply(redis) {
   if (!dir || !dbfile) return null;
   const source = path.join(dir, dbfile);
   if (!fs.existsSync(source)) return null;
-  const backupDir = path.join(os.homedir(), '.cat-cafe', 'redis-backups', 'recovery');
+  const backupDir = path.join(os.homedir(), '.agent-studio', 'redis-backups', 'recovery');
   fs.mkdirSync(backupDir, { recursive: true });
   const stamp = new Date()
     .toISOString()
@@ -242,7 +242,7 @@ async function countMsgKeysRaw(redisUrl) {
     let cursor = '0';
     let total = 0;
     do {
-      const out = await raw.scan(cursor, 'MATCH', 'cat-cafe:msg:*', 'COUNT', 1000);
+      const out = await raw.scan(cursor, 'MATCH', 'agent-studio:msg:*', 'COUNT', 1000);
       cursor = out[0];
       total += out[1].length;
     } while (cursor !== '0');
@@ -280,7 +280,7 @@ async function applyRecovery(redis, data) {
       id: m.id,
       threadId: m.threadId,
       userId: m.userId,
-      catId: m.catId ?? '',
+      agentId: m.agentId ?? '',
       content: m.content,
       contentBlocks: '',
       metadata: '',
@@ -290,7 +290,7 @@ async function applyRecovery(redis, data) {
     pipe.zadd('msg:timeline', String(m.timestamp), m.id);
     pipe.zadd(`msg:user:${m.userId}`, String(m.timestamp), m.id);
     pipe.zadd(`msg:thread:${m.threadId}`, String(m.timestamp), m.id);
-    for (const catId of m.mentions) pipe.zadd(`msg:mentions:${catId}`, String(m.timestamp), m.id);
+    for (const agentId of m.mentions) pipe.zadd(`msg:mentions:${agentId}`, String(m.timestamp), m.id);
     n += 4 + m.mentions.length;
     if (n >= 400) await flush();
   }
@@ -302,7 +302,7 @@ async function main() {
   const files = walkMdFiles(args.docsRoot);
   const conversations = files.map((f) => parseConversation(f, args.userId)).filter(Boolean);
   const data = buildRecovery(conversations, args.userId);
-  const redis = new Redis(args.redisUrl, { keyPrefix: 'cat-cafe:' });
+  const redis = new Redis(args.redisUrl, { keyPrefix: 'agent-studio:' });
   await redis.ping();
   const beforeDbsize = Number(await redis.dbsize());
   const beforeMsgKeys = await countMsgKeysRaw(args.redisUrl);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
 import { ClientStep, type DetectedClient } from './first-run-quest/ClientStep';
 import { ConfigStep } from './first-run-quest/ConfigStep';
@@ -13,7 +13,7 @@ type WizardStep = 'template' | 'client' | 'config' | 'creating' | 'done';
 interface FirstRunQuestWizardProps {
   open: boolean;
   onClose: () => void;
-  onCreated: (questThreadId: string, catName: string) => void;
+  onCreated: (questThreadId: string, agentName: string) => void;
 }
 
 const STEP_TITLES: Record<WizardStep, string> = {
@@ -25,13 +25,13 @@ const STEP_TITLES: Record<WizardStep, string> = {
 };
 
 export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestWizardProps) {
-  const { refresh } = useCatData();
+  const { refresh } = useAgentData();
   const [step, setStep] = useState<WizardStep>('template');
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateCard | null>(null);
   const [selectedClient, setSelectedClient] = useState<DetectedClient | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Track created cat to avoid orphans on thread-creation retry
-  const createdCatRef = useRef<{ id: string; name: string } | null>(null);
+  // Track created agent to avoid orphans on thread-creation retry
+  const createdAgentRef = useRef<{ id: string; name: string } | null>(null);
 
   // Reset wizard state when reopening modal
   useEffect(() => {
@@ -40,19 +40,19 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
       setSelectedTemplate(null);
       setSelectedClient(null);
       setError(null);
-      createdCatRef.current = null;
+      createdAgentRef.current = null;
     }
   }, [open]);
 
   const handleTemplateSelect = useCallback((template: TemplateCard) => {
     setSelectedTemplate(template);
-    createdCatRef.current = null; // invalidate — inputs changed
+    createdAgentRef.current = null; // invalidate — inputs changed
     setStep('client');
   }, []);
 
   const handleClientSelect = useCallback((client: DetectedClient) => {
     setSelectedClient(client);
-    createdCatRef.current = null; // invalidate — inputs changed
+    createdAgentRef.current = null; // invalidate — inputs changed
     setStep('config');
   }, []);
 
@@ -62,16 +62,16 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
       setStep('creating');
       setError(null);
       try {
-        // Reuse previously created cat if thread creation failed on a prior attempt
-        let createdCatId: string;
-        let createdCatName: string;
+        // Reuse previously created agent if thread creation failed on a prior attempt
+        let createdAgentId: string;
+        let createdAgentName: string;
 
-        if (createdCatRef.current) {
-          createdCatId = createdCatRef.current.id;
-          createdCatName = createdCatRef.current.name;
-          // Reconcile config: if user changed accountRef/model since the cat was
-          // created, PATCH the existing cat so the bound config stays in sync.
-          const patchRes = await apiFetch(`/api/cats/${encodeURIComponent(createdCatId)}`, {
+        if (createdAgentRef.current) {
+          createdAgentId = createdAgentRef.current.id;
+          createdAgentName = createdAgentRef.current.name;
+          // Reconcile config: if user changed accountRef/model since the agent was
+          // created, PATCH the existing agent so the bound config stays in sync.
+          const patchRes = await apiFetch(`/api/agents/${encodeURIComponent(createdAgentId)}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -79,17 +79,17 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
               defaultModel: config.model,
             }),
           });
-          if (!patchRes.ok) throw new Error('猫猫配置更新失败');
+          if (!patchRes.ok) throw new Error('Agent 配置更新失败');
         } else {
           const suffix = Date.now().toString(36).slice(-4);
-          const catId = `${selectedTemplate.id}-${suffix}`;
-          const catName = selectedTemplate.nickname ?? selectedTemplate.name;
+          const agentId = `${selectedTemplate.id}-${suffix}`;
+          const agentName = selectedTemplate.nickname ?? selectedTemplate.name;
 
-          const createRes = await apiFetch('/api/cats', {
+          const createRes = await apiFetch('/api/agents', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              catId,
+              agentId,
               name: selectedTemplate.name,
               displayName: selectedTemplate.name,
               nickname: selectedTemplate.nickname,
@@ -113,24 +113,24 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
             throw new Error(body.error ?? `创建失败 (${createRes.status})`);
           }
 
-          const catBody = (await createRes.json()) as { cat?: { id: string; displayName: string } };
-          createdCatId = catBody.cat?.id ?? catId;
-          createdCatName = catBody.cat?.displayName ?? catName;
-          createdCatRef.current = { id: createdCatId, name: createdCatName };
+          const agentBody = (await createRes.json()) as { agent?: { id: string; displayName: string } };
+          createdAgentId = agentBody.agent?.id ?? agentId;
+          createdAgentName = agentBody.agent?.displayName ?? agentName;
+          createdAgentRef.current = { id: createdAgentId, name: createdAgentName };
 
           await refresh();
         }
 
-        // Create bootcamp thread at phase-1-intro (wizard already handled cat selection).
+        // Create bootcamp thread at phase-1-intro (wizard already handled agent selection).
         const bootcampRes = await apiFetch('/api/threads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            title: '🎓 猫猫训练营',
+            title: '🎓 Agent 新手工作流',
             bootcampState: {
               v: 1,
               phase: 'phase-1-intro',
-              leadCat: createdCatId,
+              leadAgent: createdAgentId,
               startedAt: Date.now(),
             },
           }),
@@ -143,7 +143,7 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
         const thread = (await bootcampRes.json()) as { id: string };
 
         setStep('done');
-        onCreated(thread.id, createdCatName);
+        onCreated(thread.id, createdAgentName);
       } catch (err) {
         setError(err instanceof Error ? err.message : '创建失败');
         setStep('config');
@@ -174,16 +174,16 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
         <div className="flex items-center justify-between border-b border-[var(--semantic-warning-surface)] px-6 py-4">
           <div className="flex items-center gap-3">
             {canGoBack && (
-              <button type="button" onClick={handleBack} className="text-sm text-cafe-muted hover:text-cafe-secondary">
+              <button type="button" onClick={handleBack} className="text-sm text-studio-muted hover:text-studio-secondary">
                 ← 上一步
               </button>
             )}
-            <h3 className="text-base font-semibold text-cafe">{STEP_TITLES[step]}</h3>
+            <h3 className="text-base font-semibold text-studio">{STEP_TITLES[step]}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-xl leading-none text-cafe-muted hover:text-cafe-secondary"
+            className="text-xl leading-none text-studio-muted hover:text-studio-secondary"
             aria-label="关闭"
           >
             ×
@@ -210,14 +210,14 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
           {step === 'creating' && (
             <div className="flex flex-col items-center py-12">
               <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-conn-amber-ring border-t-amber-600" />
-              <p className="text-sm text-cafe-muted">正在创建你的第一只猫猫...</p>
+              <p className="text-sm text-studio-muted">正在创建你的第一个能力通道...</p>
             </div>
           )}
           {step === 'done' && (
             <div className="flex flex-col items-center py-12">
               <div className="mb-3 text-4xl">🎉</div>
-              <p className="text-base font-semibold text-cafe">猫猫已就位！</p>
-              <p className="mt-1 text-sm text-cafe-muted">正在跳转到教程线程...</p>
+              <p className="text-base font-semibold text-studio">能力通道已就位！</p>
+              <p className="mt-1 text-sm text-studio-muted">正在跳转到教程线程...</p>
             </div>
           )}
         </div>

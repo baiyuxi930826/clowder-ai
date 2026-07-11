@@ -26,12 +26,12 @@ describe('F232 thread artifacts — Redis-backed (AC-A6)', { skip: redisIsolatio
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'F232ThreadArtifacts');
-    RedisMessageStore = (await import('../dist/domains/cats/services/stores/redis/RedisMessageStore.js'))
+    RedisMessageStore = (await import('../dist/domains/agents/services/stores/redis/RedisMessageStore.js'))
       .RedisMessageStore;
-    const aggMod = await import('../dist/domains/cats/services/agents/routing/thread-artifacts-aggregator.js');
+    const aggMod = await import('../dist/domains/agents/services/agents/routing/thread-artifacts-aggregator.js');
     aggregateThreadArtifacts = aggMod.aggregateThreadArtifacts;
     collectAllThreadMessages = aggMod.collectAllThreadMessages;
-    createRedisClient = (await import('@cat-cafe/shared/utils')).createRedisClient;
+    createRedisClient = (await import('@agent-studio/shared/utils')).createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
       await redis.ping();
@@ -78,7 +78,7 @@ describe('F232 thread artifacts — Redis-backed (AC-A6)', { skip: redisIsolatio
     for (const { ts, block } of rows) {
       await store.append({
         userId: 'u',
-        catId: 'opus-48',
+        agentId: 'opus-48',
         content: '',
         mentions: [],
         timestamp: ts,
@@ -114,7 +114,7 @@ describe('F232 thread artifacts — Redis-backed (AC-A6)', { skip: redisIsolatio
     const append = (ts, fileName, deliveryStatus) =>
       store.append({
         userId: 'u',
-        catId: 'opus-48',
+        agentId: 'opus-48',
         content: '',
         mentions: [],
         timestamp: ts,
@@ -150,7 +150,7 @@ describe('F232 thread artifacts — Redis-backed (AC-A6)', { skip: redisIsolatio
   it('thread index isolates: getByThread(other) does not leak this thread artifacts', async () => {
     await store.append({
       userId: 'u',
-      catId: 'opus-48',
+      agentId: 'opus-48',
       content: '',
       mentions: [],
       timestamp: Date.now(),

@@ -7,7 +7,7 @@ import {
   ANTIGRAVITY_IDE_READ_TOOL_NAMES,
   AntigravityIdeReadToolExecutor,
   filterAndTruncateRipgrepJsonForTest,
-} from '../dist/domains/cats/services/agents/providers/antigravity/executors/IdeReadToolExecutor.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/executors/IdeReadToolExecutor.js';
 
 function base64(value) {
   return Buffer.from(value, 'utf8').toString('base64');
@@ -168,6 +168,20 @@ describe('AntigravityIdeReadToolExecutor', () => {
   });
 
   test('grep_search preserves colon-bearing file paths when re-filtering results', async () => {
+    if (process.platform === 'win32') {
+      const stdout = JSON.stringify({
+        type: 'match',
+        data: {
+          path: { text: 'src/safe.pem:note.txt' },
+          lines: { text: 'colon needle\n' },
+          line_number: 1,
+        },
+      });
+      const output = filterAndTruncateRipgrepJsonForTest(stdout);
+      assert.match(output, /src\/safe\.pem:note\.txt:1:colon needle/);
+      return;
+    }
+
     const root = makeWorkspace();
     fs.writeFileSync(path.join(root, 'src', 'safe.pem:note.txt'), 'colon needle\n');
     const executor = new AntigravityIdeReadToolExecutor('grep_search');

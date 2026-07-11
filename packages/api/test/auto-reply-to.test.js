@@ -1,8 +1,8 @@
 /**
  * F121 Enhancement: Auto-replyTo for A2A-triggered invocations
  *
- * When a cat is invoked via @mention (A2A), the system should auto-fill
- * replyTo with the trigger message ID — the cat should NOT need to
+ * When a agent is invoked via @mention (A2A), the system should auto-fill
+ * replyTo with the trigger message ID — the agent should NOT need to
  * explicitly pass it.
  *
  * RED → GREEN → REFACTOR
@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   const messages = [];
@@ -34,11 +34,11 @@ describe('auto-replyTo for A2A invocations', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     registry = new InvocationRegistry();
@@ -55,16 +55,16 @@ describe('auto-replyTo for A2A invocations', () => {
       messageStore,
       socketManager,
       invocationRecordStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     return app;
   }
 
-  test('auto-fills replyTo from trigger message when cat does not pass replyTo', async () => {
-    // 1. Simulate the trigger message (cat A @mentions cat B)
+  test('auto-fills replyTo from trigger message when agent does not pass replyTo', async () => {
+    // 1. Simulate the trigger message (agent A @mentions agent B)
     const triggerMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '请帮忙看一下\n@codex',
       mentions: ['codex'],
       timestamp: Date.now(),
@@ -75,7 +75,7 @@ describe('auto-replyTo for A2A invocations', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       idempotencyKey: `a2a:${triggerMsg.id}:codex`,
     });
@@ -85,7 +85,7 @@ describe('auto-replyTo for A2A invocations', () => {
     });
 
     // 3. Create InvocationRegistry record with parentInvocationId
-    //    (as invokeSingleCat does for A2A-triggered cats)
+    //    (as invokeSingleAgent does for A2A-triggered agents)
     const { invocationId, callbackToken } = await registry.create(
       'user-1',
       'codex',
@@ -93,7 +93,7 @@ describe('auto-replyTo for A2A invocations', () => {
       createResult.invocationId, // parentInvocationId
     );
 
-    // 4. Cat B calls post_message WITHOUT replyTo
+    // 4. Agent B calls post_message WITHOUT replyTo
     const app = await createApp();
     const response = await app.inject({
       method: 'POST',
@@ -122,7 +122,7 @@ describe('auto-replyTo for A2A invocations', () => {
     assert.ok(broadcastMsg, 'Message should be broadcast');
     assert.equal(broadcastMsg.replyTo, triggerMsg.id, 'Broadcast should include replyTo');
     assert.ok(broadcastMsg.replyPreview, 'Broadcast should include replyPreview');
-    assert.equal(broadcastMsg.replyPreview.senderCatId, 'opus');
+    assert.equal(broadcastMsg.replyPreview.senderAgentId, 'opus');
   });
 
   // Worklist path tests → auto-reply-to-worklist.test.js (file size cap)
@@ -131,17 +131,17 @@ describe('auto-replyTo for A2A invocations', () => {
     // Trigger message
     const triggerMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '请看一下\n@codex',
       mentions: ['codex'],
       timestamp: Date.now(),
       threadId: 'thread-1',
     });
 
-    // A different message the cat wants to reply to explicitly
+    // A different message the agent wants to reply to explicitly
     const otherMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '用户的另一条消息',
       mentions: [],
       timestamp: Date.now(),
@@ -152,7 +152,7 @@ describe('auto-replyTo for A2A invocations', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       idempotencyKey: `a2a:${triggerMsg.id}:codex`,
     });
@@ -218,7 +218,7 @@ describe('auto-replyTo for A2A invocations', () => {
     // Trigger message exists in thread-1
     const triggerMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '请看\n@codex',
       mentions: ['codex'],
       timestamp: Date.now(),
@@ -229,7 +229,7 @@ describe('auto-replyTo for A2A invocations', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       idempotencyKey: `a2a:${triggerMsg.id}:codex:p3`,
     });
@@ -237,7 +237,7 @@ describe('auto-replyTo for A2A invocations', () => {
       userMessageId: triggerMsg.id,
     });
 
-    // But the cat's invocation is registered in thread-2
+    // But the agent's invocation is registered in thread-2
     // (simulates a cross-thread A2A where parent record's threadId doesn't match)
     const { invocationId, callbackToken } = await registry.create(
       'user-1',
@@ -269,7 +269,7 @@ describe('auto-replyTo for A2A invocations', () => {
     // Trigger message in thread-1
     const triggerMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '请看\n@codex',
       mentions: ['codex'],
       timestamp: Date.now(),
@@ -279,7 +279,7 @@ describe('auto-replyTo for A2A invocations', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       idempotencyKey: `a2a:${triggerMsg.id}:codex`,
     });
@@ -287,7 +287,7 @@ describe('auto-replyTo for A2A invocations', () => {
       userMessageId: triggerMsg.id,
     });
 
-    // Cat posts in thread-2 (cross-thread scenario — trigger was in thread-1)
+    // Agent posts in thread-2 (cross-thread scenario — trigger was in thread-1)
     const { invocationId, callbackToken } = await registry.create(
       'user-1',
       'codex',

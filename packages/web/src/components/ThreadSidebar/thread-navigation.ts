@@ -1,4 +1,4 @@
-export const CHAT_THREAD_ROUTE_EVENT = 'catcafe:thread-route-change';
+export const CHAT_THREAD_ROUTE_EVENT = 'agentstudio:thread-route-change';
 
 export interface ThreadNavigationWindow {
   dispatchEvent: (event: Event) => boolean;

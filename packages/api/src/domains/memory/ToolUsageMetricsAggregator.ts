@@ -6,7 +6,7 @@
  * when N < threshold instead of triggering false alarms.
  */
 
-import type { ToolEventLog } from '../cats/services/tool-usage/ToolEventLog.js';
+import type { ToolEventLog } from '../agents/services/tool-usage/ToolEventLog.js';
 
 export interface ToolUsageMetric {
   value: number | null;
@@ -40,13 +40,13 @@ export const N_THRESHOLDS = {
 const NUDGE_LOOKAHEAD_TURNS = 3;
 
 /**
- * Cold-start window — per (catId, threadId), first N memory-class MCP calls
+ * Cold-start window — per (agentId, threadId), first N memory-class MCP calls
  * count as cold-start. Matches AS-1 spec definition (F188 Phase F line 213):
  * "在任意 thread 前 5 次 memory-class MCP 调用中".
  *
  * FM-3 (list_recent_adoption_rate) denominator is scoped to this window so
  * non-cold-start traffic (deep-dive lookups, multi-step research) doesn't
- * dilute the "did the cat reach for list_recent at thread entry" signal.
+ * dilute the "did the agent reach for list_recent at thread entry" signal.
  */
 const COLD_START_MEMORY_CALL_WINDOW = 5;
 
@@ -81,25 +81,25 @@ export async function computeFromThreads(
   let totalSearchWithFallbackGrep = 0;
   let totalSearchSequences = 0;
   // 砚砚 cloud P1: FM-3 cold-start denominator. Counts only the first
-  // COLD_START_MEMORY_CALL_WINDOW memory-class calls per (catId, threadId).
+  // COLD_START_MEMORY_CALL_WINDOW memory-class calls per (agentId, threadId).
   let coldStartMemoryCalls = 0;
   let coldStartListRecentCalls = 0;
 
   for (const t of threads) {
     const events = await eventLog.readByThread(t.threadId);
-    // Per-cat cold-start counter scoped to this thread.
-    const coldStartCountByCat = new Map<string, number>();
+    // Per-agent cold-start counter scoped to this thread.
+    const coldStartCountByAgent = new Map<string, number>();
     for (const e of events) {
       if (e.toolName === 'search_evidence') totalSearch++;
       else if (e.toolName === 'graph_resolve') totalGraph++;
       else if (e.toolName === 'list_recent') totalRecent++;
 
       if (MEMORY_TOOL_NAMES.has(e.toolName)) {
-        const seen = coldStartCountByCat.get(e.catId) ?? 0;
+        const seen = coldStartCountByAgent.get(e.agentId) ?? 0;
         if (seen < COLD_START_MEMORY_CALL_WINDOW) {
           coldStartMemoryCalls++;
           if (e.toolName === 'list_recent') coldStartListRecentCalls++;
-          coldStartCountByCat.set(e.catId, seen + 1);
+          coldStartCountByAgent.set(e.agentId, seen + 1);
         }
       }
 
@@ -118,8 +118,8 @@ export async function computeFromThreads(
     // Aggregator links: if centerAnchor of event N appears in rankedCandidateAnchors
     // of event N-k (k≥1), that counts as a candidate selection with index = position.
     //
-    // 砚砚 cloud P1 (extended): only link prev↔center events with same catId so
-    // parallel cats' candidate lists don't get cross-attributed to each other.
+    // 砚砚 cloud P1 (extended): only link prev↔center events with same agentId so
+    // parallel agents' candidate lists don't get cross-attributed to each other.
     for (let i = 0; i < events.length; i++) {
       const center = events[i];
       if (!center || center.toolName !== 'graph_resolve') continue;
@@ -132,7 +132,7 @@ export async function computeFromThreads(
       for (let j = i - 1; j >= Math.max(0, i - 5); j--) {
         const prev = events[j];
         if (!prev || prev.toolName !== 'graph_resolve') continue;
-        if (prev.catId !== center.catId) continue; // parallel-cat scope guard
+        if (prev.agentId !== center.agentId) continue; // parallel-agent scope guard
         const prevSummary = prev.summary as { rankedCandidateAnchors?: unknown };
         const ranked = Array.isArray(prevSummary?.rankedCandidateAnchors)
           ? (prevSummary.rankedCandidateAnchors as unknown[])
@@ -181,9 +181,9 @@ export async function computeFromThreads(
       N_THRESHOLDS.candidateSelections,
     ),
     // 砚砚 cloud P1: FM-3 denominator scoped to cold-start memory tool calls only
-    // (first 5 memory-class calls per (catId, threadId)), per F188 Phase F line 222.
+    // (first 5 memory-class calls per (agentId, threadId)), per F188 Phase F line 222.
     // Mixing all memory traffic into the denominator made the metric unreliable
-    // for the "did the cat enter via list_recent at thread entry" signal.
+    // for the "did the agent enter via list_recent at thread entry" signal.
     listRecentAdoptionRate: pct(coldStartListRecentCalls, coldStartMemoryCalls, N_THRESHOLDS.toolCalls),
     nudgeFailureRate: pct(totalNudgeTrulyFailed, totalNudgeEmitted, N_THRESHOLDS.nudgeAnalyses),
     // Note: above 'sufficient' check is per-metric; an aggregate flag could be added later

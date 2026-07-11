@@ -11,7 +11,7 @@ function Resolve-BootstrapPython {
     # walks the same priority list as the *.sh sister script:
     #   1. System Python (PATH, AMD64 only on Windows ARM64)
     #   2. Reuse uv if the user already has it (never auto-installs uv)
-    #   3. Project-owned Python at ~/.cat-cafe/python/
+    #   3. Project-owned Python at ~/.agent-studio/python/
     #   4. Last resort: download python.org installer and silent-install
     #      to the project dir (PrependPath=0, no system pollution)
     #
@@ -51,10 +51,10 @@ function Assert-Python310 {
 
 function Assert-DiskSpace {
     param([int]$RequiredGB = 2)
-    # $env:CAT_CAFE_HOME is exported by python-resolve.ps1 (sourced via
+    # $env:AGENT_STUDIO_HOME is exported by python-resolve.ps1 (sourced via
     # Resolve-BootstrapPython before disk space gets checked). Fall back to
-    # legacy ~/.cat-cafe if a caller invokes Assert-DiskSpace standalone.
-    $targetDir = if ($env:CAT_CAFE_HOME) { $env:CAT_CAFE_HOME } else { Join-Path $HOME ".cat-cafe" }
+    # legacy ~/.agent-studio if a caller invokes Assert-DiskSpace standalone.
+    $targetDir = if ($env:AGENT_STUDIO_HOME) { $env:AGENT_STUDIO_HOME } else { Join-Path $HOME ".agent-studio" }
     if (-not (Test-Path $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
     $drive = (Resolve-Path $targetDir).Drive
     $freeGB = [math]::Floor((Get-PSDrive $drive.Name).Free / 1GB)

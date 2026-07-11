@@ -2,9 +2,9 @@
 /**
  * F128 chain protocol injection (砚砚 PR #809 review P1 — blocking).
  *
- * Server tells the woken cat explicitly that this is a cat-driven @-chain:
+ * Server tells the woken agent explicitly that this is a agent-driven @-chain:
  * order, handoff rule, who reports back. Without this, the workflow stalls
- * after one cat (server knows it's cat-driven, but the cat doesn't).
+ * after one agent (server knows it's agent-driven, but the agent doesn't).
  *
  * These tests live separately from proposal-approve-dispatch.test.js to honor
  * the AC-X1 ≤350-line file cap.
@@ -12,16 +12,16 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 chain protocol injection', () => {
-  test('approve injects chain protocol with order + handoff instructions when preferredCats has multiple cats', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+  test('approve injects chain protocol with order + handoff instructions when preferredAgents has multiple agents', async () => {
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: [], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: [], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -40,7 +40,7 @@ describe('F128 chain protocol injection', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: '开玩!', preferredCats: ['kimi', 'gemini', 'codex'] },
+          body: { initialMessage: '开玩!', preferredAgents: ['kimi', 'gemini', 'codex'] },
         })
       ).body,
     );
@@ -59,14 +59,14 @@ describe('F128 chain protocol injection', () => {
     const kimiIdx = orderLine.indexOf('kimi');
     const geminiIdx = orderLine.indexOf('gemini');
     const codexIdx = orderLine.indexOf('codex');
-    assert.ok(kimiIdx >= 0 && geminiIdx > kimiIdx && codexIdx > geminiIdx, 'order must follow preferredCats');
+    assert.ok(kimiIdx >= 0 && geminiIdx > kimiIdx && codexIdx > geminiIdx, 'order must follow preferredAgents');
     // F128 Phase AA (AC-AA1): default reportingMode is now final-only. The serial
     // chain order ends with "→ 回到主 Thread" (default final-only returns results).
     assert.ok(orderLine.includes('回到主 Thread'), 'AC-AA1: default final-only chain order DOES return to 主 Thread');
 
-    assert.ok(enqueued.includes('行首独立一行'), 'must instruct cats to use line-start @-mention for handoff');
+    assert.ok(enqueued.includes('行首独立一行'), 'must instruct agents to use line-start @-mention for handoff');
     assert.ok(
-      enqueued.includes('cat_cafe_cross_post_message'),
+      enqueued.includes('agent_studio_cross_post_message'),
       'default final-only mentions cross_post for report-back',
     );
     assert.ok(
@@ -86,11 +86,11 @@ describe('F128 chain protocol injection', () => {
     // #ideate thread") would force every spawned proposal into parallel mode
     // regardless of what the user typed in initialMessage. Pin the contract:
     // user intent comes from the raw user-typed initialMessage only.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: [], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: [], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -111,7 +111,7 @@ describe('F128 chain protocol injection', () => {
           userId: 'alice',
           threadId: source.id,
           // Raw user intent: serial chain, no #ideate tag.
-          body: { initialMessage: '开玩!', preferredCats: ['kimi', 'gemini', 'codex'] },
+          body: { initialMessage: '开玩!', preferredAgents: ['kimi', 'gemini', 'codex'] },
         })
       ).body,
     );
@@ -132,9 +132,9 @@ describe('F128 chain protocol injection', () => {
     );
 
     assert.deepEqual(
-      entries[0].targetCats,
+      entries[0].targetAgents,
       ['kimi'],
-      'serial proposal stays serial — only preferredCats[0] is woken, parent-title `#ideate` does NOT leak into parseIntent',
+      'serial proposal stays serial — only preferredAgents[0] is woken, parent-title `#ideate` does NOT leak into parseIntent',
     );
     assert.equal(
       entries[0].intent,
@@ -143,26 +143,26 @@ describe('F128 chain protocol injection', () => {
     );
   });
 
-  test('router.resolveTargetsAndIntent receives raw initialMessage — parent-title `@cat` mentions never reach the routing/persist boundary', async () => {
+  test('router.resolveTargetsAndIntent receives raw initialMessage — parent-title `@agent` mentions never reach the routing/persist boundary', async () => {
     // 砚砚 PR #809 round-3 P2 (round-4 P3 wording sharpened):
     // real router runs parseAllMentions + resolveTargets(persist=true) on
-    // its message arg, which means it BOTH (a) writes every mentioned cat
+    // its message arg, which means it BOTH (a) writes every mentioned agent
     // into the new sub-thread's participants via ThreadStore.addParticipants
-    // AND (b) feeds dispatch's `preferredCats?.[0] ?? resolved.targetCats[0]`
+    // AND (b) feeds dispatch's `preferredAgents?.[0] ?? resolved.targetAgents[0]`
     // fallback. Before this fix the enriched content was passed, so a
     // parent thread titled `Parent @opus thread` would silently wake `opus`
     // and persist `opus` into participants whenever the user proposed
-    // without preferredCats and without an @ in their raw initialMessage.
+    // without preferredAgents and without an @ in their raw initialMessage.
     //
     // What this test asserts directly: router input is the raw user-typed
     // initialMessage (`开玩!`), not enriched content. This is the UPSTREAM
     // cut — once we close it, the downstream effects (addParticipants
     // persistence + fallback wake) are guaranteed to never see parent-title
-    // @cat mentions because router is the only call path that reaches them.
+    // @agent mentions because router is the only call path that reaches them.
     // A separate downstream test would need to stub ThreadStore directly
     // to assert addParticipants was never invoked with `opus`; we rely on
     // the input-boundary assertion as the necessary and sufficient cut.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     let routerReceivedMessage = null;
     const router = {
@@ -170,11 +170,11 @@ describe('F128 chain protocol injection', () => {
         routerReceivedMessage = message;
         // Simulate the real router behaviour: parse @-mentions from input.
         const mentionMatches = message.match(/@(\w+)/g) ?? [];
-        const targetCats = mentionMatches.map((m) => m.slice(1));
+        const targetAgents = mentionMatches.map((m) => m.slice(1));
         return {
-          targetCats,
+          targetAgents,
           intent: { intent: 'execute' },
-          hasMentions: targetCats.length > 0,
+          hasMentions: targetAgents.length > 0,
         };
       },
     };
@@ -194,8 +194,8 @@ describe('F128 chain protocol injection', () => {
       (
         await ctx.propose({
           userId: 'alice',
-          // Raw user input: no @-mention, no preferredCats.
-          body: { initialMessage: '开玩!', preferredCats: [] },
+          // Raw user input: no @-mention, no preferredAgents.
+          body: { initialMessage: '开玩!', preferredAgents: [] },
           threadId: source.id,
         })
       ).body,
@@ -221,8 +221,8 @@ describe('F128 chain protocol injection', () => {
     );
 
     // Behavioural consequence: no phantom enqueue. user with empty
-    // preferredCats and no @ deserves an explicit "nobody to wake" warning,
-    // not a silent wake of @parent-title-cat.
+    // preferredAgents and no @ deserves an explicit "nobody to wake" warning,
+    // not a silent wake of @parent-title-agent.
     const entries = invocationQueue.list(body.threadId, 'alice');
     assert.equal(
       entries.length,
@@ -230,8 +230,8 @@ describe('F128 chain protocol injection', () => {
       'no enqueue — router resolved 0 targets from raw, dispatch fell through to warning',
     );
     assert.ok(
-      Array.isArray(body.warnings) && body.warnings.some((w) => w.includes('no target cats resolved')),
-      'response must surface the "no target cats resolved" warning instead of silently waking parent-title @cat',
+      Array.isArray(body.warnings) && body.warnings.some((w) => w.includes('no target agents resolved')),
+      'response must surface the "no target agents resolved" warning instead of silently waking parent-title @agent',
     );
 
     // The stored sub-thread first-message body still gets the enriched
@@ -246,12 +246,12 @@ describe('F128 chain protocol injection', () => {
     );
   });
 
-  test('approve omits chain protocol when preferredCats is empty (no chain to orchestrate)', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+  test('approve omits chain protocol when preferredAgents is empty (no chain to orchestrate)', async () => {
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: ['opus'], intent: { intent: 'execute' }, hasMentions: true };
+        return { targetAgents: ['opus'], intent: { intent: 'execute' }, hasMentions: true };
       },
     };
     const queueProcessor = {
@@ -270,7 +270,7 @@ describe('F128 chain protocol injection', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: '@opus help', preferredCats: [] },
+          body: { initialMessage: '@opus help', preferredAgents: [] },
         })
       ).body,
     );
@@ -281,7 +281,7 @@ describe('F128 chain protocol injection', () => {
     const entries = invocationQueue.list(body.threadId, 'alice');
     const enqueued = entries[0].content;
 
-    assert.ok(enqueued.includes('## 主 Thread'), 'main thread header still injected even without preferredCats');
-    assert.ok(!enqueued.includes('接力链路'), 'chain protocol section must be omitted when preferredCats is empty');
+    assert.ok(enqueued.includes('## 主 Thread'), 'main thread header still injected even without preferredAgents');
+    assert.ok(!enqueued.includes('接力链路'), 'chain protocol section must be omitted when preferredAgents is empty');
   });
 });

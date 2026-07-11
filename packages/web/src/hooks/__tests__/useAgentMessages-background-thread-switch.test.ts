@@ -24,7 +24,7 @@ import { resetSharedReplacedInvocations } from '../shared-replaced-invocations';
 import { type BackgroundAgentMessage, handleBackgroundAgentMessage } from '../useAgentMessages';
 
 let bgSeq = 0;
-const bgStreamRefs = new Map<string, { id: string; threadId: string; catId: string }>();
+const bgStreamRefs = new Map<string, { id: string; threadId: string; agentId: string }>();
 const finalizedBgRefs = new Map<string, string>();
 
 function simulate(msg: BackgroundAgentMessage) {
@@ -48,9 +48,9 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       threadStates: {},
       viewMode: 'single',
@@ -74,7 +74,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     useChatStore.getState().addMessageToThread('thread-a', {
       id: 'bubble-a',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       timestamp: now,
       isStreaming: true,
@@ -90,7 +90,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     // Stream chunk for thread-a arrives after switch
     simulate({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-a',
       content: ' world',
       timestamp: now + 1,
@@ -114,7 +114,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     useChatStore.getState().addMessageToThread('thread-a', {
       id: 'bubble-a',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'A:',
       timestamp: now,
       isStreaming: true,
@@ -124,7 +124,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     useChatStore.getState().addMessageToThread('thread-b', {
       id: 'bubble-b',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'B:',
       timestamp: now,
       isStreaming: true,
@@ -137,7 +137,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     // Interleave background events for both threads
     simulate({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-a',
       content: ' aaa',
       timestamp: now + 1,
@@ -145,7 +145,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     });
     simulate({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-b',
       content: ' bbb',
       timestamp: now + 2,
@@ -153,7 +153,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     });
     simulate({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-a',
       content: ' aaa2',
       timestamp: now + 3,
@@ -177,14 +177,14 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     useChatStore.getState().addMessageToThread('thread-a', {
       id: 'bubble-a',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       timestamp: now,
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-a' } },
     });
-    useChatStore.getState().updateThreadCatStatus('thread-a', 'opus', 'streaming');
+    useChatStore.getState().updateThreadAgentStatus('thread-a', 'opus', 'streaming');
 
     // Real-world flow: a stream chunk binds bgStreamRefs to the bubble first;
     // without this, stopTrackedStream() short-circuits and never finalizes
@@ -192,7 +192,7 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
     // if the done path stopped calling setThreadMessageStreaming(false).
     simulate({
       type: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-a',
       content: ' more',
       timestamp: now + 1,
@@ -205,22 +205,22 @@ describe('F173 AC-B4 — thread switch ghost-bubble fixture', () => {
 
     simulate({
       type: 'done',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-a',
       timestamp: now + 2,
       invocationId: 'inv-a',
     });
 
     const tsA = useChatStore.getState().getThreadState('thread-a');
-    expect(tsA.catStatuses.opus).toBe('done');
+    expect(tsA.agentStatuses.opus).toBe('done');
     // Critical: bubble must be fully finalized (not just status flipped to done).
     // stopTrackedStream() must have called setThreadMessageStreaming(false) and
     // cleared bgStreamRefs. AC-B4's terminal correctness lives here.
     expect(tsA.messages[0].isStreaming).toBe(false);
     expect(bgStreamRefs.get('thread-a::opus')).toBeUndefined();
 
-    // Current (thread-b) flat catStatuses must not have been touched
-    const flatCatStatuses = useChatStore.getState().catStatuses;
-    expect(flatCatStatuses.opus).toBeUndefined();
+    // Current (thread-b) flat agentStatuses must not have been touched
+    const flatAgentStatuses = useChatStore.getState().agentStatuses;
+    expect(flatAgentStatuses.opus).toBeUndefined();
   });
 });

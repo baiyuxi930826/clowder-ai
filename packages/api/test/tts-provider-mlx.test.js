@@ -8,18 +8,18 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { calculateTimeout, MlxAudioTtsProvider } from '../dist/domains/cats/services/tts/MlxAudioTtsProvider.js';
+import { calculateTimeout, MlxAudioTtsProvider } from '../dist/domains/agents/services/tts/MlxAudioTtsProvider.js';
 import { setServiceConfig } from '../dist/domains/services/service-config.js';
 
 describe('MlxAudioTtsProvider', () => {
   const originalFetch = globalThis.fetch;
-  const originalServicesConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
+  const originalServicesConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
   const originalTtsUrl = process.env.TTS_URL;
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
-    if (originalServicesConfig === undefined) delete process.env.CAT_CAFE_SERVICES_CONFIG;
-    else process.env.CAT_CAFE_SERVICES_CONFIG = originalServicesConfig;
+    if (originalServicesConfig === undefined) delete process.env.AGENT_STUDIO_SERVICES_CONFIG;
+    else process.env.AGENT_STUDIO_SERVICES_CONFIG = originalServicesConfig;
     if (originalTtsUrl === undefined) delete process.env.TTS_URL;
     else process.env.TTS_URL = originalTtsUrl;
   });
@@ -65,7 +65,7 @@ describe('MlxAudioTtsProvider', () => {
 
   it('uses the persisted TTS service port when baseUrl is omitted', async () => {
     const configDir = mkdtempSync(join(tmpdir(), 'tts-provider-config-'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(configDir, 'services.json');
     delete process.env.TTS_URL;
     setServiceConfig('mlx-tts', { enabled: true, installed: true, port: 19982 });
     let capturedUrl;
@@ -90,7 +90,7 @@ describe('MlxAudioTtsProvider', () => {
   // takes effect without restarting the API.
   it('picks up a reconfigured port on the next synthesize without rebuild', async () => {
     const configDir = mkdtempSync(join(tmpdir(), 'tts-provider-reconfig-'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(configDir, 'services.json');
     delete process.env.TTS_URL;
     setServiceConfig('mlx-tts', { enabled: false, installed: true, port: 19982 });
     const capturedUrls = [];

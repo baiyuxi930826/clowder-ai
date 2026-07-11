@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-describe('global accounts (clowder-ai#340)', () => {
+describe('global accounts (baiyuxi-agent-studio#340)', () => {
   let globalRoot;
   let projectRoot;
   let previousGlobalRoot;
@@ -14,18 +14,18 @@ describe('global accounts (clowder-ai#340)', () => {
   beforeEach(async () => {
     globalRoot = await mkdtemp(join(tmpdir(), 'global-accounts-'));
     projectRoot = await mkdtemp(join(tmpdir(), 'project-accounts-'));
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     previousHome = process.env.HOME;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
-    // Isolate homedir so the homedir migration doesn't pick up real ~/.cat-cafe/ files
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
+    // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
     process.env.HOME = globalRoot;
-    await mkdir(join(globalRoot, '.cat-cafe'), { recursive: true });
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(globalRoot, '.agent-studio'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
   });
 
   afterEach(async () => {
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     if (previousHome === undefined) delete process.env.HOME;
     else process.env.HOME = previousHome;
     await rm(globalRoot, { recursive: true, force: true });
@@ -53,7 +53,7 @@ describe('global accounts (clowder-ai#340)', () => {
     assert.deepEqual(result.claude, { authType: 'oauth', protocol: 'anthropic' });
 
     // Verify it's in global path
-    const raw = await readFile(join(globalRoot, '.cat-cafe', 'accounts.json'), 'utf-8');
+    const raw = await readFile(join(globalRoot, '.agent-studio', 'accounts.json'), 'utf-8');
     const parsed = JSON.parse(raw);
     assert.equal(parsed.claude.protocol, 'anthropic');
   });
@@ -82,7 +82,7 @@ describe('global accounts (clowder-ai#340)', () => {
     // Write a catalog with accounts section in project
     const catalog = {
       version: 2,
-      breeds: [],
+      roles: [],
       roster: {},
       reviewPolicy: {},
       accounts: {
@@ -90,7 +90,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'my-glm': { authType: 'api_key', protocol: 'openai', baseUrl: 'https://open.bigmodel.cn/api/paas/v4' },
       },
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
 
     // First read triggers migration
     const result = readCatalogAccounts(projectRoot);
@@ -104,7 +104,7 @@ describe('global accounts (clowder-ai#340)', () => {
     assert.ok(globalAccounts['my-glm']);
 
     // Project catalog keeps accounts section untouched (rollback compat)
-    const catalogRaw = await readFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), 'utf-8');
+    const catalogRaw = await readFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), 'utf-8');
     const updatedCatalog = JSON.parse(catalogRaw);
     assert.ok(updatedCatalog.accounts?.claude, 'project accounts preserved for rollback compat');
     assert.ok(updatedCatalog.accounts?.['my-glm'], 'project accounts preserved for rollback compat');
@@ -124,7 +124,7 @@ describe('global accounts (clowder-ai#340)', () => {
     // Write project catalog with an equivalent key + a new key
     const catalog = {
       version: 2,
-      breeds: [],
+      roles: [],
       roster: {},
       reviewPolicy: {},
       accounts: {
@@ -132,14 +132,14 @@ describe('global accounts (clowder-ai#340)', () => {
         'new-from-project': { authType: 'api_key', protocol: 'openai' },
       },
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
 
     const result = readCatalogAccounts(projectRoot);
     assert.equal(result.existing.authType, 'oauth', 'existing global key must not be overwritten');
     assert.ok(result['new-from-project'], 'new key from project should be merged');
 
     // Skipped key must still be in project catalog (not silently deleted)
-    const catalogRaw = await readFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), 'utf-8');
+    const catalogRaw = await readFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), 'utf-8');
     const updatedCatalog = JSON.parse(catalogRaw);
     assert.ok(updatedCatalog.accounts?.existing, 'skipped key must remain in project catalog');
     assert.ok(
@@ -157,24 +157,24 @@ describe('global accounts (clowder-ai#340)', () => {
       version: 2,
       providers: [{ id: 'my-custom', authType: 'api_key', protocol: 'openai', baseUrl: 'https://custom.api/v1' }],
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
 
     // Write secrets file too
     const legacySecrets = { profiles: { 'my-custom': { apiKey: 'sk-secret-123' } } };
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify(legacySecrets),
       'utf-8',
     );
 
     // Reading accounts should trigger project-level legacy migration
     const result = readCatalogAccounts(projectRoot);
-    // clowder-ai#340: protocol not migrated — derived at runtime from well-known account IDs.
+    // baiyuxi-agent-studio#340: protocol not migrated — derived at runtime from well-known account IDs.
     assert.equal(result['my-custom'].protocol, undefined);
     assert.equal(result['my-custom'].baseUrl, 'https://custom.api/v1');
 
     // Credentials should also be migrated to global
-    const credRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+    const credRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
     const creds = JSON.parse(credRaw);
     assert.equal(creds['my-custom'].apiKey, 'sk-secret-123');
   });
@@ -183,7 +183,7 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    await writeFile(join(globalRoot, '.cat-cafe', 'provider-profiles.json'), '{"version":2,"profiles":[', 'utf-8');
+    await writeFile(join(globalRoot, '.agent-studio', 'provider-profiles.json'), '{"version":2,"profiles":[', 'utf-8');
 
     assert.throws(() => readCatalogAccounts(projectRoot), /Unexpected end of JSON input|JSON/i);
   });
@@ -209,9 +209,9 @@ describe('global accounts (clowder-ai#340)', () => {
         },
       },
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify({
         version: 1,
         providers: { anthropic: { 'installer-managed': { apiKey: 'sk-legacy-api-key' } } },
@@ -222,7 +222,7 @@ describe('global accounts (clowder-ai#340)', () => {
     const result = readCatalogAccounts(projectRoot);
     assert.equal(result['installer-managed'].authType, 'api_key');
 
-    const credRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+    const credRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
     const creds = JSON.parse(credRaw);
     assert.equal(creds['installer-managed'].apiKey, 'sk-legacy-api-key');
   });
@@ -233,12 +233,12 @@ describe('global accounts (clowder-ai#340)', () => {
 
     // Project A has account 'a'
     const projectA = await mkdtemp(join(tmpdir(), 'project-a-'));
-    await mkdir(join(projectA, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectA, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(projectA, '.cat-cafe', 'cat-catalog.json'),
+      join(projectA, '.agent-studio', 'agent-catalog.json'),
       JSON.stringify({
         version: 2,
-        breeds: [],
+        roles: [],
         roster: {},
         reviewPolicy: {},
         accounts: { a: { authType: 'oauth', protocol: 'anthropic' } },
@@ -248,12 +248,12 @@ describe('global accounts (clowder-ai#340)', () => {
 
     // Project B has account 'b'
     const projectB = await mkdtemp(join(tmpdir(), 'project-b-'));
-    await mkdir(join(projectB, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectB, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(projectB, '.cat-cafe', 'cat-catalog.json'),
+      join(projectB, '.agent-studio', 'agent-catalog.json'),
       JSON.stringify({
         version: 2,
-        breeds: [],
+        roles: [],
         roster: {},
         reviewPolicy: {},
         accounts: { b: { authType: 'api_key', protocol: 'openai' } },
@@ -288,10 +288,10 @@ describe('global accounts (clowder-ai#340)', () => {
 
     // Project catalog has a stale version of 'shared'
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'cat-catalog.json'),
+      join(projectRoot, '.agent-studio', 'agent-catalog.json'),
       JSON.stringify({
         version: 2,
-        breeds: [],
+        roles: [],
         roster: {},
         reviewPolicy: {},
         accounts: {
@@ -329,7 +329,7 @@ describe('global accounts (clowder-ai#340)', () => {
         },
       },
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(v1Meta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(v1Meta), 'utf-8');
 
     // v1 secrets: also nested under providers.<client>
     const v1Secrets = {
@@ -342,7 +342,7 @@ describe('global accounts (clowder-ai#340)', () => {
       },
     };
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify(v1Secrets),
       'utf-8',
     );
@@ -359,7 +359,7 @@ describe('global accounts (clowder-ai#340)', () => {
     assert.equal(result.anthropic, undefined, 'should not create shell account from client key');
 
     // Credentials should also be migrated
-    const credRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+    const credRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
     const creds = JSON.parse(credRaw);
     assert.equal(creds['my-proxy'].apiKey, 'sk-proxy-key');
     assert.equal(creds['team-key'].apiKey, 'sk-team-key');
@@ -378,7 +378,7 @@ describe('global accounts (clowder-ai#340)', () => {
     resetMigrationState();
 
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.json'),
       JSON.stringify({
         version: 2,
         providers: [
@@ -414,11 +414,11 @@ describe('global accounts (clowder-ai#340)', () => {
       version: 2,
       providers: [{ id: 'my-custom', authType: 'api_key', baseUrl: 'https://custom.api/v1' }],
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
 
     const legacySecrets = { profiles: { 'my-custom': { apiKey: 'sk-retry-key' } } };
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify(legacySecrets),
       'utf-8',
     );
@@ -427,7 +427,7 @@ describe('global accounts (clowder-ai#340)', () => {
     const result = readCatalogAccounts(projectRoot);
     assert.ok(result['my-custom'], 'account should exist');
 
-    const credRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+    const credRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
     const creds = JSON.parse(credRaw);
     assert.equal(creds['my-custom'].apiKey, 'sk-retry-key', 'credential must be imported on retry');
   });
@@ -447,11 +447,11 @@ describe('global accounts (clowder-ai#340)', () => {
       version: 2,
       providers: [{ id: 'shared', authType: 'api_key', baseUrl: 'https://legacy.api/v1' }],
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
 
     const legacySecrets = { profiles: { shared: { apiKey: 'sk-collision' } } };
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify(legacySecrets),
       'utf-8',
     );
@@ -460,7 +460,7 @@ describe('global accounts (clowder-ai#340)', () => {
     const result = readCatalogAccounts(projectRoot);
     assert.equal(result.shared.authType, 'oauth', 'global OAuth account must win');
 
-    const credPath = join(globalRoot, '.cat-cafe', 'credentials.json');
+    const credPath = join(globalRoot, '.agent-studio', 'credentials.json');
     if (existsSync(credPath)) {
       const creds = JSON.parse(await readFile(credPath, 'utf-8'));
       assert.equal(creds.shared, undefined, 'legacy secret must NOT be attached to pre-existing OAuth account');
@@ -468,8 +468,8 @@ describe('global accounts (clowder-ai#340)', () => {
     // If credentials.json doesn't exist at all, that's also correct
   });
 
-  it('stores accounts in projectRoot/.cat-cafe/ when env override is unset', async () => {
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  it('stores accounts in projectRoot/.agent-studio/ when env override is unset', async () => {
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     const { writeCatalogAccount, readCatalogAccounts, resetMigrationState } = await import(
       '../dist/config/catalog-accounts.js'
     );
@@ -480,12 +480,12 @@ describe('global accounts (clowder-ai#340)', () => {
     assert.deepEqual(result['local-test'], { authType: 'api_key' });
 
     // Must be in projectRoot, not globalRoot
-    const projectFile = join(projectRoot, '.cat-cafe', 'accounts.json');
-    assert.ok(existsSync(projectFile), 'accounts.json should be in projectRoot/.cat-cafe/');
+    const projectFile = join(projectRoot, '.agent-studio', 'accounts.json');
+    assert.ok(existsSync(projectFile), 'accounts.json should be in projectRoot/.agent-studio/');
     const raw = JSON.parse(await readFile(projectFile, 'utf-8'));
     assert.equal(raw['local-test'].authType, 'api_key');
 
-    const globalFile = join(globalRoot, '.cat-cafe', 'accounts.json');
+    const globalFile = join(globalRoot, '.agent-studio', 'accounts.json');
     assert.ok(!existsSync(globalFile), 'accounts.json should NOT be in globalRoot when env unset');
   });
 
@@ -504,11 +504,11 @@ describe('global accounts (clowder-ai#340)', () => {
       version: 2,
       providers: [{ id: 'shared', authType: 'api_key', baseUrl: 'https://legacy.example/v1' }],
     };
-    await writeFile(join(projectRoot, '.cat-cafe', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
+    await writeFile(join(projectRoot, '.agent-studio', 'provider-profiles.json'), JSON.stringify(legacyMeta), 'utf-8');
 
     const legacySecrets = { profiles: { shared: { apiKey: 'sk-collision-api-key' } } };
     await writeFile(
-      join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+      join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
       JSON.stringify(legacySecrets),
       'utf-8',
     );
@@ -518,7 +518,7 @@ describe('global accounts (clowder-ai#340)', () => {
     assert.equal(result.shared.authType, 'api_key', 'global account must win');
     assert.equal(result.shared.baseUrl, 'https://existing.example/v1', 'global baseUrl must be preserved');
 
-    const credPath = join(globalRoot, '.cat-cafe', 'credentials.json');
+    const credPath = join(globalRoot, '.agent-studio', 'credentials.json');
     if (existsSync(credPath)) {
       const creds = JSON.parse(await readFile(credPath, 'utf-8'));
       assert.equal(creds.shared, undefined, 'legacy secret must NOT be attached to different-source api_key account');
@@ -529,19 +529,19 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    // Simulate: CAT_CAFE_GLOBAL_CONFIG_ROOT is unset, projectRoot != homedir.
-    // Old installer (pre-clowder-ai#340) wrote secrets to homedir when --project-dir was not given.
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    // Simulate: AGENT_STUDIO_GLOBAL_CONFIG_ROOT is unset, projectRoot != homedir.
+    // Old installer (pre-baiyuxi-agent-studio#340) wrote secrets to homedir when --project-dir was not given.
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       // Legacy provider-profiles + secrets in homedir (old installer output)
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [{ id: 'installer-openai', authType: 'api_key', baseUrl: 'https://home.api/v1' }],
@@ -549,7 +549,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'installer-openai': { apiKey: 'sk-from-homedir' } } }),
         'utf-8',
       );
@@ -563,13 +563,13 @@ describe('global accounts (clowder-ai#340)', () => {
       );
 
       // Credentials should be migrated to globalRoot (= projectRoot when env unset)
-      const credRaw = await readFile(join(projectRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credRaw = await readFile(join(projectRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credRaw);
       assert.equal(creds['installer-openai']?.apiKey, 'sk-from-homedir', 'API key from homedir must be migrated');
     } finally {
       process.env.HOME = savedHome;
       // Restore env for subsequent tests
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
     }
   });
@@ -578,18 +578,18 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const projectB = await mkdtemp(join(tmpdir(), 'project-b-'));
-    await mkdir(join(projectB, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectB, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [{ id: 'installer-openai', authType: 'api_key', baseUrl: 'https://home.api/v1' }],
@@ -597,7 +597,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'installer-openai': { apiKey: 'sk-from-homedir' } } }),
         'utf-8',
       );
@@ -614,12 +614,12 @@ describe('global accounts (clowder-ai#340)', () => {
         'projectB must also get homedir account',
       );
 
-      const credRawB = await readFile(join(projectB, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credRawB = await readFile(join(projectB, '.agent-studio', 'credentials.json'), 'utf-8');
       const credsB = JSON.parse(credRawB);
       assert.equal(credsB['installer-openai']?.apiKey, 'sk-from-homedir', 'projectB must also get homedir API key');
     } finally {
       process.env.HOME = savedHome;
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
       await rm(projectB, { recursive: true, force: true });
     }
@@ -630,16 +630,16 @@ describe('global accounts (clowder-ai#340)', () => {
     resetMigrationState();
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-catalog-accounts-creds-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'cat-catalog.json'),
+        join(projectRoot, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           version: 2,
-          breeds: [],
+          roles: [],
           roster: {},
           reviewPolicy: {},
           accounts: {
@@ -652,7 +652,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'credentials.json'),
+        join(fakeHome, '.agent-studio', 'credentials.json'),
         JSON.stringify({ 'legacy-custom': { apiKey: 'sk-legacy-custom' } }),
         'utf-8',
       );
@@ -660,7 +660,7 @@ describe('global accounts (clowder-ai#340)', () => {
       const result = readCatalogAccounts(projectRoot);
       assert.equal(result['legacy-custom']?.baseUrl, 'https://legacy-custom.example/v1');
 
-      const credsRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['legacy-custom']?.apiKey, 'sk-legacy-custom');
     } finally {
@@ -673,16 +673,16 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-unreferenced-legacy-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [
@@ -700,7 +700,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({
           profiles: {
             'installer-openai': { apiKey: 'sk-installer-openai' },
@@ -716,14 +716,14 @@ describe('global accounts (clowder-ai#340)', () => {
       assert.equal(result['agent-teams-local'], undefined, 'unreferenced homedir experiment must not migrate');
       assert.equal(result['codex-sponsor'], undefined, 'unreferenced homedir test fixture must not migrate');
 
-      const credsRaw = await readFile(join(projectRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(projectRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['installer-openai']?.apiKey, 'sk-installer-openai');
       assert.equal(creds['agent-teams-local'], undefined, 'skipped experiment credential must not migrate');
       assert.equal(creds['codex-sponsor'], undefined, 'skipped fixture credential must not migrate');
     } finally {
       process.env.HOME = savedHome;
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
     }
   });
@@ -732,19 +732,19 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-referenced-legacy-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'cat-catalog.json'),
+        join(projectRoot, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           version: 2,
-          breeds: [
+          roles: [
             {
               id: 'custom',
               variants: [{ id: 'custom-default', accountRef: 'modelarts-shared' }],
@@ -756,7 +756,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [
@@ -772,7 +772,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'modelarts-shared': { apiKey: 'sk-modelarts' } } }),
         'utf-8',
       );
@@ -780,12 +780,12 @@ describe('global accounts (clowder-ai#340)', () => {
       const result = readCatalogAccounts(projectRoot);
       assert.equal(result['modelarts-shared']?.baseUrl, 'https://api.modelarts-maas.com/v2');
 
-      const credsRaw = await readFile(join(projectRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(projectRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['modelarts-shared']?.apiKey, 'sk-modelarts');
     } finally {
       process.env.HOME = savedHome;
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
     }
   });
@@ -794,19 +794,19 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-provider-profile-id-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'cat-catalog.json'),
+        join(projectRoot, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           version: 2,
-          breeds: [
+          roles: [
             {
               id: 'legacy-custom',
               variants: [{ id: 'legacy-custom-default', providerProfileId: 'legacy-provider-profile' }],
@@ -818,7 +818,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [
@@ -833,7 +833,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'legacy-provider-profile': { apiKey: 'sk-legacy-provider' } } }),
         'utf-8',
       );
@@ -841,12 +841,12 @@ describe('global accounts (clowder-ai#340)', () => {
       const result = readCatalogAccounts(projectRoot);
       assert.equal(result['legacy-provider-profile']?.baseUrl, 'https://legacy-provider.example/v1');
 
-      const credsRaw = await readFile(join(projectRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(projectRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['legacy-provider-profile']?.apiKey, 'sk-legacy-provider');
     } finally {
       process.env.HOME = savedHome;
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
     }
   });
@@ -857,34 +857,34 @@ describe('global accounts (clowder-ai#340)', () => {
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-shared-global-legacy-'));
     const projectB = await mkdtemp(join(tmpdir(), 'project-b-shared-global-'));
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
-    await mkdir(join(projectB, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
+    await mkdir(join(projectB, '.agent-studio'), { recursive: true });
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
 
     try {
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'cat-catalog.json'),
+        join(projectRoot, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           version: 2,
-          breeds: [{ id: 'custom-a', variants: [{ id: 'custom-a-default', accountRef: 'modelarts-a' }] }],
+          roles: [{ id: 'custom-a', variants: [{ id: 'custom-a-default', accountRef: 'modelarts-a' }] }],
           roster: {},
           reviewPolicy: {},
         }),
         'utf-8',
       );
       await writeFile(
-        join(projectB, '.cat-cafe', 'cat-catalog.json'),
+        join(projectB, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           version: 2,
-          breeds: [{ id: 'custom-b', variants: [{ id: 'custom-b-default', accountRef: 'modelarts-b' }] }],
+          roles: [{ id: 'custom-b', variants: [{ id: 'custom-b-default', accountRef: 'modelarts-b' }] }],
           roster: {},
           reviewPolicy: {},
         }),
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [
@@ -895,7 +895,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({
           profiles: {
             'modelarts-a': { apiKey: 'sk-modelarts-a' },
@@ -912,7 +912,7 @@ describe('global accounts (clowder-ai#340)', () => {
       const resultB = readCatalogAccounts(projectB);
       assert.equal(resultB['modelarts-b']?.baseUrl, 'https://modelarts-b.example/v1');
 
-      const credsRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['modelarts-a']?.apiKey, 'sk-modelarts-a');
       assert.equal(creds['modelarts-b']?.apiKey, 'sk-modelarts-b');
@@ -923,21 +923,21 @@ describe('global accounts (clowder-ai#340)', () => {
     }
   });
 
-  it('skips homedir profile + credentials migrations when CAT_CAFE_SKIP_HOMEDIR_MIGRATION=1', async () => {
+  it('skips homedir profile + credentials migrations when AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION=1', async () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION = '1';
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION = '1';
 
     const fakeHome = await mkdtemp(join(tmpdir(), 'fake-home-skip-'));
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
-    await mkdir(join(fakeHome, '.cat-cafe'), { recursive: true });
+    await mkdir(join(fakeHome, '.agent-studio'), { recursive: true });
 
     try {
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [{ id: 'homedir-account', authType: 'api_key', baseUrl: 'https://home.api/v1' }],
@@ -945,7 +945,7 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(fakeHome, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(fakeHome, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'homedir-account': { apiKey: 'sk-from-homedir' } } }),
         'utf-8',
       );
@@ -957,14 +957,14 @@ describe('global accounts (clowder-ai#340)', () => {
         'skip flag must prevent homedir profile metadata from being migrated into project accounts',
       );
       assert.equal(
-        existsSync(join(projectRoot, '.cat-cafe', 'credentials.json')),
+        existsSync(join(projectRoot, '.agent-studio', 'credentials.json')),
         false,
         'skip flag must not materialize a credentials.json from homedir data',
       );
     } finally {
-      delete process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION;
+      delete process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION;
       process.env.HOME = savedHome;
-      process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+      process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
       await rm(fakeHome, { recursive: true, force: true });
     }
   });
@@ -973,11 +973,11 @@ describe('global accounts (clowder-ai#340)', () => {
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();
 
-    process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION = '1';
+    process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION = '1';
 
     try {
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'provider-profiles.json'),
+        join(projectRoot, '.agent-studio', 'provider-profiles.json'),
         JSON.stringify({
           version: 2,
           providers: [{ id: 'project-account', authType: 'api_key', baseUrl: 'https://project.api/v1' }],
@@ -985,18 +985,18 @@ describe('global accounts (clowder-ai#340)', () => {
         'utf-8',
       );
       await writeFile(
-        join(projectRoot, '.cat-cafe', 'provider-profiles.secrets.local.json'),
+        join(projectRoot, '.agent-studio', 'provider-profiles.secrets.local.json'),
         JSON.stringify({ profiles: { 'project-account': { apiKey: 'sk-from-project' } } }),
         'utf-8',
       );
 
       const result = readCatalogAccounts(projectRoot);
       assert.equal(result['project-account']?.baseUrl, 'https://project.api/v1');
-      const credsRaw = await readFile(join(globalRoot, '.cat-cafe', 'credentials.json'), 'utf-8');
+      const credsRaw = await readFile(join(globalRoot, '.agent-studio', 'credentials.json'), 'utf-8');
       const creds = JSON.parse(credsRaw);
       assert.equal(creds['project-account']?.apiKey, 'sk-from-project');
     } finally {
-      delete process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION;
+      delete process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION;
     }
   });
 });

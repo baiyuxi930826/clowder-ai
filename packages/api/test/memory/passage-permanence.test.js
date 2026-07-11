@@ -35,7 +35,7 @@ describe('passage permanence (Phase I regression)', () => {
     const { IndexBuilder } = await import('../../dist/domains/memory/IndexBuilder.js');
 
     const threadId = 'thread_e2e_perm';
-    const catId = 'opus';
+    const agentId = 'opus';
     const sessionId = 'sess_e2e';
 
     const mockThreads = [
@@ -53,35 +53,35 @@ describe('passage permanence (Phase I regression)', () => {
       {
         id: 'e2e_001',
         content: 'User asked about Redis config',
-        catId: undefined,
+        agentId: undefined,
         threadId,
         timestamp: Date.now() - 5000,
       },
       {
         id: 'e2e_002',
         content: 'Opus explained keyPrefix behavior',
-        catId: 'opus',
+        agentId: 'opus',
         threadId,
         timestamp: Date.now() - 4000,
       },
       {
         id: 'e2e_003',
         content: 'User confirmed understanding',
-        catId: undefined,
+        agentId: undefined,
         threadId,
         timestamp: Date.now() - 3000,
       },
       {
         id: 'e2e_004',
         content: 'Opus documented the lesson learned',
-        catId: 'opus',
+        agentId: 'opus',
         threadId,
         timestamp: Date.now() - 2000,
       },
       {
         id: 'e2e_005',
         content: 'User thanked and closed thread',
-        catId: undefined,
+        agentId: undefined,
         threadId,
         timestamp: Date.now() - 1000,
       },
@@ -89,7 +89,7 @@ describe('passage permanence (Phase I regression)', () => {
 
     // Matching JSONL transcript
     const transcriptDir = join(tmpDir, 'transcripts');
-    const sessDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sessionId);
+    const sessDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sessionId);
     mkdirSync(sessDir, { recursive: true });
 
     const events = [
@@ -97,7 +97,7 @@ describe('passage permanence (Phase I regression)', () => {
         v: 1,
         t: Date.now() - 4500,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_e2e_1',
         eventNo: 0,
@@ -107,7 +107,7 @@ describe('passage permanence (Phase I regression)', () => {
         v: 1,
         t: Date.now() - 2500,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_e2e_2',
         eventNo: 1,
@@ -152,18 +152,18 @@ describe('passage permanence (Phase I regression)', () => {
     const { IndexBuilder } = await import('../../dist/domains/memory/IndexBuilder.js');
 
     const threadId = 'thread_no_t';
-    const catId = 'opus';
+    const agentId = 'opus';
     const sessionId = 'sess_no_t';
 
     const transcriptDir = join(tmpDir, 'transcripts');
-    const sessDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sessionId);
+    const sessDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sessionId);
     mkdirSync(sessDir, { recursive: true });
 
     const events = [
       {
         v: 1,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_bad',
         eventNo: 0,
@@ -173,7 +173,7 @@ describe('passage permanence (Phase I regression)', () => {
         v: 1,
         t: Date.now() - 1000,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_good',
         eventNo: 1,

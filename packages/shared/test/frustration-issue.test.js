@@ -21,7 +21,7 @@ describe('F222: FrustrationIssue types', () => {
     const validInput = {
       threadId: 'thread_abc123',
       userId: 'user_xyz',
-      catId: 'cat-test',
+      agentId: 'agent-test',
       signalType: 'cli_error',
       signalDetail: { reasonCode: 'auth_failed', publicSummary: 'Auth failed' },
       context: {
@@ -47,7 +47,7 @@ describe('F222: FrustrationIssue types', () => {
       const issue = createFrustrationIssue(validInput);
       assert.equal(issue.threadId, 'thread_abc123');
       assert.equal(issue.userId, 'user_xyz');
-      assert.equal(issue.catId, 'cat-test');
+      assert.equal(issue.agentId, 'agent-test');
       assert.equal(issue.signalType, 'cli_error');
       assert.deepEqual(issue.signalDetail, validInput.signalDetail);
       assert.equal(issue.context.recentMessages.length, 1);
@@ -85,9 +85,9 @@ describe('F222: FrustrationIssue types', () => {
       assert.throws(() => createFrustrationIssue({ ...validInput, userId: '' }), /userId.*required/i);
     });
 
-    it('rejects missing catId', async () => {
+    it('rejects missing agentId', async () => {
       const { createFrustrationIssue } = await import('../dist/types/frustration-issue.js');
-      assert.throws(() => createFrustrationIssue({ ...validInput, catId: '' }), /catId.*required/i);
+      assert.throws(() => createFrustrationIssue({ ...validInput, agentId: '' }), /agentId.*required/i);
     });
   });
 });

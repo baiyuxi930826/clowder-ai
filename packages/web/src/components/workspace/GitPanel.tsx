@@ -9,7 +9,7 @@ function StatusBadge({ status, variant }: { status: string; variant: 'staged' | 
   const colors = {
     staged: 'bg-conn-green-bg text-conn-green-text',
     unstaged: 'bg-conn-amber-bg text-conn-amber-text',
-    untracked: 'bg-cafe-surface-elevated text-cafe-secondary',
+    untracked: 'bg-studio-surface-elevated text-studio-secondary',
   };
   return (
     <span className={`inline-block px-1 py-0.5 rounded text-micro font-mono font-bold ${colors[variant]}`}>
@@ -30,14 +30,14 @@ function StatusSection({
   if (items.length === 0) return null;
   return (
     <div className="mb-2">
-      <div className="text-micro font-semibold text-cafe-interactive/50 uppercase tracking-wider mb-1">
+      <div className="text-micro font-semibold text-studio-interactive/50 uppercase tracking-wider mb-1">
         {title} ({items.length})
       </div>
       <div className="space-y-0.5">
         {items.map((item) => (
           <div
             key={item.path}
-            className="flex items-center gap-1.5 text-xs font-mono text-cafe-black/80 py-0.5 px-1 rounded hover:bg-cafe-surface-sunken/30"
+            className="flex items-center gap-1.5 text-xs font-mono text-studio-black/80 py-0.5 px-1 rounded hover:bg-studio-surface-sunken/30"
           >
             <StatusBadge status={item.status} variant={variant} />
             <span className="truncate">{item.path}</span>
@@ -54,14 +54,14 @@ function CommitRow({ commit, isExpanded, onToggle }: { commit: GitCommit; isExpa
     <button
       type="button"
       onClick={onToggle}
-      className={`w-full text-left px-2 py-1.5 text-xs hover:bg-cafe-surface-sunken/30 transition-colors border-b border-cafe-subtle/20 ${isExpanded ? 'bg-cafe-surface-sunken/20' : ''}`}
+      className={`w-full text-left px-2 py-1.5 text-xs hover:bg-studio-surface-sunken/30 transition-colors border-b border-studio-subtle/20 ${isExpanded ? 'bg-studio-surface-sunken/20' : ''}`}
     >
       <div className="flex items-center gap-2">
-        <span className="font-mono text-cafe-accent/70 text-micro shrink-0">{commit.short}</span>
-        <span className="truncate text-cafe-black/80 flex-1">{commit.subject}</span>
-        <span className="text-micro text-cafe-interactive/40 shrink-0">{relDate}</span>
+        <span className="font-mono text-studio-accent/70 text-micro shrink-0">{commit.short}</span>
+        <span className="truncate text-studio-black/80 flex-1">{commit.subject}</span>
+        <span className="text-micro text-studio-interactive/40 shrink-0">{relDate}</span>
       </div>
-      <div className="text-micro text-cafe-interactive/40 mt-0.5">{commit.author}</div>
+      <div className="text-micro text-studio-interactive/40 mt-0.5">{commit.author}</div>
     </button>
   );
 }
@@ -101,15 +101,15 @@ export function GitPanel() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Refresh button */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-cafe-subtle/40">
-        <span className="text-micro font-semibold text-cafe-interactive/50 uppercase tracking-wider">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-studio-subtle/40">
+        <span className="text-micro font-semibold text-studio-interactive/50 uppercase tracking-wider">
           {status?.branch ? `Branch: ${status.branch}` : 'Git'}
         </span>
         <button
           type="button"
           onClick={refresh}
           disabled={loading}
-          className="text-micro text-cafe-accent hover:text-cafe-accent/80 disabled:opacity-50"
+          className="text-micro text-studio-accent hover:text-studio-accent/80 disabled:opacity-50"
         >
           {loading ? '...' : 'Refresh'}
         </button>
@@ -124,16 +124,16 @@ export function GitPanel() {
       <div className="flex-1 overflow-y-auto">
         {/* Git Status Section */}
         {status && totalChanges > 0 && (
-          <div className="border-b border-cafe-subtle/40">
+          <div className="border-b border-studio-subtle/40">
             <button
               type="button"
               onClick={() => setStatusCollapsed(!statusCollapsed)}
-              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-cafe-surface-sunken/20"
+              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-studio-surface-sunken/20"
             >
-              <span className="text-micro font-semibold text-cafe-interactive/60 uppercase tracking-wider">
+              <span className="text-micro font-semibold text-studio-interactive/60 uppercase tracking-wider">
                 Status ({totalChanges} changes)
               </span>
-              <span className="text-micro text-cafe-interactive/40">{statusCollapsed ? '▸' : '▾'}</span>
+              <span className="text-micro text-studio-interactive/40">{statusCollapsed ? '▸' : '▾'}</span>
             </button>
             {!statusCollapsed && (
               <div className="px-3 pb-2">
@@ -146,7 +146,7 @@ export function GitPanel() {
         )}
 
         {status && totalChanges === 0 && (
-          <div className="px-3 py-2 text-xs text-conn-green-text border-b border-cafe-subtle/40">
+          <div className="px-3 py-2 text-xs text-conn-green-text border-b border-studio-subtle/40">
             Working tree clean
           </div>
         )}
@@ -156,7 +156,7 @@ export function GitPanel() {
 
         {/* Git Log Section */}
         <div>
-          <div className="px-3 py-1.5 text-micro font-semibold text-cafe-interactive/50 uppercase tracking-wider sticky top-0 bg-cafe-white/95 backdrop-blur-sm border-b border-cafe-subtle/20">
+          <div className="px-3 py-1.5 text-micro font-semibold text-studio-interactive/50 uppercase tracking-wider sticky top-0 bg-studio-white/95 backdrop-blur-sm border-b border-studio-subtle/20">
             Commits ({commits.length})
           </div>
           {commits.map((commit) => (
@@ -167,15 +167,15 @@ export function GitPanel() {
                 onToggle={() => handleToggleCommit(commit.hash)}
               />
               {expandedHash === commit.hash && commitDetail && commitDetail.hash === commit.hash && (
-                <div className="bg-cafe-surface-sunken/10 px-3 py-2 border-b border-cafe-subtle/30">
+                <div className="bg-studio-surface-sunken/10 px-3 py-2 border-b border-studio-subtle/30">
                   {commitDetail.files.length === 0 ? (
-                    <div className="text-micro text-cafe-interactive/40">No file changes</div>
+                    <div className="text-micro text-studio-interactive/40">No file changes</div>
                   ) : (
                     <div className="space-y-0.5">
                       {commitDetail.files.map((f) => (
                         <div key={f.path} className="flex items-center justify-between text-micro font-mono">
-                          <span className="text-cafe-black/70 truncate">{f.path}</span>
-                          <span className="text-cafe-interactive/40 shrink-0 ml-2">{f.summary}</span>
+                          <span className="text-studio-black/70 truncate">{f.path}</span>
+                          <span className="text-studio-interactive/40 shrink-0 ml-2">{f.summary}</span>
                         </div>
                       ))}
                     </div>
@@ -185,7 +185,7 @@ export function GitPanel() {
             </div>
           ))}
           {commits.length === 0 && !loading && (
-            <div className="px-3 py-4 text-xs text-cafe-interactive/40 text-center">No commits found</div>
+            <div className="px-3 py-4 text-xs text-studio-interactive/40 text-center">No commits found</div>
           )}
         </div>
       </div>

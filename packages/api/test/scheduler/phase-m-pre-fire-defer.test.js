@@ -1,7 +1,7 @@
 /**
  * F167 Phase M — pre-fire defer policy (scheduler-generic mechanism, hold_ball activates it)
  *
- * Problem: a hold wake fires on schedule, but if the target thread is busy (cat
+ * Problem: a hold wake fires on schedule, but if the target thread is busy (agent
  * mid-work / active invocation), the wake currently enqueues a STALE message
  * (frozen reason/nextStep) → "history replay". Root insight (codex/gpt-5.5):
  * reminder.execute is already too late (deliver-or-fail, then once-task retire),

@@ -28,7 +28,7 @@ export interface PetStateProjection {
  * | idle                  | idle          | Quiet baseline                         |
  * | sleeping              | idle          | Quiet state, no dedicated animation    |
  * | listening             | idle          | Passive input, visually quiet           |
- * | thinking              | running       | Duty cat is working                    |
+ * | thinking              | running       | Duty agent is working                    |
  * | found                 | review        | Result ready                           |
  * | needs-confirmation    | idle          | v0 defers 'waiting'; status dot enough |
  * | handoff               | running       | Transitioning / relay                  |

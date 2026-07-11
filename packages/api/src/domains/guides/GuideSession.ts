@@ -6,7 +6,7 @@
  * allowing history tracking if needed later.
  */
 
-import type { GuideStatus } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStatus } from '../agents/services/stores/ports/ThreadStore.js';
 
 export interface GuideSession {
   sessionId: string;

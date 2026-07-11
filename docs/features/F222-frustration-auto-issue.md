@@ -8,7 +8,7 @@ created: 2026-06-03
 
 # F222: Frustration Auto-Issue — 把负体验变成结构化反馈
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-06-04
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-06-04
 
 ## Architecture Ownership
 
@@ -17,7 +17,7 @@ Map delta: none（复用 F128 propose_thread pattern + F192 signal pipeline）
 
 ## Why
 
-用户遇到问题时（CLI 报错 / A2A 超时 / 猫反复给错答案），大部分人默默扛或放弃。这些负体验是最有价值的 eval 信号，但目前完全流失。
+用户遇到问题时（CLI 报错 / A2A 超时 / 智能体反复给错答案），大部分人默默扛或放弃。这些负体验是最有价值的 eval 信号，但目前完全流失。
 
 operator experience（2026-06-02）："比如用户很愤怒了，这种时候介入一下，独立通知，然后采集日志，生成本地的 issue 让用户预览，用户就可以一键提单。"
 
@@ -34,7 +34,7 @@ N/A（全新能力）。当前用户遇到问题只有两条路：自己解决�
 **触发信号**：
 - 用户重复说"不对""错了""怎么回事"（文本情绪/关键词）
 - CLI 报错 / 工具调用连续失败（exit code / error log）
-- @ 了猫但超时没回复（A2A timeout）
+- @ 了智能体但超时没回复（A2A timeout）
 - 短时间内连续 cancel 多个工具调用（Permission Cancel 频率突增）
 - 用户反复 retry 同一操作
 
@@ -47,7 +47,7 @@ context:
   recent_messages: [最近 5 条对话]
   error_logs: [如有]
   tool_call_history: [最近 3 个 tool call + approve/cancel]
-  cat_involved: opus
+  agent_involved: opus
 user_description: "（用户可编辑的一句话描述）"
 status: draft  # 用户预览后才提交
 ```
@@ -57,7 +57,7 @@ status: draft  # 用户预览后才提交
 ## Eval / Tracking Contract
 
 ### 1. Primary Users + Activation Signal
-- **Users**: operator（问题报告者）+ 猫猫（接单修复者）
+- **Users**: operator（问题报告者）+ 智能体（接单修复者）
 - **Activation**: 摩擦信号触发 → 弹 issue 预览卡
 
 ### 2. Friction Metric
@@ -89,14 +89,14 @@ status: draft  # 用户预览后才提交
 - [x] AC-B3: 误触发防护 — 关键词匹配须结合上下文窗口（避免正常讨论中的"不对"触发）
 
 ### Phase C ✅
-- [x] AC-C1: A2A 超时触发 — @了猫超过阈值（60s）未响应时触发 auto-issue
+- [x] AC-C1: A2A 超时触发 — @了智能体超过阈值（60s）未响应时触发 auto-issue
 - [x] AC-C2: 用户反复 retry 同一操作触发 — 相同消息连续发送 ≥3 次时触发
 - [x] AC-C3: Issue 列表 API — GET /api/frustration-issues（用户可查看自己的所有 issue）
 
 ## Known Issues (2026-06-05 operator反馈)
 
-### ~~P1: 猫猫 A2A 传球时无用户操作也弹"操作中断"~~ ✅ Fixed (PR #2105)
-- **现象**：猫猫互相传球跑 review，用户完全没操作，弹出 frustration auto-issue 卡片
+### ~~P1: 智能体 A2A 传球时无用户操作也弹"操作中断"~~ ✅ Fixed (PR #2105)
+- **现象**：智能体互相传球跑 review，用户完全没操作，弹出 frustration auto-issue 卡片
 - **根因**：F222 detector 对所有 route completion 无差别运行，不区分 user-origin vs agent-origin
 - **修复**：`frustrationAutoIssueEligible` boolean gate — user direct/retry/multi-mention = true，A2A/connector/podcast = false
 - **残留 P3**：worklist-inline A2A 在 user-origin route 内仍 eligible（理论边界，无复现，需 per-entry provenance 才能修）

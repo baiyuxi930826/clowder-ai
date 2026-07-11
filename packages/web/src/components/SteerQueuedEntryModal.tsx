@@ -34,10 +34,10 @@ export function SteerQueuedEntryModal({
         if (modalRef.current && !modalRef.current.contains(e.target as Node)) onCancel();
       }}
     >
-      <div ref={modalRef} className="bg-cafe-surface rounded-2xl shadow-2xl w-full max-w-[520px] mx-4 overflow-hidden">
+      <div ref={modalRef} className="bg-studio-surface rounded-2xl shadow-2xl w-full max-w-[520px] mx-4 overflow-hidden">
         <div className="px-6 pt-6 pb-4">
-          <h2 className="text-lg font-semibold text-cafe-black">Steer 这条排队消息</h2>
-          <p className="text-sm text-cafe-secondary mt-1">选择你希望如何处理这条 queued 消息：</p>
+          <h2 className="text-lg font-semibold text-studio-black">Steer 这条排队消息</h2>
+          <p className="text-sm text-studio-secondary mt-1">选择你希望如何处理这条 queued 消息：</p>
         </div>
 
         <div className="px-6 pb-5 space-y-3">
@@ -49,7 +49,7 @@ export function SteerQueuedEntryModal({
             className={`w-full text-left p-4 rounded-xl border transition-colors ${
               mode === 'promote'
                 ? 'border-[var(--color-cocreator-primary)]'
-                : 'border-cafe hover:border-cafe bg-cafe-surface'
+                : 'border-studio hover:border-studio bg-studio-surface'
             }`}
             style={
               mode === 'promote'
@@ -57,8 +57,8 @@ export function SteerQueuedEntryModal({
                 : undefined
             }
           >
-            <div className="text-sm font-medium text-cafe">提到队首（不取消）</div>
-            <div className="text-xs text-cafe-secondary mt-1">只调整顺序；当前猫跑完后优先执行这条消息。</div>
+            <div className="text-sm font-medium text-studio">提到队首（不取消）</div>
+            <div className="text-xs text-studio-secondary mt-1">只调整顺序；当前角色完成后优先执行这条消息。</div>
           </button>
 
           {/* 高风险选项置底，选中时用警告色强调破坏性 */}
@@ -67,7 +67,7 @@ export function SteerQueuedEntryModal({
             data-testid="steer-mode-immediate"
             onClick={() => onModeChange('immediate')}
             className={`w-full text-left p-4 rounded-xl border transition-colors ${
-              mode === 'immediate' ? 'border-[var(--conn-amber-ring)]' : 'border-cafe hover:border-cafe bg-cafe-surface'
+              mode === 'immediate' ? 'border-[var(--conn-amber-ring)]' : 'border-studio hover:border-studio bg-studio-surface'
             }`}
             style={mode === 'immediate' ? { backgroundColor: 'var(--conn-amber-bg)' } : undefined}
           >
@@ -75,14 +75,14 @@ export function SteerQueuedEntryModal({
               className="text-sm font-medium"
               style={{ color: mode === 'immediate' ? 'var(--conn-amber-text)' : undefined }}
             >
-              ⚠️ 立即执行（必要时中断目标猫）
+              ⚠️ 立即执行（必要时中断目标角色）
             </div>
-            <div className="text-xs text-cafe-secondary mt-1">
-              若目标猫正在执行，会先 cancel 该猫当前 invocation；若目标猫空闲，则直接执行这条排队消息。
+            <div className="text-xs text-studio-secondary mt-1">
+              若目标角色正在执行，会先 cancel 该角色当前 invocation；若目标角色空闲，则直接执行这条排队消息。
             </div>
             {mode === 'immediate' && (
               <div className="text-xs mt-2" style={{ color: 'var(--conn-amber-text)' }}>
-                ⚠️ 警告：此操作会强行掐断当前正在运行的猫，可能导致进行中的工作丢失。
+                ⚠️ 警告：此操作会强行掐断当前正在运行的 Agent，可能导致进行中的工作丢失。
               </div>
             )}
           </button>
@@ -92,7 +92,7 @@ export function SteerQueuedEntryModal({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm text-cafe-secondary hover:text-cafe-secondary transition-colors"
+            className="text-sm text-studio-secondary hover:text-studio-secondary transition-colors"
           >
             取消
           </button>
@@ -100,7 +100,7 @@ export function SteerQueuedEntryModal({
             type="button"
             data-testid="steer-confirm"
             onClick={onConfirm}
-            className="text-sm px-4 py-2 rounded-full bg-[var(--color-cocreator-primary)] text-[var(--cafe-surface)] hover:opacity-90 transition-colors"
+            className="text-sm px-4 py-2 rounded-full bg-[var(--color-cocreator-primary)] text-[var(--studio-surface)] hover:opacity-90 transition-colors"
           >
             确认
           </button>

@@ -13,7 +13,7 @@ export interface ProposalSnapshot {
 export interface ProposalFieldEdits {
   title: string;
   parentThreadId: string;
-  preferredCats: string;
+  preferredAgents: string;
   initialMessage: string;
   projectPath: string;
   reportingMode: ReportingModeEditValue;
@@ -29,7 +29,7 @@ export function readField(block: RichCardBlock, label: string): string {
   return block.fields?.find((f) => f.label === label)?.value ?? '';
 }
 
-export function parsePreferredCats(raw: string): string[] {
+export function parsePreferredAgents(raw: string): string[] {
   return raw
     .split(',')
     .map((s) => s.trim())

@@ -6,7 +6,7 @@ import type {
   BubbleSourcePath,
   BubbleStableIdentity,
   BubbleViolationKind,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { getBubbleInvocationId } from '@/debug/bubbleIdentity';
 import type { ChatMessage } from './chat-types';
 import { crossesUserTurnBoundary } from './turn-boundary';
@@ -34,29 +34,29 @@ function identityKey(identity: BubbleStableIdentity): string {
 
 function isUiCompatStreamingAssistantContainer(msg: ChatMessage, invocationId: string | undefined): boolean {
   if (msg.type !== 'assistant') return false;
-  if (!msg.catId) return false;
+  if (!msg.agentId) return false;
   if (!invocationId) return false;
   if (msg.origin !== 'stream') return false;
 
   // Active path `ensureActiveAssistantMessage` creates the canonical
-  // `msg-{invocationId}-{catId}` assistant container before text/tools may
+  // `msg-{invocationId}-{agentId}` assistant container before text/tools may
   // arrive. Background thinking fallback uses `bg-think-*` for the same
   // UI-compat role. These remain assistant_text containers even while they only
   // have thinking/tool sub-events, including the finalized-but-not-yet-hydrated
   // live window where late stdout chunks can still arrive. True ADR thinking
-  // bubbles use distinct ids such as `msg-{invocationId}-{catId}-thinking` and
+  // bubbles use distinct ids such as `msg-{invocationId}-{agentId}-thinking` and
   // stay `thinking`.
   //
   // F194 Phase Z5 R2 (砚砚 R1 P1#2): reducer's `ensureMessageId` (bubble-reducer.ts:117)
-  // also produces kind-suffixed canonical id `msg-{invocationId}-{catId}-assistant_text`
+  // also produces kind-suffixed canonical id `msg-{invocationId}-{agentId}-assistant_text`
   // when caller doesn't provide messageId hint. After tool_event attaches toolEvent,
   // bubble's derived kind would shift to `tool_or_cli` (line 78), breaking subsequent
   // stream_chunk's `assistant_text` kind match → canonical-split + lost content (砚砚
   // 复现：stream_started → tool_event → stream_chunk 链路).
   // 修法：把 `assistant_text` kind-suffixed canonical id 也纳入 UI-compat 白名单，
   // 让它在 toolEvents append 后 kind 仍归 assistant_text，stream_chunk 能命中同 bubble。
-  if (msg.id === `msg-${invocationId}-${msg.catId}`) return true;
-  if (msg.id === `msg-${invocationId}-${msg.catId}-assistant_text`) return true;
+  if (msg.id === `msg-${invocationId}-${msg.agentId}`) return true;
+  if (msg.id === `msg-${invocationId}-${msg.agentId}-assistant_text`) return true;
   return msg.id.startsWith('bg-think-');
 }
 
@@ -92,7 +92,7 @@ export function deriveBubbleKindFromMessage(msg: ChatMessage): BubbleKind {
 }
 
 export function deriveActorIdFromMessage(msg: ChatMessage): string | undefined {
-  if (msg.catId) return msg.catId;
+  if (msg.agentId) return msg.agentId;
   if (msg.type === 'system') return 'system';
   return undefined;
 }

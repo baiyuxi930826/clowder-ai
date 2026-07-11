@@ -1,4 +1,4 @@
-import type { BubbleEventType, BubbleKind, BubbleOriginPhase, BubbleSourcePath } from '@cat-cafe/shared';
+import type { BubbleEventType, BubbleKind, BubbleOriginPhase, BubbleSourcePath } from '@agent-studio/shared';
 import type { BubbleEvent } from '@/stores/bubble-reducer';
 import type { BackgroundAgentMessage } from './useAgentMessages';
 
@@ -38,7 +38,7 @@ function deriveSystemStatusEventType(msg: BackgroundAgentMessage): BubbleEventTy
 // Round 4 P1 (云端 codex): msg.type='text' + isFinal=true + content 必须保持
 // stream_chunk —— BubbleReducer 里只有 stream_chunk / callback_final 写 content，
 // 'done' 不 mutate content。如果 final text 走 done，最后一段 assistant text 会
-// 直接被 drop（用户层 = "猫猫发完最后一段没显示"）。terminal 闭合走 msg.type='done'
+// 直接被 drop（用户层 = "Agent 发完最后一段没显示"）。terminal 闭合走 msg.type='done'
 // 单独 dispatch（路由层会发独立的 done msg），不靠 text+isFinal 推断。
 function deriveAssistantTextEventType(msg: BackgroundAgentMessage): BubbleEventType {
   if (msg.origin === 'callback') return 'callback_final';
@@ -101,10 +101,10 @@ export function adaptIncomingToBubbleEvent(
   // skip merge for live socket events (not just hydration).
   if (msg.extra?.isExplicitPost) payload.isExplicitPost = true;
 
-  // F194 Phase Z3 (砚砚 R2 P1-1): bubble identity SoT = per-cat-turn id (msg.turnInvocationId);
+  // F194 Phase Z3 (砚砚 R2 P1-1): bubble identity SoT = per-agent-turn id (msg.turnInvocationId);
   // chain/parent id (msg.invocationId) lives alongside as `chainInvocationId` for liveness/queue/cancel.
-  // Same-parent multi-turn-same-cat → different canonicalInvocationId → bubble 不合并。
-  // Legacy/single-cat (turn absent): canonical falls back to parent (only id available).
+  // Same-parent multi-turn-same-agent → different canonicalInvocationId → bubble 不合并。
+  // Legacy/single-agent (turn absent): canonical falls back to parent (only id available).
   const turnId = msg.turnInvocationId;
   const chainId = msg.invocationId;
   // #814 root fix: explicit post_message callbacks must be invocationless.
@@ -116,7 +116,7 @@ export function adaptIncomingToBubbleEvent(
   return {
     type: eventType,
     threadId: msg.threadId,
-    actorId: msg.catId,
+    actorId: msg.agentId,
     ...(canonicalInvocationId ? { canonicalInvocationId } : {}),
     ...(!isExplicitPost && chainId && turnId && chainId !== turnId ? { chainInvocationId: chainId } : {}),
     bubbleKind: kind,

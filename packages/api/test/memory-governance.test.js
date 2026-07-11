@@ -9,7 +9,7 @@ import {
   GovernanceConflictError,
   MemoryGovernanceStore,
   resolveTransition,
-} from '../dist/domains/cats/services/stores/ports/MemoryGovernanceStore.js';
+} from '../dist/domains/agents/services/stores/ports/MemoryGovernanceStore.js';
 
 describe('resolveTransition (pure function)', () => {
   it('draft → submit_review = pending_review', () => {
@@ -42,7 +42,7 @@ describe('resolveTransition (pure function)', () => {
 });
 
 describe('MemoryGovernanceStore', () => {
-  /** @type {import('../src/domains/cats/services/stores/ports/MemoryGovernanceStore.js').MemoryGovernanceStore} */
+  /** @type {import('../src/domains/agents/services/stores/ports/MemoryGovernanceStore.js').MemoryGovernanceStore} */
   let store;
 
   beforeEach(() => {

@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { gameRoutes } from '../dist/routes/games.js';
 
 /** In-memory GameStore stub */
@@ -157,7 +157,7 @@ describe('Game API Routes', () => {
         payload: {
           definition: makeDefinition(),
           seats: [
-            { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+            { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
             { seatId: 'P2', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
           ],
           config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player', humanSeat: 'P2' },
@@ -178,7 +178,7 @@ describe('Game API Routes', () => {
         url: '/api/threads/thread-route-1/game',
         payload: {
           definition: makeDefinition(),
-          seats: [{ seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
+          seats: [{ seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
           config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player', humanSeat: 'P2' },
         },
       });
@@ -230,14 +230,14 @@ describe('Game API Routes', () => {
         payload: {
           definition: makeDefinition(),
           seats: [
-            { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+            { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
             { seatId: 'P2', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
           ],
           config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player', humanSeat: 'P2' },
         },
       });
 
-      // Try to submit an action as P1 (which is a cat seat, not the human's seat)
+      // Try to submit an action as P1 (which is a agent seat, not the human's seat)
       const res = await app.inject({
         method: 'POST',
         url: '/api/threads/thread-route-auth/game/action',
@@ -262,7 +262,7 @@ describe('Game API Routes', () => {
         url: '/api/threads/thread-route-del/game',
         payload: {
           definition: makeDefinition(),
-          seats: [{ seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
+          seats: [{ seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
           config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player', humanSeat: 'P2' },
         },
       });
@@ -302,7 +302,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
           voiceMode: false,
         },
       });
@@ -321,7 +321,7 @@ describe('Game API Routes', () => {
         payload: {
           humanRole: 'player',
           playerCount: 7,
-          catIds: ['opus'],
+          agentIds: ['opus'],
         },
       });
 
@@ -330,7 +330,7 @@ describe('Game API Routes', () => {
       assert.ok(body.error);
     });
 
-    it('falls back to all cats when catIds are empty after sanitize', async () => {
+    it('falls back to all agents when agentIds are empty after sanitize', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/game/start',
@@ -338,18 +338,18 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'god-view',
           playerCount: 6,
-          catIds: ['nonexistent-cat-xyz'],
+          agentIds: ['nonexistent-agent-xyz'],
           voiceMode: false,
         },
       });
 
-      // Should still succeed — falls back to all config cats
+      // Should still succeed — falls back to all config agents
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
       assert.equal(body.status, 'game_started');
     });
 
-    it('rejects invalid payload (missing catIds)', async () => {
+    it('rejects invalid payload (missing agentIds)', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/game/start',
@@ -364,7 +364,7 @@ describe('Game API Routes', () => {
       assert.equal(res.statusCode, 400);
     });
 
-    it('uses X-Cat-Cafe-User header for userId when provided', async () => {
+    it('uses X-Agent-Studio-User header for userId when provided', async () => {
       // Separate app instance with tracking threadStore
       const trackingCalls = [];
       const trackingThreadStore = {
@@ -386,12 +386,12 @@ describe('Game API Routes', () => {
       const res = await trackingApp.inject({
         method: 'POST',
         url: '/api/game/start',
-        headers: { 'x-cat-cafe-user': 'you' },
+        headers: { 'x-agent-studio-user': 'you' },
         payload: {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
           voiceMode: false,
         },
       });
@@ -403,7 +403,7 @@ describe('Game API Routes', () => {
       await trackingApp.close();
     });
 
-    it('starts a detective mode game with detectiveCatId', async () => {
+    it('starts a detective mode game with detectiveAgentId', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/game/start',
@@ -411,9 +411,9 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
           voiceMode: false,
-          detectiveCatId: 'codex',
+          detectiveAgentId: 'codex',
         },
       });
 
@@ -424,7 +424,7 @@ describe('Game API Routes', () => {
       assert.ok(body.gameThreadId, 'should return gameThreadId');
     });
 
-    it('rejects detective mode when detectiveCatId is not in catIds without side effects', async () => {
+    it('rejects detective mode when detectiveAgentId is not in agentIds without side effects', async () => {
       // Separate app instance with tracking stores to verify no orphan thread/message
       const createCalls = [];
       const appendCalls = [];
@@ -458,22 +458,22 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
           voiceMode: false,
-          detectiveCatId: 'nonexistent-cat',
+          detectiveAgentId: 'nonexistent-agent',
         },
       });
 
       assert.equal(res.statusCode, 400);
       const body = JSON.parse(res.body);
-      assert.ok(body.error.includes('detectiveCatId'), 'error should mention detectiveCatId');
-      assert.equal(createCalls.length, 0, 'should NOT create thread for invalid detectiveCatId');
-      assert.equal(appendCalls.length, 0, 'should NOT append message for invalid detectiveCatId');
+      assert.ok(body.error.includes('detectiveAgentId'), 'error should mention detectiveAgentId');
+      assert.equal(createCalls.length, 0, 'should NOT create thread for invalid detectiveAgentId');
+      assert.equal(appendCalls.length, 0, 'should NOT append message for invalid detectiveAgentId');
 
       await trackingApp.close();
     });
 
-    it('rejects detective mode without detectiveCatId', async () => {
+    it('rejects detective mode without detectiveAgentId', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/game/start',
@@ -481,14 +481,14 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
           voiceMode: false,
         },
       });
 
       assert.equal(res.statusCode, 400);
       const body = JSON.parse(res.body);
-      assert.ok(body.error.includes('detectiveCatId'), 'error should mention detectiveCatId');
+      assert.ok(body.error.includes('detectiveAgentId'), 'error should mention detectiveAgentId');
     });
 
     it('stops injected auto-player loops on app close', async () => {
@@ -511,7 +511,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
           voiceMode: false,
         },
       });
@@ -553,7 +553,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
           voiceMode: false,
         },
       });
@@ -589,7 +589,7 @@ describe('Game API Routes', () => {
         payload: {
           definition: makeDefinition(),
           seats: [
-            { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+            { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
             { seatId: 'P2', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
           ],
           config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player', humanSeat: 'P2' },

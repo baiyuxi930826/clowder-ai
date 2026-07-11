@@ -16,7 +16,7 @@ function createStubRegistry() {
     async verify(invId, token) {
       if (invId !== INVOCATION_ID) return { ok: false, reason: 'unknown_invocation' };
       if (token !== CALLBACK_TOKEN) return { ok: false, reason: 'invalid_token' };
-      return { ok: true, record: { catId: 'opus', threadId: 'thread-1', userId: 'test-user' } };
+      return { ok: true, record: { agentId: 'opus', threadId: 'thread-1', userId: 'test-user' } };
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { CliDiagnostics, CliErrorReasonCode } from '@cat-cafe/shared';
+import type { CliDiagnostics, CliErrorReasonCode } from '@agent-studio/shared';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -176,7 +176,7 @@ describe('F212 CliDiagnosticsPanel (AC-B2/B3/B4)', () => {
       excerptSource: 'cc_structured',
       safeExcerpt: ccCause,
       publicSummary: `Claude Code 报告：${ccCause}`,
-      publicHint: '这是 Claude Code / 模型侧报告的错误，不是猫咖问题。',
+      publicHint: '这是 Claude Code / 模型侧报告的错误，不是Agent Studio问题。',
     });
 
     act(() => {
@@ -321,7 +321,7 @@ describe('F212 CliDiagnosticsPanel (AC-B2/B3/B4)', () => {
   it('P2-5 path redaction: macOS/Linux/Windows home paths in command sanitized to ~', async () => {
     const { CliDiagnosticsPanel } = await import('../CliDiagnosticsPanel');
     const fixtures = [
-      { command: '/home/user/codex --json', expectIn: '~/.npm/bin/codex', expectNotIn: 'you' },
+      { command: '/home/user/codex --json', expectIn: '~/codex', expectNotIn: 'user' },
       { command: '/home/alice/.local/bin/claude', expectIn: '~/.local/bin/claude', expectNotIn: 'alice' },
       { command: 'C:\\Users\\bob\\AppData\\codex.exe', expectIn: '~\\AppData\\codex.exe', expectNotIn: 'bob' },
       // 云端 codex P2-6 (round-6): Linux root home (container/server installs)

@@ -213,15 +213,15 @@ describe('F156: WebSocket Origin Security (integration)', () => {
 
 describe('F156: isOriginAllowed (unit)', () => {
   it('rejects unknown origins', () => {
-    const origins = ['http://localhost:3003', 'https://cafe.clowder-ai.com'];
+    const origins = ['http://localhost:3003', 'https://studio.baiyuxi.local'];
     assert.strictEqual(isOriginAllowed('https://evil.example', origins), false);
     assert.strictEqual(isOriginAllowed('http://attacker.com', origins), false);
   });
 
   it('accepts known string origins', () => {
-    const origins = ['http://localhost:3003', 'https://cafe.clowder-ai.com'];
+    const origins = ['http://localhost:3003', 'https://studio.baiyuxi.local'];
     assert.strictEqual(isOriginAllowed('http://localhost:3003', origins), true);
-    assert.strictEqual(isOriginAllowed('https://cafe.clowder-ai.com', origins), true);
+    assert.strictEqual(isOriginAllowed('https://studio.baiyuxi.local', origins), true);
   });
 
   it('rejects private network origins when no regex in list', () => {

@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 import { registerCallbackAuthHook } from '../dist/routes/callback-auth-prehandler.js';
 import { resetMultiMentionOrchestrator } from '../dist/routes/callback-multi-mention-routes.js';
@@ -16,10 +16,10 @@ import { resetMultiMentionOrchestrator } from '../dist/routes/callback-multi-men
 function createMockRegistry() {
   const records = new Map();
   return {
-    register(catId, threadId, userId) {
+    register(agentId, threadId, userId) {
       const id = `inv-${records.size}`;
       const token = `tok-${records.size}`;
-      records.set(id, { catId, threadId, userId, invocationId: id, callbackToken: token });
+      records.set(id, { agentId, threadId, userId, invocationId: id, callbackToken: token });
       return { invocationId: id, callbackToken: token };
     },
     async verify(invocationId, callbackToken) {
@@ -110,13 +110,13 @@ function createMockInvocationTracker() {
   const starts = [];
   const completes = [];
   return {
-    start(threadId, catId, userId, catIds) {
+    start(threadId, agentId, userId, agentIds) {
       const controller = new AbortController();
-      starts.push({ threadId, catId, userId, catIds, controller });
+      starts.push({ threadId, agentId, userId, agentIds, controller });
       return controller;
     },
-    complete(threadId, catId, controller) {
-      completes.push({ threadId, catId, controller });
+    complete(threadId, agentId, controller) {
+      completes.push({ threadId, agentId, controller });
     },
     getStarts() {
       return starts;
@@ -130,12 +130,12 @@ function createMockInvocationTracker() {
 function createMockRouter(responses = {}) {
   const executions = [];
   return {
-    async *routeExecution(userId, message, threadId, _invId, targetCats, _intent, _opts) {
-      executions.push({ userId, message, threadId, targetCats });
-      const catId = targetCats[0];
-      const text = responses[catId] ?? `Response from ${catId}`;
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, isFinal: true, timestamp: Date.now() };
+    async *routeExecution(userId, message, threadId, _invId, targetAgents, _intent, _opts) {
+      executions.push({ userId, message, threadId, targetAgents });
+      const agentId = targetAgents[0];
+      const text = responses[agentId] ?? `Response from ${agentId}`;
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, isFinal: true, timestamp: Date.now() };
     },
     getExecutions() {
       return executions;
@@ -225,13 +225,13 @@ describe('Multi-Mention Routes', () => {
     assert.equal(res.statusCode, 401);
   });
 
-  test('rejects unknown target cat', async () => {
+  test('rejects unknown target agent', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
       headers: { 'x-invocation-id': creds.invocationId, 'x-callback-token': creds.callbackToken },
       payload: {
-        targets: ['nonexistent-cat'],
+        targets: ['nonexistent-agent'],
         question: 'test',
         callbackTo: 'opus',
       },
@@ -239,10 +239,10 @@ describe('Multi-Mention Routes', () => {
 
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
-    assert.ok(body.error.includes('Unknown cat'));
+    assert.ok(body.error.includes('Unknown agent'));
   });
 
-  test('rejects unknown callbackTo cat', async () => {
+  test('rejects unknown callbackTo agent', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
@@ -250,7 +250,7 @@ describe('Multi-Mention Routes', () => {
       payload: {
         targets: ['codex'],
         question: 'test',
-        callbackTo: 'nonexistent-cat',
+        callbackTo: 'nonexistent-agent',
       },
     });
 
@@ -277,8 +277,8 @@ describe('Multi-Mention Routes', () => {
     // Should have dispatched to both targets
     const executions = mockRouter.getExecutions();
     assert.equal(executions.length, 2);
-    assert.ok(executions.some((e) => e.targetCats[0] === 'codex'));
-    assert.ok(executions.some((e) => e.targetCats[0] === 'gemini'));
+    assert.ok(executions.some((e) => e.targetAgents[0] === 'codex'));
+    assert.ok(executions.some((e) => e.targetAgents[0] === 'gemini'));
   });
 
   test('broadcasts intent_mode and tracks active slots for dispatched targets', async () => {
@@ -297,11 +297,11 @@ describe('Multi-Mention Routes', () => {
 
     const starts = mockInvocationTracker.getStarts();
     assert.equal(starts.length, 2);
-    assert.deepEqual(starts.map((entry) => entry.catId).sort(), ['codex', 'gemini']);
+    assert.deepEqual(starts.map((entry) => entry.agentId).sort(), ['codex', 'gemini']);
 
     const roomEvents = mockSocket.getRoomEvents().filter((event) => event.event === 'intent_mode');
     assert.equal(roomEvents.length, 2);
-    assert.deepEqual(roomEvents.map((event) => event.data.targetCats[0]).sort(), ['codex', 'gemini']);
+    assert.deepEqual(roomEvents.map((event) => event.data.targetAgents[0]).sort(), ['codex', 'gemini']);
     for (const event of roomEvents) {
       assert.equal(event.data.threadId, 'thread-1');
       assert.ok(event.data.invocationId, 'intent_mode should include invocationId');
@@ -309,7 +309,7 @@ describe('Multi-Mention Routes', () => {
 
     const agentMessages = mockSocket
       .getMessages()
-      .filter((message) => ['text', 'done'].includes(message.type) && ['codex', 'gemini'].includes(message.catId));
+      .filter((message) => ['text', 'done'].includes(message.type) && ['codex', 'gemini'].includes(message.agentId));
     assert.ok(agentMessages.length >= 4, 'expected streamed text+done messages for both targets');
     for (const message of agentMessages) {
       assert.ok(message.invocationId, 'streamed multi-mention events should carry invocationId');
@@ -461,16 +461,16 @@ describe('Multi-Mention Routes', () => {
 
   // ── Anti-cascade ──────────────────────────────────────────────────
 
-  test('rejects multi-mention from active target cat (anti-cascade)', async () => {
+  test('rejects multi-mention from active target agent (anti-cascade)', async () => {
     // Manually set up orchestrator state: opus created a multi-mention targeting codex
     const { getMultiMentionOrchestrator } = await import('../dist/routes/callback-multi-mention-routes.js');
     const orch = getMultiMentionOrchestrator();
-    const { createCatId } = await import('@cat-cafe/shared');
+    const { createAgentId } = await import('@agent-studio/shared');
     const req = orch.create({
       threadId: 'thread-1',
-      initiator: createCatId('opus'),
-      callbackTo: createCatId('opus'),
-      targets: [createCatId('codex')],
+      initiator: createAgentId('opus'),
+      callbackTo: createAgentId('opus'),
+      targets: [createAgentId('codex')],
       question: 'First question',
       timeoutMinutes: 8,
     });
@@ -503,20 +503,20 @@ describe('Multi-Mention Routes', () => {
     // for the same threadId, causing all but the last dispatch to lose their response.
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
 
     // Slow mock router: each target yields text after a delay, giving tracker
     // time to abort earlier dispatches
     const slowRouter = {
-      async *routeExecution(_userId, _message, _threadId, _invId, targetCats, _intent, opts) {
-        const catId = targetCats[0];
+      async *routeExecution(_userId, _message, _threadId, _invId, targetAgents, _intent, opts) {
+        const agentId = targetAgents[0];
         // Small delay to let concurrent starts happen
         await new Promise((r) => setTimeout(r, 30));
         // Check if we've been aborted
         if (opts?.signal?.aborted) return;
-        yield { type: 'text', catId, content: `Reply from ${catId}`, timestamp: Date.now() };
-        yield { type: 'done', catId, isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId, content: `Reply from ${agentId}`, timestamp: Date.now() };
+        yield { type: 'done', agentId, isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -551,7 +551,7 @@ describe('Multi-Mention Routes', () => {
     // Wait for all dispatches to complete
     await new Promise((r) => setTimeout(r, 500));
 
-    // The aggregated result should contain replies from BOTH cats
+    // The aggregated result should contain replies from BOTH agents
     const stored = mockMessageStore.getMessages();
     const resultMsg = stored.find((m) => m.content.includes('Multi-Mention 结果汇总'));
     assert.ok(resultMsg, 'Should have aggregated result');
@@ -586,7 +586,7 @@ describe('Multi-Mention Routes', () => {
   test('F122 AC-A7: target execution failure releases target tracker slot', async () => {
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
 
     // Router that throws (simulating target crash / context limit exceeded)
@@ -631,7 +631,7 @@ describe('Multi-Mention Routes', () => {
     assert.equal(
       tracker.has('thread-crash', 'codex'),
       false,
-      'Target cat slot must be released after execution failure',
+      'Target agent slot must be released after execution failure',
     );
     // Thread-level check
     assert.equal(tracker.has('thread-crash'), false, 'Thread must have no active slots after target crash');
@@ -646,7 +646,7 @@ describe('Multi-Mention Routes', () => {
   test('F122 AC-A7: pre-aborted controller still releases target tracker slot', async () => {
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
 
     // Pre-abort the slot: simulate another invocation aborting this one
@@ -661,10 +661,10 @@ describe('Multi-Mention Routes', () => {
     // Now the slot should be free for the next dispatch
     // The router doesn't matter here — what matters is the aborted-before-start path
     const normalRouter = {
-      async *routeExecution(_u, _m, _t, _i, targetCats) {
-        const catId = targetCats[0];
-        yield { type: 'text', catId, content: 'ok', timestamp: Date.now() };
-        yield { type: 'done', catId, isFinal: true, timestamp: Date.now() };
+      async *routeExecution(_u, _m, _t, _i, targetAgents) {
+        const agentId = targetAgents[0];
+        yield { type: 'text', agentId, content: 'ok', timestamp: Date.now() };
+        yield { type: 'done', agentId, isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -710,11 +710,11 @@ describe('Multi-Mention Routes', () => {
 
     const capturedOpts = [];
     const capturingRouter = {
-      async *routeExecution(_userId, _message, _threadId, _invId, targetCats, _intent, opts) {
+      async *routeExecution(_userId, _message, _threadId, _invId, targetAgents, _intent, opts) {
         capturedOpts.push(opts);
-        const catId = targetCats[0];
-        yield { type: 'text', catId, content: `Response from ${catId}`, timestamp: Date.now() };
-        yield { type: 'done', catId, isFinal: true, timestamp: Date.now() };
+        const agentId = targetAgents[0];
+        yield { type: 'text', agentId, content: `Response from ${agentId}`, timestamp: Date.now() };
+        yield { type: 'done', agentId, isFinal: true, timestamp: Date.now() };
       },
     };
 

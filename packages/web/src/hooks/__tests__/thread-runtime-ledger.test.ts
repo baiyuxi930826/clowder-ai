@@ -70,11 +70,11 @@ describe('F173 Phase B: ThreadRuntimeLedger — getOrCreate', () => {
 });
 
 /**
- * AC-B9: lastObservedExplicitInvocationId replaces catInvocations fallback.
+ * AC-B9: lastObservedExplicitInvocationId replaces agentInvocations fallback.
  *
  * shouldSuppressLateStreamChunk needs a "what's the most recent explicit
- * invocationId we've seen for this (thread, cat)" lookup that is ledger-local
- * (not global UI state like catInvocations). When a stream chunk arrives without
+ * invocationId we've seen for this (thread, agent)" lookup that is ledger-local
+ * (not global UI state like agentInvocations). When a stream chunk arrives without
  * an explicit msg.invocationId, this is the trusted fallback for deciding
  * whether the chunk belongs to a replaced/active invocation.
  */
@@ -89,18 +89,18 @@ describe('F173 Phase B AC-B9: explicit invocation observation', () => {
     expect(getLastObservedExplicit(ledger, 'thread-1', 'opus')).toBeUndefined();
   });
 
-  it('returns the last observed invocationId for a (thread, cat)', () => {
+  it('returns the last observed invocationId for a (thread, agent)', () => {
     markExplicitInvocationObserved(ledger, 'thread-1', 'opus', 'inv-A');
     expect(getLastObservedExplicit(ledger, 'thread-1', 'opus')).toBe('inv-A');
   });
 
-  it('updates the observation when a newer invocationId arrives for same (thread, cat)', () => {
+  it('updates the observation when a newer invocationId arrives for same (thread, agent)', () => {
     markExplicitInvocationObserved(ledger, 'thread-1', 'opus', 'inv-A');
     markExplicitInvocationObserved(ledger, 'thread-1', 'opus', 'inv-B');
     expect(getLastObservedExplicit(ledger, 'thread-1', 'opus')).toBe('inv-B');
   });
 
-  it('isolates observations per (thread, cat)', () => {
+  it('isolates observations per (thread, agent)', () => {
     markExplicitInvocationObserved(ledger, 'thread-1', 'opus', 'inv-A');
     markExplicitInvocationObserved(ledger, 'thread-1', 'codex', 'inv-B');
     markExplicitInvocationObserved(ledger, 'thread-2', 'opus', 'inv-C');
@@ -135,13 +135,13 @@ describe('F173 Phase B AC-B6: replaced map with explicit TTL', () => {
     expect(isInvocationReplaced(ledger, 'thread-1', 'opus', 'inv-A')).toBe(true);
   });
 
-  it('different invocationIds for the same (thread, cat) tracked independently', () => {
+  it('different invocationIds for the same (thread, agent) tracked independently', () => {
     markInvocationReplaced(ledger, 'thread-1', 'opus', 'inv-A', 60_000);
     expect(isInvocationReplaced(ledger, 'thread-1', 'opus', 'inv-A')).toBe(true);
     expect(isInvocationReplaced(ledger, 'thread-1', 'opus', 'inv-B')).toBe(false);
   });
 
-  it('isolates replaced markers per (thread, cat)', () => {
+  it('isolates replaced markers per (thread, agent)', () => {
     markInvocationReplaced(ledger, 'thread-1', 'opus', 'inv-A', 60_000);
     expect(isInvocationReplaced(ledger, 'thread-2', 'opus', 'inv-A')).toBe(false);
     expect(isInvocationReplaced(ledger, 'thread-1', 'codex', 'inv-A')).toBe(false);
@@ -180,9 +180,9 @@ describe('F173 Phase B AC-B6: replaced map with explicit TTL', () => {
  *
  * Decision rules — ledger only short-circuits with POSITIVE signal:
  *   - explicit invocationId AND in replaced map → stale=true, source='explicit'
- *   - explicit invocationId AND matches active bubble for that cat →
+ *   - explicit invocationId AND matches active bubble for that agent →
  *     stale=false, source='explicit', targetMessageId=active.messageId
- *   - no explicit invocationId AND active bubble exists for cat →
+ *   - no explicit invocationId AND active bubble exists for agent →
  *     stale=false, source='active', targetMessageId=active.messageId
  *   - nothing matched → stale=false, source='none' (defer to caller's
  *     legacy 4-source resolver for invocationless terminals)
@@ -382,13 +382,13 @@ describe('F173 Phase B: active bubble lifecycle', () => {
     expect(got?.invocationId).toBe('inv-A');
   });
 
-  it('clearActiveBubble removes the bubble for a (thread, cat)', () => {
+  it('clearActiveBubble removes the bubble for a (thread, agent)', () => {
     setActiveBubble(ledger, 'thread-1', 'opus', { messageId: 'msg-1', invocationId: 'inv-A' });
     clearActiveBubble(ledger, 'thread-1', 'opus');
     expect(getActiveBubble(ledger, 'thread-1', 'opus')).toBeUndefined();
   });
 
-  it('clearActiveBubble on unknown (thread, cat) is a no-op', () => {
+  it('clearActiveBubble on unknown (thread, agent) is a no-op', () => {
     clearActiveBubble(ledger, 'thread-x', 'opus');
     expect(getActiveBubble(ledger, 'thread-x', 'opus')).toBeUndefined();
   });
@@ -411,12 +411,12 @@ describe('F173 Phase B: stream data observation', () => {
     expect(hadStreamData(ledger, 'thread-1', 'opus')).toBe(false);
   });
 
-  it('hadStreamData returns true after markStreamData for same (thread, cat)', () => {
+  it('hadStreamData returns true after markStreamData for same (thread, agent)', () => {
     markStreamData(ledger, 'thread-1', 'opus');
     expect(hadStreamData(ledger, 'thread-1', 'opus')).toBe(true);
   });
 
-  it('isolates per (thread, cat)', () => {
+  it('isolates per (thread, agent)', () => {
     markStreamData(ledger, 'thread-1', 'opus');
     expect(hadStreamData(ledger, 'thread-1', 'codex')).toBe(false);
     expect(hadStreamData(ledger, 'thread-2', 'opus')).toBe(false);
@@ -428,13 +428,13 @@ describe('F173 Phase B: stream data observation', () => {
     expect(entry.sawStreamData.get('opus')?.invocationId).toBe('inv-A');
   });
 
-  it('clearStreamData removes the marker for (thread, cat)', () => {
+  it('clearStreamData removes the marker for (thread, agent)', () => {
     markStreamData(ledger, 'thread-1', 'opus');
     clearStreamData(ledger, 'thread-1', 'opus');
     expect(hadStreamData(ledger, 'thread-1', 'opus')).toBe(false);
   });
 
-  it('clearStreamData on unknown (thread, cat) is a no-op', () => {
+  it('clearStreamData on unknown (thread, agent) is a no-op', () => {
     clearStreamData(ledger, 'thread-x', 'opus');
     expect(hadStreamData(ledger, 'thread-x', 'opus')).toBe(false);
   });
@@ -464,7 +464,7 @@ describe('F173 Phase B: finalized bubble lookup', () => {
     expect(getFinalizedMessageId(ledger, 'thread-1', 'opus')).toBeUndefined();
   });
 
-  it('clearFinalized removes the entry for (thread, cat)', () => {
+  it('clearFinalized removes the entry for (thread, agent)', () => {
     setFinalizedBubble(ledger, 'thread-1', 'opus', { messageId: 'msg-1' }, 60_000);
     clearFinalized(ledger, 'thread-1', 'opus');
     expect(getFinalizedMessageId(ledger, 'thread-1', 'opus')).toBeUndefined();

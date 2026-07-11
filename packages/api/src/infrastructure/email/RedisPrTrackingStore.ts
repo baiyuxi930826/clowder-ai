@@ -1,4 +1,4 @@
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import type {
   CiStateFields,
   ConflictStateFields,
@@ -164,7 +164,7 @@ export class RedisPrTrackingStore implements IPrTrackingStore {
     return {
       repoFullName: entry.repoFullName,
       prNumber: String(entry.prNumber),
-      catId: entry.catId,
+      agentId: entry.agentId,
       threadId: entry.threadId,
       userId: entry.userId,
       registeredAt: String(entry.registeredAt),
@@ -175,7 +175,7 @@ export class RedisPrTrackingStore implements IPrTrackingStore {
     return {
       repoFullName: data.repoFullName!,
       prNumber: parseInt(data.prNumber ?? '0', 10),
-      catId: data.catId ?? '',
+      agentId: data.agentId ?? '',
       threadId: data.threadId ?? '',
       userId: data.userId ?? '',
       registeredAt: parseInt(data.registeredAt ?? '0', 10),

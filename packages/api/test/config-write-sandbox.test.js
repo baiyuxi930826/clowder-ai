@@ -13,10 +13,10 @@ describe('test config write sandbox', () => {
   let previousHome;
 
   afterEach(() => {
-    if (previousSandbox === undefined) delete process.env.CAT_CAFE_TEST_SANDBOX;
-    else process.env.CAT_CAFE_TEST_SANDBOX = previousSandbox;
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousSandbox === undefined) delete process.env.AGENT_STUDIO_TEST_SANDBOX;
+    else process.env.AGENT_STUDIO_TEST_SANDBOX = previousSandbox;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     if (previousHome === undefined) delete process.env.HOME;
     else process.env.HOME = previousHome;
 
@@ -26,16 +26,16 @@ describe('test config write sandbox', () => {
   });
 
   it('blocks low-level account + credential writes to the repo root when sandbox is enabled', async () => {
-    const accountsPath = join(REPO_ROOT, '.cat-cafe', 'accounts.json');
-    const credentialsPath = join(REPO_ROOT, '.cat-cafe', 'credentials.json');
+    const accountsPath = join(REPO_ROOT, '.agent-studio', 'accounts.json');
+    const credentialsPath = join(REPO_ROOT, '.agent-studio', 'credentials.json');
     const beforeAccounts = existsSync(accountsPath) ? readFileSync(accountsPath, 'utf8') : null;
     const beforeCredentials = existsSync(credentialsPath) ? readFileSync(credentialsPath, 'utf8') : null;
 
-    previousSandbox = process.env.CAT_CAFE_TEST_SANDBOX;
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    previousSandbox = process.env.AGENT_STUDIO_TEST_SANDBOX;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     previousHome = process.env.HOME;
-    process.env.CAT_CAFE_TEST_SANDBOX = '1';
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = REPO_ROOT;
+    process.env.AGENT_STUDIO_TEST_SANDBOX = '1';
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = REPO_ROOT;
 
     const { resetMigrationState, writeCatalogAccount } = await import('../dist/config/catalog-accounts.js');
     const { writeCredential } = await import('../dist/config/credentials.js');
@@ -67,12 +67,12 @@ describe('test config write sandbox', () => {
   });
 
   it('allows repo-root reads when sandboxed code does not need to write', async () => {
-    previousSandbox = process.env.CAT_CAFE_TEST_SANDBOX;
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    previousSandbox = process.env.AGENT_STUDIO_TEST_SANDBOX;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     previousHome = process.env.HOME;
-    process.env.CAT_CAFE_TEST_SANDBOX = '1';
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    process.env.HOME = mkdtempSync(join(tmpdir(), 'cat-config-read-home-'));
+    process.env.AGENT_STUDIO_TEST_SANDBOX = '1';
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    process.env.HOME = mkdtempSync(join(tmpdir(), 'agent-config-read-home-'));
 
     const { readCatalogAccounts, resetMigrationState } = await import('../dist/config/catalog-accounts.js');
     resetMigrationState();

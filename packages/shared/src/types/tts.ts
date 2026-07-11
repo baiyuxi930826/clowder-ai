@@ -6,7 +6,7 @@
  * Node.js and browser contexts without pulling in Node-specific types.
  */
 
-/** Per-cat TTS voice configuration */
+/** Per-agent TTS voice configuration */
 export interface VoiceConfig {
   readonly voice: string; // provider-specific voice ID (e.g. 'zm_yunxi')
   readonly langCode: string; // 'z' for Chinese, 'en-us' for English
@@ -55,7 +55,7 @@ export interface ITtsProvider {
 // F111: Streaming TTS types
 export interface TtsStreamRequest {
   readonly text: string;
-  readonly catId?: string;
+  readonly agentId?: string;
   readonly voice?: string;
   readonly langCode?: string;
   readonly speed?: number;
@@ -78,10 +78,10 @@ export interface TtsStreamEvent {
 // These events are pushed from route-serial via socketManager during token streaming,
 // enabling "边吐字边转语音" — TTS synthesis parallel with LLM token generation.
 
-/** Sent when a cat starts generating voice for an invocation */
+/** Sent when a agent starts generating voice for an invocation */
 export interface VoiceStreamStartEvent {
   readonly type: 'voice_stream_start';
-  readonly catId: string;
+  readonly agentId: string;
   readonly invocationId: string;
   readonly threadId: string;
 }
@@ -89,7 +89,7 @@ export interface VoiceStreamStartEvent {
 /** Sent for each synthesized audio chunk (one per sentence) */
 export interface VoiceChunkEvent {
   readonly type: 'voice_chunk';
-  readonly catId: string;
+  readonly agentId: string;
   readonly invocationId: string;
   readonly threadId: string;
   readonly index: number;
@@ -102,7 +102,7 @@ export interface VoiceChunkEvent {
 /** Sent when the voice stream for an invocation ends. totalChunks=-1 means aborted. */
 export interface VoiceStreamEndEvent {
   readonly type: 'voice_stream_end';
-  readonly catId: string;
+  readonly agentId: string;
   readonly invocationId: string;
   readonly threadId: string;
   readonly totalChunks: number;

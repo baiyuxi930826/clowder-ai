@@ -8,20 +8,20 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
 # Uninstall scripts are spawned by the API without sourcing
-# python-resolve.ps1, so $env:CAT_CAFE_HOME may not be set. Mirror the
-# resolver's default (caller env override -> <repoRoot>/.cat-cafe) so
+# python-resolve.ps1, so $env:AGENT_STUDIO_HOME may not be set. Mirror the
+# resolver's default (caller env override -> <repoRoot>/.agent-studio) so
 # Join-Path doesn't receive $null.
-if (-not $env:CAT_CAFE_HOME) {
+if (-not $env:AGENT_STUDIO_HOME) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $env:CAT_CAFE_HOME = Join-Path $repoRoot '.cat-cafe'
+    $env:AGENT_STUDIO_HOME = Join-Path $repoRoot '.agent-studio'
 }
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "embed-venv"
-# Legacy path cleanup (pre-a34ab1f2): venvs lived under $HOME/.cat-cafe.
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "embed-venv"
+# Legacy path cleanup (pre-a34ab1f2): venvs lived under $HOME/.agent-studio.
 # resolveVenvPath in service-registry falls back to this legacy path, so
 # leaving residue there masks uninstall in venv-probe detection. Wipe
 # both paths.
-$VenvDirLegacy = Join-Path $HOME ".cat-cafe\embed-venv"
+$VenvDirLegacy = Join-Path $HOME ".agent-studio\embed-venv"
 
 function Remove-VenvDir {
     param([string]$Path)

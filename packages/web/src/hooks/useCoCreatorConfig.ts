@@ -9,7 +9,7 @@ import { apiFetch } from '@/utils/api-client';
 const DEFAULT_CO_CREATOR: CoCreatorConfig = {
   name: 'ME',
   aliases: [],
-  mentionPatterns: ['@co-creator'],
+  mentionPatterns: ['@baiyuxi', '@owner'],
   color: { ...CO_CREATOR_COLOR },
 };
 
@@ -26,7 +26,7 @@ function publishCoCreator(next: CoCreatorConfig): void {
 async function fetchCoCreator(): Promise<CoCreatorConfig> {
   const res = await apiFetch('/api/config');
   if (!res.ok) {
-    throw new Error(`failed to load co-creator config: ${res.status}`);
+    throw new Error(`failed to load owner config: ${res.status}`);
   }
   const body = (await res.json().catch(() => ({}))) as { config?: { coCreator?: CoCreatorConfig } };
   return body.config?.coCreator ?? DEFAULT_CO_CREATOR;

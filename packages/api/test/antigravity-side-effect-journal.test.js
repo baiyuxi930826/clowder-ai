@@ -7,8 +7,8 @@ import {
   AntigravitySideEffectJournal,
   buildAntigravitySideEffectJournalEntry,
   redactAntigravitySideEffectTarget,
-} from '../dist/domains/cats/services/agents/providers/antigravity/AntigravitySideEffectJournal.js';
-import { classifyAntigravityStepEffect } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-step-effects.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/AntigravitySideEffectJournal.js';
+import { classifyAntigravityStepEffect } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-step-effects.js';
 
 describe('F201 AntigravitySideEffectJournal', () => {
   let auditDir;
@@ -24,7 +24,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('appends side-effect entries in observed order and computes retry summary', () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
       invocationId: 'inv-1',
       now: () => 1770000000000,
@@ -38,7 +38,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
     const mcpStep = {
       type: 'CORTEX_STEP_TYPE_MCP_TOOL',
       status: 'CORTEX_STEP_STATUS_WAITING',
-      toolCall: { toolName: 'cat_cafe_post_message', input: '{}' },
+      toolCall: { toolName: 'agent_studio_post_message', input: '{}' },
     };
 
     journal.observeStep({ step: fileStep, stepIndex: 3, effect: classifyAntigravityStepEffect(fileStep) });
@@ -65,7 +65,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('builds stable idempotency keys for completed effects and dedups resume duplicates', () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
       now: () => 1770000000000,
     });
@@ -88,7 +88,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('redacts sensitive targets before metadata and audit output', async () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
       auditDir,
       now: () => Date.parse('2026-05-15T16:00:00Z'),
@@ -113,7 +113,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('computes idempotency keys from raw targets before redaction', () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
       now: () => 1770000000000,
     });
@@ -149,7 +149,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('derives legacy executionJournal metadata from completed journal entries', () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
     });
     const step = {
@@ -178,7 +178,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
   test('keeps pending executionJournal metadata before dispatch while journal carries the pending effect', () => {
     const journal = new AntigravitySideEffectJournal({
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
     });
     const step = {
@@ -212,7 +212,7 @@ describe('F201 AntigravitySideEffectJournal', () => {
       runCommand: { commandLine: 'touch tmp/example' },
     };
     const entry = buildAntigravitySideEffectJournalEntry({
-      context: { threadId: 'thread-1', catId: 'antig-opus', cascadeId: 'cascade-1' },
+      context: { threadId: 'thread-1', agentId: 'antig-opus', cascadeId: 'cascade-1' },
       step,
       stepIndex: 5,
       effect: classifyAntigravityStepEffect(step),

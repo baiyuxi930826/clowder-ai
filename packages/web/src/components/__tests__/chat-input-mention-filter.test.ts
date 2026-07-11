@@ -2,21 +2,21 @@
  * F071-D3: Regression tests for mention filter + empty result handling.
  *
  * Tests:
- * 1. Typing "@op" filters to opus-matching cats only
- * 2. Typing "@xyz" yields empty list with "无匹配猫猫" message
+ * 1. Typing "@op" filters to opus-matching agents only
+ * 2. Typing "@xyz" yields empty list with "无匹配角色" message
  * 3. Enter on empty filtered results does not insert newline (P2-1 fix)
  * 4. detectMenuTrigger returns filter string
  */
 import { describe, expect, it } from 'vitest';
-import { buildCatOptions, detectMenuTrigger } from '@/components/chat-input-options';
-import type { CatData } from '@/hooks/useCatData';
+import { buildAgentOptions, detectMenuTrigger } from '@/components/chat-input-options';
+import type { AgentData } from '@/hooks/useAgentData';
 
-const MANY_CATS: CatData[] = [
+const MANY_CATS: AgentData[] = [
   {
     id: 'opus',
-    displayName: '布偶猫',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-    mentionPatterns: ['布偶', 'opus'],
+    mentionPatterns: ['Ethan', 'opus'],
     clientId: 'anthropic',
     defaultModel: 'opus',
     avatar: '/a.png',
@@ -25,9 +25,9 @@ const MANY_CATS: CatData[] = [
   },
   {
     id: 'codex',
-    displayName: '缅因猫',
+    displayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
-    mentionPatterns: ['缅因', 'codex'],
+    mentionPatterns: ['Owen', 'codex'],
     clientId: 'openai',
     defaultModel: 'codex',
     avatar: '/b.png',
@@ -36,9 +36,9 @@ const MANY_CATS: CatData[] = [
   },
   {
     id: 'gemini',
-    displayName: '暹罗猫',
+    displayName: 'Andy（界面与视觉）',
     color: { primary: '#5B9BD5', secondary: '#D6E9F8' },
-    mentionPatterns: ['暹罗', 'gemini'],
+    mentionPatterns: ['Andy', 'gemini'],
     clientId: 'google',
     defaultModel: 'gemini',
     avatar: '/c.png',
@@ -47,7 +47,7 @@ const MANY_CATS: CatData[] = [
   },
   {
     id: 'sonnet',
-    displayName: '布偶猫',
+    displayName: 'Ethan（任务主控与实现）',
     variantLabel: 'Sonnet',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['sonnet'],
@@ -82,7 +82,7 @@ describe('detectMenuTrigger filter', () => {
 });
 
 describe('mention filter matching', () => {
-  const options = buildCatOptions(MANY_CATS);
+  const options = buildAgentOptions(MANY_CATS);
 
   it('filters by label match', () => {
     const lower = 'op';

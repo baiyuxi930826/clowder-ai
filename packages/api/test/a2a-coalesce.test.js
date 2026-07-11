@@ -1,13 +1,13 @@
 /**
- * F-coalesce: A2A 同一只猫连发两次 at 的去重/合并 bug
+ * F-coalesce: A2A 同一个智能体连发两次 at 的去重/合并 bug
  *
- * 现象（co-creator 2026-05-30 报）：cat 在一个 turn 内对同一只猫连发两条
- * post_message / cross_post（都 @ 同一只猫），期望"合并在一起 at 出来"
+ * 现象（co-creator 2026-05-30 报）：agent 在一个 turn 内对同一个智能体连发两条
+ * post_message / cross_post（都 @ 同一个智能体），期望"合并在一起 at 出来"
  * 或"去重，后者才是真实意图"。实际：第一条先被独立执行（可能是错误行动），
  * 第二条之后又独立执行 —— 队友被误导 / 先跑错第一步。
  *
  * 根因：
- *  1. A2A dedup 守卫 hasQueuedAgentForCat 只检查 status==='queued'（故意的，
+ *  1. A2A dedup 守卫 hasQueuedAgentForAgent 只检查 status==='queued'（故意的，
  *     让 processing 时还能排新 handoff）。
  *  2. 但 A2A entry autoExecute:true → enqueueA2ATargets enqueue 后立即
  *     tryAutoExecute → 第一条几乎瞬间从 queued 变 processing。
@@ -26,7 +26,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const QUEUE_PATH = '../dist/domains/cats/services/agents/invocation/InvocationQueue.js';
+const QUEUE_PATH = '../dist/domains/agents/services/agents/invocation/InvocationQueue.js';
 const TRIGGER_PATH = '../dist/routes/callback-a2a-trigger.js';
 
 function agentEntryInput(overrides = {}) {
@@ -36,16 +36,16 @@ function agentEntryInput(overrides = {}) {
     content: 'first handoff',
     source: 'agent',
     sourceCategory: 'a2a',
-    targetCats: ['antig-opus'],
+    targetAgents: ['antig-opus'],
     intent: 'execute',
     autoExecute: true,
-    callerCatId: 'opus',
+    callerAgentId: 'opus',
     ...overrides,
   };
 }
 
 describe('InvocationQueue.findInFlightAgentEntry (F-coalesce)', () => {
-  test('finds a QUEUED agent entry for the cat', async () => {
+  test('finds a QUEUED agent entry for the agent', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
     const r = q.enqueue(agentEntryInput({ content: 'first' }));
@@ -58,7 +58,7 @@ describe('InvocationQueue.findInFlightAgentEntry (F-coalesce)', () => {
     assert.equal(found.userId, 'system');
   });
 
-  test('finds a FRESH PROCESSING agent entry for the cat', async () => {
+  test('finds a FRESH PROCESSING agent entry for the agent', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
     const r = q.enqueue(agentEntryInput());
@@ -69,26 +69,26 @@ describe('InvocationQueue.findInFlightAgentEntry (F-coalesce)', () => {
     assert.equal(found.status, 'processing');
   });
 
-  test('returns null for a DIFFERENT cat', async () => {
+  test('returns null for a DIFFERENT agent', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    q.enqueue(agentEntryInput({ targetCats: ['antig-opus'] }));
+    q.enqueue(agentEntryInput({ targetAgents: ['antig-opus'] }));
     assert.equal(q.findInFlightAgentEntry('t1', 'codex'), null);
   });
 
   test('returns null for a USER-source entry (only agent entries coalesce)', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    q.enqueue(agentEntryInput({ source: 'user', sourceCategory: undefined, targetCats: ['antig-opus'] }));
+    q.enqueue(agentEntryInput({ source: 'user', sourceCategory: undefined, targetAgents: ['antig-opus'] }));
     assert.equal(q.findInFlightAgentEntry('t1', 'antig-opus'), null);
   });
 
   // 云端 codex R4 P1: continuation entries are ALSO source:'agent' — must NOT be coalescible,
-  // otherwise an A2A handoff would merge into the cat's self-continuation prompt.
+  // otherwise an A2A handoff would merge into the agent's self-continuation prompt.
   test('returns null for a CONTINUATION agent entry (sourceCategory mismatch)', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    q.enqueue(agentEntryInput({ sourceCategory: 'continuation', targetCats: ['antig-opus'] }));
+    q.enqueue(agentEntryInput({ sourceCategory: 'continuation', targetAgents: ['antig-opus'] }));
     assert.equal(
       q.findInFlightAgentEntry('t1', 'antig-opus'),
       null,
@@ -96,14 +96,14 @@ describe('InvocationQueue.findInFlightAgentEntry (F-coalesce)', () => {
     );
   });
 
-  test('picks the a2a entry, NOT a continuation, when both exist for the cat', async () => {
+  test('picks the a2a entry, NOT a continuation, when both exist for the agent', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
     q.enqueue(
-      agentEntryInput({ sourceCategory: 'continuation', content: 'self-continuation', targetCats: ['antig-opus'] }),
+      agentEntryInput({ sourceCategory: 'continuation', content: 'self-continuation', targetAgents: ['antig-opus'] }),
     );
     const a2a = q.enqueue(
-      agentEntryInput({ sourceCategory: 'a2a', content: 'real handoff', targetCats: ['antig-opus'] }),
+      agentEntryInput({ sourceCategory: 'a2a', content: 'real handoff', targetAgents: ['antig-opus'] }),
     );
     const found = q.findInFlightAgentEntry('t1', 'antig-opus');
     assert.ok(found, 'should find the a2a entry');
@@ -124,7 +124,7 @@ describe('InvocationQueue.coalesceContentIntoQueuedAgent (F-coalesce sourceCateg
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
     const cont = q.enqueue(
-      agentEntryInput({ sourceCategory: 'continuation', content: 'self-work', targetCats: ['antig-opus'] }),
+      agentEntryInput({ sourceCategory: 'continuation', content: 'self-work', targetAgents: ['antig-opus'] }),
     );
     const ok = q.coalesceContentIntoQueuedAgent('t1', 'system', cont.entry.id, 'handoff content', 'm2');
     assert.equal(ok, false, 'must not splice a handoff into a continuation entry');
@@ -133,17 +133,17 @@ describe('InvocationQueue.coalesceContentIntoQueuedAgent (F-coalesce sourceCateg
   });
 });
 
-// F216 c0 (砚砚 GPT-5.5 review P1): findInFlightAgentEntry must scope by callerCatId.
-// Without it, cat A's queued handoff to antig-opus gets coalesced/superseded by cat B's later
+// F216 c0 (砚砚 GPT-5.5 review P1): findInFlightAgentEntry must scope by callerAgentId.
+// Without it, agent A's queued handoff to antig-opus gets coalesced/superseded by agent B's later
 // same-turn handoff to the same target — cross-caller串味. Only the SAME caller's repeated
 // same-turn handoffs are semantically mergeable.
 describe('InvocationQueue.findInFlightAgentEntry — caller scope (F216 c0)', () => {
   test('does NOT match an entry from a DIFFERENT caller', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    // cat A (opus) enqueued a handoff to antig-opus
-    q.enqueue(agentEntryInput({ callerCatId: 'opus', content: 'A says do X', targetCats: ['antig-opus'] }));
-    // cat B (gemini) now looks for an in-flight entry to coalesce its OWN handoff into
+    // agent A (opus) enqueued a handoff to antig-opus
+    q.enqueue(agentEntryInput({ callerAgentId: 'opus', content: 'A says do X', targetAgents: ['antig-opus'] }));
+    // agent B (gemini) now looks for an in-flight entry to coalesce its OWN handoff into
     const found = q.findInFlightAgentEntry('t1', 'antig-opus', 'gemini');
     assert.equal(found, null, "B's handoff must NOT find A's entry — cross-caller coalesce is串味");
   });
@@ -151,16 +151,16 @@ describe('InvocationQueue.findInFlightAgentEntry — caller scope (F216 c0)', ()
   test('DOES match an entry from the SAME caller (legit same-turn repeat)', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    const r = q.enqueue(agentEntryInput({ callerCatId: 'opus', content: 'first', targetCats: ['antig-opus'] }));
+    const r = q.enqueue(agentEntryInput({ callerAgentId: 'opus', content: 'first', targetAgents: ['antig-opus'] }));
     const found = q.findInFlightAgentEntry('t1', 'antig-opus', 'opus');
     assert.ok(found, 'same caller repeated handoff should coalesce');
     assert.equal(found.id, r.entry.id);
   });
 
-  test('does NOT match when entry.callerCatId is undefined (no任意-caller adoption)', async () => {
+  test('does NOT match when entry.callerAgentId is undefined (no任意-caller adoption)', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    q.enqueue(agentEntryInput({ callerCatId: undefined, content: 'orphan', targetCats: ['antig-opus'] }));
+    q.enqueue(agentEntryInput({ callerAgentId: undefined, content: 'orphan', targetAgents: ['antig-opus'] }));
     const found = q.findInFlightAgentEntry('t1', 'antig-opus', 'opus');
     assert.equal(found, null, 'undefined-caller entry must not be adopted by an arbitrary caller');
   });
@@ -168,7 +168,7 @@ describe('InvocationQueue.findInFlightAgentEntry — caller scope (F216 c0)', ()
   test('coalesceContentIntoQueuedAgent refuses cross-caller merge', async () => {
     const { InvocationQueue } = await import(QUEUE_PATH);
     const q = new InvocationQueue();
-    const r = q.enqueue(agentEntryInput({ callerCatId: 'opus', content: 'A work', targetCats: ['antig-opus'] }));
+    const r = q.enqueue(agentEntryInput({ callerAgentId: 'opus', content: 'A work', targetAgents: ['antig-opus'] }));
     // B tries to merge into A's entry by id — must refuse
     const ok = q.coalesceContentIntoQueuedAgent('t1', 'system', r.entry.id, 'B content', 'm2', 'gemini');
     assert.equal(ok, false, 'cross-caller coalesce must be refused');
@@ -269,12 +269,12 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
 
     const deps = await buildDeps(queue);
     const result = await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'actually, stop — answer 3 questions first',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm2', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     // No new entry — merged into the existing queued one
@@ -285,7 +285,7 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     // A coalesce is NOT a new route — it must NOT appear in `enqueued` (callbacks.ts derives
     // body.routed from enqueued; reporting it would falsely claim "已路由" for a merge).
     assert.deepEqual(result.enqueued, [], 'merge is not a new route — enqueued stays empty');
-    assert.deepEqual(result.coalesced, ['antig-opus'], 'cat handled via coalesce, reported separately');
+    assert.deepEqual(result.coalesced, ['antig-opus'], 'agent handled via coalesce, reported separately');
   });
 
   // 云端 codex R4 P2: coalesce mutates entry.content, which the web QueueEntryRow renders. The
@@ -299,12 +299,12 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     const emitCalls = [];
     const deps = await buildDeps(queue, {}, emitCalls);
     await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'actually, answer 3 questions first',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm2', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     const queueUpdated = emitCalls.filter((c) => c.event === 'queue_updated');
@@ -314,7 +314,7 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     // an existing entry without creating a new queue entry — semantically accurate for observability.
     assert.equal(queueUpdated[0].data.action, 'coalesced', 'pure coalesce action must be "coalesced" not "enqueued"');
     // The emitted queue list must carry the merged content (not the stale pre-merge text).
-    const mergedEntry = queueUpdated[0].data.queue.find((e) => e.targetCats.includes('antig-opus'));
+    const mergedEntry = queueUpdated[0].data.queue.find((e) => e.targetAgents.includes('antig-opus'));
     assert.ok(mergedEntry, 'merged entry present in emitted queue');
     assert.match(mergedEntry.content, /answer 3 questions/, 'emitted queue carries merged content');
   });
@@ -325,7 +325,7 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
   // force-send abort-resume coordinate system (cancelInvocation + clearPause + releaseSlot) so we do
   // NOT fork a second abort path that races the QueueProcessor processingSlots mutex (LL-064). The
   // follow-up is enqueued (fall-through) and restarted by tryAutoExecute once the slot frees.
-  test('SUPERSEDE: second handoff to a PROCESSING cat aborts the running one and restarts with the follow-up', async () => {
+  test('SUPERSEDE: second handoff to a PROCESSING agent aborts the running one and restarts with the follow-up', async () => {
     const { enqueueA2ATargets } = await import(TRIGGER_PATH);
     const { InvocationQueue } = await import(QUEUE_PATH);
     const queue = new InvocationQueue();
@@ -345,33 +345,33 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
       {
         has: () => true,
         getController: () => controller,
-        cancelInvocation: (threadId, cats, userId, reason) => {
-          cancelCalls.push({ threadId, cats, userId, reason });
+        cancelInvocation: (threadId, agents, userId, reason) => {
+          cancelCalls.push({ threadId, agents, userId, reason });
           controller.abort(reason);
-          return cats; // cancelledCatIds
+          return agents; // cancelledAgentIds
         },
       },
       [],
       {
-        clearPause: (threadId, catId) => clearPauseCalls.push({ threadId, catId }),
-        releaseSlot: (threadId, catId) => releaseSlotCalls.push({ threadId, catId }),
+        clearPause: (threadId, agentId) => clearPauseCalls.push({ threadId, agentId }),
+        releaseSlot: (threadId, agentId) => releaseSlotCalls.push({ threadId, agentId }),
       },
     );
 
     const result = await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'STOP — answer 3 questions first',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm2', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     // 1. The running handoff is aborted (last-wins).
     assert.equal(controller.signal.aborted, true, 'supersede MUST abort the running handoff');
-    // 2. cancelInvocation called once for the target cat with the 'preempted' reason (force-send model).
+    // 2. cancelInvocation called once for the target agent with the 'preempted' reason (force-send model).
     assert.equal(cancelCalls.length, 1, 'cancelInvocation called exactly once');
-    assert.deepEqual(cancelCalls[0].cats, ['antig-opus']);
+    assert.deepEqual(cancelCalls[0].agents, ['antig-opus']);
     assert.equal(cancelCalls[0].reason, 'preempted');
     // 3. clearPause + releaseSlot called — drop the stale pause and free the mutex so the follow-up restarts.
     assert.equal(clearPauseCalls.length, 1, 'clearPause called to drop the stale pause');
@@ -410,25 +410,25 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
       {
         has: () => false, // <-- pre-start window: tracker not registered
         getController: () => controller,
-        cancelInvocation: (threadId, cats, userId, reason) => {
-          cancelCalls.push({ threadId, cats, userId, reason });
+        cancelInvocation: (threadId, agents, userId, reason) => {
+          cancelCalls.push({ threadId, agents, userId, reason });
           return []; // would return empty since not registered
         },
       },
       [],
       {
         clearPause: () => {},
-        releaseSlot: (threadId, catId) => releaseSlotCalls.push({ threadId, catId }),
+        releaseSlot: (threadId, agentId) => releaseSlotCalls.push({ threadId, agentId }),
       },
     );
 
     const result = await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'STOP — answer 3 questions first',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm2', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     // 1. Controller NOT aborted (cannot abort via tracker — not registered yet)
@@ -461,12 +461,12 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     const deps = await buildDeps(queue, { has: () => true, getController: () => new AbortController() });
 
     await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'task C (final intent)',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm3', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     // Third coalesces into the queued follow-up — still exactly one queued entry, not two
@@ -476,26 +476,26 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     assert.match(queued[0].content, /task C/, 'follow-up gains the final intent');
   });
 
-  test('does NOT coalesce across different cats (only same-cat)', async () => {
+  test('does NOT coalesce across different agents (only same-agent)', async () => {
     const { enqueueA2ATargets } = await import(TRIGGER_PATH);
     const { InvocationQueue } = await import(QUEUE_PATH);
     const queue = new InvocationQueue();
 
     // antig-opus has a queued entry; new handoff targets codex → independent, no merge
-    queue.enqueue(agentEntryInput({ targetCats: ['antig-opus'], content: 'for antig' }));
+    queue.enqueue(agentEntryInput({ targetAgents: ['antig-opus'], content: 'for antig' }));
     const deps = await buildDeps(queue);
 
     await enqueueA2ATargets(deps, {
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       content: 'review please',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'm2', mentions: ['codex'], content: 'test' },
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
-    const antigEntries = queue.list('t1', 'system').filter((e) => e.targetCats.includes('antig-opus'));
-    const codexEntries = queue.list('t1', 'system').filter((e) => e.targetCats.includes('codex'));
+    const antigEntries = queue.list('t1', 'system').filter((e) => e.targetAgents.includes('antig-opus'));
+    const codexEntries = queue.list('t1', 'system').filter((e) => e.targetAgents.includes('codex'));
     assert.equal(antigEntries.length, 1, 'antig-opus entry untouched');
     assert.ok(!/review please/.test(antigEntries[0].content), 'codex content must NOT leak into antig entry');
     assert.equal(codexEntries.length, 1, 'codex handoff enqueued independently');
@@ -503,7 +503,7 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
 
   // F216 P1-1 (砚砚 review): the PRODUCTION lookup must be caller-scoped, not just the merge guard.
   // When A and B BOTH have a queued handoff to the same target, B's repeat must coalesce into B's
-  // OWN entry. Without callerCatId at the lookup, findInFlightAgentEntry returns A's entry first;
+  // OWN entry. Without callerAgentId at the lookup, findInFlightAgentEntry returns A's entry first;
   // the merge guard refuses (cross-caller) and the repeat falls through to a 3rd duplicate entry.
   test('F216 P1-1: B repeat coalesces into B own entry when A and B both queued to same target', async () => {
     const { enqueueA2ATargets } = await import(TRIGGER_PATH);
@@ -511,28 +511,28 @@ describe('enqueueA2ATargets coalesce/supersede (F-coalesce integration)', () => 
     const queue = new InvocationQueue();
 
     // A (opus) and B (gemini) BOTH have a queued handoff to antig-opus.
-    queue.enqueue(agentEntryInput({ content: 'A: do X', callerCatId: 'opus', messageId: 'mA' }));
-    queue.enqueue(agentEntryInput({ content: 'B: do Y', callerCatId: 'gemini', messageId: 'mB' }));
+    queue.enqueue(agentEntryInput({ content: 'A: do X', callerAgentId: 'opus', messageId: 'mA' }));
+    queue.enqueue(agentEntryInput({ content: 'B: do Y', callerAgentId: 'gemini', messageId: 'mB' }));
 
     const deps = await buildDeps(queue);
     const result = await enqueueA2ATargets(deps, {
-      targetCats: ['antig-opus'],
+      targetAgents: ['antig-opus'],
       content: 'B: actually do Z',
       userId: 'system',
       threadId: 't1',
       triggerMessage: { id: 'mB2', mentions: ['antig-opus'], content: 'test' },
-      callerCatId: 'gemini',
+      callerAgentId: 'gemini',
     });
 
     const entries = queue
       .list('t1', 'system')
-      .filter((e) => e.source === 'agent' && e.targetCats.includes('antig-opus'));
+      .filter((e) => e.source === 'agent' && e.targetAgents.includes('antig-opus'));
     assert.equal(entries.length, 2, "B's repeat must merge into B's own entry, not create a 3rd duplicate");
-    const bEntry = entries.find((e) => e.callerCatId === 'gemini');
+    const bEntry = entries.find((e) => e.callerAgentId === 'gemini');
     assert.ok(bEntry, "B's entry present");
     assert.match(bEntry.content, /do Y/, "B's original content retained");
     assert.match(bEntry.content, /do Z/, "B's repeat merged into B's own entry");
-    const aEntry = entries.find((e) => e.callerCatId === 'opus');
+    const aEntry = entries.find((e) => e.callerAgentId === 'opus');
     assert.ok(aEntry, "A's entry present");
     assert.match(aEntry.content, /do X/, "A's entry retained");
     assert.ok(!/do Z/.test(aEntry.content), "B's content must NOT leak into A's entry");

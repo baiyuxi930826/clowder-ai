@@ -30,11 +30,11 @@ const validEpisode = {
 
 const validPermissionCancel = {
   type: 'permission_cancel',
-  toolName: 'cat_cafe_hold_ball',
+  toolName: 'agent_studio_hold_ball',
   paramsSummary: 'reason: "waiting for cloud review"',
   reason: 'wrong_direction',
   timestamp: '2026-06-03T12:05:00.000Z',
-  catId: 'opus',
+  agentId: 'opus',
   threadId: 'thread_abc123',
   sessionId: 'session_xyz',
 };
@@ -44,9 +44,9 @@ const validMagicWord = {
   word: '脚手架',
   timestamp: '2026-06-03T12:10:00.000Z',
   threadId: 'thread_abc123',
-  catId: 'opus',
-  precedingMessageSummary: 'Cat was writing a temporary fix for the routing issue',
-  followingMessageSummary: 'operator told cat to rethink the approach from first principles',
+  agentId: 'opus',
+  precedingMessageSummary: 'Agent was writing a temporary fix for the routing issue',
+  followingMessageSummary: 'operator told agent to rethink the approach from first principles',
 };
 
 const validMagicWordRef = {
@@ -55,7 +55,7 @@ const validMagicWordRef = {
   word: '脚手架',
   timestamp: '2026-06-03T12:10:00.000Z',
   threadId: 'thread_abc123',
-  catId: 'opus',
+  agentId: 'opus',
 };
 
 const validA1WorldTruth = {
@@ -78,7 +78,7 @@ describe('TaskOutcomeEpisode schema (F192 Phase G)', () => {
     });
 
     it('accepts all valid trigger types', () => {
-      for (const trigger of ['user_ask', 'task_created', 'cat_initiated']) {
+      for (const trigger of ['user_ask', 'task_created', 'agent_initiated']) {
         const ep = parseTaskOutcomeEpisode({ ...validEpisode, trigger });
         assert.equal(ep.trigger, trigger);
       }
@@ -145,7 +145,7 @@ describe('TaskOutcomeEpisode schema (F192 Phase G)', () => {
     it('accepts a valid cancel with reason', () => {
       const rec = parsePermissionCancelRecord(validPermissionCancel);
       assert.equal(rec.type, 'permission_cancel');
-      assert.equal(rec.toolName, 'cat_cafe_hold_ball');
+      assert.equal(rec.toolName, 'agent_studio_hold_ball');
       assert.equal(rec.reason, 'wrong_direction');
     });
 
@@ -179,7 +179,7 @@ describe('TaskOutcomeEpisode schema (F192 Phase G)', () => {
       const rec = parseMagicWordRecord(validMagicWord);
       assert.equal(rec.type, 'magic_word');
       assert.equal(rec.word, '脚手架');
-      assert.equal(rec.catId, 'opus');
+      assert.equal(rec.agentId, 'opus');
     });
 
     it('allows optional preceding/following summaries', () => {
@@ -200,7 +200,7 @@ describe('TaskOutcomeEpisode schema (F192 Phase G)', () => {
       assert.equal(rec.type, 'magic_word_ref');
       assert.equal(rec.eventId, 'evt_abc123');
       assert.equal(rec.word, '脚手架');
-      assert.equal(rec.catId, 'opus');
+      assert.equal(rec.agentId, 'opus');
     });
 
     it('rejects a ref without eventId (Event Memory pointer is required)', () => {

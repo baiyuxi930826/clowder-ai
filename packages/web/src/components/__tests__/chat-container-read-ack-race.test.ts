@@ -15,7 +15,7 @@ let storeState = {
       type: 'assistant' as const,
       content: 'hello from A',
       timestamp: Date.now(),
-      catId: 'opus',
+      agentId: 'opus',
     },
   ],
 };
@@ -25,17 +25,17 @@ const baseStore = () => ({
   isLoading: false,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   activeInvocations: {},
   addMessage: vi.fn(),
   removeMessage: vi.fn(),
   setLoading: vi.fn(),
   setHasActiveInvocation: vi.fn(),
   setIntentMode: vi.fn(),
-  setTargetCats: vi.fn(),
-  clearCatStatuses: vi.fn(),
+  setTargetAgents: vi.fn(),
+  clearAgentStatuses: vi.fn(),
   setCurrentThread: vi.fn(),
   updateThreadTitle: vi.fn(),
   setCurrentGame: vi.fn(),
@@ -112,13 +112,13 @@ vi.mock('@/hooks/useAuthorization', () => ({
 }));
 
 vi.mock('@/hooks/useSplitPaneKeys', () => ({ useSplitPaneKeys: vi.fn() }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
     hasFetched: true,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
     refresh: async () => [],
   }),
 }));
@@ -140,7 +140,7 @@ vi.mock('../QueuePanel', () => ({ QueuePanel: () => null }));
 vi.mock('@/components/ScrollToBottomButton', () => ({ ScrollToBottomButton: () => null }));
 vi.mock('@/components/AuthorizationCard', () => ({ AuthorizationCard: () => null }));
 vi.mock('@/components/WorkspacePanel', () => ({ WorkspacePanel: () => null }));
-vi.mock('@/components/icons/PawIcon', () => ({ PawIcon: () => null }));
+vi.mock('@/components/icons/StatusDotIcon', () => ({ StatusDotIcon: () => null }));
 
 describe('F069-R5: read ack via POST /read/latest', () => {
   let container: HTMLDivElement;
@@ -169,7 +169,7 @@ describe('F069-R5: read ack via POST /read/latest', () => {
           type: 'assistant' as const,
           content: 'hello from A',
           timestamp: Date.now(),
-          catId: 'opus',
+          agentId: 'opus',
         },
       ],
     };
@@ -231,13 +231,13 @@ describe('F069-R5: read ack via POST /read/latest', () => {
     storeState = {
       currentThreadId: 'thread-A',
       messages: [
-        { id: 'draft-inv-1', type: 'assistant' as const, content: '...', timestamp: Date.now(), catId: 'opus' },
+        { id: 'draft-inv-1', type: 'assistant' as const, content: '...', timestamp: Date.now(), agentId: 'opus' },
         {
           id: 'bg-sys-1772900004-opus-1',
           type: 'assistant' as const,
           content: 'info',
           timestamp: Date.now(),
-          catId: 'opus',
+          agentId: 'opus',
         },
       ],
     };
@@ -281,14 +281,14 @@ describe('F069-R5: read ack via POST /read/latest', () => {
           type: 'assistant' as const,
           content: 'hello from A',
           timestamp: Date.now(),
-          catId: 'opus',
+          agentId: 'opus',
         },
         {
           id: '0000001772900002-000002-aabbcc02',
           type: 'assistant' as const,
           content: 'new reply',
           timestamp: Date.now(),
-          catId: 'opus',
+          agentId: 'opus',
         },
       ],
     };

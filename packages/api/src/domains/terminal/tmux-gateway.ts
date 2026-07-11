@@ -18,11 +18,11 @@ function isExecutable(p: string): boolean {
 
 /**
  * Resolve the absolute path to the tmux binary.
- * Priority: CAT_CAFE_TMUX_PATH env → well-known Homebrew/system paths → PATH lookup.
+ * Priority: AGENT_STUDIO_TMUX_PATH env → well-known Homebrew/system paths → PATH lookup.
  */
 function resolveTmuxBin(): string {
   // biome-ignore lint/complexity/useLiteralKeys: process.env requires bracket notation for non-standard keys
-  const envPath = process.env['CAT_CAFE_TMUX_PATH'];
+  const envPath = process.env['AGENT_STUDIO_TMUX_PATH'];
   if (envPath && isExecutable(envPath)) return envPath;
 
   const candidates = [
@@ -38,7 +38,7 @@ function resolveTmuxBin(): string {
   try {
     return execFileSync('/usr/bin/which', ['tmux'], { encoding: 'utf8' }).trim();
   } catch {
-    throw new Error('tmux not found. Install tmux or set CAT_CAFE_TMUX_PATH to its absolute path.');
+    throw new Error('tmux not found. Install tmux or set AGENT_STUDIO_TMUX_PATH to its absolute path.');
   }
 }
 
@@ -63,7 +63,7 @@ export class TmuxGateway {
 
   /** Socket name for a worktree */
   socketName(worktreeId: string): string {
-    return `catcafe-${worktreeId}`;
+    return `agentstudio-${worktreeId}`;
   }
 
   private async createDetachedSession(

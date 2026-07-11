@@ -39,10 +39,10 @@ async function setupStore() {
 async function seedDocs(store) {
   await store.upsert([
     {
-      anchor: 'doc-cat-names',
+      anchor: 'doc-agent-names',
       kind: 'lesson',
       status: 'active',
-      title: 'Clowder AI 花名册 — 名字的由来',
+      title: 'Baiyuxi Agent Studio 花名册 — 名字的由来',
       summary: '宪宪来自 Constitutional AI 的宪，砚砚来自 Codex 的砚，烁烁来自 Gemini 的烁',
       updatedAt: new Date().toISOString(),
     },
@@ -74,8 +74,8 @@ async function seedDocs(store) {
 }
 
 function seedVectors(vectorStore) {
-  // Simulated embeddings (dim=3) — cat-names is "close" to query about naming
-  vectorStore.upsert('doc-cat-names', new Float32Array([0.9, 0.1, 0.0])); // naming topic
+  // Simulated embeddings (dim=3) — agent-names is "close" to query about naming
+  vectorStore.upsert('doc-agent-names', new Float32Array([0.9, 0.1, 0.0])); // naming topic
   vectorStore.upsert('doc-redis-pitfall', new Float32Array([0.0, 0.1, 0.9])); // redis topic
   vectorStore.upsert('doc-f102-spec', new Float32Array([0.3, 0.8, 0.1])); // memory topic
   vectorStore.upsert('doc-session-mgmt', new Float32Array([0.1, 0.2, 0.8])); // session topic
@@ -107,8 +107,8 @@ describe('Search Mode Split (KD-44)', () => {
     await seedDocs(store);
     seedVectors(vectorStore);
 
-    // Wire embedding deps — query for "naming" is close to doc-cat-names vector
-    const mockEmbed = createMockEmbedding(new Float32Array([0.85, 0.15, 0.0])); // close to cat-names
+    // Wire embedding deps — query for "naming" is close to doc-agent-names vector
+    const mockEmbed = createMockEmbedding(new Float32Array([0.85, 0.15, 0.0])); // close to agent-names
     store.setEmbedDeps({ embedding: mockEmbed, vectorStore, mode: 'on' });
   });
 
@@ -140,20 +140,20 @@ describe('Search Mode Split (KD-44)', () => {
 
   it('lexical mode: does NOT find semantically-similar docs without keyword match', async () => {
     if (!vectorStore) return;
-    // "naming origin story" doesn't have exact keyword match in cat-names doc
+    // "naming origin story" doesn't have exact keyword match in agent-names doc
     const results = await store.search('origin story', { mode: 'lexical', limit: 5 });
-    // Cat-names doc title/summary doesn't contain "origin" or "story"
-    const catNames = results.find((r) => r.anchor === 'doc-cat-names');
+    // Agent-names doc title/summary doesn't contain "origin" or "story"
+    const catNames = results.find((r) => r.anchor === 'doc-agent-names');
     // This may or may not match depending on FTS5 — the point is semantic would definitely find it
   });
 
   it('semantic mode: finds docs by vector similarity, not keywords', async () => {
     if (!vectorStore) return;
-    // Query vector is close to doc-cat-names (0.9, 0.1, 0.0)
-    const results = await store.search('why are cats named', { mode: 'semantic', limit: 5 });
+    // Query vector is close to doc-agent-names (0.9, 0.1, 0.0)
+    const results = await store.search('why are agents named', { mode: 'semantic', limit: 5 });
     assert.ok(results.length > 0, 'semantic should return results');
-    // doc-cat-names should be first (closest vector)
-    assert.equal(results[0].anchor, 'doc-cat-names', 'cat-names doc should be first by vector distance');
+    // doc-agent-names should be first (closest vector)
+    assert.equal(results[0].anchor, 'doc-agent-names', 'agent-names doc should be first by vector distance');
   });
 
   it('semantic mode: degrades to lexical when embedding unavailable', async () => {
@@ -171,25 +171,25 @@ describe('Search Mode Split (KD-44)', () => {
 
   it('hybrid mode: combines BM25 + NN via RRF', async () => {
     if (!vectorStore) return;
-    // Query that matches both lexical (Redis) and is semantically close to cat-names
+    // Query that matches both lexical (Redis) and is semantically close to agent-names
     const results = await store.search('Redis', { mode: 'hybrid', limit: 5 });
     assert.ok(results.length > 0, 'hybrid should return results');
-    // Redis doc should rank high (BM25 hit + possibly NN), cat-names should also appear (NN)
+    // Redis doc should rank high (BM25 hit + possibly NN), agent-names should also appear (NN)
     const anchors = results.map((r) => r.anchor);
     assert.ok(anchors.includes('doc-redis-pitfall'), 'redis doc should appear (BM25 hit)');
   });
 
   it('hybrid mode: surfaces docs that BM25 misses but NN finds', async () => {
     if (!vectorStore) return;
-    // Query with no BM25 match but strong NN match for cat-names
-    // Override mock to return vector close to cat-names
+    // Query with no BM25 match but strong NN match for agent-names
+    // Override mock to return vector close to agent-names
     const mockEmbed = createMockEmbedding(new Float32Array([0.95, 0.05, 0.0]));
     store.setEmbedDeps({ embedding: mockEmbed, vectorStore, mode: 'on' });
 
     const results = await store.search('pet nomenclature origins', { mode: 'hybrid', limit: 5 });
     const anchors = results.map((r) => r.anchor);
-    // Cat-names should appear via NN even though BM25 can't match "pet nomenclature"
-    assert.ok(anchors.includes('doc-cat-names'), 'cat-names should appear via NN in hybrid');
+    // Agent-names should appear via NN even though BM25 can't match "pet nomenclature"
+    assert.ok(anchors.includes('doc-agent-names'), 'agent-names should appear via NN in hybrid');
   });
 
   it('hybrid mode: degrades to lexical when embedding unavailable', async () => {
@@ -292,13 +292,13 @@ describe('Search Mode Split (KD-44)', () => {
     // Add provenance to existing docs
     await store.upsert([
       {
-        anchor: 'doc-cat-names',
+        anchor: 'doc-agent-names',
         kind: 'lesson',
         status: 'active',
-        title: 'Clowder AI 花名册 — 名字的由来',
+        title: 'Baiyuxi Agent Studio 花名册 — 名字的由来',
         summary: '宪宪来自 Constitutional AI 的宪',
         updatedAt: new Date().toISOString(),
-        provenance: { tier: 'authoritative', source: 'docs/cat-names.md' },
+        provenance: { tier: 'authoritative', source: 'docs/agent-names.md' },
       },
       {
         anchor: 'doc-redis-pitfall',
@@ -311,14 +311,14 @@ describe('Search Mode Split (KD-44)', () => {
       },
     ]);
     // Re-seed vectors for the updated docs
-    vectorStore.upsert('doc-cat-names', new Float32Array([0.9, 0.1, 0.0]));
+    vectorStore.upsert('doc-agent-names', new Float32Array([0.9, 0.1, 0.0]));
     vectorStore.upsert('doc-redis-pitfall', new Float32Array([0.85, 0.1, 0.05]));
 
     // Mock embed returns a vector close to both docs
     const mockEmbed = createMockEmbedding(new Float32Array([0.88, 0.1, 0.02]));
     store.setEmbedDeps({ embedding: mockEmbed, vectorStore, mode: 'on' });
 
-    const authOnly = await store.search('cat naming', {
+    const authOnly = await store.search('agent naming', {
       mode: 'semantic',
       provenanceTier: 'authoritative',
       limit: 10,
@@ -334,13 +334,13 @@ describe('Search Mode Split (KD-44)', () => {
     // Add provenance to existing docs
     await store.upsert([
       {
-        anchor: 'doc-cat-names',
+        anchor: 'doc-agent-names',
         kind: 'lesson',
         status: 'active',
-        title: 'Clowder AI 花名册 — 名字的由来',
+        title: 'Baiyuxi Agent Studio 花名册 — 名字的由来',
         summary: '宪宪来自 Constitutional AI 的宪',
         updatedAt: new Date().toISOString(),
-        provenance: { tier: 'authoritative', source: 'docs/cat-names.md' },
+        provenance: { tier: 'authoritative', source: 'docs/agent-names.md' },
       },
       {
         anchor: 'doc-redis-pitfall',
@@ -352,7 +352,7 @@ describe('Search Mode Split (KD-44)', () => {
         provenance: { tier: 'soft_clue', source: 'CHANGELOG.md' },
       },
     ]);
-    vectorStore.upsert('doc-cat-names', new Float32Array([0.9, 0.1, 0.0]));
+    vectorStore.upsert('doc-agent-names', new Float32Array([0.9, 0.1, 0.0]));
     vectorStore.upsert('doc-redis-pitfall', new Float32Array([0.85, 0.1, 0.05]));
 
     const mockEmbed = createMockEmbedding(new Float32Array([0.88, 0.1, 0.02]));
@@ -401,7 +401,7 @@ describe('G-4: drillDown hints', () => {
 
     if (threadResult) {
       assert.ok(threadResult.drillDown, 'thread result should have drillDown');
-      assert.equal(threadResult.drillDown.tool, 'cat_cafe_get_thread_context');
+      assert.equal(threadResult.drillDown.tool, 'agent_studio_get_thread_context');
       assert.equal(threadResult.drillDown.params.threadId, 'abc123');
       assert.ok(threadResult.drillDown.hint.includes('abc123'));
     }
@@ -431,7 +431,7 @@ describe('G-4: drillDown hints', () => {
 
     if (sessionResult) {
       assert.ok(sessionResult.drillDown, 'session result should have drillDown');
-      assert.equal(sessionResult.drillDown.tool, 'cat_cafe_read_session_digest');
+      assert.equal(sessionResult.drillDown.tool, 'agent_studio_read_session_digest');
       assert.equal(sessionResult.drillDown.params.sessionId, 'xyz789');
     }
   });
@@ -456,7 +456,7 @@ describe('G-4: drillDown hints', () => {
     const docResult = results.find((r) => r.anchor === 'doc-f209');
 
     assert.ok(docResult?.drillDown, 'sourcePath result should have drillDown');
-    assert.equal(docResult.drillDown.tool, 'cat_cafe_read_file_slice');
+    assert.equal(docResult.drillDown.tool, 'agent_studio_read_file_slice');
     assert.equal(docResult.drillDown.params.path, 'docs/features/F209-evidence-recall-optimization.md');
     assert.equal(docResult.drillDown.params.startLine, '1');
     assert.equal(docResult.drillDown.params.endLine, '120');
@@ -483,7 +483,7 @@ describe('G-4: drillDown hints', () => {
     const docResult = results.find((r) => r.anchor === 'doc-f209-docs-root');
 
     assert.ok(docResult?.drillDown, 'docs-root sourcePath result should have drillDown');
-    assert.equal(docResult.drillDown.tool, 'cat_cafe_read_file_slice');
+    assert.equal(docResult.drillDown.tool, 'agent_studio_read_file_slice');
     assert.equal(docResult.drillDown.params.path, 'docs/features/F209-evidence-recall-optimization.md');
   });
 
@@ -535,8 +535,8 @@ describe('G-4: drillDown hints', () => {
       const docResult = results.find((r) => r.anchor === 'world:test/doc/source');
 
       assert.ok(docResult?.drillDown, 'sourcePath result should have drillDown');
-      assert.equal(docResult.drillDown.tool, 'cat_cafe_read_file_slice');
-      assert.equal(docResult.drillDown.params.path, 'cat-cafe://collection/world%3Atest/docs/source.md');
+      assert.equal(docResult.drillDown.tool, 'agent_studio_read_file_slice');
+      assert.equal(docResult.drillDown.params.path, 'agent-studio://collection/world%3Atest/docs/source.md');
       assert.ok(!docResult.drillDown.params.path.includes(root), 'drillDown path must not leak host source root');
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -605,6 +605,6 @@ describe('G-4: drillDown hints', () => {
     const t = results.find((r) => r.anchor === 'thread-t1');
     assert.ok(t, 'thread-t1 should be in results');
     assert.ok(t.drillDown, 'thread result should have drillDown');
-    assert.equal(t.drillDown.tool, 'cat_cafe_get_thread_context');
+    assert.equal(t.drillDown.tool, 'agent_studio_get_thread_context');
   });
 });

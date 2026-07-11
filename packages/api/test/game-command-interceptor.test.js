@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildGameSeats, parseGameCommand, sanitizeCatIds } from '../dist/routes/game-command-interceptor.js';
+import { buildGameSeats, parseGameCommand, sanitizeAgentIds } from '../dist/routes/game-command-interceptor.js';
 
 describe('parseGameCommand', () => {
   it('returns null for non-game messages', () => {
@@ -23,7 +23,7 @@ describe('parseGameCommand', () => {
       humanRole: 'player',
       voiceMode: false,
       playerCount: undefined,
-      catIds: undefined,
+      agentIds: undefined,
     });
   });
 
@@ -34,7 +34,7 @@ describe('parseGameCommand', () => {
       humanRole: 'god-view',
       voiceMode: false,
       playerCount: undefined,
-      catIds: undefined,
+      agentIds: undefined,
     });
   });
 
@@ -45,7 +45,7 @@ describe('parseGameCommand', () => {
       humanRole: 'player',
       voiceMode: true,
       playerCount: undefined,
-      catIds: undefined,
+      agentIds: undefined,
     });
   });
 
@@ -56,7 +56,7 @@ describe('parseGameCommand', () => {
       humanRole: 'god-view',
       voiceMode: true,
       playerCount: undefined,
-      catIds: undefined,
+      agentIds: undefined,
     });
   });
 
@@ -81,7 +81,7 @@ describe('parseGameCommand', () => {
       humanRole: 'god-view',
       voiceMode: true,
       playerCount: undefined,
-      catIds: undefined,
+      agentIds: undefined,
     });
   });
 
@@ -98,29 +98,29 @@ describe('parseGameCommand', () => {
     assert.equal(result?.voiceMode, true);
   });
 
-  it('parses player count + cat IDs', () => {
+  it('parses player count + agent IDs', () => {
     const result = parseGameCommand('/game werewolf player 9 opus,sonnet,codex,gpt52,spark,gemini,gemini25,dare');
     assert.equal(result?.playerCount, 9);
-    assert.deepStrictEqual(result?.catIds, ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini', 'gemini25', 'dare']);
+    assert.deepStrictEqual(result?.agentIds, ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini', 'gemini25', 'dare']);
   });
 
-  it('parses player count + cat IDs + voice', () => {
+  it('parses player count + agent IDs + voice', () => {
     const result = parseGameCommand('/game werewolf god-view 7 opus,sonnet,codex voice');
     assert.equal(result?.playerCount, 7);
-    assert.deepStrictEqual(result?.catIds, ['opus', 'sonnet', 'codex']);
+    assert.deepStrictEqual(result?.agentIds, ['opus', 'sonnet', 'codex']);
     assert.equal(result?.voiceMode, true);
   });
 
-  // P2: single cat ID (no comma) must still be parsed as catIds
-  it('parses single cat ID without comma', () => {
+  // P2: single agent ID (no comma) must still be parsed as agentIds
+  it('parses single agent ID without comma', () => {
     const result = parseGameCommand('/game werewolf player 9 opus');
-    assert.deepStrictEqual(result?.catIds, ['opus']);
+    assert.deepStrictEqual(result?.agentIds, ['opus']);
   });
 
-  // P2: trailing tokens must not overwrite catIds
-  it('ignores trailing tokens after catIds', () => {
+  // P2: trailing tokens must not overwrite agentIds
+  it('ignores trailing tokens after agentIds', () => {
     const result = parseGameCommand('/game werewolf player 9 opus,sonnet please');
-    assert.deepStrictEqual(result?.catIds, ['opus', 'sonnet']);
+    assert.deepStrictEqual(result?.agentIds, ['opus', 'sonnet']);
   });
 
   // P1-2: playerCount must be clamped to valid presets
@@ -140,38 +140,38 @@ describe('parseGameCommand', () => {
   });
 });
 
-describe('sanitizeCatIds', () => {
+describe('sanitizeAgentIds', () => {
   const allowedIds = ['opus', 'sonnet', 'codex', 'gpt52', 'gemini'];
 
-  it('filters out unknown cat IDs', () => {
-    const result = sanitizeCatIds(['opus', 'fakeUser', 'codex', 'hacker'], allowedIds);
+  it('filters out unknown agent IDs', () => {
+    const result = sanitizeAgentIds(['opus', 'fakeUser', 'codex', 'hacker'], allowedIds);
     assert.deepStrictEqual(result, ['opus', 'codex']);
   });
 
   it('returns all when all are valid', () => {
-    const result = sanitizeCatIds(['opus', 'codex', 'gemini'], allowedIds);
+    const result = sanitizeAgentIds(['opus', 'codex', 'gemini'], allowedIds);
     assert.deepStrictEqual(result, ['opus', 'codex', 'gemini']);
   });
 
   it('returns empty array when all are invalid', () => {
-    const result = sanitizeCatIds(['fakeUser1', 'fakeUser2'], allowedIds);
+    const result = sanitizeAgentIds(['fakeUser1', 'fakeUser2'], allowedIds);
     assert.deepStrictEqual(result, []);
   });
 
   it('returns empty array for empty input', () => {
-    const result = sanitizeCatIds([], allowedIds);
+    const result = sanitizeAgentIds([], allowedIds);
     assert.deepStrictEqual(result, []);
   });
 });
 
 describe('buildGameSeats', () => {
-  const catIds = ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'dare', 'spark'];
+  const agentIds = ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'dare', 'spark'];
 
   it('builds 7-player seats with human P1 for player mode', () => {
     const seats = buildGameSeats({
       humanRole: 'player',
       userId: 'you',
-      catIds,
+      agentIds,
       playerCount: 7,
     });
     assert.equal(seats.length, 7);
@@ -179,10 +179,10 @@ describe('buildGameSeats', () => {
     assert.equal(seats[0].seatId, 'P1');
     assert.equal(seats[0].actorType, 'human');
     assert.equal(seats[0].actorId, 'you');
-    // P2-P7 are cats
+    // P2-P7 are agents
     for (let i = 1; i < 7; i++) {
       assert.equal(seats[i].seatId, `P${i + 1}`);
-      assert.equal(seats[i].actorType, 'cat');
+      assert.equal(seats[i].actorType, 'agent');
     }
     // All alive, empty role
     for (const seat of seats) {
@@ -195,26 +195,26 @@ describe('buildGameSeats', () => {
     const seats = buildGameSeats({
       humanRole: 'god-view',
       userId: 'you',
-      catIds,
+      agentIds,
       playerCount: 7,
     });
-    // God-view: human is observer, all 7 seats are cats
+    // God-view: human is observer, all 7 seats are agents
     assert.equal(seats.length, 7);
     for (const seat of seats) {
-      assert.equal(seat.actorType, 'cat');
+      assert.equal(seat.actorType, 'agent');
     }
   });
 
-  it('rejects when playerCount exceeds catIds length (no seat duplication)', () => {
+  it('rejects when playerCount exceeds agentIds length (no seat duplication)', () => {
     assert.throws(
       () =>
         buildGameSeats({
           humanRole: 'god-view',
           userId: 'you',
-          catIds: ['opus', 'sonnet'],
+          agentIds: ['opus', 'sonnet'],
           playerCount: 7,
         }),
-      /Not enough cats/,
+      /Not enough agents/,
     );
   });
 });

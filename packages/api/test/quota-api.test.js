@@ -6,6 +6,8 @@
  */
 
 import assert from 'node:assert/strict';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 async function buildApp() {
@@ -167,7 +169,11 @@ describe('GET /api/quota/probes', () => {
 
   it('marks official-browser probe status=error after official refresh failure', async () => {
     const oldEnabled = process.env.QUOTA_OFFICIAL_REFRESH_ENABLED;
+    const oldClaudeCredentialsPath = process.env.CLAUDE_CREDENTIALS_PATH;
+    const oldCodexCredentialsPath = process.env.CODEX_CREDENTIALS_PATH;
     process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = '1';
+    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-claude-credentials.json');
+    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-codex-credentials.json');
     const app = await buildApp();
     try {
       // No credentials files → 400 with "No OAuth credentials" error
@@ -184,6 +190,10 @@ describe('GET /api/quota/probes', () => {
     } finally {
       if (oldEnabled != null) process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = oldEnabled;
       else delete process.env.QUOTA_OFFICIAL_REFRESH_ENABLED;
+      if (oldClaudeCredentialsPath != null) process.env.CLAUDE_CREDENTIALS_PATH = oldClaudeCredentialsPath;
+      else delete process.env.CLAUDE_CREDENTIALS_PATH;
+      if (oldCodexCredentialsPath != null) process.env.CODEX_CREDENTIALS_PATH = oldCodexCredentialsPath;
+      else delete process.env.CODEX_CREDENTIALS_PATH;
       await app.close();
     }
   });
@@ -209,7 +219,7 @@ describe('GET /api/quota/summary', () => {
       assert.equal(typeof body.fetchedAt, 'string');
       assert.equal(typeof body.risk.level, 'string');
       assert.equal(Array.isArray(body.risk.reasons), true);
-      assert.equal(body.platforms.codex.label, '缅因猫 (Codex + GPT-5.2)');
+      assert.equal(body.platforms.codex.label, 'Code Reviewer (Codex + GPT-5.2)');
       assert.equal(typeof body.platforms.codex.displayPercent, 'number');
       assert.equal(typeof body.probes.official.status, 'string');
       assert.equal(typeof body.probes.kimi.status, 'string');
@@ -288,7 +298,11 @@ describe('GET /api/quota/summary', () => {
 
   it('summary risk text does not reference CDP or browser terminology (v3)', async () => {
     const oldEnabled = process.env.QUOTA_OFFICIAL_REFRESH_ENABLED;
+    const oldClaudeCredentialsPath = process.env.CLAUDE_CREDENTIALS_PATH;
+    const oldCodexCredentialsPath = process.env.CODEX_CREDENTIALS_PATH;
     process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = '1';
+    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-claude-credentials.json');
+    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-codex-credentials.json');
     const app = await buildApp();
     try {
       // Trigger error state to get risk reasons populated
@@ -302,6 +316,10 @@ describe('GET /api/quota/summary', () => {
     } finally {
       if (oldEnabled != null) process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = oldEnabled;
       else delete process.env.QUOTA_OFFICIAL_REFRESH_ENABLED;
+      if (oldClaudeCredentialsPath != null) process.env.CLAUDE_CREDENTIALS_PATH = oldClaudeCredentialsPath;
+      else delete process.env.CLAUDE_CREDENTIALS_PATH;
+      if (oldCodexCredentialsPath != null) process.env.CODEX_CREDENTIALS_PATH = oldCodexCredentialsPath;
+      else delete process.env.CODEX_CREDENTIALS_PATH;
       await app.close();
     }
   });

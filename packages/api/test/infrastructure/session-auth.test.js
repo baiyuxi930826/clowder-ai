@@ -63,7 +63,7 @@ describe('F156 D-1: Session Auth Plugin — no auto-mint', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/test',
-      headers: { cookie: 'cat_cafe_session=invalid-garbage' },
+      headers: { cookie: 'agent_studio_session=invalid-garbage' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -110,7 +110,7 @@ describe('F156 D-1: GET /api/session — session establishment', () => {
     assert.equal(res.statusCode, 200);
     const setCookie = res.headers['set-cookie'];
     assert.ok(setCookie, 'must set cookie on session establishment');
-    assert.ok(setCookie.includes('cat_cafe_session='), 'cookie name');
+    assert.ok(setCookie.includes('agent_studio_session='), 'cookie name');
     assert.ok(setCookie.includes('HttpOnly'), 'must be HttpOnly');
     assert.ok(setCookie.includes('SameSite=Strict'), 'must be SameSite=Strict');
     assert.ok(setCookie.includes('Path=/'), 'must have Path=/');
@@ -164,13 +164,13 @@ describe('F156 D-1: GET /api/session — session establishment', () => {
   it('subsequent request with established cookie gets sessionUserId', async () => {
     const pair = await app.inject({ method: 'GET', url: '/api/session' });
     const cookieHeader = pair.headers['set-cookie'];
-    const token = cookieHeader.match(/cat_cafe_session=([^;]+)/)?.[1];
+    const token = cookieHeader.match(/agent_studio_session=([^;]+)/)?.[1];
     assert.ok(token);
 
     const res = await app.inject({
       method: 'GET',
       url: '/api/test',
-      headers: { cookie: `cat_cafe_session=${token}` },
+      headers: { cookie: `agent_studio_session=${token}` },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -179,12 +179,12 @@ describe('F156 D-1: GET /api/session — session establishment', () => {
 
   it('returns existing session if cookie already valid', async () => {
     const pair = await app.inject({ method: 'GET', url: '/api/session' });
-    const token = pair.headers['set-cookie'].match(/cat_cafe_session=([^;]+)/)?.[1];
+    const token = pair.headers['set-cookie'].match(/agent_studio_session=([^;]+)/)?.[1];
 
     const res = await app.inject({
       method: 'GET',
       url: '/api/session',
-      headers: { cookie: `cat_cafe_session=${token}` },
+      headers: { cookie: `agent_studio_session=${token}` },
     });
     assert.equal(res.statusCode, 200);
     assert.ok(!res.headers['set-cookie'], 'should not re-issue cookie for valid session');

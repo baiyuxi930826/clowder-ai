@@ -1,12 +1,12 @@
 'use client';
 
-import type { CliDiagnostics, ReplyPreview, SchedulerMessageExtra } from '@cat-cafe/shared';
+import type { CliDiagnostics, ReplyPreview, SchedulerMessageExtra } from '@agent-studio/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { getBubbleInvocationId, shouldForceReplaceHydrationForCachedMessages } from '@/debug/bubbleIdentity';
 import { recordDebugEvent } from '@/debug/invocationEventDebug';
 import { projectCanonicalBubbles } from '@/stores/bubble-projection';
 import type { QueueEntry, TaskProgressItem } from '@/stores/chat-types';
-import { type CatInvocationInfo, type ChatMessage as ChatMessageData, useChatStore } from '@/stores/chatStore';
+import { type AgentInvocationInfo, type ChatMessage as ChatMessageData, useChatStore } from '@/stores/chatStore';
 import type { TaskItem } from '@/stores/taskStore';
 import { useTaskStore } from '@/stores/taskStore';
 import { crossesUserTurnBoundary } from '@/stores/turn-boundary';
@@ -31,31 +31,31 @@ type SavedScrollState = {
   anchor: 'bottom' | 'offset';
 };
 
-// clowder-ai#27: route navigation remounts the page, so scroll memory must live
+// baiyuxi-agent-studio#27: route navigation remounts the page, so scroll memory must live
 // outside React refs to survive /thread/A → /thread/B → /thread/A.
 const scrollPositionsByThread = new Map<string, SavedScrollState>();
 const taskCacheByThread = new Map<string, TaskItem[]>();
 const SCROLL_BOTTOM_THRESHOLD_PX = 24;
 const MAX_RESTORE_FRAMES = 90;
-const CHAT_LAYOUT_CHANGED_EVENT = 'catcafe:chat-layout-changed';
+const CHAT_LAYOUT_CHANGED_EVENT = 'agentstudio:chat-layout-changed';
 
 export function __resetTaskCacheForTest() {
   taskCacheByThread.clear();
 }
 
-export function deriveQueueHydrationTargetCats({
+export function deriveQueueHydrationTargetAgents({
   intentMode,
-  previousTargetCats,
-  activeCatIds,
+  previousTargetAgents,
+  activeAgentIds,
 }: {
   intentMode: 'execute' | 'ideate' | null | undefined;
-  previousTargetCats: string[];
-  activeCatIds: string[];
+  previousTargetAgents: string[];
+  activeAgentIds: string[];
 }): string[] {
-  if (intentMode === 'ideate' && previousTargetCats.length > 0 && activeCatIds.length > 0) {
-    return Array.from(new Set([...previousTargetCats, ...activeCatIds]));
+  if (intentMode === 'ideate' && previousTargetAgents.length > 0 && activeAgentIds.length > 0) {
+    return Array.from(new Set([...previousTargetAgents, ...activeAgentIds]));
   }
-  return activeCatIds;
+  return activeAgentIds;
 }
 
 function isNearBottom(el: HTMLElement): boolean {
@@ -98,10 +98,10 @@ function getHistoryInvocationId(msg: ChatMessageData): string | undefined {
   return getBubbleInvocationId(msg);
 }
 
-// Exported for unit testing (R20 cloud Codex P1: catInvocations fallback turn-priority).
+// Exported for unit testing (R20 cloud Codex P1: agentInvocations fallback turn-priority).
 export function getLocalPlaceholderInvocationId(
   msg: ChatMessageData,
-  currentCatInvocations: Record<string, CatInvocationInfo>,
+  currentAgentInvocations: Record<string, AgentInvocationInfo>,
 ): string | undefined {
   if (msg.extra?.isExplicitPost) return undefined;
   // F194 Phase Z3 P1-2 (砚砚 R): MUST share `getBubbleInvocationId` priority order
@@ -109,12 +109,12 @@ export function getLocalPlaceholderInvocationId(
   // parent key while history bubble uses turn key → 刷新前后 merge 路径不一致。
   const bubbleInvId = getBubbleInvocationId(msg);
   if (bubbleInvId) return bubbleInvId;
-  if (msg.type !== 'assistant' || msg.origin !== 'stream' || !msg.isStreaming || !msg.catId) return undefined;
-  // F194 Phase Z3 R20 (cloud Codex P1): catInvocations fallback also prefers turn id when present.
+  if (msg.type !== 'assistant' || msg.origin !== 'stream' || !msg.isStreaming || !msg.agentId) return undefined;
+  // F194 Phase Z3 R20 (cloud Codex P1): agentInvocations fallback also prefers turn id when present.
   // Otherwise placeholder (no extra.stream yet) resolves to parent while history bubble resolves
   // to turn → same-parent multi-turn loses stable-key merge → both bubbles persist post-hydrate.
-  const catInv = currentCatInvocations[msg.catId];
-  return catInv?.turnInvocationId ?? catInv?.invocationId;
+  const agentInv = currentAgentInvocations[msg.agentId];
+  return agentInv?.turnInvocationId ?? agentInv?.invocationId;
 }
 
 function getMessageRichness(msg: ChatMessageData): [number, number, number, number] {
@@ -169,7 +169,7 @@ function mergeMessageExtra(
   const rich = mergeRichPayload(preferred?.rich, fallback?.rich);
   const crossPost = preferred?.crossPost ?? fallback?.crossPost;
   const stream = preferred?.stream ?? fallback?.stream;
-  const targetCats = preferred?.targetCats ?? fallback?.targetCats;
+  const targetAgents = preferred?.targetAgents ?? fallback?.targetAgents;
   const scheduler = preferred?.scheduler ?? fallback?.scheduler;
   const timeoutDiagnostics = preferred?.timeoutDiagnostics ?? fallback?.timeoutDiagnostics;
   // F212 Phase B: preserve cliDiagnostics when merging history (mirrors timeoutDiagnostics —
@@ -184,7 +184,7 @@ function mergeMessageExtra(
     !rich &&
     !crossPost &&
     !stream &&
-    !targetCats &&
+    !targetAgents &&
     !scheduler &&
     !timeoutDiagnostics &&
     !cliDiagnostics &&
@@ -198,7 +198,7 @@ function mergeMessageExtra(
     ...(rich ? { rich } : {}),
     ...(crossPost ? { crossPost } : {}),
     ...(stream ? { stream } : {}),
-    ...(targetCats ? { targetCats } : {}),
+    ...(targetAgents ? { targetAgents } : {}),
     ...(scheduler ? { scheduler } : {}),
     ...(timeoutDiagnostics ? { timeoutDiagnostics } : {}),
     ...(cliDiagnostics ? { cliDiagnostics } : {}),
@@ -236,7 +236,7 @@ function hasStreamActivity(msg: ChatMessageData): boolean {
 function hasContentProximity(current: ChatMessageData, draft: ChatMessageData): boolean {
   const currentText = getComparableMessageText(current);
   const draftText = getComparableMessageText(draft);
-  // Without text on both sides, same-cat + recency is not enough identity
+  // Without text on both sides, same-agent + recency is not enough identity
   // evidence: a stale tool-only bubble can otherwise capture a new draft.
   if (!currentText) return false;
   if (!draftText) return false;
@@ -255,10 +255,10 @@ function canBindInvocationlessLiveToDraft(current: ChatMessageData, draft: ChatM
 function isClaimedByLiveInvocation(
   invocationId: string,
   parentInvocationId: string | undefined,
-  catId: string | undefined,
-  currentCatInvocations: Record<string, CatInvocationInfo>,
+  agentId: string | undefined,
+  currentAgentInvocations: Record<string, AgentInvocationInfo>,
 ): boolean {
-  const info = catId ? currentCatInvocations[catId] : undefined;
+  const info = agentId ? currentAgentInvocations[agentId] : undefined;
   if (!info) return false;
   if (info.invocationId && info.turnInvocationId === invocationId) {
     return parentInvocationId ? info.invocationId === parentInvocationId : true;
@@ -314,15 +314,15 @@ function isA2ARoutingBoundary(message: ChatMessageData): boolean {
   );
 }
 
-function isOtherCatAssistantBoundary(message: ChatMessageData, residueCatId: string): boolean {
-  return message.type === 'assistant' && Boolean(message.catId) && message.catId !== residueCatId;
+function isOtherAgentAssistantBoundary(message: ChatMessageData, residueAgentId: string): boolean {
+  return message.type === 'assistant' && Boolean(message.agentId) && message.agentId !== residueAgentId;
 }
 
 function crossesResidueTurnBoundary(
   messages: ChatMessageData[],
   left: ChatMessageData,
   right: ChatMessageData,
-  residueCatId: string,
+  residueAgentId: string,
   parentInvocationId: string,
 ): boolean {
   if (crossesUserTurnBoundary(messages, left, right)) return true;
@@ -334,7 +334,7 @@ function crossesResidueTurnBoundary(
   const earlier = Math.min(leftTs, rightTs);
   const later = Math.max(leftTs, rightTs);
   return messages.some((message) => {
-    if (!isA2ARoutingBoundary(message) && !isOtherCatAssistantBoundary(message, residueCatId)) return false;
+    if (!isA2ARoutingBoundary(message) && !isOtherAgentAssistantBoundary(message, residueAgentId)) return false;
     if (getResidueBoundaryParentInvocationId(message) !== parentInvocationId) return false;
     const ts = getMessageOrderTimestamp(message);
     return ts > earlier && ts <= later;
@@ -346,17 +346,17 @@ function hasPersistedToolResidueSiblingEvidence(
   msg: ChatMessageData,
   turnBoundaryMessages: ChatMessageData[],
 ): boolean {
-  const catId = msg.catId;
+  const agentId = msg.agentId;
   const parentInvocationId = getStreamParentInvocationId(msg);
-  if (!catId || !parentInvocationId || !msg.toolEvents?.length) return false;
+  if (!agentId || !parentInvocationId || !msg.toolEvents?.length) return false;
   const residueToolEvents = msg.toolEvents;
   const persistedToolEvents: MessageToolEvent[] = [];
   for (const historyMsg of historyMsgs) {
-    if (historyMsg.catId !== catId) continue;
+    if (historyMsg.agentId !== agentId) continue;
     if (historyMsg.id.startsWith('msg-') || historyMsg.id.startsWith('draft-')) continue;
     if (historyMsg.extra?.isExplicitPost) continue;
     if (getStreamParentInvocationId(historyMsg) !== parentInvocationId) continue;
-    if (crossesResidueTurnBoundary(turnBoundaryMessages, historyMsg, msg, catId, parentInvocationId)) continue;
+    if (crossesResidueTurnBoundary(turnBoundaryMessages, historyMsg, msg, agentId, parentInvocationId)) continue;
     if (historyMsg.toolEvents?.length) persistedToolEvents.push(...historyMsg.toolEvents);
   }
   return hasFullToolResidueEvidence(persistedToolEvents, residueToolEvents);
@@ -366,7 +366,7 @@ function isUnclaimedTerminalToolOnlyStreamResidue(
   historyMsgs: ChatMessageData[],
   msg: ChatMessageData,
   invocationId: string | undefined,
-  currentCatInvocations: Record<string, CatInvocationInfo>,
+  currentAgentInvocations: Record<string, AgentInvocationInfo>,
   turnBoundaryMessages: ChatMessageData[],
 ): boolean {
   if (!invocationId) return false;
@@ -376,7 +376,7 @@ function isUnclaimedTerminalToolOnlyStreamResidue(
   if (!msg.id.startsWith('msg-')) return false;
   if (!hasOnlyToolResiduePayload(msg)) return false;
   if (!hasPersistedToolResidueSiblingEvidence(historyMsgs, msg, turnBoundaryMessages)) return false;
-  return !isClaimedByLiveInvocation(invocationId, getStreamParentInvocationId(msg), msg.catId, currentCatInvocations);
+  return !isClaimedByLiveInvocation(invocationId, getStreamParentInvocationId(msg), msg.agentId, currentAgentInvocations);
 }
 
 function shouldPreferCurrentMessage(current: ChatMessageData, history: ChatMessageData): boolean {
@@ -469,7 +469,7 @@ function mergeSameIdHydrationMessage(history: ChatMessageData, current: ChatMess
 export function mergeReplaceHydrationMessages(
   historyMsgs: ChatMessageData[],
   currentMsgs: ChatMessageData[],
-  currentCatInvocations: Record<string, CatInvocationInfo>,
+  currentAgentInvocations: Record<string, AgentInvocationInfo>,
 ): ReplaceHydrationMergeResult {
   if (currentMsgs.length === 0) {
     return {
@@ -478,7 +478,7 @@ export function mergeReplaceHydrationMessages(
     };
   }
 
-  // 单一索引: id ∪ (catId:invocationId) streamKey 都进同一个 Map。
+  // 单一索引: id ∪ (agentId:invocationId) streamKey 都进同一个 Map。
   // matchKind 区分 lookup 命中是 id 还是 streamKey（决定 merge action）。
   // 当一个 invocation 在 history 里有多条 bubble（如 stream + 后续 callback），
   // streamKey 命名空间内取 **last wins**（与 refactor 前 historyIndexByStreamKey
@@ -486,26 +486,26 @@ export function mergeReplaceHydrationMessages(
   // 条目，让 local placeholder 替换掉早期 stream bubble，留下两条 invocation
   // 重复气泡（cloud Codex P1）。id 命名空间不被 streamKey 覆盖。
   const historyIndexByStableId = new Map<string, { index: number; matchKind: 'id' | 'stream-key' }>();
-  const uniqueDraftByCat = new Map<string, { index: number; invocationId: string; message: ChatMessageData }>();
-  const ambiguousDraftCats = new Set<string>();
+  const uniqueDraftByAgent = new Map<string, { index: number; invocationId: string; message: ChatMessageData }>();
+  const ambiguousDraftAgents = new Set<string>();
   for (let i = 0; i < historyMsgs.length; i++) {
     const msg = historyMsgs[i]!;
     historyIndexByStableId.set(msg.id, { index: i, matchKind: 'id' });
-    const invocationId = msg.catId ? getHistoryInvocationId(msg) : undefined;
-    if (msg.catId && invocationId) {
-      const streamKey = `${msg.catId}:${invocationId}`;
+    const invocationId = msg.agentId ? getHistoryInvocationId(msg) : undefined;
+    if (msg.agentId && invocationId) {
+      const streamKey = `${msg.agentId}:${invocationId}`;
       const existing = historyIndexByStableId.get(streamKey);
       if (!existing || existing.matchKind === 'stream-key') {
         historyIndexByStableId.set(streamKey, { index: i, matchKind: 'stream-key' });
       }
       if (msg.id.startsWith('draft-') && msg.origin === 'stream') {
-        if (uniqueDraftByCat.has(msg.catId)) {
-          uniqueDraftByCat.delete(msg.catId);
-          ambiguousDraftCats.add(msg.catId);
+        if (uniqueDraftByAgent.has(msg.agentId)) {
+          uniqueDraftByAgent.delete(msg.agentId);
+          ambiguousDraftAgents.add(msg.agentId);
           continue;
         }
-        if (!ambiguousDraftCats.has(msg.catId)) {
-          uniqueDraftByCat.set(msg.catId, { index: i, invocationId, message: msg });
+        if (!ambiguousDraftAgents.has(msg.agentId)) {
+          uniqueDraftByAgent.set(msg.agentId, { index: i, invocationId, message: msg });
         }
       }
     }
@@ -533,8 +533,8 @@ export function mergeReplaceHydrationMessages(
 
     // Strategy: stable-identity lookup. id 优先于 streamKey（id 命中走 same-id 合并）。
     const idHit = historyIndexByStableId.get(msg.id);
-    const invocationId = msg.catId ? getLocalPlaceholderInvocationId(msg, currentCatInvocations) : undefined;
-    const streamKey = msg.catId && invocationId ? `${msg.catId}:${invocationId}` : undefined;
+    const invocationId = msg.agentId ? getLocalPlaceholderInvocationId(msg, currentAgentInvocations) : undefined;
+    const streamKey = msg.agentId && invocationId ? `${msg.agentId}:${invocationId}` : undefined;
     const streamHit = streamKey ? historyIndexByStableId.get(streamKey) : undefined;
     let target = idHit?.matchKind === 'id' ? idHit : streamHit?.matchKind === 'stream-key' ? streamHit : undefined;
     let msgForMerge = msg;
@@ -548,18 +548,18 @@ export function mergeReplaceHydrationMessages(
 
     // Live race: active stream may start as invocationless, while `/api/messages`
     // already returns the running server draft `draft-{invocationId}` for the same
-    // cat. If catInvocations missed the binding, streamKey matching cannot fire and
-    // the UI keeps two bubbles. When there is exactly one server draft for that cat,
+    // agent. If agentInvocations missed the binding, streamKey matching cannot fire and
+    // the UI keeps two bubbles. When there is exactly one server draft for that agent,
     // backfill the draft invocationId into the local live bubble and merge them.
     if (
       !target &&
       msg.type === 'assistant' &&
-      msg.catId &&
+      msg.agentId &&
       msg.origin === 'stream' &&
       msg.isStreaming &&
       !msg.extra?.stream?.invocationId
     ) {
-      const draftCandidate = uniqueDraftByCat.get(msg.catId);
+      const draftCandidate = uniqueDraftByAgent.get(msg.agentId);
       if (draftCandidate && canBindInvocationlessLiveToDraft(msg, draftCandidate.message)) {
         target = { index: draftCandidate.index, matchKind: 'stream-key' };
         msgForMerge = {
@@ -585,10 +585,10 @@ export function mergeReplaceHydrationMessages(
     // Side filter (not a matching strategy): F173 Phase C Task 9 narrow ghost-tolerance.
     // Drop only the precise orphan-draft shape — IDB-cached orphans carrying id
     // 'draft-{invocationId}' AND no live invocation claims that invocationId.
-    // Live just-completed bubbles use 'msg-{inv}-{cat}' shape and survive (cloud
+    // Live just-completed bubbles use 'msg-{inv}-{agent}' shape and survive (cloud
     // Codex P1 — overly broad guard would drop legitimate bubbles on fast thread switch).
     if (invocationId && msg.id.startsWith('draft-')) {
-      const knownToLiveInvocation = Object.values(currentCatInvocations).some(
+      const knownToLiveInvocation = Object.values(currentAgentInvocations).some(
         (info) => info.invocationId === invocationId,
       );
       if (!knownToLiveInvocation) {
@@ -606,7 +606,7 @@ export function mergeReplaceHydrationMessages(
         historyMsgs,
         msg,
         invocationId,
-        currentCatInvocations,
+        currentAgentInvocations,
         turnBoundaryMessages,
       )
     ) {
@@ -648,9 +648,9 @@ export function useChatHistory(threadId: string) {
     hydrateThread,
     setLoadingHistory,
     clearMessages,
-    setCatInvocation,
-    replaceThreadTargetCats,
-    updateThreadCatStatus,
+    setAgentInvocation,
+    replaceThreadTargetAgents,
+    updateThreadAgentStatus,
     setQueue,
     setQueuePaused,
     isOfflineSnapshot,
@@ -766,12 +766,12 @@ export function useChatHistory(threadId: string) {
 
   // Fix: /queue returns before /messages. If /queue says idle it clears
   // hasActiveInvocation. When /messages then returns draft messages (isDraft=true,
-  // meaning a cat is still streaming), we must restore the active invocation state
+  // meaning a agent is still streaming), we must restore the active invocation state
   // so the cancel button stays visible.
   const restoreActiveFromDrafts = useCallback(
-    (forThread: string, rawMessages: Array<{ isDraft?: boolean; catId?: string }>) => {
-      const draftCatIds = [...new Set(rawMessages.filter((m) => m.isDraft && m.catId).map((m) => m.catId!))];
-      if (draftCatIds.length === 0) return;
+    (forThread: string, rawMessages: Array<{ isDraft?: boolean; agentId?: string }>) => {
+      const draftAgentIds = [...new Set(rawMessages.filter((m) => m.isDraft && m.agentId).map((m) => m.agentId!))];
+      if (draftAgentIds.length === 0) return;
 
       const store = useChatStore.getState();
       const isCurrentThread = store.currentThreadId === forThread;
@@ -780,12 +780,12 @@ export function useChatHistory(threadId: string) {
       if (alreadyActive) return;
 
       store.setThreadHasActiveInvocation(forThread, true);
-      for (const catId of draftCatIds) {
-        const syntheticId = `hydrated-${forThread}-${catId}`;
+      for (const agentId of draftAgentIds) {
+        const syntheticId = `hydrated-${forThread}-${agentId}`;
         if (isCurrentThread) {
-          store.addActiveInvocation(syntheticId, catId, 'execute');
+          store.addActiveInvocation(syntheticId, agentId, 'execute');
         } else {
-          store.addThreadActiveInvocation(forThread, syntheticId, catId, 'execute');
+          store.addThreadActiveInvocation(forThread, syntheticId, agentId, 'execute');
         }
       }
     },
@@ -821,7 +821,7 @@ export function useChatHistory(threadId: string) {
           (m: {
             id: string;
             type: string;
-            catId?: string;
+            agentId?: string;
             content: string;
             contentBlocks?: unknown[];
             toolEvents?: unknown[];
@@ -845,7 +845,7 @@ export function useChatHistory(threadId: string) {
                *  preserves the "don't merge by invocation" semantic. */
               isExplicitPost?: boolean;
               /** #814: direction pills — persisted by API, must survive hydration. */
-              targetCats?: string[];
+              targetAgents?: string[];
               /** F212 Phase B: history-loader path may already carry cliDiagnostics under
                *  extra (when client wrote it via active-path) — prefer it over metadata copy. */
               cliDiagnostics?: CliDiagnostics;
@@ -870,10 +870,10 @@ export function useChatHistory(threadId: string) {
                   ? 'summary'
                   : m.source
                     ? 'connector'
-                    : m.catId
+                    : m.agentId
                       ? 'assistant'
                       : 'user') as 'user' | 'assistant' | 'system' | 'summary' | 'connector',
-              catId: m.catId,
+              agentId: m.agentId,
               content: m.content,
               ...(m.contentBlocks ? { contentBlocks: m.contentBlocks } : {}),
               ...(m.toolEvents ? { toolEvents: m.toolEvents as import('../stores/chat-types').ToolEvent[] } : {}),
@@ -896,7 +896,7 @@ export function useChatHistory(threadId: string) {
                   m.extra?.scheduler ||
                   m.extra?.systemKind ||
                   m.extra?.isExplicitPost ||
-                  m.extra?.targetCats ||
+                  m.extra?.targetAgents ||
                   cliDiag;
                 if (!hasExtraField) return {};
                 return {
@@ -907,7 +907,7 @@ export function useChatHistory(threadId: string) {
                     ...(m.extra?.scheduler ? { scheduler: m.extra.scheduler } : {}),
                     ...(m.extra?.systemKind ? { systemKind: m.extra.systemKind } : {}),
                     ...(m.extra?.isExplicitPost ? { isExplicitPost: true as const } : {}),
-                    ...(m.extra?.targetCats ? { targetCats: m.extra.targetCats } : {}),
+                    ...(m.extra?.targetAgents ? { targetAgents: m.extra.targetAgents } : {}),
                     ...(cliDiag ? { cliDiagnostics: cliDiag } : {}),
                   },
                 };
@@ -937,7 +937,7 @@ export function useChatHistory(threadId: string) {
           const mergeResult = mergeReplaceHydrationMessages(
             historyMsgs,
             currentState.messages,
-            currentState.catInvocations,
+            currentState.agentInvocations,
           );
           const mergedMsgs = mergeResult.messages;
           recordDebugEvent({
@@ -966,14 +966,14 @@ export function useChatHistory(threadId: string) {
           // F194 Phase Z8 AC-Z22 (KD-27 + 砚砚 R1 OQ-3): writer boundary projection
           // — same canonical bubble rule as live reducer wrapper
           // (applyBubbleEventWithRecovery)。raw records 进 store 前 collapse
-          // 到 1 bubble per (catId, invocationId)，确保 hydrate ≡ live。
+          // 到 1 bubble per (agentId, invocationId)，确保 hydrate ≡ live。
           const projectedMerged = projectCanonicalBubbles({ records: mergedMsgs }).messages;
           hydrateThread(fetchForThread, projectedMerged, data.hasMore ?? false);
           restoreActiveFromDrafts(fetchForThread, data.messages ?? []);
           return true;
         }
         // F194 Phase Z8 AC-Z22 + R2 P2 (砚砚): page-boundary projection — project
-        // (new historyMsgs ∪ existing store messages) so cross-page same-(catId, invocationId)
+        // (new historyMsgs ∪ existing store messages) so cross-page same-(agentId, invocationId)
         // raw records collapse into one canonical bubble. Plain prependHistory only dedupes
         // by id, leaving canonical siblings split across page boundary.
         const beforePrepend = useChatStore.getState().messages;
@@ -1052,9 +1052,9 @@ export function useChatHistory(threadId: string) {
         >;
       };
       if (data.taskProgress) {
-        const restoredCats: string[] = [];
-        for (const [catId, progress] of Object.entries(data.taskProgress)) {
-          setCatInvocation(catId, {
+        const restoredAgents: string[] = [];
+        for (const [agentId, progress] of Object.entries(data.taskProgress)) {
+          setAgentInvocation(agentId, {
             taskProgress: {
               tasks: progress.tasks.map(
                 (t): TaskProgressItem => ({
@@ -1071,26 +1071,26 @@ export function useChatHistory(threadId: string) {
               ...(progress.interruptReason ? { interruptReason: progress.interruptReason } : {}),
             },
           });
-          // Only restore cats that still look active.
-          // Completed snapshots should remain in history, not current targetCats.
+          // Only restore agents that still look active.
+          // Completed snapshots should remain in history, not current targetAgents.
           const hasTasks = progress.tasks.length > 0;
           const isCompletedSnapshot = progress.status === 'completed';
           if (hasTasks && !isCompletedSnapshot) {
-            restoredCats.push(catId);
+            restoredAgents.push(agentId);
           }
         }
-        // Restore targetCats so RightStatusPanel shows the Plan Checklist.
-        // Only restore if no live targetCats exist — avoids overwriting fresh
+        // Restore targetAgents so RightStatusPanel shows the Plan Checklist.
+        // Only restore if no live targetAgents exist — avoids overwriting fresh
         // intent_mode socket events when the HTTP response arrives late.
-        const currentTargets = useChatStore.getState().targetCats;
-        if (restoredCats.length > 0 && currentTargets.length === 0) {
-          replaceThreadTargetCats(fetchForThread, restoredCats);
+        const currentTargets = useChatStore.getState().targetAgents;
+        if (restoredAgents.length > 0 && currentTargets.length === 0) {
+          replaceThreadTargetAgents(fetchForThread, restoredAgents);
         }
       }
     } catch (err) {
       if (isAbortError(err)) return;
     }
-  }, [threadId, setCatInvocation, replaceThreadTargetCats]);
+  }, [threadId, setAgentInvocation, replaceThreadTargetAgents]);
 
   // F194 Phase Z10 (砚砚 R1 P1): track which AbortController has had a successful
   // fetchQueue completion (active OR idle). IDB restore checks this set — if
@@ -1117,7 +1117,7 @@ export function useChatHistory(threadId: string) {
         queue: QueueEntry[];
         paused: boolean;
         pauseReason?: 'canceled' | 'failed';
-        activeInvocations?: Array<{ catId: string; startedAt: number }>;
+        activeInvocations?: Array<{ agentId: string; startedAt: number }>;
       };
       // Always sync server state — clears stale local data when server queue is empty
       setQueue(fetchForThread, data.queue);
@@ -1128,27 +1128,27 @@ export function useChatHistory(threadId: string) {
       const store = useChatStore.getState();
       // F194 Phase Z10 AC-Z28: write-through to IDB so F5 first paint
       // restores last-known active state (avoids R14 fake-idle gap).
-      const activeStateSnapshot: Record<string, { catId: string; mode: string; startedAt?: number }> = {};
+      const activeStateSnapshot: Record<string, { agentId: string; mode: string; startedAt?: number }> = {};
       if (data.activeInvocations && data.activeInvocations.length > 0) {
-        const activeCatIds = data.activeInvocations.map((s) => s.catId);
+        const activeAgentIds = data.activeInvocations.map((s) => s.agentId);
         const livenessSnapshot =
           fetchForThread === store.currentThreadId
-            ? { intentMode: store.intentMode, targetCats: store.targetCats, catStatuses: store.catStatuses }
+            ? { intentMode: store.intentMode, targetAgents: store.targetAgents, agentStatuses: store.agentStatuses }
             : store.threadStates[fetchForThread];
-        const hydratedTargetCats = deriveQueueHydrationTargetCats({
+        const hydratedTargetAgents = deriveQueueHydrationTargetAgents({
           intentMode: livenessSnapshot?.intentMode,
-          previousTargetCats: livenessSnapshot?.targetCats ?? [],
-          activeCatIds,
+          previousTargetAgents: livenessSnapshot?.targetAgents ?? [],
+          activeAgentIds,
         });
-        const previousStatuses = livenessSnapshot?.catStatuses ?? {};
-        replaceThreadTargetCats(fetchForThread, hydratedTargetCats);
-        for (const catId of hydratedTargetCats) {
-          if (!activeCatIds.includes(catId) && previousStatuses[catId]) {
-            updateThreadCatStatus(fetchForThread, catId, previousStatuses[catId]);
+        const previousStatuses = livenessSnapshot?.agentStatuses ?? {};
+        replaceThreadTargetAgents(fetchForThread, hydratedTargetAgents);
+        for (const agentId of hydratedTargetAgents) {
+          if (!activeAgentIds.includes(agentId) && previousStatuses[agentId]) {
+            updateThreadAgentStatus(fetchForThread, agentId, previousStatuses[agentId]);
           }
         }
-        for (const catId of activeCatIds) {
-          updateThreadCatStatus(fetchForThread, catId, 'streaming');
+        for (const agentId of activeAgentIds) {
+          updateThreadAgentStatus(fetchForThread, agentId, 'streaming');
         }
         // F108B P1-2: Clear stale activeInvocations before hydrating from server truth.
         // Without this, snapshot-restored slots (e.g. codex) persist alongside
@@ -1156,15 +1156,15 @@ export function useChatHistory(threadId: string) {
         store.clearThreadActiveInvocation(fetchForThread);
         store.setThreadHasActiveInvocation(fetchForThread, true);
         // Hydrate activeInvocations record so ThreadExecutionBar renders.
-        // Server now returns {catId, startedAt} — use server startedAt to preserve elapsed time.
+        // Server now returns {agentId, startedAt} — use server startedAt to preserve elapsed time.
         for (const slot of data.activeInvocations) {
-          const syntheticId = `hydrated-${fetchForThread}-${slot.catId}`;
+          const syntheticId = `hydrated-${fetchForThread}-${slot.agentId}`;
           if (fetchForThread === store.currentThreadId) {
-            store.addActiveInvocation(syntheticId, slot.catId, 'execute', slot.startedAt);
+            store.addActiveInvocation(syntheticId, slot.agentId, 'execute', slot.startedAt);
           } else {
-            store.addThreadActiveInvocation(fetchForThread, syntheticId, slot.catId, 'execute', slot.startedAt);
+            store.addThreadActiveInvocation(fetchForThread, syntheticId, slot.agentId, 'execute', slot.startedAt);
           }
-          activeStateSnapshot[syntheticId] = { catId: slot.catId, mode: 'execute', startedAt: slot.startedAt };
+          activeStateSnapshot[syntheticId] = { agentId: slot.agentId, mode: 'execute', startedAt: slot.startedAt };
         }
         // F194 Phase Z10 AC-Z28: persist for next F5.
         void saveThreadActiveState(fetchForThread, {
@@ -1177,7 +1177,7 @@ export function useChatHistory(threadId: string) {
         // clearThreadActiveInvocation clears BOTH hasActiveInvocation boolean
         // AND the activeInvocations slot map, preventing re-derivation bugs.
         store.clearThreadActiveInvocation(fetchForThread);
-        replaceThreadTargetCats(fetchForThread, []);
+        replaceThreadTargetAgents(fetchForThread, []);
         // F194 Phase Z10 AC-Z28: persist idle snapshot so F5 doesn't show
         // stale "active" — server truth wins.
         void saveThreadActiveState(fetchForThread, {
@@ -1193,7 +1193,7 @@ export function useChatHistory(threadId: string) {
       if (isAbortError(err)) return;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId, setQueue, setQueuePaused, updateThreadCatStatus]);
+  }, [threadId, setQueue, setQueuePaused, updateThreadAgentStatus]);
 
   // Restore per-thread tasks before paint so revisiting a thread does not show
   // an empty secondary panel while revalidation is still in flight.
@@ -1268,7 +1268,7 @@ export function useChatHistory(threadId: string) {
           store.clearThreadActiveInvocation(threadId);
           store.setThreadHasActiveInvocation(threadId, true);
           for (const [invId, slot] of Object.entries(snapshot.activeInvocations)) {
-            store.addThreadActiveInvocation(threadId, invId, slot.catId, slot.mode, slot.startedAt);
+            store.addThreadActiveInvocation(threadId, invId, slot.agentId, slot.mode, slot.startedAt);
           }
         }
       } catch {
@@ -1368,7 +1368,7 @@ export function useChatHistory(threadId: string) {
       // F183 Phase C 砚砚 R6 P1 race fix: capture pending target at fetch start,
       // NOT at ack time. If a newer gap arrives during fetch flight, we only
       // advance lastSeq to capturedTarget and keep newer pending for next ack.
-      const targetAtStart = useChatStore.getState().pendingCatchUpTargetSeqByThread[threadId];
+      const targetAtStart = useChatStore.getState().pendingAgentchUpTargetSeqByThread[threadId];
       try {
         const result = await fetchHistory(undefined, { replace: true });
         if (cancelled) return;
@@ -1426,7 +1426,7 @@ export function useChatHistory(threadId: string) {
 
     if (messages.length === 0) return;
 
-    // clowder-ai#27: wait for store to sync before acting on scroll.
+    // baiyuxi-agent-studio#27: wait for store to sync before acting on scroll.
     // On remount, threadId (prop) updates immediately but store.currentThreadId
     // is still the OLD thread until ChatContainer's useEffect calls setCurrentThread().
     // If we act now, we'd restore scroll on the wrong DOM content, then the store
@@ -1444,7 +1444,7 @@ export function useChatHistory(threadId: string) {
     prevFirstIdRef.current = currentFirstId;
 
     // Initial load (includes remount after thread switch — prevCountRef resets to 0).
-    // clowder-ai#27: check module-level Map for a saved position before scrolling to bottom.
+    // baiyuxi-agent-studio#27: check module-level Map for a saved position before scrolling to bottom.
     if (prevCount === 0) {
       // Default scroll-restore. A pending cross-post jump is handled by the dedicated effect
       // below (it runs after this one and cancels this restore on a hit) — kept separate so the
@@ -1489,7 +1489,7 @@ export function useChatHistory(threadId: string) {
     if (targetId) scheduleScrollToMessage(targetId);
   }, [messages, threadId, isOfflineSnapshot, scheduleScrollToMessage]);
 
-  // F227: resolve a pending teleport (from cat_cafe_teleport → Event Memory) the
+  // F227: resolve a pending teleport (from agent_studio_teleport → Event Memory) the
   // same way as cross-post — across the tentative IDB snapshot + the authoritative
   // fresh page. Takes a real messageId directly (no invocationId lookup).
   // P1-1/P1 (砚砚): resolve a pending teleport — scroll if the target is loaded, else
@@ -1528,7 +1528,7 @@ export function useChatHistory(threadId: string) {
   }, [resolveTeleport]);
 
   // Same-thread teleport doesn't change the route, so the effect above never re-fires;
-  // the kick (cat_cafe_teleport / timeline same-thread click) re-runs the SAME resolver.
+  // the kick (agent_studio_teleport / timeline same-thread click) re-runs the SAME resolver.
   useEffect(() => {
     const handler = () => resolveTeleport();
     window.addEventListener(TELEPORT_RESOLVE_EVENT, handler);
@@ -1552,12 +1552,12 @@ export function useChatHistory(threadId: string) {
     };
   }, [followBottomAnchor]);
 
-  // Load more when scrolled to top + clowder-ai#27 continuous scroll save
+  // Load more when scrolled to top + baiyuxi-agent-studio#27 continuous scroll save
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
 
-    // clowder-ai#27: continuously save scroll position for this thread.
+    // baiyuxi-agent-studio#27: continuously save scroll position for this thread.
     // Guard: don't save during store swap (DOM content may not match threadId,
     // and browser may fire scroll events with scrollTop=0 during content swap).
     if (useChatStore.getState().currentThreadId === threadIdRef.current) {

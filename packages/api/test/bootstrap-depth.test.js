@@ -2,7 +2,7 @@
  * SessionBootstrap bootstrapDepth branching tests — F065 Phase C Task 4
  *
  * Tests that buildSessionBootstrap reads handoff digest when bootstrapDepth=generative,
- * falls back to extractive, and still works for extractive-only cats.
+ * falls back to extractive, and still works for extractive-only agents.
  */
 
 import assert from 'node:assert/strict';
@@ -22,9 +22,9 @@ describe('SessionBootstrap bootstrapDepth branching', () => {
   });
 
   async function createFixtures(bootstrapDepth) {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
-    const { buildSessionBootstrap } = await import('../dist/domains/cats/services/session/SessionBootstrap.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
+    const { buildSessionBootstrap } = await import('../dist/domains/agents/services/session/SessionBootstrap.js');
 
     const store = new SessionChainStore();
     const reader = new TranscriptReader({ dataDir: tempDir });
@@ -37,7 +37,7 @@ describe('SessionBootstrap bootstrapDepth branching', () => {
     const record = store.create({
       cliSessionId: 'cli-prev',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
     store.update(record.id, { status: 'sealed', sealedAt: Date.now() });
@@ -52,7 +52,7 @@ describe('SessionBootstrap bootstrapDepth branching', () => {
         v: 1,
         sessionId: record.id,
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         time: { createdAt: 1709700000000, sealedAt: 1709700060000 },
         invocations: [{ toolNames: ['Read', 'Edit'] }],
@@ -78,7 +78,7 @@ describe('SessionBootstrap bootstrapDepth branching', () => {
     }
 
     // Create a new active session (session #2)
-    store.create({ cliSessionId: 'cli-current', threadId: 'thread-1', catId: 'opus', userId: 'user-1' });
+    store.create({ cliSessionId: 'cli-current', threadId: 'thread-1', agentId: 'opus', userId: 'user-1' });
 
     return record;
   }

@@ -297,7 +297,7 @@ describe('MaterializationService', () => {
 
   it('materialize writes to targetRoot when provided (P1-1 fix)', async () => {
     const { readFileSync } = await import('node:fs');
-    const collectionRoot = join(tmpDir, 'collections', 'project-cat-cafe');
+    const collectionRoot = join(tmpDir, 'collections', 'project-agent-studio');
     mkdirSync(collectionRoot, { recursive: true });
 
     const marker = await queue.submit({
@@ -305,7 +305,7 @@ describe('MaterializationService', () => {
       source: 'opus:t1',
       status: 'captured',
       targetKind: 'lesson',
-      targetCollectionId: 'project:cat-cafe',
+      targetCollectionId: 'project:agent-studio',
     });
     await queue.transition(marker.id, 'approved');
 
@@ -324,7 +324,7 @@ describe('MaterializationService', () => {
 
     // Content should still be correct
     const md = readFileSync(result.outputPath, 'utf-8');
-    assert.ok(md.includes('target_collection: project:cat-cafe'));
+    assert.ok(md.includes('target_collection: project:agent-studio'));
     assert.ok(md.includes('Knowledge going to a specific collection'));
   });
 

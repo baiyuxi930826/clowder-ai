@@ -5,7 +5,7 @@
  * bubbles split/swallowed while F5 showed the truth. Deterministic repro in
  * thread_mq81iu28rgplrd3q: 3 persisted messages, only 1 visible live (defer-Map
  * overwrite + stable-key replacement chain). These tests were extracted from
- * that incident; the fix itself landed via clowder-ai#834 intake (0727e30a5,
+ * that incident; the fix itself landed via baiyuxi-agent-studio#834 intake (0727e30a5,
  * isExplicitPost mechanism — explicit posts are invocationless and exempt from
  * every stable-key merge path). This file pins the incident's behavior surface
  * against the REAL chatStore (no mock — a mocked addMessage hid the TD112
@@ -27,7 +27,7 @@ import { resetSharedReplacedInvocations } from '../shared-replaced-invocations';
 import { type BackgroundAgentMessage, handleBackgroundAgentMessage } from '../useAgentMessages';
 
 let testBgSeq = 0;
-const testBgStreamRefs = new Map<string, { id: string; threadId: string; catId: string }>();
+const testBgStreamRefs = new Map<string, { id: string; threadId: string; agentId: string }>();
 const testBgFinalizedRefs = new Map<string, string>();
 const testPendingCallbacks = new Map<string, BackgroundAgentMessage>();
 
@@ -57,9 +57,9 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       activeInvocations: {},
       currentGame: null,
       threadStates: {},
@@ -89,7 +89,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       store.addMessage({
         id: 'srv-speech-1',
         type: 'assistant',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '探针A',
         origin: 'callback',
         isStreaming: false,
@@ -99,7 +99,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       useChatStore.getState().addMessage({
         id: 'srv-speech-2',
         type: 'assistant',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '探针B',
         origin: 'callback',
         isStreaming: false,
@@ -118,7 +118,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       const mk = () => ({
         id: 'srv-speech-1',
         type: 'assistant' as const,
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '探针A',
         origin: 'callback' as const,
         isStreaming: false,
@@ -139,7 +139,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       useChatStore.getState().addMessage({
         id: `msg-${TURN_INV}-sonnet`,
         type: 'assistant',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '流式工作日志',
         origin: 'stream',
         isStreaming: true,
@@ -150,7 +150,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
         {
           id: 'srv-queued-speech',
           content: '排队探针',
-          catId: 'sonnet',
+          agentId: 'sonnet',
           timestamp: 2000,
           origin: 'callback',
           extra: { isExplicitPost: true, stream: { invocationId: PARENT_INV, turnInvocationId: TURN_INV } },
@@ -169,7 +169,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       useChatStore.getState().addMessage({
         id: `msg-${TURN_INV}-sonnet`,
         type: 'assistant',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: 'streaming...',
         origin: 'stream',
         isStreaming: true,
@@ -179,7 +179,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       useChatStore.getState().addMessage({
         id: 'srv-final-1',
         type: 'assistant',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: 'final answer',
         origin: 'callback',
         isStreaming: false,
@@ -200,7 +200,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       // isBackgroundCallbackStillStreaming=true condition the defer path keys on.
       dispatchBg({
         type: 'text',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '后台流式工作日志',
         invocationId: PARENT_INV,
         turnInvocationId: TURN_INV,
@@ -213,7 +213,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
     function bgSpeech(content: string, messageId: string, timestamp: number) {
       dispatchBg({
         type: 'text',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content,
         messageId,
         invocationId: PARENT_INV,
@@ -229,7 +229,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       return useChatStore
         .getState()
         .getThreadState(BG_THREAD)
-        .messages.filter((m) => m.type === 'assistant' && m.catId === 'sonnet');
+        .messages.filter((m) => m.type === 'assistant' && m.agentId === 'sonnet');
     }
 
     it('speech lands immediately as standalone records while bg stream is open (no defer, no overwrite)', () => {
@@ -256,7 +256,7 @@ describe('F194 speech vs real store dedup (no mock — gpt52 R1)', () => {
       // by shouldSuppressLateBackgroundStreamChunk.
       dispatchBg({
         type: 'text',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: '后续工作日志尾巴',
         invocationId: PARENT_INV,
         turnInvocationId: TURN_INV,

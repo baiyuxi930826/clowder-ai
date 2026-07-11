@@ -16,7 +16,7 @@ export interface TraceSpanDTO {
   spanId: string;
   /** Parent span ID if child span. */
   parentSpanId?: string;
-  /** Span operation name (e.g. 'cat_cafe.invocation', 'cat_cafe.llm_call'). */
+  /** Span operation name (e.g. 'agent_studio.invocation', 'agent_studio.llm_call'). */
   name: string;
   /** SpanKind numeric value. */
   kind: number;
@@ -45,8 +45,8 @@ export interface TraceQueryFilter {
   traceId?: string;
   /** Raw invocation ID — will be HMAC'd before matching attributes. */
   invocationId?: string;
-  /** Cat ID — matched directly against agent.id attribute (Class D, not HMAC'd). */
-  catId?: string;
+  /** Agent ID — matched directly against agent.id attribute (Class D, not HMAC'd). */
+  agentId?: string;
   /** Max results to return (default 100). */
   limit?: number;
 }
@@ -94,7 +94,7 @@ export class LocalTraceStore {
    *
    * traceId is matched directly (OTel random hex, not PII).
    * invocationId must already be HMAC'd by caller (store has pseudonymized IDs).
-   * catId is matched directly against agent.id attribute (Class D passthrough).
+   * agentId is matched directly against agent.id attribute (Class D passthrough).
    */
   query(filter: TraceQueryFilter): TraceSpanDTO[] {
     this.evictExpired();
@@ -108,7 +108,7 @@ export class LocalTraceStore {
 
       if (filter.traceId && dto.traceId !== filter.traceId) continue;
       if (filter.invocationId && dto.attributes.invocationId !== filter.invocationId) continue;
-      if (filter.catId && dto.attributes['agent.id'] !== filter.catId) continue;
+      if (filter.agentId && dto.attributes['agent.id'] !== filter.agentId) continue;
 
       results.push(dto);
     }

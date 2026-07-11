@@ -9,11 +9,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
-import { safeParseExtra } from '../dist/domains/cats/services/stores/redis/redis-message-parsers.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
+import { safeParseExtra } from '../dist/domains/agents/services/stores/redis/redis-message-parsers.js';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 
 async function waitFor(predicate, timeoutMs = 1000, intervalMs = 10) {
   const deadline = Date.now() + timeoutMs;
@@ -42,14 +42,14 @@ describe('A2A routing message persistence (#648)', () => {
       const raw = JSON.stringify({
         systemKind: 'a2a_routing',
         stream: { invocationId: 'inv-123' },
-        a2aRouting: { fromCatId: 'codex', targetCatId: 'opus-47', invocationId: 'inv-123' },
+        a2aRouting: { fromAgentId: 'codex', targetAgentId: 'opus-47', invocationId: 'inv-123' },
       });
       const parsed = safeParseExtra(raw);
       assert.equal(parsed?.systemKind, 'a2a_routing');
       assert.equal(parsed?.stream?.invocationId, 'inv-123');
       assert.deepEqual(parsed?.a2aRouting, {
-        fromCatId: 'codex',
-        targetCatId: 'opus-47',
+        fromAgentId: 'codex',
+        targetAgentId: 'opus-47',
         invocationId: 'inv-123',
       });
     });
@@ -67,14 +67,14 @@ describe('A2A routing message persistence (#648)', () => {
       const store = new MessageStore();
       const result = store.append({
         userId: 'system',
-        catId: null,
-        content: '布偶猫 → 缅因猫',
+        agentId: null,
+        content: 'Lead Architect → Code Reviewer',
         mentions: [],
         timestamp: Date.now(),
         threadId: 'thread-1',
         extra: {
           systemKind: 'a2a_routing',
-          a2aRouting: { fromCatId: 'codex', targetCatId: 'opus-47', invocationId: 'inv-123' },
+          a2aRouting: { fromAgentId: 'codex', targetAgentId: 'opus-47', invocationId: 'inv-123' },
         },
       });
 
@@ -84,11 +84,11 @@ describe('A2A routing message persistence (#648)', () => {
       const stored = messages.find((m) => m.id === result.id);
       assert.ok(stored, 'message should be retrievable from store');
       assert.equal(stored.userId, 'system');
-      assert.equal(stored.catId, null);
-      assert.equal(stored.content, '布偶猫 → 缅因猫');
+      assert.equal(stored.agentId, null);
+      assert.equal(stored.content, 'Lead Architect → Code Reviewer');
       assert.deepEqual(stored.extra, {
         systemKind: 'a2a_routing',
-        a2aRouting: { fromCatId: 'codex', targetCatId: 'opus-47', invocationId: 'inv-123' },
+        a2aRouting: { fromAgentId: 'codex', targetAgentId: 'opus-47', invocationId: 'inv-123' },
       });
     });
 
@@ -96,8 +96,8 @@ describe('A2A routing message persistence (#648)', () => {
       const store = new MessageStore();
       const result = store.append({
         userId: 'system',
-        catId: null,
-        content: '布偶猫 → 缅因猫',
+        agentId: null,
+        content: 'Lead Architect → Code Reviewer',
         mentions: [],
         timestamp: Date.now(),
         threadId: 'thread-1',
@@ -106,7 +106,7 @@ describe('A2A routing message persistence (#648)', () => {
 
       const broadcastPayload = {
         type: 'a2a_handoff',
-        content: '布偶猫 → 缅因猫',
+        content: 'Lead Architect → Code Reviewer',
         messageId: result.id,
       };
 
@@ -143,18 +143,18 @@ function buildDeps(overrides = {}) {
     },
     router: {
       resolveTargetsAndIntent: mock.fn(async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute' },
       })),
       routeExecution: mock.fn(async function* () {
         yield {
           type: 'a2a_handoff',
-          catId: 'codex',
-          targetCatId: 'opus-47',
-          content: '缅因猫(codex) → 布偶猫(Opus 4.7)',
+          agentId: 'codex',
+          targetAgentId: 'opus-47',
+          content: 'Code Reviewer(codex) → Lead Architect(Opus 4.7)',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
@@ -169,7 +169,7 @@ function buildDeps(overrides = {}) {
       complete: mock.fn(),
       completeAll: mock.fn(),
       has: mock.fn(() => false),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       isDeleting: mock.fn(() => false),
     },
     invocationRecordStore: {
@@ -217,7 +217,7 @@ describe('Integration: a2a_handoff persistence through streaming route (#648)', 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: 'test routing', threadId: 'thread-1' },
     });
 
@@ -234,12 +234,12 @@ describe('Integration: a2a_handoff persistence through streaming route (#648)', 
       (c) => c.arguments[0]?.userId === 'system' && c.arguments[0]?.extra?.systemKind === 'a2a_routing',
     );
     assert.ok(a2aAppend, 'messageStore.append should be called with systemKind: a2a_routing');
-    assert.equal(a2aAppend.arguments[0].catId, null);
-    assert.equal(a2aAppend.arguments[0].content, '缅因猫(codex) → 布偶猫(Opus 4.7)');
+    assert.equal(a2aAppend.arguments[0].agentId, null);
+    assert.equal(a2aAppend.arguments[0].content, 'Code Reviewer(codex) → Lead Architect(Opus 4.7)');
     assert.equal(a2aAppend.arguments[0].threadId, 'thread-1');
     assert.deepEqual(a2aAppend.arguments[0].extra.a2aRouting, {
-      fromCatId: 'codex',
-      targetCatId: 'opus-47',
+      fromAgentId: 'codex',
+      targetAgentId: 'opus-47',
       invocationId: 'inv-a2a-test',
     });
 
@@ -249,19 +249,19 @@ describe('Integration: a2a_handoff persistence through streaming route (#648)', 
     assert.ok(a2aBroadcast, 'should broadcast a2a_handoff event');
     assert.equal(a2aBroadcast.arguments[0].messageId, 'msg-a2a-routing');
     assert.equal(a2aBroadcast.arguments[0].invocationId, 'inv-a2a-test');
-    assert.equal(a2aBroadcast.arguments[0].targetCatId, 'opus-47');
+    assert.equal(a2aBroadcast.arguments[0].targetAgentId, 'opus-47');
   });
 
   it('skips persistence when a2a_handoff has no content', async () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
-      yield { type: 'a2a_handoff', catId: 'opus', timestamp: Date.now() };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'a2a_handoff', agentId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: 'test no content', threadId: 'thread-1' },
     });
 

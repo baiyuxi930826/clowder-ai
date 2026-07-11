@@ -1,103 +1,103 @@
 'use client';
 
-import type { RankedCat, StreakCat } from '@cat-cafe/shared';
+import type { RankedAgent, StreakAgent } from '@agent-studio/shared';
 import { type ReactNode } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import typographyTokens from '@/styles/typography-tokens.json';
-import { CatAvatar } from './CatAvatar';
+import { AgentAvatar } from './AgentAvatar';
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
-function CatTag({ catId }: { catId: string }) {
-  const { getCatById } = useCatData();
-  const cat = getCatById(catId);
-  const family = cat?.breedDisplayName ?? cat?.displayName;
-  const detail = cat?.variantLabel ?? cat?.nickname ?? cat?.id;
-  const label = family && detail && family !== detail ? `${family} · ${detail}` : (family ?? detail ?? catId);
+function AgentTag({ agentId }: { agentId: string }) {
+  const { getAgentById } = useAgentData();
+  const agent = getAgentById(agentId);
+  const family = agent?.roleDisplayName ?? agent?.displayName;
+  const detail = agent?.variantLabel ?? agent?.nickname ?? agent?.id;
+  const label = family && detail && family !== detail ? `${family} · ${detail}` : (family ?? detail ?? agentId);
 
   return (
     <span
       className="text-label font-medium"
-      style={{ color: 'var(--cafe-text-muted)', fontFamily: 'Plus Jakarta Sans, sans-serif' }}
+      style={{ color: 'var(--studio-text-muted)', fontFamily: 'Plus Jakarta Sans, sans-serif' }}
     >
       {label}
     </span>
   );
 }
 
-export function CatHeroCard({ cat, unit }: { cat: RankedCat; unit: string }) {
+export function AgentHeroCard({ agent, unit }: { agent: RankedAgent; unit: string }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl p-5" style={{ background: 'var(--console-pill-bg)' }}>
       <span style={{ fontSize: typographyTokens.fontSizePx.leaderboardMedal }}>
-        {MEDAL[cat.rank - 1] ?? `#${cat.rank}`}
+        {MEDAL[agent.rank - 1] ?? `#${agent.rank}`}
       </span>
-      <CatAvatar catId={cat.catId} size={72} />
-      <span className="text-lg font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-text)' }}>
-        {cat.displayName}
+      <AgentAvatar agentId={agent.agentId} size={72} />
+      <span className="text-lg font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-text)' }}>
+        {agent.displayName}
       </span>
-      <CatTag catId={cat.catId} />
+      <AgentTag agentId={agent.agentId} />
       <span
         className="text-4xl font-medium tracking-tight"
-        style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-accent)' }}
+        style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-accent)' }}
       >
-        {cat.count}
+        {agent.count}
       </span>
-      <span className="text-label font-medium" style={{ color: 'var(--cafe-text-muted)' }}>
+      <span className="text-label font-medium" style={{ color: 'var(--studio-text-muted)' }}>
         {unit}
       </span>
     </div>
   );
 }
 
-export function WorkMetric({ cat, label }: { cat: RankedCat | undefined; label: string }) {
+export function WorkMetric({ agent, label }: { agent: RankedAgent | undefined; label: string }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl p-5" style={{ background: 'var(--console-pill-bg)' }}>
       <span
         className="text-4xl font-medium tracking-tight"
-        style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-text)' }}
+        style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-text)' }}
       >
-        {cat?.count ?? 0}
+        {agent?.count ?? 0}
       </span>
       <span
         className="text-xs font-medium"
-        style={{ color: 'var(--cafe-text-muted)', fontFamily: 'Plus Jakarta Sans, sans-serif' }}
+        style={{ color: 'var(--studio-text-muted)', fontFamily: 'Plus Jakarta Sans, sans-serif' }}
       >
         {label}
       </span>
-      {cat && (
+      {agent && (
         <span
           className="inline-flex self-start rounded-md px-2.5 py-1 text-label font-semibold"
           style={{
-            background: 'color-mix(in srgb, var(--cafe-accent) 8%, transparent)',
-            color: 'var(--cafe-accent)',
+            background: 'color-mix(in srgb, var(--studio-accent) 8%, transparent)',
+            color: 'var(--studio-accent)',
             fontFamily: 'Plus Jakarta Sans, sans-serif',
           }}
         >
-          🏅 {cat.displayName}
+          🏅 {agent.displayName}
         </span>
       )}
     </div>
   );
 }
 
-export function MiniRanked({ items, unit }: { items: RankedCat[]; unit: string }) {
+export function MiniRanked({ items, unit }: { items: RankedAgent[]; unit: string }) {
   if (items.length === 0)
     return (
-      <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+      <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
         暂无数据
       </p>
     );
   return (
     <ul className="space-y-2">
-      {items.slice(0, 5).map((cat) => (
-        <li key={cat.catId} className="flex items-center gap-2">
-          <span className="text-sm">{MEDAL[cat.rank - 1] ?? `#${cat.rank}`}</span>
-          <CatAvatar catId={cat.catId} size={24} />
-          <span className="text-compact font-semibold" style={{ color: 'var(--cafe-text)' }}>
-            {cat.displayName}
+      {items.slice(0, 5).map((agent) => (
+        <li key={agent.agentId} className="flex items-center gap-2">
+          <span className="text-sm">{MEDAL[agent.rank - 1] ?? `#${agent.rank}`}</span>
+          <AgentAvatar agentId={agent.agentId} size={24} />
+          <span className="text-compact font-semibold" style={{ color: 'var(--studio-text)' }}>
+            {agent.displayName}
           </span>
-          <span className="text-label ml-auto" style={{ color: 'var(--cafe-text-muted)' }}>
-            {cat.count} {unit}
+          <span className="text-label ml-auto" style={{ color: 'var(--studio-text-muted)' }}>
+            {agent.count} {unit}
           </span>
         </li>
       ))}
@@ -105,23 +105,23 @@ export function MiniRanked({ items, unit }: { items: RankedCat[]; unit: string }
   );
 }
 
-export function StreakRanked({ items }: { items: StreakCat[] }) {
+export function StreakRanked({ items }: { items: StreakAgent[] }) {
   if (items.length === 0)
     return (
-      <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+      <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
         暂无数据
       </p>
     );
   return (
     <ul className="space-y-2">
-      {items.slice(0, 5).map((cat) => (
-        <li key={cat.catId} className="flex items-center gap-2">
-          <span className="text-sm">{MEDAL[cat.rank - 1] ?? `#${cat.rank}`}</span>
-          <span className="text-compact font-semibold" style={{ color: 'var(--cafe-text)' }}>
-            {cat.displayName}
+      {items.slice(0, 5).map((agent) => (
+        <li key={agent.agentId} className="flex items-center gap-2">
+          <span className="text-sm">{MEDAL[agent.rank - 1] ?? `#${agent.rank}`}</span>
+          <span className="text-compact font-semibold" style={{ color: 'var(--studio-text)' }}>
+            {agent.displayName}
           </span>
-          <span className="text-label ml-auto" style={{ color: 'var(--cafe-text-muted)' }}>
-            连续 {cat.currentStreak} 天 (最长 {cat.maxStreak})
+          <span className="text-label ml-auto" style={{ color: 'var(--studio-text-muted)' }}>
+            连续 {agent.currentStreak} 天 (最长 {agent.maxStreak})
           </span>
         </li>
       ))}
@@ -132,7 +132,7 @@ export function StreakRanked({ items }: { items: StreakCat[] }) {
 export function SectionCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-2xl p-6 flex flex-col gap-4" style={{ background: 'var(--console-card-bg)' }}>
-      <h3 className="text-xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-text)' }}>
+      <h3 className="text-xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-text)' }}>
         {title}
       </h3>
       {children}

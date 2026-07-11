@@ -11,7 +11,7 @@ import { afterEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
 const FIXTURES = join(import.meta.dirname, '__fixtures__');
-const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-cats');
+const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-agents');
 const MALICIOUS_INJECTION = join(FIXTURES, 'malicious-packs', 'prompt-injection');
 
 // ─── Helpers ─────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ describe('Pack Routes', () => {
     assert.equal(res.statusCode, 201);
     const body = JSON.parse(res.body);
     assert.ok(body.ok);
-    assert.equal(body.manifest.name, 'quant-cats');
+    assert.equal(body.manifest.name, 'quant-agents');
   });
 
   test('GET /api/packs returns installed packs', async () => {
@@ -84,7 +84,7 @@ describe('Pack Routes', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.packs.length, 1);
-    assert.equal(body.packs[0].name, 'quant-cats');
+    assert.equal(body.packs[0].name, 'quant-agents');
   });
 
   test('DELETE /api/packs/:name removes pack', async () => {
@@ -99,7 +99,7 @@ describe('Pack Routes', () => {
 
     const res = await app.inject({
       method: 'DELETE',
-      url: '/api/packs/quant-cats',
+      url: '/api/packs/quant-agents',
     });
 
     assert.equal(res.statusCode, 200);
@@ -177,15 +177,15 @@ describe('Pack Routes', () => {
       url: '/api/packs/export',
       payload: {
         name: 'test-export',
-        catConfig: {
+        agentConfig: {
           roster: {
-            opus: { family: 'ragdoll', roles: ['architect'], available: true },
+            opus: { family: 'lead-architect', roles: ['architect'], available: true },
           },
-          breeds: [
+          roles: [
             {
-              id: 'ragdoll',
-              catId: 'opus',
-              displayName: 'Ragdoll',
+              id: 'lead-architect',
+              agentId: 'opus',
+              displayName: 'Ethan',
               defaultVariantId: 'v1',
               variants: [{ id: 'v1', roleDescription: 'Architect', strengths: ['design'] }],
             },
@@ -205,13 +205,13 @@ describe('Pack Routes', () => {
     assert.ok(Array.isArray(body.warnings));
   });
 
-  test('POST /api/packs/export returns 400 for catConfig missing roster/breeds (R2 P1)', async () => {
+  test('POST /api/packs/export returns 400 for agentConfig missing roster/roles (R2 P1)', async () => {
     const app = await buildApp();
     const res = await app.inject({
       method: 'POST',
       url: '/api/packs/export',
       payload: {
-        catConfig: {},
+        agentConfig: {},
         sharedRulesContent: '## 铁律\n### 铁律 1: test\nrule',
         skillsManifestContent: 'skills:\n  s:\n    sop_step: 1\n',
       },
@@ -219,15 +219,15 @@ describe('Pack Routes', () => {
     assert.ok(res.statusCode >= 400 && res.statusCode < 500, `Expected 4xx, got ${res.statusCode}`);
   });
 
-  test('POST /api/packs/export handles breeds with missing variants gracefully (R3 P1)', async () => {
+  test('POST /api/packs/export handles roles with missing variants gracefully (R3 P1)', async () => {
     const app = await buildApp();
-    // breeds[{id:'x'}] without catId/variants: roster lookup returns undefined → breed skipped
+    // roles[{id:'x'}] without agentId/variants: roster lookup returns undefined → role skipped
     // Exporter returns empty masks but valid pack → 200 with warnings
     const res = await app.inject({
       method: 'POST',
       url: '/api/packs/export',
       payload: {
-        catConfig: { roster: { x: { available: true } }, breeds: [{ id: 'x' }] },
+        agentConfig: { roster: { x: { available: true } }, roles: [{ id: 'x' }] },
         sharedRulesContent: '## 铁律\n### 铁律 1: test\nrule',
         skillsManifestContent: 'skills:\n  s:\n    sop_step: 1\n',
       },
@@ -235,7 +235,7 @@ describe('Pack Routes', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.ok(body.ok);
-    // Should warn about empty masks (no breeds matched)
+    // Should warn about empty masks (no roles matched)
     assert.ok(body.warnings.some((w) => w.includes('No masks')));
   });
 
@@ -253,8 +253,8 @@ describe('Pack Routes', () => {
     assert.ok(body.error);
   });
 
-  test('POST /api/packs/export falls back to cat-template.json when body omits catConfig', async () => {
-    const catTemplatePath = join(await createTmpDir(), 'cat-template.json');
+  test('POST /api/packs/export falls back to agent-template.json when body omits agentConfig', async () => {
+    const catTemplatePath = join(await createTmpDir(), 'agent-template.json');
     const sharedRulesPath = join(await createTmpDir(), 'shared-rules.md');
     const skillsManifestPath = join(await createTmpDir(), 'manifest.yaml');
 
@@ -262,13 +262,13 @@ describe('Pack Routes', () => {
       catTemplatePath,
       JSON.stringify({
         roster: {
-          opus: { family: 'ragdoll', roles: ['architect'], available: true },
+          opus: { family: 'lead-architect', roles: ['architect'], available: true },
         },
-        breeds: [
+        roles: [
           {
-            id: 'ragdoll',
-            catId: 'opus',
-            displayName: 'Ragdoll',
+            id: 'lead-architect',
+            agentId: 'opus',
+            displayName: 'Ethan',
             defaultVariantId: 'v1',
             variants: [{ id: 'v1', roleDescription: 'Architect', strengths: ['design'] }],
           },

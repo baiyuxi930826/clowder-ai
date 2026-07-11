@@ -33,7 +33,7 @@ export function SkillsContent() {
   const [data, setData] = useState<SkillsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<SkillScope>(SCOPE_ALL);
-  const [activeCategory, setActiveCategory] = useState(ALL_CATEGORIES);
+  const [activeAgentegory, setActiveAgentegory] = useState(ALL_CATEGORIES);
   const [query, setQuery] = useState('');
   const [previewSkill, setPreviewSkill] = useState<SettingsSkillItem | null>(null);
   const [expandedMounts, setExpandedMounts] = useState<string | null>(null);
@@ -139,11 +139,11 @@ export function SkillsContent() {
   const filteredSkills = useMemo(() => {
     const needle = normalizeSearch(query);
     return scopeItems.filter((skill) => {
-      if (activeCategory !== ALL_CATEGORIES && skill.category !== activeCategory) return false;
+      if (activeAgentegory !== ALL_CATEGORIES && skill.category !== activeAgentegory) return false;
       if (!needle) return true;
       return matchesSkillSearch(skill, needle);
     });
-  }, [activeCategory, scopeItems, query]);
+  }, [activeAgentegory, scopeItems, query]);
 
   const combinedError = error || controls.error;
   return (
@@ -154,7 +154,7 @@ export function SkillsContent() {
         scope={scope}
         onScopeChange={(nextScope) => {
           setScope(nextScope);
-          setActiveCategory(ALL_CATEGORIES);
+          setActiveAgentegory(ALL_CATEGORIES);
           setExpandedMounts(null);
           if (nextScope === SCOPE_ALL) {
             void fetchSkills();
@@ -179,7 +179,7 @@ export function SkillsContent() {
             alwaysShow
             onSwitch={(path) => {
               setData(null);
-              setActiveCategory(ALL_CATEGORIES);
+              setActiveAgentegory(ALL_CATEGORIES);
               setQuery('');
               controls.switchProject(path);
               void fetchSkills(path ?? undefined);
@@ -212,8 +212,8 @@ export function SkillsContent() {
       {data && (
         <SkillsFilterToolbar
           categories={categories}
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
+          activeAgentegory={activeAgentegory}
+          onCategoryChange={setActiveAgentegory}
           query={query}
           onQueryChange={setQuery}
         />

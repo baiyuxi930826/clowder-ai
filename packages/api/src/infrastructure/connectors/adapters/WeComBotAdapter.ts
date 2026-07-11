@@ -7,8 +7,8 @@
  */
 
 import { basename } from 'node:path';
-import type { RichBlock } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RichBlock } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import type { FastifyBaseLogger } from 'fastify';
 import type { MessageEnvelope } from '../ConnectorMessageFormatter.js';
 import type { IStreamableOutboundAdapter } from '../OutboundDeliveryHook.js';
@@ -344,10 +344,10 @@ export class WeComBotAdapter implements IStreamableOutboundAdapter {
     externalChatId: string,
     textContent: string,
     _blocks: RichBlock[],
-    catDisplayName: string,
+    agentDisplayName: string,
     _metadata?: Record<string, unknown>,
   ): Promise<void> {
-    const title = `🐱 ${catDisplayName}`;
+    const title = `Agent ${agentDisplayName}`;
     await this.wecomSendMessage(externalChatId, {
       msgtype: 'markdown',
       markdown: { content: `**${title}**\n\n${textContent}` },

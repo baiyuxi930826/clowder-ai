@@ -15,17 +15,17 @@ vi.mock('@/utils/api-client', () => ({
 }));
 
 // ── Stub hooks used by ChatMessage ──
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ cats: [], isLoading: false, getCatById: () => undefined, getCatsByBreed: () => new Map() }),
-  formatCatName: () => '布偶猫',
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
+  formatAgentName: () => 'Ethan（任务主控与实现）',
 }));
 vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 
 // ── Stub heavy sub-components ──
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/MarkdownContent', () => ({
   MarkdownContent: ({ content }: { content: string }) => React.createElement('span', null, content),
@@ -39,7 +39,7 @@ vi.mock('@/components/SessionChainPanel', () => ({ SessionChainPanel: () => null
 vi.mock('@/components/audit/AuditExplorerPanel', () => ({ AuditExplorerPanel: () => null }));
 
 const THINKING_TEXT =
-  'I am thinking about the meaning of cats and coffee, and why a refresh should still respect thread-specific bubble preferences.';
+  'I am thinking about the meaning of agents and workflow, and why a refresh should still respect thread-specific bubble preferences.';
 
 describe('F045: ThinkingContent thinkingMode toggle', () => {
   let container: HTMLDivElement;
@@ -74,7 +74,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
   const thinkingMsg = {
     id: 't1',
     type: 'assistant' as const,
-    catId: 'opus',
+    agentId: 'opus',
     content: 'visible reply',
     thinking: THINKING_TEXT,
     timestamp: Date.now(),
@@ -88,11 +88,11 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
     });
   }
 
-  const getCatById = vi.fn(() => ({
+  const getAgentById = vi.fn(() => ({
     id: 'opus',
-    displayName: '布偶猫',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-    breedId: 'ragdoll',
+    roleId: 'lead-architect',
     clientId: 'anthropic',
     defaultModel: 'claude-sonnet-4-5-20250929',
     avatar: '/avatars/opus.png',
@@ -108,7 +108,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: thinkingMsg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
@@ -135,7 +135,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: thinkingMsg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
@@ -175,15 +175,15 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
           null,
           React.createElement(RightStatusPanel, {
             intentMode: null,
-            targetCats: [],
-            catStatuses: {},
-            catInvocations: {},
+            targetAgents: [],
+            agentStatuses: {},
+            agentInvocations: {},
             threadId: 'thread-a',
             messageSummary: { total: 1, assistant: 1, system: 0, evidence: 0, followup: 0 },
           }),
           React.createElement(ChatMessage, {
             message: thinkingMsg as never,
-            getCatById: getCatById as never,
+            getAgentById: getAgentById as never,
           }),
         ),
       );
@@ -229,7 +229,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: thinkingMsg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
@@ -259,15 +259,14 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
     expect(container.textContent).toContain(THINKING_TEXT);
   });
 
-  it('stream-origin messages render via CliOutputBlock with text content default-expanded (stream-final-speech heuristic)', async () => {
+  it('stream-origin messages without tools render text directly', async () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
 
     // Stream + content + no callback companion → CLI Output is default-expanded so the
-    // 4.6/sonnet native final speech is immediately visible (no manual click required).
     const streamMsg = {
       id: 's1',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'stream inner monologue content here',
       origin: 'stream',
       isStreaming: false,
@@ -279,12 +278,12 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: streamMsg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
 
-    expect(container.textContent).toContain('CLI Output');
+    expect(container.textContent).not.toContain('CLI Output');
     // No manual expand needed — the heuristic auto-expands stream-final-speech.
     expect(container.textContent).toContain('stream inner monologue content here');
   });
@@ -323,15 +322,15 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
           null,
           React.createElement(RightStatusPanel, {
             intentMode: null,
-            targetCats: [],
-            catStatuses: {},
-            catInvocations: {},
+            targetAgents: [],
+            agentStatuses: {},
+            agentInvocations: {},
             threadId: 'thread-a',
             messageSummary: { total: 1, assistant: 1, system: 0, evidence: 0, followup: 0 },
           }),
           React.createElement(ChatMessage, {
             message: thinkingMsg as never,
-            getCatById: getCatById as never,
+            getAgentById: getAgentById as never,
           }),
         ),
       );
@@ -391,15 +390,15 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
           null,
           React.createElement(RightStatusPanel, {
             intentMode: null,
-            targetCats: [],
-            catStatuses: {},
-            catInvocations: {},
+            targetAgents: [],
+            agentStatuses: {},
+            agentInvocations: {},
             threadId: 'thread-global',
             messageSummary: { total: 1, assistant: 1, system: 0, evidence: 0, followup: 0 },
           }),
           React.createElement(ChatMessage, {
             message: thinkingMsg as never,
-            getCatById: getCatById as never,
+            getAgentById: getAgentById as never,
           }),
         ),
       );

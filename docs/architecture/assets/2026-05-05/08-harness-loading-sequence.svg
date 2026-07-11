@@ -41,7 +41,7 @@
     <rect x="70" y="170" width="1860" height="68" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="3" stroke-dasharray="" opacity="1" filter=""/>
 
 
-  <text x="1000" y="214" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#2563eb" font-weight="900" font-size="27">Cat Cafe Orchestrator / route-serial.ts：先构建 prompt，再交给 provider CLI</tspan></text>
+  <text x="1000" y="214" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#2563eb" font-weight="900" font-size="27">Agent Studio Orchestrator / route-serial.ts：先构建 prompt，再交给 provider CLI</tspan></text>
 
   <line x1="130" y1="275" x2="130" y2="2915" stroke="#344054" stroke-width="6" stroke-linecap="round" opacity="0.46"/>
 
@@ -88,7 +88,7 @@
     <text x="347" y="353" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">Routing &amp; queueing</tspan></text>
     <rect x="1680" y="289" width="220" height="44" rx="22" fill="#2563eb22" stroke="#2563eb" stroke-width="2"/>
   <text x="1790" y="318.14" text-anchor="middle" font-size="21" font-weight="700" fill="#2563eb">入口准备</text>
-    <text x="287" y="405" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">@ 句柄解析 → 确定目标猫</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">InvocationQueue 入队；F175 相邻消息合批</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">QueueProcessor 取出；创建 InvocationRecord</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">queued: QueueProcessor.executeEntry；immediate: messages.ts</tspan></text>
+    <text x="287" y="405" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">@ 句柄解析 → 确定目标智能体</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">InvocationQueue 入队；F175 相邻消息合批</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">QueueProcessor 取出；创建 InvocationRecord</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">queued: QueueProcessor.executeEntry；immediate: messages.ts</tspan></text>
 
 
 
@@ -102,7 +102,7 @@
     <text x="347" y="633" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">buildStaticIdentity() 只产出 Session-level candidate，实际注入在 Phase F 决策</tspan></text>
     <rect x="1680" y="569" width="220" height="44" rx="22" fill="#2563eb22" stroke="#2563eb" stroke-width="2"/>
   <text x="1790" y="598.14" text-anchor="middle" font-size="21" font-weight="700" fill="#2563eb">10 项静态</text>
-    <text x="287" y="685" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">10 项：猫身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">工作流触发 / CVO 信息 / L0 治理摘要 / Pack 护栏 / MCP 工具说明</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">关键：不是 --append-system-prompt；后面按条件 string prepend</tspan></text>
+    <text x="287" y="685" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">10 项：智能体身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">工作流触发 / CVO 信息 / L0 治理摘要 / Pack 护栏 / MCP 工具说明</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">关键：不是 --append-system-prompt；后面按条件 string prepend</tspan></text>
 
 
 
@@ -120,7 +120,7 @@
     <text x="347" y="1018" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">buildInvocationContext() · Per-invocation，每次重新组装</tspan></text>
     <rect x="1680" y="954" width="220" height="44" rx="22" fill="#7c3aed22" stroke="#7c3aed" stroke-width="2"/>
   <text x="1790" y="983.14" text-anchor="middle" font-size="21" font-weight="700" fill="#7c3aed">19 项动态</text>
-    <text x="287" y="1070" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="20">C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与猫、退出检查、路由反馈</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.2 模式/阶段 4：serial / parallel / independent、prompt 标签、SOP 阶段、训练营状态</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.3 提示/引导 4：skill 提示、活跃参与者、路由策略、引导候选</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.4 知识/内容 4：Voice Mode、世界上下文、宪法知识、信号文章</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.5 尾锚 1：传球三选一固定在 prompt 最末，工程化利用近因偏差</tspan></text>
+    <text x="287" y="1070" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="20">C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与智能体、退出检查、路由反馈</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.2 模式/阶段 4：serial / parallel / independent、prompt 标签、SOP 阶段、训练营状态</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.3 提示/引导 4：skill 提示、活跃参与者、路由策略、引导候选</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.4 知识/内容 4：Voice Mode、世界上下文、宪法知识、信号文章</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.5 尾锚 1：传球三选一固定在 prompt 最末，工程化利用近因偏差</tspan></text>
 
 
 
@@ -156,7 +156,7 @@
     <rect x="70" y="1825" width="1860" height="68" rx="24" fill="#ffedd5" stroke="#f97316" stroke-width="3" stroke-dasharray="" opacity="1" filter=""/>
 
 
-  <text x="1000" y="1869" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#f97316" font-weight="900" font-size="26">Provider CLI Layer / invoke-single-cat.ts：解析 CLI session，决定是否把静态身份 prepend 到 prompt</tspan></text>
+  <text x="1000" y="1869" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#f97316" font-weight="900" font-size="26">Provider CLI Layer / invoke-single-agent.ts：解析 CLI session，决定是否把静态身份 prepend 到 prompt</tspan></text>
 
 
 
@@ -197,7 +197,7 @@
     <text x="347" y="2748" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">Post-execution：把最终输出转回共享状态和下一次 invocation</tspan></text>
     <rect x="1680" y="2684" width="220" height="44" rx="22" fill="#0f766e22" stroke="#0f766e" stroke-width="2"/>
   <text x="1790" y="2713.14" text-anchor="middle" font-size="21" font-weight="700" fill="#0f766e">回到图 3</text>
-    <text x="287" y="2800" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">A2A mention / targetCats 检测；Rich Block 提取；F172 图片扫描发布</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">Audit + telemetry；Continuation Capsule 封存；Ack Cursors CAS</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">有 targetCats → 回到 A；有 continuation capsule → 限流后入队；无 → 等用户或外部事件</tspan></text>
+    <text x="287" y="2800" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">A2A mention / targetAgents 检测；Rich Block 提取；F172 图片扫描发布</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">Audit + telemetry；Continuation Capsule 封存；Ack Cursors CAS</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">有 targetAgents → 回到 A；有 continuation capsule → 限流后入队；无 → 等用户或外部事件</tspan></text>
 
       <rect x="269" y="2890" width="1632" height="46" rx="18" fill="white" stroke="#0f766e" stroke-width="2" opacity="0.86"/>
       <text x="1085" y="2920" text-anchor="middle" opacity="1" class=""><tspan x="1085" dy="0" fill="#0f766e" font-weight="820" font-size="20">图 8 = 单 invocation 内部；图 3 = 多 invocation 之间的球权协议</tspan></text>

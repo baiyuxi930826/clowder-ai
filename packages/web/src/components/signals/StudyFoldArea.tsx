@@ -1,4 +1,4 @@
-import type { StudyMeta } from '@cat-cafe/shared';
+import type { StudyMeta } from '@agent-studio/shared';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getThreadHref } from '@/components/ThreadSidebar/thread-navigation';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
@@ -127,23 +127,23 @@ export function StudyFoldArea({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between rounded-t-lg bg-cafe-surface-elevated px-3 py-2 text-left text-xs font-semibold text-cafe-secondary"
+        className="flex w-full items-center justify-between rounded-t-lg bg-studio-surface-elevated px-3 py-2 text-left text-xs font-semibold text-studio-secondary"
       >
         <span>
           {open ? '▾' : '▸'} 学习区
           {studyCount > 0 && <span className="ml-1 text-opus-dark">({studyCount})</span>}
         </span>
         {studyMeta?.lastStudiedAt && (
-          <span className="text-xs font-normal text-cafe-muted">上次学习: {formatDate(studyMeta.lastStudiedAt)}</span>
+          <span className="text-xs font-normal text-studio-muted">上次学习: {formatDate(studyMeta.lastStudiedAt)}</span>
         )}
       </button>
       {open && (
-        <div className="rounded-b-lg bg-cafe-surface-elevated p-3">
+        <div className="rounded-b-lg bg-studio-surface-elevated p-3">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onStartStudy}
-              className="rounded-md bg-opus-primary px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] hover:bg-opus-dark"
+              className="rounded-md bg-opus-primary px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] hover:bg-opus-dark"
             >
               开始学习
             </button>
@@ -151,31 +151,31 @@ export function StudyFoldArea({
               type="button"
               onClick={onDiscuss}
               disabled={discussLoading}
-              className="rounded-md border border-cafe px-3 py-1.5 text-xs text-cafe-secondary hover:bg-cafe-surface-elevated disabled:opacity-50"
+              className="rounded-md border border-studio px-3 py-1.5 text-xs text-studio-secondary hover:bg-studio-surface-elevated disabled:opacity-50"
             >
               {discussLoading ? '正在创建讨论...' : '在对话中讨论'}
             </button>
-            {/* AC-6: 多猫研究派发 — signal param binds article context via activeSignals */}
+            {/* AC-6: 多角色研究派发 — signal param binds article context via activeSignals */}
             <a
               href={`${discussLink}&research=multi`}
               className="rounded-md border border-[var(--semantic-success)] px-3 py-1.5 text-xs text-conn-emerald-text hover:bg-[var(--console-hover-bg)]"
             >
-              多猫研究
+              多角色研究
             </a>
           </div>
 
           {threads.length > 0 && (
             <div className="mt-3">
-              <h4 className="text-xs font-semibold text-cafe-secondary">关联对话</h4>
+              <h4 className="text-xs font-semibold text-studio-secondary">关联对话</h4>
               <ul className="mt-1 space-y-1">
                 {threads.map((t) => (
                   <li key={t.threadId} className="flex items-center gap-1">
                     <a
                       href={getThreadHref(t.threadId)}
-                      className="flex flex-1 items-center justify-between rounded-md border border-cafe bg-cafe-surface px-3 py-1.5 text-xs text-opus-dark hover:bg-opus-bg"
+                      className="flex flex-1 items-center justify-between rounded-md border border-studio bg-studio-surface px-3 py-1.5 text-xs text-opus-dark hover:bg-opus-bg"
                     >
                       <span className="truncate">{t.threadId}</span>
-                      <span className="ml-2 shrink-0 text-cafe-muted">{formatDate(t.linkedAt)}</span>
+                      <span className="ml-2 shrink-0 text-studio-muted">{formatDate(t.linkedAt)}</span>
                     </a>
                     {onUnlinkThread && (
                       <button
@@ -209,7 +209,7 @@ export function StudyFoldArea({
                   }
                 }}
                 placeholder="输入 Thread ID 关联..."
-                className="flex-1 rounded-md border border-cafe px-2 py-1 text-xs"
+                className="flex-1 rounded-md border border-studio px-2 py-1 text-xs"
               />
               <button
                 type="button"
@@ -223,28 +223,28 @@ export function StudyFoldArea({
 
           {notes.length > 0 && (
             <div className="mt-3">
-              <h4 className="text-xs font-semibold text-cafe-secondary">学习笔记</h4>
+              <h4 className="text-xs font-semibold text-studio-secondary">学习笔记</h4>
               <ul className="mt-1 space-y-1">
                 {notes.map((n) => (
                   <li key={n.id}>
                     <button
                       type="button"
                       onClick={() => void toggleNote(n.id)}
-                      className="flex w-full items-center justify-between rounded-md border border-cafe bg-cafe-surface px-3 py-1.5 text-xs text-cafe-secondary hover:bg-cafe-surface-elevated"
+                      className="flex w-full items-center justify-between rounded-md border border-studio bg-studio-surface px-3 py-1.5 text-xs text-studio-secondary hover:bg-studio-surface-elevated"
                       data-testid={`note-toggle-${n.id}`}
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="text-cafe-muted">{expandedNote === n.id ? '▾' : '▸'}</span>
+                        <span className="text-studio-muted">{expandedNote === n.id ? '▾' : '▸'}</span>
                         <span className="font-medium">{n.id}</span>
                       </span>
-                      <span className="text-cafe-muted">
+                      <span className="text-studio-muted">
                         {n.state} · {formatDate(n.createdAt)}
                       </span>
                     </button>
                     {expandedNote === n.id && (
-                      <div className="mt-1 rounded-md border border-cafe-subtle bg-cafe-surface-elevated px-3 py-2 text-xs text-cafe-secondary">
+                      <div className="mt-1 rounded-md border border-studio-subtle bg-studio-surface-elevated px-3 py-2 text-xs text-studio-secondary">
                         {loadingNote === n.id ? (
-                          <span className="text-cafe-muted">加载中...</span>
+                          <span className="text-studio-muted">加载中...</span>
                         ) : (
                           <pre className="whitespace-pre-wrap">{noteContents[n.id] ?? ''}</pre>
                         )}
@@ -261,15 +261,15 @@ export function StudyFoldArea({
 
           {reports.length > 0 && (
             <div className="mt-3">
-              <h4 className="text-xs font-semibold text-cafe-secondary">研究报告</h4>
+              <h4 className="text-xs font-semibold text-studio-secondary">研究报告</h4>
               <ul className="mt-1 space-y-1">
                 {reports.map((r) => (
                   <li
                     key={r.id}
-                    className="rounded-md border border-cafe bg-cafe-surface px-3 py-1.5 text-xs text-cafe-secondary"
+                    className="rounded-md border border-studio bg-studio-surface px-3 py-1.5 text-xs text-studio-secondary"
                   >
                     <span className="font-medium">{r.id}</span>
-                    <span className="ml-2 text-cafe-muted">
+                    <span className="ml-2 text-studio-muted">
                       {r.state} · {formatDate(r.createdAt)}
                     </span>
                   </li>
@@ -281,7 +281,7 @@ export function StudyFoldArea({
           {/* AC-18: 学习集 */}
           {(studyMeta?.collections?.length ?? 0) > 0 && collections && (
             <div className="mt-3">
-              <h4 className="text-xs font-semibold text-cafe-secondary">所属学习集</h4>
+              <h4 className="text-xs font-semibold text-studio-secondary">所属学习集</h4>
               <ul className="mt-1 flex flex-wrap gap-1">
                 {studyMeta?.collections?.map((colId) => {
                   const col = collections.find((c) => c.id === colId);
@@ -305,7 +305,7 @@ export function StudyFoldArea({
                   if (e.target.value) void onAddToCollection(e.target.value);
                   e.target.value = '';
                 }}
-                className="rounded-md border border-cafe px-2 py-1 text-xs"
+                className="rounded-md border border-studio px-2 py-1 text-xs"
                 defaultValue=""
               >
                 <option value="" disabled>
@@ -338,7 +338,7 @@ export function StudyFoldArea({
                   }
                 }}
                 placeholder="新建学习集..."
-                className="flex-1 rounded-md border border-cafe px-2 py-1 text-xs"
+                className="flex-1 rounded-md border border-studio px-2 py-1 text-xs"
               />
               <button
                 type="button"
@@ -356,7 +356,7 @@ export function StudyFoldArea({
           )}
 
           {!hasContent && !studyMeta?.collections?.length && (
-            <p className="mt-3 text-xs text-cafe-muted">还没有学习记录，点击「开始学习」开始吧。</p>
+            <p className="mt-3 text-xs text-studio-muted">还没有学习记录，点击「开始学习」开始吧。</p>
           )}
         </div>
       )}

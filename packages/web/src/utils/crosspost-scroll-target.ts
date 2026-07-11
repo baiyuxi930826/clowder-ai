@@ -1,14 +1,14 @@
 import type { ChatMessage } from '@/stores/chat-types';
 
-type ScrollTargetCandidate = Pick<ChatMessage, 'id' | 'catId' | 'extra'>;
+type ScrollTargetCandidate = Pick<ChatMessage, 'id' | 'agentId' | 'extra'>;
 
 /**
  * F052: resolve a cross-post source bubble's real DOM message id.
  *
  * A cross-post message in the receiving thread carries `extra.crossPost.sourceInvocationId`
- * (the invocation that issued the cross-post). To scroll the *source* thread to that cat's
+ * (the invocation that issued the cross-post). To scroll the *source* thread to that agent's
  * bubble we resolve the invocation id back to a concrete `message.id` among the loaded
- * messages — never by string-constructing `msg-{inv}-{cat}`, which would couple to the
+ * messages — never by string-constructing `msg-{inv}-{agent}`, which would couple to the
  * bubble-id format and the turnInvocationId/invocationId precedence (F194 Z3).
  *
  * Two-pass match (precise → fallback):
@@ -16,10 +16,10 @@ type ScrollTargetCandidate = Pick<ChatMessage, 'id' | 'catId' | 'extra'>;
  *      against live runtime data (2026-06-01) — cross-post's stored `sourceInvocationId` equals
  *      the source bubble's `turnInvocationId` (callbacks.ts stamps the per-turn id, not parent),
  *      and history-loaded messages carry `extra.stream.turnInvocationId`, so this pass lands on
- *      the exact bubble the cat posted from.
+ *      the exact bubble the agent posted from.
  *   2. parent/chain `invocationId` (defense / legacy bubbles that lack a turn id) — falls back to
- *      that cat's first turn under the shared parent. Still far better than scrolling to bottom.
- * `senderCatId` disambiguates an A2A chain where multiple cats share one parent invocationId.
+ *      that agent's first turn under the shared parent. Still far better than scrolling to bottom.
+ * `senderAgentId` disambiguates an A2A chain where multiple agents share one parent invocationId.
  *
  * Returns undefined when the source bubble is not in the loaded page (paged out); the caller
  * then falls back to default scroll-restore behavior.
@@ -27,19 +27,19 @@ type ScrollTargetCandidate = Pick<ChatMessage, 'id' | 'catId' | 'extra'>;
 export function findCrossPostTargetMessageId(
   messages: readonly ScrollTargetCandidate[],
   sourceInvocationId: string,
-  senderCatId: string | undefined,
+  senderAgentId: string | undefined,
 ): string | undefined {
-  const matchesCat = (msg: ScrollTargetCandidate): boolean => !senderCatId || msg.catId === senderCatId;
+  const matchesAgent = (msg: ScrollTargetCandidate): boolean => !senderAgentId || msg.agentId === senderAgentId;
 
   // Pass 1: precise — per-turn invocation id (F194 Z3 bubble identity SoT).
   for (const msg of messages) {
-    if (matchesCat(msg) && msg.extra?.stream?.turnInvocationId === sourceInvocationId) {
+    if (matchesAgent(msg) && msg.extra?.stream?.turnInvocationId === sourceInvocationId) {
       return msg.id;
     }
   }
   // Pass 2: fallback — parent/chain invocation id.
   for (const msg of messages) {
-    if (matchesCat(msg) && msg.extra?.stream?.invocationId === sourceInvocationId) {
+    if (matchesAgent(msg) && msg.extra?.stream?.invocationId === sourceInvocationId) {
       return msg.id;
     }
   }
@@ -49,12 +49,12 @@ export function findCrossPostTargetMessageId(
 export interface PendingCrossPostScroll {
   threadId: string;
   sourceInvocationId: string;
-  senderCatId?: string;
+  senderAgentId?: string;
 }
 
 // Module-level (not React state): a /thread/A → /thread/B route change remounts the chat
 // page, so the pending scroll intent must survive a remount — same rationale as
-// scrollPositionsByThread in useChatHistory (clowder-ai#27).
+// scrollPositionsByThread in useChatHistory (baiyuxi-agent-studio#27).
 let pendingScroll: PendingCrossPostScroll | null = null;
 
 /** Record the intent to scroll a thread to a cross-post source bubble after navigation. */
@@ -105,7 +105,7 @@ export function resolveCrossPostScrollTarget(
 ): string | null {
   const pending = peekPendingCrossPostScroll(threadId);
   if (!pending) return null;
-  const targetId = findCrossPostTargetMessageId(messages, pending.sourceInvocationId, pending.senderCatId);
+  const targetId = findCrossPostTargetMessageId(messages, pending.sourceInvocationId, pending.senderAgentId);
   if (targetId) {
     consumePendingCrossPostScroll(threadId);
     return targetId;

@@ -25,7 +25,7 @@ function item(overrides: Partial<ExternalRuntimeSessionListItem> = {}): External
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-active-1234567890abcdef',
     runtimeConversationId: 'conversation-active',
-    catId: 'antigravity',
+    agentId: 'antigravity',
     surface: 'ide-direct',
     model: 'gemini-3.1-pro',
     title: 'IDE active session',
@@ -47,8 +47,8 @@ const sessions = [
     sessionId: 'session-sealed',
     runtimeSessionId: 'cascade-sealed-1234567890abcdef',
     runtimeConversationId: 'conversation-sealed',
-    catId: 'antig-opus',
-    surface: 'cat-cafe-dispatch',
+    agentId: 'antig-opus',
+    surface: 'agent-studio-dispatch',
     model: 'claude-opus-4-6',
     title: undefined,
     lastObservedAt: 1780000001000,
@@ -114,7 +114,7 @@ describe('ExternalRuntimeSessionsPanel', () => {
     expect(container.textContent).toContain('Runtime 断开');
     expect(container.textContent).toContain('Thread 绑定');
     // F211-REG1: surface must be visible so dispatched vs IDE-direct is distinguishable.
-    expect(container.textContent).toContain('Café 派发');
+    expect(container.textContent).toContain('Agent 派发');
   });
 
   it('renders a concise empty state without exposing hidden anchor thread ids', async () => {

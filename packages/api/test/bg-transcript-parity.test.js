@@ -4,7 +4,7 @@
  * Asserts `BgTranscriptEventConsumer` produces AgentMessages equivalent to
  * the -p NDJSON path via transformClaudeEvent (single source of truth).
  *
- * 砚砚 cross-cat Design Gate (2026-05-14) + slice 1 review:
+ * 砚砚 cross-agent Design Gate (2026-05-14) + slice 1 review:
  * - P1.1: lifecycle (session_init/done) is caller responsibility, not embedded
  * - P1.2: usage extraction MUST reuse extractClaudeUsage (no duplicated rules)
  * - real-sample `system` subtypes: BOTH skipped — turn_duration (terminal signal, not
@@ -19,16 +19,16 @@ import {
   extractTranscriptUsage,
   finalizeTranscriptUsage,
   transcriptEntriesToAgentMessages,
-} from '../dist/domains/cats/services/agents/providers/BgTranscriptEventConsumer.js';
+} from '../dist/domains/agents/services/agents/providers/BgTranscriptEventConsumer.js';
 import {
   extractClaudeUsage,
   transformClaudeEvent,
-} from '../dist/domains/cats/services/agents/providers/claude-ndjson-parser.js';
+} from '../dist/domains/agents/services/agents/providers/claude-ndjson-parser.js';
 
 const CAT_ID = 'opus';
 
 /** Run -p NDJSON events through existing transformer, mimicking ClaudeAgentService.invoke(). */
-function runNdjsonBaseline(events, catId) {
+function runNdjsonBaseline(events, agentId) {
   const out = [];
   const state = {
     currentMessageId: undefined,
@@ -37,7 +37,7 @@ function runNdjsonBaseline(events, catId) {
     thinkingBuffer: '',
   };
   for (const e of events) {
-    const result = transformClaudeEvent(e, catId, state);
+    const result = transformClaudeEvent(e, agentId, state);
     if (result == null) continue;
     if (Array.isArray(result)) out.push(...result);
     else out.push(result);
@@ -68,7 +68,7 @@ test('text-only assistant turn: produces single text AgentMessage matching -p ba
   const transcriptEntries = [{ type: 'assistant', message: assistantBlock, sessionId: 'x' }];
 
   const baseline = strip(runNdjsonBaseline(ndjsonEvents, CAT_ID));
-  const candidate = strip(transcriptEntriesToAgentMessages(transcriptEntries, { catId: CAT_ID }));
+  const candidate = strip(transcriptEntriesToAgentMessages(transcriptEntries, { agentId: CAT_ID }));
 
   // Strict equality across the entire sequence — no filtering.
   assert.deepEqual(candidate, baseline, 'transcript candidate must equal -p baseline exactly');
@@ -91,7 +91,7 @@ test('tool_use block: produces tool_use AgentMessage equivalent to -p path (R2 c
 
   const baseline = strip(runNdjsonBaseline([{ type: 'assistant', message: assistantBlock }], CAT_ID));
   const candidate = strip(
-    transcriptEntriesToAgentMessages([{ type: 'assistant', message: assistantBlock }], { catId: CAT_ID }),
+    transcriptEntriesToAgentMessages([{ type: 'assistant', message: assistantBlock }], { agentId: CAT_ID }),
   );
 
   assert.deepEqual(candidate, baseline, 'tool_use sequence must match -p baseline exactly');
@@ -115,7 +115,7 @@ test('system.turn_duration: skipped — terminal signal, not a user-facing messa
   // here also restores bg/PTY ⇄ -p parity that this golden file is meant to assert.
   // Real sample (c555a987 2026-05-14): system entry with subtype=turn_duration.
   const entries = [{ type: 'system', subtype: 'turn_duration', durationMs: 6303, messageCount: 6 }];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(out.length, 0, 'turn_duration must produce no AgentMessage (terminal signal consumed by carrier)');
 });
 
@@ -137,7 +137,7 @@ test('turn_duration mixed with assistant text: only text surfaces, no turn_durat
     },
     { type: 'system', subtype: 'turn_duration', durationMs: 10455, messageCount: 77 },
   ];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(out.length, 1, 'only the assistant text should surface');
   assert.equal(out[0].type, 'text');
   assert.ok(
@@ -157,7 +157,7 @@ test('system.stop_hook_summary: skipped (hook diagnostics not user-facing)', () 
       preventedContinuation: false,
     },
   ];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(out.length, 0, 'stop_hook_summary must produce no events (P3 noise)');
 });
 
@@ -179,7 +179,7 @@ test('non-assistant noise types: last-prompt/file-history-snapshot/etc. skipped'
       },
     },
   ];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   // Exactly 1 event — the text from the single assistant entry.
   assert.equal(out.length, 1);
   assert.equal(out[0].type, 'text');
@@ -272,7 +272,7 @@ test('extractTranscriptUsage: numTurns auto-counted from assistant entries when 
 // Claude CLI synthesizes <synthetic> assistant entries locally (zero API calls) for:
 //   - "No response requested." — nothing to do this turn (e.g. context compression check)
 //   - "API Error: ..." — ECONNRESET / network hiccup (the CLI makes this look like an assistant reply)
-// These must NEVER surface as cat chat bubbles in the UI.
+// These must NEVER surface as agent chat bubbles in the UI.
 
 test('synthetic assistant "No response requested." → silently dropped (P2-synthetic)', () => {
   const entries = [
@@ -287,7 +287,7 @@ test('synthetic assistant "No response requested." → silently dropped (P2-synt
       },
     },
   ];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(out.length, 0, 'synthetic no-response must produce no AgentMessage events');
 });
 
@@ -304,7 +304,7 @@ test('synthetic assistant "API Error: ECONNRESET" → error AgentMessage (P2-syn
       },
     },
   ];
-  const out = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const out = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(out.length, 1, 'synthetic API error must emit exactly one error AgentMessage');
   assert.equal(out[0].type, 'error', 'emitted message must be type=error');
   assert.ok(
@@ -338,7 +338,7 @@ test('synthetic assistant does not affect usage accumulation (zero tokens, P2-sy
     },
   ];
   // Only the real assistant entry should produce a message
-  const msgs = transcriptEntriesToAgentMessages(entries, { catId: CAT_ID });
+  const msgs = transcriptEntriesToAgentMessages(entries, { agentId: CAT_ID });
   assert.equal(msgs.length, 1, 'only the real assistant entry should yield a message');
   assert.equal(msgs[0].type, 'text');
 });

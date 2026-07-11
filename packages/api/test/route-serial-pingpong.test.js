@@ -1,7 +1,7 @@
 /**
  * F167 L1: route-serial 消费 warnPingPong / blockPingPong
  *
- * streak=2+ → 下一只猫 prompt 注入"🏓 乒乓球"警告（pingPongWarning）。
+ * streak=2+ → 下一个智能体 prompt 注入"🏓 乒乓球"警告（pingPongWarning）。
  * streak=4 → route-serial 不 enqueue 下一棒 + emit a2a_pingpong_terminated system_info。
  *
  * 场景：opus ↔ codex 互相 @ 的 ping-pong 链。
@@ -12,22 +12,22 @@
  * 共 4 次 invoke，opus 2 次、codex 2 次。
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-const REPO_TEMPLATE_PATH = fileURLToPath(new URL('../../../cat-template.json', import.meta.url));
+const REPO_TEMPLATE_PATH = fileURLToPath(new URL('../../../agent-template.json', import.meta.url));
 
-function createCapturingService(catId, text) {
+function createCapturingService(agentId, text) {
   const calls = [];
   return {
     calls,
     async *invoke(prompt) {
       calls.push(prompt);
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -36,7 +36,7 @@ function createCapturingService(catId, text) {
  * F167 Phase D: service that emits a substantive tool_use before its text.
  * Used to verify the breaker exempts real work (read/edit/write/task) from streak++.
  */
-function createSubstantiveToolService(catId, text, toolName = 'Edit') {
+function createSubstantiveToolService(agentId, text, toolName = 'Edit') {
   const calls = [];
   return {
     calls,
@@ -44,14 +44,14 @@ function createSubstantiveToolService(catId, text, toolName = 'Edit') {
       calls.push(prompt);
       yield {
         type: 'tool_use',
-        catId,
+        agentId,
         toolName,
         toolInput: {},
         id: `tool-${Date.now()}-${Math.random()}`,
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -76,7 +76,7 @@ function createMockDeps(services) {
       append: async () => ({
         id: `msg-${counter}`,
         userId: '',
-        catId: null,
+        agentId: null,
         content: '',
         mentions: [],
         timestamp: 0,
@@ -93,20 +93,20 @@ function createMockDeps(services) {
 }
 
 async function loadRealRoster() {
-  const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-  const runtimeConfigs = toAllCatConfigs(loadCatConfig(REPO_TEMPLATE_PATH));
-  catRegistry.reset();
+  const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+  const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
+  agentRegistry.reset();
   for (const [id, config] of Object.entries(runtimeConfigs)) {
-    catRegistry.register(id, config);
+    agentRegistry.register(id, config);
   }
 }
 
 describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false }, () => {
   test('streak=4 (opus↔codex × 4 rounds) → block enqueue + emit a2a_pingpong_terminated', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createCapturingService('opus', '看了\n@codex review 一下');
       const codexService = createCapturingService('codex', '看了\n@opus 确认一下');
       const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -127,18 +127,18 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       );
       assert.ok(terminated, 'must emit a2a_pingpong_terminated system_info on streak=4');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  test('streak >= 2 → next cat prompt contains ping-pong warning', async () => {
-    const original = catRegistry.getAllConfigs();
+  test('streak >= 2 → next agent prompt contains ping-pong warning', async () => {
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createCapturingService('opus', '看了\n@codex 确认一下');
       const codexService = createCapturingService('codex', '看了\n@opus 确认一下');
       const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -157,19 +157,19 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
         'second opus prompt (after streak=2) must contain ping-pong warning text',
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-D1: 4 rounds with substantive tool (Edit) every round → NO termination', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-      // Each cat calls a substantive tool (Edit) before emitting its @mention.
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+      // Each agent calls a substantive tool (Edit) before emitting its @mention.
       // Expected: breaker exempts every round → opus/codex each invoke 2+ times, no pingpong_terminated.
       const opusService = createSubstantiveToolService('opus', '修完\n@codex review 一下', 'Edit');
       const codexService = createSubstantiveToolService('codex', '补测试\n@opus 看看', 'Write');
@@ -188,18 +188,18 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       );
       assert.ok(!terminated, 'substantive tool_use every round must exempt streak — no a2a_pingpong_terminated');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-D1: 4 rounds with long text (>200 chars) every round → NO termination', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       // Output text must be > 200 chars (UTF-16 code units) to trigger the long-text exemption.
       const longTextOpus = `${'架构讨论'.repeat(60)}\n@codex 这段你怎么看？`; // ~240+ code units
       const longTextCodex = `${'架构回应'.repeat(60)}\n@opus 我的观点如上`;
@@ -223,9 +223,9 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
         'long-text discussion (>200 chars) every round must exempt streak — no a2a_pingpong_terminated',
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
@@ -236,10 +236,10 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
     // Before Phase E: L3 regex matched "合入" anywhere in storedContent, a2a_role_rejected
     // emitted, gemini NEVER invoked.
     // After Phase E: no harness gate — gemini gets enqueued and invoked normally.
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusText = `PR #1355 已合入 main\n\nReview 历程：砚砚 review 2 轮放行 + 云端 review 3 轮（2 P1 + 2 P2 全修）\n\n请做愿景守护：对照 spec docs/features/F172-generated-image-publication.md 的 8 条需求点 (R1-R8)，判断交付物是否解决了co-creator的问题。\n\n@gemini`;
       const opusService = createCapturingService('opus', opusText);
       const geminiService = createCapturingService('gemini', '愿景守护完成，方向对上了');
@@ -264,18 +264,18 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       );
       assert.ok(!rejected, 'L3 retired — a2a_role_rejected must NOT be emitted anymore');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('streak=4 in deferred path (F185-B AC-B3a) → block deferred enqueue + emit a2a_pingpong_terminated', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createCapturingService('opus', '看了\n@codex review 一下');
       const codexService = createCapturingService('codex', '看了\n@opus 确认一下');
       const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -305,18 +305,18 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       );
       assert.ok(terminated, 'deferred path must emit a2a_pingpong_terminated on streak=4');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('no ping-pong (single handoff) → no warning, no termination', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createCapturingService('opus', '看过了\n@codex 帮忙 review');
       const codexService = createCapturingService('codex', '看过了，没问题');
       const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -342,26 +342,26 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
         'codex first prompt (streak=1) must NOT contain warning',
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   // F216 P1-2 (砚砚 review): a multi-mention in ONE response must apply streak per-target IN ORDER.
   // Repro: build opus<->codex streak hot, then codex emits "@gemini @opus" (multi-mention).
-  //   Correct (resolve+apply one cat at a time): processing @gemini first RESETS the pair → @opus is
+  //   Correct (resolve+apply one agent at a time): processing @gemini first RESETS the pair → @opus is
   //     then evaluated against a fresh pair → enqueued, opus runs again, no termination.
   //   Stale-batch bug (resolve ALL decisions before any mutation): both peeks read the hot
   //     opus<->codex streak, so @opus is predicted to hit the block threshold and gets WRONGLY blocked.
   test('F216 P1-2: multi-mention applies streak per-target — gemini resets pair, @opus not stale-blocked', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       // Round-aware service: empty text after the scripted rounds → chain terminates deterministically.
-      const roundAware = (catId, textsByCall) => {
+      const roundAware = (agentId, textsByCall) => {
         const calls = [];
         return {
           calls,
@@ -369,8 +369,8 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
             const i = calls.length;
             calls.push(prompt);
             const content = i < textsByCall.length ? textsByCall[i] : '';
-            yield { type: 'text', catId, content, timestamp: Date.now() };
-            yield { type: 'done', catId, timestamp: Date.now() };
+            yield { type: 'text', agentId, content, timestamp: Date.now() };
+            yield { type: 'done', agentId, timestamp: Date.now() };
           },
         };
       };
@@ -396,17 +396,17 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       assert.ok(geminiService.calls.length >= 1, 'gemini must be invoked (enqueued from the multi-mention)');
       assert.strictEqual(opusService.calls.length, 3, 'opus must invoke 3x (rounds 0,2, + round-3 re-enqueue)');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   // F216 c2 (behavior-preservation lock for the deferred-path refactor): the deferred block was rewired
-  // from a hand-written `for (nextCat of a2aMentions) { updateStreakOnPush per-iteration }` loop to the
+  // from a hand-written `for (nextAgent of a2aMentions) { updateStreakOnPush per-iteration }` loop to the
   // unified resolveRoutingDecisions decision layer (consistent with inline c1.3). Both the old loop and
-  // the new decision-driven loop apply streak PER-TARGET (mutate before evaluating the next cat), so this
+  // the new decision-driven loop apply streak PER-TARGET (mutate before evaluating the next agent), so this
   // test passes on BOTH — it is a preservation guard, NOT a red→green regression (main's deferred was
   // never the batch form that caused 砚砚's inline P1-2). It locks the per-target property so a future
   // refactor that accidentally batches the deferred peeks (freezing every peekStreak against the pre-loop
@@ -414,11 +414,11 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
   // (codex emits "@gemini @opus", deferred) must let gemini reset the pair first so @opus is not blocked.
   // Captured via deferA2AEnqueue (deferred path enqueues there, not into the worklist).
   test('F216 c2: deferred path preserves per-target streak — gemini resets pair, @opus not stale-blocked', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-      const roundAware = (catId, textsByCall) => {
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+      const roundAware = (agentId, textsByCall) => {
         const calls = [];
         return {
           calls,
@@ -426,8 +426,8 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
             const i = calls.length;
             calls.push(prompt);
             const content = i < textsByCall.length ? textsByCall[i] : '';
-            yield { type: 'text', catId, content, timestamp: Date.now() };
-            yield { type: 'done', catId, timestamp: Date.now() };
+            yield { type: 'text', agentId, content, timestamp: Date.now() };
+            yield { type: 'done', agentId, timestamp: Date.now() };
           },
         };
       };
@@ -453,19 +453,19 @@ describe('F167 L1: route-serial ping-pong circuit breaker', { concurrency: false
       }
 
       // Buggy batch-resolve: @opus in round 3 frozen against opus<->codex=3 → block_pingpong, terminated.
-      // Fixed per-cat: gemini deferred first (resets pair), @opus deferred against fresh pair → no block.
+      // Fixed per-agent: gemini deferred first (resets pair), @opus deferred against fresh pair → no block.
       const terminated = events.find(
         (e) =>
           e.type === 'system_info' && typeof e.content === 'string' && e.content.includes('a2a_pingpong_terminated'),
       );
       assert.ok(!terminated, 'deferred round-3 @opus must NOT be stale-blocked — gemini resets the pair first');
-      const deferredCats = deferredEntries.flatMap((e) => e.targetCats);
+      const deferredCats = deferredEntries.flatMap((e) => e.targetAgents);
       assert.ok(deferredCats.includes('gemini'), 'gemini must be deferred-enqueued from the multi-mention');
       assert.ok(deferredCats.includes('opus'), 'opus must be deferred-enqueued (not stale-blocked) in round 3');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });

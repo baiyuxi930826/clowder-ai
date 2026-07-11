@@ -2,19 +2,19 @@
  * F193 Phase A — AC-A4: cross-post fail-closed when routing credentials missing.
  *
  * KD-1: cross-thread post (effectiveThreadId !== actor.threadId) MUST have
- * either targetCats[] OR a line-start @mention in content. Server rejects 400
+ * either targetAgents[] OR a line-start @mention in content. Server rejects 400
  * with kind:'cross_post_no_routing' + alternatives[] when neither is present.
  *
  * Why reject and not silent-strip:
  *   - Silent strip would write the message into source thread instead, losing
- *     the cat's intent + losing F052 sourceThreadId relay link.
- *   - Reject surfaces the error so the cat can fix the call (add targetCats
+ *     the agent's intent + losing F052 sourceThreadId relay link.
+ *   - Reject surfaces the error so the agent can fix the call (add targetAgents
  *     or line-start @).
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
 function createMockSocketManager() {
@@ -114,9 +114,9 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -151,7 +151,7 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
     return app;
   }
 
-  test('reject 400 when cross-post has neither targetCats nor line-start @', async () => {
+  test('reject 400 when cross-post has neither targetAgents nor line-start @', async () => {
     const app = await createApp();
     // actor.threadId = 'source-thread', target threadId = 'target-thread' → cross-thread
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', {
@@ -173,14 +173,14 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
     const body = response.json();
     assert.equal(body.kind, 'cross_post_no_routing');
     assert.ok(Array.isArray(body.alternatives), 'must include alternatives[] for fixup');
-    assert.ok(body.alternatives.length >= 2, 'alternatives should suggest both targetCats and line-start @');
+    assert.ok(body.alternatives.length >= 2, 'alternatives should suggest both targetAgents and line-start @');
     assert.ok(
       body.alternatives.some((a) => a.toLowerCase().includes('targetcats')),
-      'one alternative must mention targetCats',
+      'one alternative must mention targetAgents',
     );
   });
 
-  test('accept cross-post when targetCats provided', async () => {
+  test('accept cross-post when targetAgents provided', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', {
       threadId: 'source-thread',
@@ -192,16 +192,16 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         threadId: 'target-thread',
-        content: 'no @ but has targetCats',
-        targetCats: ['codex'],
+        content: 'no @ but has targetAgents',
+        targetAgents: ['codex'],
         clientMessageId: 'has-targets-1',
       },
     });
 
-    assert.equal(response.statusCode, 200, 'targetCats present → cross-post accepted');
+    assert.equal(response.statusCode, 200, 'targetAgents present → cross-post accepted');
   });
 
-  test('accept cross-post to indexed system thread when targetCats provided', async () => {
+  test('accept cross-post to indexed system thread when targetAgents provided', async () => {
     threadStore.seed({
       id: 'thread_eval_memory',
       userId: 'system',
@@ -223,8 +223,8 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         threadId: 'thread_eval_memory',
-        content: 'system-thread relay with explicit targetCats',
-        targetCats: ['codex'],
+        content: 'system-thread relay with explicit targetAgents',
+        targetAgents: ['codex'],
         clientMessageId: 'system-thread-targets-1',
       },
     });
@@ -273,7 +273,7 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
     assert.equal(res1.statusCode, 400, 'first malformed attempt rejects with AC-A4');
     assert.equal(res1.json().kind, 'cross_post_no_routing');
 
-    // Second attempt: corrected (with targetCats), same clientMessageId
+    // Second attempt: corrected (with targetAgents), same clientMessageId
     // Must NOT be treated as duplicate — AC-A4 reject must not consume the key.
     const res2 = await app.inject({
       method: 'POST',
@@ -282,7 +282,7 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
       payload: {
         threadId: 'target-thread',
         content: 'now with proper routing',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         clientMessageId: 'idempotent-key-retry-test-1', // SAME idempotency key
       },
     });
@@ -295,14 +295,14 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
     assert.notEqual(body.status, 'duplicate', 'retry must not be treated as duplicate after AC-A4 reject');
   });
 
-  test('codex P2 (2026-05-08): targetCats=[disabled_cat] does NOT trigger cross_post_no_routing', async () => {
+  test('codex P2 (2026-05-08): targetAgents=[disabled_agent] does NOT trigger cross_post_no_routing', async () => {
     // Closes Codex review P2: AC-A4 gate previously used post-resolve
     // mergedTargets.size === 0, mis-classifying "caller provided routing
     // but target is disabled/unknown" as "no routing creds". The existing
     // F182 allExplicitFailed / routing_warnings path is the right channel
-    // for those cases (returns cat_disabled/cat_not_found).
+    // for those cases (returns agent_disabled/agent_not_found).
     //
-    // Fix: gate uses raw caller input (explicitTargetCats?.length > 0 OR
+    // Fix: gate uses raw caller input (explicitTargetAgents?.length > 0 OR
     // contentTargets.length > 0 OR contentAnalysis.routing_warnings.length > 0).
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', 'source-thread');
@@ -313,10 +313,10 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         threadId: 'target-thread',
-        content: 'no @, but targetCats provided',
-        // Use a non-existent cat handle — resolveCatTarget will drop it.
+        content: 'no @, but targetAgents provided',
+        // Use a non-existent agent handle — resolveAgentTarget will drop it.
         // AC-A4 must NOT fire (caller DID provide routing intent).
-        targetCats: ['totally-unknown-cat-9999'],
+        targetAgents: ['totally-unknown-agent-9999'],
         clientMessageId: 'p2-fix-1',
       },
     });
@@ -327,16 +327,16 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
       assert.notEqual(
         body.kind,
         'cross_post_no_routing',
-        `caller provided targetCats — should not fire AC-A4 even if target unavailable (got: ${JSON.stringify(body)})`,
+        `caller provided targetAgents — should not fire AC-A4 even if target unavailable (got: ${JSON.stringify(body)})`,
       );
     }
     // Acceptable outcomes: 200 (allExplicitFailed soft path) or 400 with
-    // a different kind (e.g. cat_disabled). The key is AC-A4 doesn't misfire.
+    // a different kind (e.g. agent_disabled). The key is AC-A4 doesn't misfire.
   });
 
-  test('same-thread post without targetCats/@ stays valid (regression)', async () => {
+  test('same-thread post without targetAgents/@ stays valid (regression)', async () => {
     // Critical: AC-A4 reject MUST NOT misfire on regular in-thread progress
-    // updates that legitimately have no targetCats and no @mention.
+    // updates that legitimately have no targetAgents and no @mention.
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', {
       threadId: 'source-thread',

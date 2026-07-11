@@ -20,7 +20,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
       // The shape is structurally checked by TypeScript; here we assert that a plain
       // object matching the OLD shape is assignable (no required new fields).
       const legacy = {
-        catId: 'opus47',
+        agentId: 'opus47',
         verdict: 'WELCOME',
         questions: [
           { id: 'Q1', result: 'PASS' },
@@ -30,7 +30,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
       };
       // No authoredByRole / narrative / routeRecommendation — must not cause errors
       // We verify the shared module still accepts this shape by not throwing on access.
-      assert.ok(typeof legacy.catId === 'string', 'catId is a string');
+      assert.ok(typeof legacy.agentId === 'string', 'agentId is a string');
       assert.ok(typeof legacy.timestamp === 'number', 'timestamp is a number');
       assert.ok(legacy.questions.length === 2, 'questions present');
     });
@@ -38,18 +38,18 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
 
   describe('authoredByRole — narrator machine-tag', () => {
     it('TriageEntry can carry authoredByRole: narrator', async () => {
-      const { isCommunityRole } = await import('@cat-cafe/shared');
+      const { isCommunityRole } = await import('@agent-studio/shared');
       const authoredByRole = 'narrator';
       assert.ok(isCommunityRole(authoredByRole), 'narrator is a valid CommunityRole');
       // Structural: a narrator entry object with authoredByRole field
       const narratorEntry = {
-        catId: 'gemini25',
+        agentId: 'gemini25',
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
         authoredByRole: 'narrator',
         narrative: 'This issue requests adding dark mode support to the dashboard.',
-        evidenceRefs: ['feat:F121', 'issue:clowder-ai#811'],
+        evidenceRefs: ['feat:F121', 'issue:baiyuxi-agent-studio#811'],
         routeRecommendation: { kind: 'new-thread' },
         recommendedOwnerRole: 'case-owner',
       };
@@ -57,7 +57,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
     });
 
     it('authoredByRole rejects non-CommunityRole values (isCommunityRole guard)', async () => {
-      const { isCommunityRole } = await import('@cat-cafe/shared');
+      const { isCommunityRole } = await import('@agent-studio/shared');
       assert.equal(isCommunityRole('bogus'), false);
       assert.equal(isCommunityRole(''), false);
       assert.equal(isCommunityRole(null), false);
@@ -67,7 +67,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
   describe('narrative — human-readable "what is this about" sentence', () => {
     it('narrative is a string when present', async () => {
       const entry = {
-        catId: 'gemini25',
+        agentId: 'gemini25',
         verdict: 'NEEDS-DISCUSSION',
         questions: [],
         timestamp: Date.now(),
@@ -81,11 +81,11 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
   describe('evidenceRefs — search evidence list', () => {
     it('evidenceRefs is an array of strings when present', async () => {
       const entry = {
-        catId: 'gemini25',
+        agentId: 'gemini25',
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
-        evidenceRefs: ['feat:F168', 'pr:clowder-ai#2283', 'issue:clowder-ai#912'],
+        evidenceRefs: ['feat:F168', 'pr:baiyuxi-agent-studio#2283', 'issue:baiyuxi-agent-studio#912'],
       };
       assert.ok(Array.isArray(entry.evidenceRefs));
       assert.equal(entry.evidenceRefs.length, 3);
@@ -93,7 +93,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
 
     it('evidenceRefs may be empty array', async () => {
       const entry = {
-        catId: 'gemini25',
+        agentId: 'gemini25',
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
@@ -123,7 +123,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
 
     it('routeRecommendation may be absent (backward-compat)', async () => {
       const entry = {
-        catId: 'opus47',
+        agentId: 'opus47',
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
@@ -134,14 +134,14 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
 
   describe('recommendedOwnerRole — which community role should own the case', () => {
     it('recommendedOwnerRole may be case-owner', async () => {
-      const { isCommunityRole } = await import('@cat-cafe/shared');
+      const { isCommunityRole } = await import('@agent-studio/shared');
       const role = 'case-owner';
       assert.ok(isCommunityRole(role));
     });
 
     it('recommendedOwnerRole is optional (absent in old entries)', async () => {
       const entry = {
-        catId: 'opus47',
+        agentId: 'opus47',
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
@@ -153,14 +153,14 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
   describe('DirectionCardPayload.entries accepts narrator entries mixed with human entries', () => {
     it('entries array can contain both narrator and human TriageEntry objects', async () => {
       const humanEntry = {
-        catId: 'opus47',
+        agentId: 'opus47',
         verdict: 'WELCOME',
         questions: [{ id: 'Q1', result: 'PASS' }],
         timestamp: 1718000000000,
         reasonCode: 'R1',
       };
       const narratorEntry = {
-        catId: 'gemini25',
+        agentId: 'gemini25',
         verdict: 'NEEDS-DISCUSSION',
         questions: [],
         timestamp: 1718000001000,
@@ -170,7 +170,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
       };
       const payload = { entries: [humanEntry, narratorEntry] };
       assert.equal(payload.entries.length, 2);
-      assert.equal(payload.entries[0].catId, 'opus47');
+      assert.equal(payload.entries[0].agentId, 'opus47');
       assert.equal(payload.entries[1].authoredByRole, 'narrator');
     });
   });

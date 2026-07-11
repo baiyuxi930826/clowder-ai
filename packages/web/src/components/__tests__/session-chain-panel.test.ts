@@ -7,7 +7,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatInvocationInfo } from '@/stores/chat-types';
+import type { AgentInvocationInfo } from '@/stores/chat-types';
 import { __resetSessionChainCacheForTest, SessionChainPanel } from '../SessionChainPanel';
 
 beforeAll(() => {
@@ -25,33 +25,33 @@ vi.mock('@/utils/api-client', () => ({
 
 // Stub ContextHealthBar and TokenCacheBar to avoid pulling in their dependencies
 vi.mock('../ContextHealthBar', () => ({
-  ContextHealthBar: (props: { catId: string }) =>
-    React.createElement('div', { 'data-testid': `health-bar-${props.catId}` }),
+  ContextHealthBar: (props: { agentId: string }) =>
+    React.createElement('div', { 'data-testid': `health-bar-${props.agentId}` }),
 }));
 
-// useCatData stub — mirrors cat-config.json so SessionChainPanel can pull
-// border/badge colors from cat.color.primary instead of a hardcoded table.
+// useAgentData stub — mirrors agent-config.json so SessionChainPanel can pull
+// border/badge colors from agent.color.primary instead of a hardcoded table.
 const MOCK_CATS: Record<string, { id: string; displayName: string; color: { primary: string; secondary: string } }> = {
-  opus: { id: 'opus', displayName: '布偶猫', color: { primary: '#9B7EBD', secondary: '#E8DFF5' } },
-  codex: { id: 'codex', displayName: '缅因猫', color: { primary: '#5B8C5A', secondary: '#D4E6D3' } },
-  gemini: { id: 'gemini', displayName: '暹罗猫', color: { primary: '#4A90E2', secondary: '#D8E6F8' } },
-  kimi: { id: 'kimi', displayName: '梵花猫', color: { primary: '#4B5563', secondary: '#E5E7EB' } },
-  dare: { id: 'dare', displayName: '狸花猫', color: { primary: '#FFB300', secondary: '#FFE082' } },
-  gpt52: { id: 'gpt52', displayName: '缅因猫', color: { primary: '#66BB6A', secondary: '#C8E6C9' } },
-  'opus-45': { id: 'opus-45', displayName: '布偶猫', color: { primary: '#7E57C2', secondary: '#E1D5F0' } },
-  'opus-47': { id: 'opus-47', displayName: '布偶猫', color: { primary: '#7B1FA2', secondary: '#E1BEE7' } },
-  sonnet: { id: 'sonnet', displayName: '布偶猫', color: { primary: '#B39DDB', secondary: '#EDE7F6' } },
+  opus: { id: 'opus', displayName: 'Ethan（任务主控与实现）', color: { primary: '#9B7EBD', secondary: '#E8DFF5' } },
+  codex: { id: 'codex', displayName: 'Owen（验证与审查）', color: { primary: '#5B8C5A', secondary: '#D4E6D3' } },
+  gemini: { id: 'gemini', displayName: 'Andy（界面与视觉）', color: { primary: '#4A90E2', secondary: '#D8E6F8' } },
+  kimi: { id: 'kimi', displayName: 'Nora（研究与上下文）', color: { primary: '#4B5563', secondary: '#E5E7EB' } },
+  dare: { id: 'dare', displayName: 'Ethan（任务主控与实现）', color: { primary: '#FFB300', secondary: '#FFE082' } },
+  gpt52: { id: 'gpt52', displayName: 'Owen（验证与审查）', color: { primary: '#66BB6A', secondary: '#C8E6C9' } },
+  'opus-45': { id: 'opus-45', displayName: 'Ethan（任务主控与实现）', color: { primary: '#7E57C2', secondary: '#E1D5F0' } },
+  'opus-47': { id: 'opus-47', displayName: 'Ethan（任务主控与实现）', color: { primary: '#7B1FA2', secondary: '#E1BEE7' } },
+  sonnet: { id: 'sonnet', displayName: 'Ethan（任务主控与实现）', color: { primary: '#B39DDB', secondary: '#EDE7F6' } },
 };
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: Object.values(MOCK_CATS),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: Object.values(MOCK_CATS),
     isLoading: false,
-    getCatById: (id: string) => MOCK_CATS[id],
-    getCatsByBreed: () => new Map(),
+    getAgentById: (id: string) => MOCK_CATS[id],
+    getAgentsByRole: () => new Map(),
   }),
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}(${cat.variantLabel})` : cat.displayName,
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}(${agent.variantLabel})` : agent.displayName,
 }));
 
 vi.mock('../status-helpers', () => ({
@@ -75,9 +75,9 @@ afterEach(() => {
   container.remove();
 });
 
-function renderPanel(threadId: string, catInvocations: Record<string, CatInvocationInfo> = {}) {
+function renderPanel(threadId: string, agentInvocations: Record<string, AgentInvocationInfo> = {}) {
   act(() => {
-    root.render(React.createElement(SessionChainPanel, { threadId, catInvocations }));
+    root.render(React.createElement(SessionChainPanel, { threadId, agentInvocations }));
   });
 }
 
@@ -118,10 +118,10 @@ describe('F24: SessionChainPanel', () => {
 
   it('renders session count in header', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
       {
         id: 's2',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 1,
         status: 'sealed',
         messageCount: 12,
@@ -138,7 +138,7 @@ describe('F24: SessionChainPanel', () => {
   it('collapses repeated 0-msg tool_conflict retry corpses into one summary (F201-churn)', async () => {
     const corpse = (seq: number) => ({
       id: `corpse-${seq}`,
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       seq,
       status: 'sealed',
       messageCount: 0,
@@ -149,7 +149,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 'real-sealed',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         seq: 9,
         status: 'sealed',
         messageCount: 12,
@@ -179,7 +179,7 @@ describe('F24: SessionChainPanel', () => {
   it('collapses repeated runtime-tagged retry fragments without relying on sealReason heuristics', async () => {
     const fragment = (seq: number) => ({
       id: `fragment-${seq}`,
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       seq,
       status: 'sealed',
       messageCount: 0,
@@ -214,7 +214,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 'fragment-single',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         seq: 1,
         status: 'sealed',
         messageCount: 0,
@@ -250,7 +250,7 @@ describe('F24: SessionChainPanel', () => {
     // later) — a sealing record must keep its own card (live status + 查看/解封), NOT be folded.
     const sealingCorpseLike = (seq: number) => ({
       id: `sealing-${seq}`,
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       seq,
       status: 'sealing',
       messageCount: 0,
@@ -265,14 +265,14 @@ describe('F24: SessionChainPanel', () => {
     expect(container.querySelectorAll('[data-testid="session-card-sealed"]').length).toBe(2);
   });
 
-  it('renders active session with seq number, cat badge, and clickable session ID', async () => {
+  it('renders active session with seq number, agent badge, and clickable session ID', async () => {
     mockSessionsResponse([
-      { id: 'ses_abc12345xyz', catId: 'opus', seq: 2, status: 'active', messageCount: 8, createdAt: Date.now() - 5000 },
+      { id: 'ses_abc12345xyz', agentId: 'opus', seq: 2, status: 'active', messageCount: 8, createdAt: Date.now() - 5000 },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     expect(container.textContent).toContain('Session #3');
-    expect(container.textContent).toContain('布偶猫');
+    expect(container.textContent).toContain('Ethan（任务主控与实现）');
     expect(container.textContent).toContain('Active');
     expect(container.textContent).toContain('8 msgs');
     // Session ID should be visible (truncated) with copy title
@@ -286,7 +286,7 @@ describe('F24: SessionChainPanel', () => {
       {
         id: 'session-new',
         cliSessionId: 'cascade-new-unexpected',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 1,
         status: 'active',
         messageCount: 1,
@@ -322,7 +322,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'active',
         messageCount: 3,
@@ -340,7 +340,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'active',
         messageCount: 3,
@@ -348,7 +348,7 @@ describe('F24: SessionChainPanel', () => {
         contextHealth: { usedTokens: 50000, windowTokens: 150000, fillRatio: 0.33, source: 'approx' },
       },
     ]);
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: {
         contextHealth: {
           usedTokens: 120000,
@@ -369,7 +369,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 'seal_aaa111',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'sealed',
         messageCount: 20,
@@ -380,7 +380,7 @@ describe('F24: SessionChainPanel', () => {
       },
       {
         id: 'seal_bbb222',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 1,
         status: 'sealed',
         messageCount: 15,
@@ -404,7 +404,7 @@ describe('F24: SessionChainPanel', () => {
 
   it('shows sealing text for sessions with status sealing', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'sealing', messageCount: 10, createdAt: Date.now() - 5000 },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'sealing', messageCount: 10, createdAt: Date.now() - 5000 },
     ]);
     renderPanel('thread-1');
     await flushFetch();
@@ -412,34 +412,34 @@ describe('F24: SessionChainPanel', () => {
     expect(container.textContent).toContain('sealing');
   });
 
-  it('renders kimi colors from cat.color (border inline style)', async () => {
+  it('renders kimi colors from agent.color (border inline style)', async () => {
     // kimi primary #4B5563 → 75,85,99
     mockSessionsResponse([
-      { id: 'kimi_s1', catId: 'kimi', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 'kimi_s1', agentId: 'kimi', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const card = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="kimi"]',
+      '[data-testid="session-card-active"][data-agent-id="kimi"]',
     ) as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.style.boxShadow).toMatch(/rgba?\(75,\s*85,\s*99/);
   });
 
-  it('renders cat displayName in the active session badge', async () => {
+  it('renders agent displayName in the active session badge', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'kimi', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's1', agentId: 'kimi', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
-    expect(container.textContent).toContain('梵花猫');
+    expect(container.textContent).toContain('Nora（研究与上下文）');
   });
 
   it('shows post-compact safety alert when sessionSealed is true', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 1, status: 'active', messageCount: 3, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 1, status: 'active', messageCount: 3, createdAt: Date.now() },
     ]);
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: { sessionSeq: 1, sessionSealed: true },
     };
     renderPanel('thread-1', invocations);
@@ -448,9 +448,9 @@ describe('F24: SessionChainPanel', () => {
     expect(container.textContent).toContain('High-risk ops may be blocked');
   });
 
-  it('does not show post-compact alert when no cat has sessionSealed', async () => {
+  it('does not show post-compact alert when no agent has sessionSealed', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
     ]);
     renderPanel('thread-1', { opus: { sessionSeq: 0 } });
     await flushFetch();
@@ -459,7 +459,7 @@ describe('F24: SessionChainPanel', () => {
 
   it('re-fetches when sealSignal changes', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
     ]);
     renderPanel('thread-1', { opus: { sessionSeq: 0 } });
     await flushFetch();
@@ -470,14 +470,14 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'sealed',
         messageCount: 3,
         createdAt: Date.now(),
         sealedAt: Date.now(),
       },
-      { id: 's2', catId: 'opus', seq: 1, status: 'active', messageCount: 0, createdAt: Date.now() },
+      { id: 's2', agentId: 'opus', seq: 1, status: 'active', messageCount: 0, createdAt: Date.now() },
     ]);
     renderPanel('thread-1', { opus: { sessionSeq: 0, sessionSealed: true } });
     await flushFetch();
@@ -489,7 +489,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'gemini',
+        agentId: 'gemini',
         seq: 0,
         status: 'active',
         messageCount: 2,
@@ -507,7 +507,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'active',
         messageCount: 5,
@@ -523,9 +523,9 @@ describe('F24: SessionChainPanel', () => {
 
   it('shows cached percentage when invocation has cacheReadTokens', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
     ]);
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: {
         usage: { inputTokens: 100000, outputTokens: 5000, cacheReadTokens: 75000 },
       },
@@ -537,9 +537,9 @@ describe('F24: SessionChainPanel', () => {
 
   it('hides cached percentage when no cacheReadTokens', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
     ]);
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: {
         usage: { inputTokens: 100000, outputTokens: 5000 },
       },
@@ -553,7 +553,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'active',
         messageCount: 5,
@@ -561,7 +561,7 @@ describe('F24: SessionChainPanel', () => {
         lastUsage: { inputTokens: 120000, outputTokens: 8000, cacheReadTokens: 90000 },
       },
     ]);
-    // No catInvocations — simulates page reload with no live data
+    // No agentInvocations — simulates page reload with no live data
     renderPanel('thread-1');
     await flushFetch();
     expect(container.textContent).toContain('120k');
@@ -573,7 +573,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'active',
         messageCount: 5,
@@ -581,7 +581,7 @@ describe('F24: SessionChainPanel', () => {
         lastUsage: { inputTokens: 50000, outputTokens: 2000 },
       },
     ]);
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: {
         usage: { inputTokens: 150000, outputTokens: 10000 },
       },
@@ -613,7 +613,7 @@ describe('F24: SessionChainPanel', () => {
 
   it('renders active and total counts in header', async () => {
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
@@ -624,7 +624,7 @@ describe('F24: SessionChainPanel', () => {
   it('keeps stale data visible on thread switch when fetch fails (stale-while-revalidate)', async () => {
     // First thread loads successfully
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
@@ -643,7 +643,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'sealed',
         messageCount: 12,
@@ -670,7 +670,7 @@ describe('F24: SessionChainPanel', () => {
     mockSessionsResponse([
       {
         id: 's1',
-        catId: 'opus',
+        agentId: 'opus',
         seq: 0,
         status: 'sealed',
         messageCount: 5,
@@ -708,7 +708,7 @@ describe('F24: SessionChainPanel', () => {
   it('replaces stale data when new thread fetch succeeds (stale-while-revalidate)', async () => {
     // First thread loads
     mockSessionsResponse([
-      { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
@@ -716,13 +716,13 @@ describe('F24: SessionChainPanel', () => {
 
     // Switch to thread-2 with different data — old data replaced
     mockSessionsResponse([
-      { id: 's2', catId: 'codex', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+      { id: 's2', agentId: 'codex', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
     ]);
     renderPanel('thread-2');
     await flushFetch();
 
     // New data visible, old data gone
-    expect(container.textContent).toContain('缅因猫');
+    expect(container.textContent).toContain('Owen（验证与审查）');
     expect(container.textContent).toContain('1 total');
   });
 
@@ -736,13 +736,13 @@ describe('F24: SessionChainPanel', () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          sessions: [{ id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() }],
+          sessions: [{ id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() }],
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          sessions: [{ id: 's2', catId: 'codex', seq: 5, status: 'active', messageCount: 3, createdAt: Date.now() }],
+          sessions: [{ id: 's2', agentId: 'codex', seq: 5, status: 'active', messageCount: 3, createdAt: Date.now() }],
         }),
       })
       .mockImplementationOnce(() => thread1Revisit);
@@ -754,7 +754,7 @@ describe('F24: SessionChainPanel', () => {
     renderPanel('thread-2');
     await flushFetch();
     expect(container.textContent).toContain('Session #6');
-    expect(container.textContent).toContain('缅因猫');
+    expect(container.textContent).toContain('Owen（验证与审查）');
 
     renderPanel('thread-1');
     await flushFetch();
@@ -766,7 +766,7 @@ describe('F24: SessionChainPanel', () => {
     resolveThread1Revisit({
       ok: true,
       json: async () => ({
-        sessions: [{ id: 's1b', catId: 'opus', seq: 1, status: 'active', messageCount: 6, createdAt: Date.now() }],
+        sessions: [{ id: 's1b', agentId: 'opus', seq: 1, status: 'active', messageCount: 6, createdAt: Date.now() }],
       }),
     });
     await flushFetch();
@@ -775,83 +775,83 @@ describe('F24: SessionChainPanel', () => {
     expect(container.textContent).not.toContain('Session #6');
   });
 
-  it('applies codex green colors from cat.color (border + badge inline style)', async () => {
+  it('applies codex green colors from agent.color (border + badge inline style)', async () => {
     // codex primary #5B8C5A → 91,140,90
     // F056: badge bg/text derived via OKLCH badgeBackground()/contrastingText()
     mockSessionsResponse([
-      { id: 's1', catId: 'codex', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+      { id: 's1', agentId: 'codex', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const card = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="codex"]',
+      '[data-testid="session-card-active"][data-agent-id="codex"]',
     ) as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.style.boxShadow).toMatch(/rgba?\(91,\s*140,\s*90/);
     const badge = container.querySelector(
-      '[data-testid="session-badge-active"][data-cat-id="codex"]',
+      '[data-testid="session-badge-active"][data-agent-id="codex"]',
     ) as HTMLElement | null;
-    expect(badge?.textContent).toContain('缅因猫');
+    expect(badge?.textContent).toContain('Owen（验证与审查）');
     // F056: badge colors are oklch-derived from primary hex (secondary removed)
     expect(badge!.style.backgroundColor).toMatch(/oklch\(/);
     expect(badge!.style.color).toMatch(/oklch\(/);
   });
 
-  it('applies gemini colors from cat.color', async () => {
+  it('applies gemini colors from agent.color', async () => {
     // gemini primary #4A90E2 → 74,144,226
     mockSessionsResponse([
-      { id: 's1', catId: 'gemini', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's1', agentId: 'gemini', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const card = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="gemini"]',
+      '[data-testid="session-card-active"][data-agent-id="gemini"]',
     ) as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.style.boxShadow).toMatch(/rgba?\(74,\s*144,\s*226/);
   });
 
-  it('applies dare colors from cat.color', async () => {
+  it('applies dare colors from agent.color', async () => {
     // dare primary #FFB300 → 255,179,0
     mockSessionsResponse([
-      { id: 's1', catId: 'dare', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's1', agentId: 'dare', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const card = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="dare"]',
+      '[data-testid="session-card-active"][data-agent-id="dare"]',
     ) as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.style.boxShadow).toMatch(/rgba?\(255,\s*179,\s*0/);
   });
 
-  it('applies gpt52 (maine-coon variant) colors from cat.color', async () => {
+  it('applies gpt52 (code-reviewer variant) colors from agent.color', async () => {
     // gpt52 primary #66BB6A → 102,187,106
     mockSessionsResponse([
-      { id: 's1', catId: 'gpt52', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's1', agentId: 'gpt52', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const card = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="gpt52"]',
+      '[data-testid="session-card-active"][data-agent-id="gpt52"]',
     ) as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.style.boxShadow).toMatch(/rgba?\(102,\s*187,\s*106/);
   });
 
-  it('applies opus-45 and sonnet (ragdoll variant) distinct colors from cat.color', async () => {
+  it('applies opus-45 and sonnet (lead-architect variant) distinct colors from agent.color', async () => {
     // opus-45 primary #7E57C2 → 126,87,194; sonnet primary #B39DDB → 179,157,219
     mockSessionsResponse([
-      { id: 's1', catId: 'opus-45', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
-      { id: 's2', catId: 'sonnet', seq: 1, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's1', agentId: 'opus-45', seq: 0, status: 'active', messageCount: 2, createdAt: Date.now() },
+      { id: 's2', agentId: 'sonnet', seq: 1, status: 'active', messageCount: 2, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const opus45 = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="opus-45"]',
+      '[data-testid="session-card-active"][data-agent-id="opus-45"]',
     ) as HTMLElement | null;
     const sonnet = container.querySelector(
-      '[data-testid="session-card-active"][data-cat-id="sonnet"]',
+      '[data-testid="session-card-active"][data-agent-id="sonnet"]',
     ) as HTMLElement | null;
     expect(opus45).not.toBeNull();
     expect(sonnet).not.toBeNull();
@@ -859,18 +859,18 @@ describe('F24: SessionChainPanel', () => {
     expect(sonnet!.style.boxShadow).toMatch(/rgba?\(179,\s*157,\s*219/);
   });
 
-  it('falls back to neutral gray when cat is missing from cat-config (badge background)', async () => {
+  it('falls back to neutral gray when agent is missing from agent-config (badge background)', async () => {
     // Fallback: primary #9CA3AF. F056: badge bg/text derived via OKLCH.
     mockSessionsResponse([
-      { id: 's1', catId: 'unknown-cat', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+      { id: 's1', agentId: 'unknown-agent', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
     ]);
     renderPanel('thread-1');
     await flushFetch();
     const badge = container.querySelector(
-      '[data-testid="session-badge-active"][data-cat-id="unknown-cat"]',
+      '[data-testid="session-badge-active"][data-agent-id="unknown-agent"]',
     ) as HTMLElement | null;
     expect(badge).not.toBeNull();
-    expect(badge!.textContent).toContain('unknown-cat');
+    expect(badge!.textContent).toContain('unknown-agent');
     // F056: badge colors are oklch-derived from fallback #9CA3AF (secondary removed)
     expect(badge!.style.backgroundColor).toMatch(/oklch\(/);
     expect(badge!.style.color).toMatch(/oklch\(/);
@@ -907,7 +907,7 @@ describe('F24: SessionChainPanel', () => {
     resolveThread2({
       ok: true,
       json: async () => ({
-        sessions: [{ id: 's2', catId: 'opus', seq: 5, status: 'active', messageCount: 3, createdAt: Date.now() }],
+        sessions: [{ id: 's2', agentId: 'opus', seq: 5, status: 'active', messageCount: 3, createdAt: Date.now() }],
       }),
     });
     await flushFetch();
@@ -918,7 +918,7 @@ describe('F24: SessionChainPanel', () => {
     resolveThread1({
       ok: true,
       json: async () => ({
-        sessions: [{ id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 10, createdAt: Date.now() }],
+        sessions: [{ id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 10, createdAt: Date.now() }],
       }),
     });
     await flushFetch();
@@ -928,7 +928,7 @@ describe('F24: SessionChainPanel', () => {
     expect(container.textContent).not.toContain('Session #1');
   });
 
-  describe('cat color rendering — driven by cat-config.json (no hardcoded table)', () => {
+  describe('agent color rendering — driven by agent-config.json (no hardcoded table)', () => {
     // Helper: extract numeric RGB triple from any inline color value.
     function rgbTripleOf(value: string): [number, number, number] | null {
       // Accepts "rgb(r, g, b)", "rgba(r, g, b, a)" — jsdom always serialises as rgb/rgba.
@@ -936,31 +936,31 @@ describe('F24: SessionChainPanel', () => {
       return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
     }
 
-    it('opus-47 active session uses cat.color.primary (#7B1FA2 → 123,31,162) for border, not gray fallback', async () => {
-      // opus-47 was missing from the legacy hardcoded CAT_SESSION_COLORS table,
+    it('opus-47 active session uses agent.color.primary (#7B1FA2 → 123,31,162) for border, not gray fallback', async () => {
+      // opus-47 was missing from the legacy hardcoded AGENT_SESSION_COLORS table,
       // so before the fix it fell through to the gray DEFAULT_SESSION_COLORS.
       mockSessionsResponse([
-        { id: 's_47', catId: 'opus-47', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's_47', agentId: 'opus-47', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
       const card = container.querySelector(
-        '[data-testid="session-card-active"][data-cat-id="opus-47"]',
+        '[data-testid="session-card-active"][data-agent-id="opus-47"]',
       ) as HTMLElement | null;
       expect(card).not.toBeNull();
       const triple = rgbTripleOf(card!.style.boxShadow);
       expect(triple).toEqual([123, 31, 162]);
     });
 
-    it('opus-47 active session badge uses oklch-derived colors from cat.color.primary', async () => {
+    it('opus-47 active session badge uses oklch-derived colors from agent.color.primary', async () => {
       // F056: secondary removed — badge bg/text derived via OKLCH from primary
       mockSessionsResponse([
-        { id: 's_47', catId: 'opus-47', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's_47', agentId: 'opus-47', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
       const badge = container.querySelector(
-        '[data-testid="session-badge-active"][data-cat-id="opus-47"]',
+        '[data-testid="session-badge-active"][data-agent-id="opus-47"]',
       ) as HTMLElement | null;
       expect(badge).not.toBeNull();
       // F056: badge colors are oklch-derived from primary #7B1FA2 (secondary removed)
@@ -968,11 +968,11 @@ describe('F24: SessionChainPanel', () => {
       expect(badge!.style.color).toMatch(/oklch\(/);
     });
 
-    it('sealed session for opus-47 also uses cat.color (parity with active card)', async () => {
+    it('sealed session for opus-47 also uses agent.color (parity with active card)', async () => {
       mockSessionsResponse([
         {
           id: 'seal_47',
-          catId: 'opus-47',
+          agentId: 'opus-47',
           seq: 0,
           status: 'sealed',
           messageCount: 5,
@@ -984,20 +984,20 @@ describe('F24: SessionChainPanel', () => {
       await flushFetch();
       expandSealed();
       const card = container.querySelector(
-        '[data-testid="session-card-sealed"][data-cat-id="opus-47"]',
+        '[data-testid="session-card-sealed"][data-agent-id="opus-47"]',
       ) as HTMLElement | null;
       expect(card).not.toBeNull();
       expect(rgbTripleOf(card!.style.boxShadow)).toEqual([123, 31, 162]);
     });
 
-    it('falls back to neutral gray (#9CA3AF → 156,163,175) for unknown catId', async () => {
+    it('falls back to neutral gray (#9CA3AF → 156,163,175) for unknown agentId', async () => {
       mockSessionsResponse([
-        { id: 's_x', catId: 'unknown-cat', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's_x', agentId: 'unknown-agent', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
       const card = container.querySelector(
-        '[data-testid="session-card-active"][data-cat-id="unknown-cat"]',
+        '[data-testid="session-card-active"][data-agent-id="unknown-agent"]',
       ) as HTMLElement | null;
       expect(card).not.toBeNull();
       expect(rgbTripleOf(card!.style.boxShadow)).toEqual([156, 163, 175]);
@@ -1005,10 +1005,10 @@ describe('F24: SessionChainPanel', () => {
 
     it('does not emit any of the legacy hardcoded color tokens', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'codex', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
-        { id: 's2', catId: 'gemini', seq: 1, status: 'active', messageCount: 1, createdAt: Date.now() },
-        { id: 's3', catId: 'opus-45', seq: 2, status: 'active', messageCount: 1, createdAt: Date.now() },
-        { id: 's4', catId: 'gpt52', seq: 3, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's1', agentId: 'codex', seq: 0, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's2', agentId: 'gemini', seq: 1, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's3', agentId: 'opus-45', seq: 2, status: 'active', messageCount: 1, createdAt: Date.now() },
+        { id: 's4', agentId: 'gpt52', seq: 3, status: 'active', messageCount: 1, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1026,15 +1026,15 @@ describe('F24: SessionChainPanel', () => {
       expect(html).not.toContain('border-[#7E57C266]');
       expect(html).not.toContain('border-[#B39DDB66]');
       // Legacy gray fallback class
-      expect(html).not.toContain('border-cafe/40');
-      expect(html).not.toContain('bg-cafe-surface-elevated');
+      expect(html).not.toContain('border-studio/40');
+      expect(html).not.toContain('bg-studio-surface-elevated');
     });
   });
 
   describe('F33: bind new external session', () => {
     it('hides bind UI for default thread (system-owned, bind returns 403)', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('default');
       await flushFetch();
@@ -1052,7 +1052,7 @@ describe('F24: SessionChainPanel', () => {
 
     it('shows bind-new-session button alongside active sessions', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1060,9 +1060,9 @@ describe('F24: SessionChainPanel', () => {
       expect(container.textContent).toContain('绑定外部 Session');
     });
 
-    it('filters out cats that already have active sessions from dropdown', async () => {
+    it('filters out agents that already have active sessions from dropdown', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1077,8 +1077,8 @@ describe('F24: SessionChainPanel', () => {
       });
 
       // Should show codex (no active session) but not opus (has active session).
-      // Asserting on option value (catId) instead of displayName so that other
-      // ragdoll-family variants (sonnet/opus-45/opus-47) don't accidentally match.
+      // Asserting on option value (agentId) instead of displayName so that other
+      // lead-architect-family variants (sonnet/opus-45/opus-47) don't accidentally match.
       const select = container.querySelector('select');
       expect(select).not.toBeNull();
       const optionValues = Array.from(select!.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
@@ -1090,7 +1090,7 @@ describe('F24: SessionChainPanel', () => {
   describe('bind UI', () => {
     it('renders bind button for active sessions', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1101,7 +1101,7 @@ describe('F24: SessionChainPanel', () => {
       mockSessionsResponse([
         {
           id: 's1',
-          catId: 'opus',
+          agentId: 'opus',
           seq: 0,
           status: 'sealed',
           messageCount: 10,
@@ -1116,7 +1116,7 @@ describe('F24: SessionChainPanel', () => {
 
     it('shows input after clicking bind button', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1134,7 +1134,7 @@ describe('F24: SessionChainPanel', () => {
 
     it('calls PATCH bind API on submit and re-fetches sessions', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1179,7 +1179,7 @@ describe('F24: SessionChainPanel', () => {
 
     it('shows error status on failed bind', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 3, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1215,7 +1215,7 @@ describe('F24: SessionChainPanel', () => {
   describe('collapse toggle', () => {
     it('active Session Chain: click header hides active cards, click again restores', async () => {
       mockSessionsResponse([
-        { id: 's1', catId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
+        { id: 's1', agentId: 'opus', seq: 0, status: 'active', messageCount: 5, createdAt: Date.now() },
       ]);
       renderPanel('thread-1');
       await flushFetch();
@@ -1254,7 +1254,7 @@ describe('F24: SessionChainPanel', () => {
       mockSessionsResponse([
         {
           id: 'seal1',
-          catId: 'opus',
+          agentId: 'opus',
           seq: 0,
           status: 'sealed',
           messageCount: 10,

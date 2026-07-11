@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * F229 ConciergeToolbar — 猫的能力工具栏（Layer 2）
+ * F229 ConciergeToolbar — Agent 能力工具栏（Layer 2）
  *
  * surfaceState=toolbar 时渲染，其他态返回 null
  * 两个诚实入口 + stagger 动画（0/80ms）
  * 全部颜色从 OKLCH token 来，零 Tailwind 原生色
  *
- * 按钮动作（co-creator拍板简化：四假按钮 → 两诚实入口）：
+ * 按钮动作（owner 拍板简化：四假按钮 → 两诚实入口）：
  *   ? → setSurfaceState('bubble') + 预填"你能帮我什么？"（能力引导）
  *   💬 → setSurfaceState('bubble') 空气泡（直接聊）
  */
@@ -77,7 +77,7 @@ export function ConciergeToolbar() {
       data-testid="concierge-toolbar"
       className="absolute bottom-[calc(100%+8px)] right-0 flex flex-col items-end gap-2 pointer-events-auto"
       role="toolbar"
-      aria-label="猫猫能力工具栏"
+      aria-label="Agent 能力工具栏"
     >
       {TOOLS.map((tool, i) => (
         <button
@@ -94,12 +94,12 @@ export function ConciergeToolbar() {
             'pointer-events-auto',
             'flex items-center justify-center',
             'w-9 h-9 rounded-full',
-            'text-[color:var(--cafe-text-secondary)]',
+            'text-[color:var(--studio-text-secondary)]',
             'shadow-[var(--shadow-elevation-1)]',
-            'border border-[color:var(--cafe-border-subtle)]',
+            'border border-[color:var(--studio-border-subtle)]',
             'transition-all duration-200',
             'hover:scale-110',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cafe-accent)]',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--studio-accent)]',
           ].join(' ')}
           onMouseEnter={(e) => {
             (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'var(--accent-200)';

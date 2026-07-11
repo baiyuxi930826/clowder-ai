@@ -2,7 +2,7 @@
  * F174 D2b-1 — POST /api/debug/callback-auth/hide-similar
  *
  * Owner-gated companion of GET /api/debug/callback-auth. Lets the user
- * suppress in-context surfaces for a given (reason, tool, catId) tuple
+ * suppress in-context surfaces for a given (reason, tool, agentId) tuple
  * for 24h via the notifier's hideSimilar() method.
  *
  * Owner gating mirrors the GET endpoint: session required + session user
@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function makeNotifierStub() {
   const calls = [];
@@ -56,7 +56,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
-      payload: { reason: 'expired', tool: 't', catId: 'opus', threadId: 't1', userId: 'u1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', threadId: 't1', userId: 'u1' },
     });
     assert.equal(res.statusCode, 401);
     assert.equal(notifier.calls.length, 0);
@@ -67,7 +67,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
       headers: { 'x-test-session-user': 'someone-else' },
-      payload: { reason: 'expired', tool: 't', catId: 'opus', threadId: 't1', userId: 'u1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', threadId: 't1', userId: 'u1' },
     });
     assert.equal(res.statusCode, 403);
     assert.equal(notifier.calls.length, 0);
@@ -80,7 +80,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
       headers: { 'x-test-session-user': 'default-user' },
-      payload: { reason: 'expired', tool: 't', catId: 'opus', threadId: 't1', userId: 'u1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', threadId: 't1', userId: 'u1' },
     });
     assert.equal(res.statusCode, 200, 'should return 200 in single-user mode');
     await freshApp.close();
@@ -91,7 +91,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
       headers: { 'x-test-session-user': 'default-user' },
-      payload: { reason: 'expired' }, // missing tool + catId
+      payload: { reason: 'expired' }, // missing tool + agentId
     });
     assert.equal(res.statusCode, 400);
     assert.equal(notifier.calls.length, 0);
@@ -105,7 +105,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       payload: {
         reason: 'expired',
         tool: 'register_pr_tracking',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-abc',
         userId: 'user-1',
       },
@@ -115,7 +115,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
     assert.deepEqual(notifier.calls[0], {
       reason: 'expired',
       tool: 'register_pr_tracking',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-abc',
       userId: 'user-1',
     });
@@ -126,7 +126,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
       headers: { 'x-test-session-user': 'default-user' },
-      payload: { reason: 'expired', tool: 't', catId: 'opus', userId: 'u1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', userId: 'u1' },
     });
     assert.equal(res.statusCode, 400);
     assert.equal(notifier.calls.length, 0);
@@ -137,7 +137,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
       headers: { 'x-test-session-user': 'default-user' },
-      payload: { reason: 'expired', tool: 't', catId: 'opus', threadId: 't1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', threadId: 't1' },
     });
     assert.equal(res.statusCode, 400);
     assert.equal(notifier.calls.length, 0);
@@ -154,7 +154,7 @@ describe('POST /api/debug/callback-auth/hide-similar (F174-D2b-1)', () => {
     const res = await freshApp.inject({
       method: 'POST',
       url: '/api/debug/callback-auth/hide-similar',
-      payload: { reason: 'expired', tool: 't', catId: 'opus', threadId: 't1', userId: 'u1' },
+      payload: { reason: 'expired', tool: 't', agentId: 'opus', threadId: 't1', userId: 'u1' },
     });
     assert.equal(res.statusCode, 404);
     await freshApp.close();

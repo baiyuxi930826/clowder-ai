@@ -4,7 +4,7 @@
 
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { TtsRegistry } from '../dist/domains/cats/services/tts/TtsRegistry.js';
+import { TtsRegistry } from '../dist/domains/agents/services/tts/TtsRegistry.js';
 
 function mockProvider(id) {
   return {

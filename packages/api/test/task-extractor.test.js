@@ -4,14 +4,14 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
-import { extractTasks, toCreateTaskInputs } from '../dist/domains/cats/services/orchestration/TaskExtractor.js';
+import { agentRegistry } from '@agent-studio/shared';
+import { extractTasks, toCreateTaskInputs } from '../dist/domains/agents/services/orchestration/TaskExtractor.js';
 
 // Mock AgentService that returns valid JSON
 const mockServiceWithJSON = {
   async *invoke() {
     yield { type: 'text', content: '[{"title": "Test task", "why": "Testing", "sourceIndex": 0}]' };
-    yield { type: 'done', catId: 'opus' };
+    yield { type: 'done', agentId: 'opus' };
   },
 };
 
@@ -19,7 +19,7 @@ const mockServiceWithJSON = {
 const mockServiceWithGarbage = {
   async *invoke() {
     yield { type: 'text', content: 'Here are some tasks but no JSON' };
-    yield { type: 'done', catId: 'opus' };
+    yield { type: 'done', agentId: 'opus' };
   },
 };
 
@@ -31,8 +31,8 @@ const mockServiceWithError = {
 };
 
 const mockMessages = [
-  { id: 'msg-1', content: 'We need to TODO: implement auth', catId: null },
-  { id: 'msg-2', content: 'I agree - [ ] add login page', catId: 'opus' },
+  { id: 'msg-1', content: 'We need to TODO: implement auth', agentId: null },
+  { id: 'msg-2', content: 'I agree - [ ] add login page', agentId: 'opus' },
 ];
 
 describe('extractTasks', () => {
@@ -100,7 +100,7 @@ describe('extractTasks', () => {
       .map((_, i) => ({
         id: `msg-${i}`,
         content: `Message ${i}`,
-        catId: null,
+        agentId: null,
       }));
 
     const result = await extractTasks(manyMessages, mockServiceWithJSON, {
@@ -118,7 +118,7 @@ describe('toCreateTaskInputs', () => {
   it('converts extracted tasks to CreateTaskInput', () => {
     const extracted = [
       { title: 'Task 1', why: 'Reason 1' },
-      { title: 'Task 2', why: 'Reason 2', ownerCatId: 'opus', sourceMessageId: 'msg-1' },
+      { title: 'Task 2', why: 'Reason 2', ownerAgentId: 'opus', sourceMessageId: 'msg-1' },
     ];
 
     const inputs = toCreateTaskInputs(extracted, 'thread-1', 'user');
@@ -127,30 +127,30 @@ describe('toCreateTaskInputs', () => {
     assert.equal(inputs[0].threadId, 'thread-1');
     assert.equal(inputs[0].title, 'Task 1');
     assert.equal(inputs[0].createdBy, 'user');
-    assert.equal(inputs[0].ownerCatId, null);
-    assert.equal(inputs[1].ownerCatId, 'opus');
+    assert.equal(inputs[0].ownerAgentId, null);
+    assert.equal(inputs[1].ownerAgentId, 'opus');
     assert.equal(inputs[1].sourceMessageId, 'msg-1');
   });
 });
 
 describe('sourceIndex normalization (#33)', () => {
   const messagesWithIds = [
-    { id: 'msg-aaa', content: 'First message', catId: null },
-    { id: 'msg-bbb', content: 'Second message', catId: null },
-    { id: 'msg-ccc', content: 'Third message', catId: 'opus' },
+    { id: 'msg-aaa', content: 'First message', agentId: null },
+    { id: 'msg-bbb', content: 'Second message', agentId: null },
+    { id: 'msg-ccc', content: 'Third message', agentId: 'opus' },
   ];
 
   beforeEach(() => {
-    catRegistry.reset();
-    catRegistry.register('opus', { id: 'opus', name: 'Opus', client: 'anthropic' });
+    agentRegistry.reset();
+    agentRegistry.register('opus', { id: 'opus', name: 'Opus', client: 'anthropic' });
   });
-  afterEach(() => catRegistry.reset());
+  afterEach(() => agentRegistry.reset());
 
   it('parses sourceIndex as number', async () => {
     const mockService = {
       async *invoke() {
         yield { type: 'text', content: '[{"title": "Task", "why": "Test", "sourceIndex": 1}]' };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
     const result = await extractTasks(messagesWithIds, mockService, {
@@ -164,7 +164,7 @@ describe('sourceIndex normalization (#33)', () => {
     const mockService = {
       async *invoke() {
         yield { type: 'text', content: '[{"title": "Task", "why": "Test", "sourceIndex": "1"}]' };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
     const result = await extractTasks(messagesWithIds, mockService, {
@@ -178,7 +178,7 @@ describe('sourceIndex normalization (#33)', () => {
     const mockService = {
       async *invoke() {
         yield { type: 'text', content: '[{"title": "Task", "why": "Test", "sourceIndex": "msg-2"}]' };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
     const result = await extractTasks(messagesWithIds, mockService, {
@@ -192,7 +192,7 @@ describe('sourceIndex normalization (#33)', () => {
     const mockService = {
       async *invoke() {
         yield { type: 'text', content: '[{"title": "Task", "why": "Test", "sourceIndex": "invalid"}]' };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
     const result = await extractTasks(messagesWithIds, mockService, {
@@ -202,30 +202,30 @@ describe('sourceIndex normalization (#33)', () => {
     assert.equal(result.tasks[0].sourceMessageId, undefined);
   });
 
-  it('validates ownerCatId to known cats only', async () => {
+  it('validates ownerAgentId to known agents only', async () => {
     const mockService = {
       async *invoke() {
         yield {
           type: 'text',
           content:
-            '[{"title": "Task1", "why": "T", "ownerCatId": "opus"}, {"title": "Task2", "why": "T", "ownerCatId": "unknown"}, {"title": "Task3", "why": "T", "ownerCatId": 123}]',
+            '[{"title": "Task1", "why": "T", "ownerAgentId": "opus"}, {"title": "Task2", "why": "T", "ownerAgentId": "unknown"}, {"title": "Task3", "why": "T", "ownerAgentId": 123}]',
         };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
     const result = await extractTasks(messagesWithIds, mockService, {
       threadId: 't1',
       userId: 'u1',
     });
-    assert.equal(result.tasks[0].ownerCatId, 'opus');
-    assert.equal(result.tasks[1].ownerCatId, undefined);
-    assert.equal(result.tasks[2].ownerCatId, undefined);
+    assert.equal(result.tasks[0].ownerAgentId, 'opus');
+    assert.equal(result.tasks[1].ownerAgentId, undefined);
+    assert.equal(result.tasks[2].ownerAgentId, undefined);
   });
 });
 
 describe('Pattern extraction fallback', () => {
   it('extracts TODO patterns', async () => {
-    const msgs = [{ id: 'm1', content: 'TODO: fix the bug', catId: null }];
+    const msgs = [{ id: 'm1', content: 'TODO: fix the bug', agentId: null }];
     const result = await extractTasks(msgs, mockServiceWithGarbage, {
       threadId: 'thread-1',
       userId: 'user-1',
@@ -235,7 +235,7 @@ describe('Pattern extraction fallback', () => {
   });
 
   it('extracts checkbox patterns', async () => {
-    const msgs = [{ id: 'm1', content: '- [ ] implement feature', catId: null }];
+    const msgs = [{ id: 'm1', content: '- [ ] implement feature', agentId: null }];
     const result = await extractTasks(msgs, mockServiceWithGarbage, {
       threadId: 'thread-1',
       userId: 'user-1',
@@ -245,7 +245,7 @@ describe('Pattern extraction fallback', () => {
   });
 
   it('extracts #task patterns', async () => {
-    const msgs = [{ id: 'm1', content: '#task review the code', catId: null }];
+    const msgs = [{ id: 'm1', content: '#task review the code', agentId: null }];
     const result = await extractTasks(msgs, mockServiceWithGarbage, {
       threadId: 'thread-1',
       userId: 'user-1',
@@ -255,44 +255,44 @@ describe('Pattern extraction fallback', () => {
   });
 });
 
-describe('Empty catRegistry rejects template-only cats as owners (F171)', () => {
-  beforeEach(() => catRegistry.reset());
-  afterEach(() => catRegistry.reset());
+describe('Empty agentRegistry rejects template-only agents as owners (F171)', () => {
+  beforeEach(() => agentRegistry.reset());
+  afterEach(() => agentRegistry.reset());
 
-  it('ownerCatId from config-only cat is rejected when registry is empty', async () => {
+  it('ownerAgentId from config-only agent is rejected when registry is empty', async () => {
     const mockService = {
       async *invoke() {
         yield {
           type: 'text',
-          content: '[{"title": "Task", "why": "Test", "ownerCatId": "opus"}]',
+          content: '[{"title": "Task", "why": "Test", "ownerAgentId": "opus"}]',
         };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
-    const msgs = [{ id: 'msg-1', content: 'test', catId: null }];
+    const msgs = [{ id: 'msg-1', content: 'test', agentId: null }];
     const result = await extractTasks(msgs, mockService, {
       threadId: 't1',
       userId: 'u1',
     });
-    assert.equal(result.tasks[0].ownerCatId, undefined);
+    assert.equal(result.tasks[0].ownerAgentId, undefined);
   });
 
-  it('ownerCatId is accepted when cat is in runtime registry', async () => {
-    catRegistry.register('opus', { id: 'opus', name: 'Opus', client: 'anthropic' });
+  it('ownerAgentId is accepted when agent is in runtime registry', async () => {
+    agentRegistry.register('opus', { id: 'opus', name: 'Opus', client: 'anthropic' });
     const mockService = {
       async *invoke() {
         yield {
           type: 'text',
-          content: '[{"title": "Task", "why": "Test", "ownerCatId": "opus"}]',
+          content: '[{"title": "Task", "why": "Test", "ownerAgentId": "opus"}]',
         };
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     };
-    const msgs = [{ id: 'msg-1', content: 'test', catId: null }];
+    const msgs = [{ id: 'msg-1', content: 'test', agentId: null }];
     const result = await extractTasks(msgs, mockService, {
       threadId: 't1',
       userId: 'u1',
     });
-    assert.equal(result.tasks[0].ownerCatId, 'opus');
+    assert.equal(result.tasks[0].ownerAgentId, 'opus');
   });
 });

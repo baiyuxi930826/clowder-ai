@@ -17,9 +17,9 @@ describe('chatStore background thread invocation lifecycle (P2 regression)', () 
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -74,7 +74,7 @@ describe('chatStore background thread invocation lifecycle (P2 regression)', () 
     store.setLoading(true);
     store.setHasActiveInvocation(true);
     store.setIntentMode('execute');
-    store.setCatStatus('codex', 'streaming');
+    store.setAgentStatus('codex', 'streaming');
     store.setCurrentThread('thread-b');
 
     // Background timeout path should reset invocation-scoped UI state.
@@ -85,6 +85,6 @@ describe('chatStore background thread invocation lifecycle (P2 regression)', () 
     expect(useChatStore.getState().isLoading).toBe(false);
     expect(useChatStore.getState().hasActiveInvocation).toBe(false);
     expect(useChatStore.getState().intentMode).toBeNull();
-    expect(useChatStore.getState().catStatuses).toEqual({});
+    expect(useChatStore.getState().agentStatuses).toEqual({});
   });
 });

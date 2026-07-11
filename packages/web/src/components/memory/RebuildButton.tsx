@@ -73,12 +73,12 @@ export function RebuildButton({ onComplete }: { onComplete: () => void }) {
     return (
       <div data-testid="rebuild-progress" className="flex-1 rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-cafe-secondary">{PHASE_LABELS[job.phase] ?? (job.phase || '准备中')}</span>
-          <span className="font-medium text-cafe-black">{job.percent}%</span>
+          <span className="text-studio-secondary">{PHASE_LABELS[job.phase] ?? (job.phase || '准备中')}</span>
+          <span className="font-medium text-studio-black">{job.percent}%</span>
         </div>
         <div className="mt-1 h-1.5 rounded-full bg-[var(--console-card-bg)]">
           <div
-            className="h-full rounded-full bg-[var(--cafe-accent)] transition-all"
+            className="h-full rounded-full bg-[var(--studio-accent)] transition-all"
             style={{ width: `${job.percent}%` }}
           />
         </div>
@@ -96,7 +96,7 @@ export function RebuildButton({ onComplete }: { onComplete: () => void }) {
           type="button"
           disabled={starting}
           onClick={handleStart}
-          className={`rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs text-cafe-secondary shadow-sm transition-colors hover:bg-[var(--console-hover-bg)] ${starting ? 'opacity-50' : ''}`}
+          className={`rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs text-studio-secondary shadow-sm transition-colors hover:bg-[var(--console-hover-bg)] ${starting ? 'opacity-50' : ''}`}
         >
           重建索引
         </button>
@@ -126,7 +126,7 @@ export function RebuildButton({ onComplete }: { onComplete: () => void }) {
       disabled={starting}
       onClick={handleStart}
       data-testid="rebuild-button"
-      className={`rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs text-cafe-secondary shadow-sm transition-colors hover:bg-[var(--console-hover-bg)] ${starting ? 'opacity-50' : ''}`}
+      className={`rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs text-studio-secondary shadow-sm transition-colors hover:bg-[var(--console-hover-bg)] ${starting ? 'opacity-50' : ''}`}
     >
       重建索引
     </button>

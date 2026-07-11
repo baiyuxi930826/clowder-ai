@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { shouldWarnVerdictWithoutPass } from '../dist/domains/cats/services/agents/routing/verdict-detect.js';
+import { shouldWarnVerdictWithoutPass } from '../dist/domains/agents/services/agents/routing/verdict-detect.js';
 
 // F167 C2 — eval:a2a 2026-06-16 actionable fix verdict: C2 verdict_without_pass
 // false positives at 6/89 = 6.7%. Root cause: verdict keywords appear in narrative
@@ -13,14 +13,14 @@ import { shouldWarnVerdictWithoutPass } from '../dist/domains/cats/services/agen
 // `finalRoutingSlot()` from `final-routing-slot.ts`). Same KD-24 mechanical
 // approach — narrative body verdicts no longer trigger; verdict-in-slot still
 // does. Aligns the C2 check with how Phase H already classifies inline @ —
-// "what the cat is finishing the message with" wins, not "what the cat
+// "what the agent is finishing the message with" wins, not "what the agent
 // mentioned in passing".
 
 describe('F167 C2 — eval:a2a 2026-06-16 verdict-without-pass slot-scope tuning (砚砚 fix verdict)', () => {
   const baseInput = {
     lineStartMentions: [],
     toolNames: [],
-    structuredTargetCats: [],
+    structuredTargetAgents: [],
   };
 
   test('narrative body has 放行 but final slot is status summary → false (in-progress narrative, not a verdict)', () => {
@@ -88,39 +88,39 @@ describe('F167 C2 — eval:a2a 2026-06-16 verdict-without-pass slot-scope tuning
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), false);
   });
 
-  // Cloud Codex R3 P1 (2026-06-16): cats follow L0 identity rule to sign with
-  // `[昵称/模型🐾]` as a separate final paragraph. With raw `finalRoutingSlot`,
-  // `'LGTM\n\n[宪宪/Opus-46🐾]'` returns just the signature → no verdict word →
+  // Cloud Codex R3 P1 (2026-06-16): agents follow L0 identity rule to sign with
+  // `[昵称/模型]` as a separate final paragraph. With raw `finalRoutingSlot`,
+  // `'LGTM\n\n[宪宪/Opus-46]'` returns just the signature → no verdict word →
   // `shouldWarnVerdictWithoutPass` returns false, regressing the previous
   // whole-text scan and letting standard signed verdict-without-pass slip past.
   //
-  // Fix: strip trailing cat-signature paragraphs (lines matching `[NAME/MODEL]`
-  // bracket pattern, optional 🐾 emoji) before picking the slot.
+  // Fix: strip trailing agent-signature paragraphs (lines matching `[NAME/MODEL]`
+  // bracket pattern, optional  emoji) before picking the slot.
   test('R3 P1: signature-only last paragraph (LGTM in body) → still TRUE (signature stripped)', () => {
-    const text = 'LGTM\n\n[宪宪/Opus-46🐾]';
+    const text = 'LGTM\n\n[宪宪/Opus-46]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
-  test('R3 P1: signature without 🐾 emoji (GPT-5.5 style) still stripped', () => {
+  test('R3 P1: signature without  emoji (GPT-5.5 style) still stripped', () => {
     const text = '放行\n\n[砚砚/GPT-5.5]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
   test('R3 P1: multi-paragraph review + verdict in last content paragraph + signature → still TRUE', () => {
     const text =
-      'PR diff 看完了，文件改动合理。\n\n' + '修改建议：rename `foo` → `bar` for consistency.\n\n' + '[宪宪/Opus-47🐾]';
+      'PR diff 看完了，文件改动合理。\n\n' + '修改建议：rename `foo` → `bar` for consistency.\n\n' + '[宪宪/Opus-47]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
   test('R3 P1: signature-only message (no verdict in body) → still false (slot empty after strip)', () => {
-    const text = '收到，明白了。\n\n[宪宪/Opus-47🐾]';
+    const text = '收到，明白了。\n\n[宪宪/Opus-47]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), false);
   });
 
   test('R3 P1: bracket-text in body (not trailing) preserved — only TRAILING signatures stripped', () => {
     // Body has bracketed text that looks signature-ish but isn't trailing.
     // Last paragraph is the actual verdict — slot = '放行' → fires.
-    const text = '上一轮 [砚砚/GPT-5.4🐾] 已 review。\n\n放行';
+    const text = '上一轮 [砚砚/GPT-5.4] 已 review。\n\n放行';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
@@ -129,32 +129,32 @@ describe('F167 C2 — eval:a2a 2026-06-16 verdict-without-pass slot-scope tuning
     const text =
       'PR #2222 was approved by 砚砚 earlier.\n\n' +
       'Merged at 08:04 UTC. Worktree + branch cleaned.\n\n' +
-      '[宪宪/Opus-47🐾]';
+      '[宪宪/Opus-47]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), false);
   });
 
   // Cloud Codex R3 P2 (2026-06-16): refs/commit-signatures.md lists slashless
-  // cat signatures `[Spark🐾]` and `[烁烁🐾]` for cats whose nickname IS the
+  // agent signatures `[Spark]` and `[烁烁]` for agents whose nickname IS the
   // full identifier. R3 P1 regex required `/` → missed those.
-  // Fix: extend regex to ALSO accept `[…🐾]` (paw alone qualifies as signature).
-  // Final form after R6 P1 narrowing: `[name/model]` OR `[name🐾]` — body
+  // Fix: extend regex to ALSO accept `[…]` (paw alone qualifies as signature).
+  // Final form after R6 P1 narrowing: `[name/model]` OR `[name]` — body
   // tokens like `[Phase B]` / `[LGTM]` / `[P1: SQL injection]` are NOT
   // signatures and remain in slot. See verdict-detect.ts:45 for the regex.
-  test('R3 P2: slashless signature [Spark🐾] (Maine Coon Spark) → still TRUE', () => {
-    const text = 'LGTM\n\n[Spark🐾]';
+  test('R3 P2: slashless signature [Spark] (Owen Spark) → still TRUE', () => {
+    const text = 'LGTM\n\n[Spark]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
-  test('R3 P2: slashless signature [烁烁🐾] (Siamese Gemini) → still TRUE', () => {
-    const text = '修改建议：rename foo → bar\n\n[烁烁🐾]';
+  test('R3 P2: slashless signature [烁烁] (Andy Gemini) → still TRUE', () => {
+    const text = '修改建议：rename foo → bar\n\n[烁烁]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
-  test('R6 P1: bare-bracket body tag (no slash, no 🐾) [Phase B] does NOT strip → narrative approved does not fire', () => {
+  test('R6 P1: bare-bracket body tag (no slash, no ) [Phase B] does NOT strip → narrative approved does not fire', () => {
     // 砚砚 R6 P1: previous over-broad regex stripped any single-line bracket token,
     // reintroducing the narrative-body false-positive class this PR is fixing.
-    // `[Phase B]` is not a valid cat signature per commit-signatures.md (slashless
-    // requires 🐾), so it stays in the slot — slot has no verdict word → no fire.
+    // `[Phase B]` is not a valid agent signature per commit-signatures.md (slashless
+    // requires ), so it stays in the slot — slot has no verdict word → no fire.
     const text = 'PR #2222 was approved by 砚砚 earlier.\n\n[Phase B]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), false);
   });
@@ -167,9 +167,9 @@ describe('F167 C2 — eval:a2a 2026-06-16 verdict-without-pass slot-scope tuning
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), false);
   });
 
-  test('R6 P1: slashed signature WITHOUT 🐾 [砚砚/GPT-5.5] still strips (slash alone qualifies)', () => {
-    // commit-signatures.md examples: `[宪宪/Opus-46🐾]` etc. with paw, but the
-    // table format `[昵称/变体🐾]` shows paw as the standard suffix. Slashed
+  test('R6 P1: slashed signature WITHOUT  [砚砚/GPT-5.5] still strips (slash alone qualifies)', () => {
+    // commit-signatures.md examples: `[宪宪/Opus-46]` etc. with paw, but the
+    // table format `[昵称/变体]` shows paw as the standard suffix. Slashed
     // signatures historically have appeared without paw too — keep them
     // covered since the slash itself is a strong signal.
     const text = '放行\n\n[砚砚/GPT-5.5]';

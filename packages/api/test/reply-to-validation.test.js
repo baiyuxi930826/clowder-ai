@@ -6,16 +6,16 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
-import { catRegistry, createCatId } from '@cat-cafe/shared';
+import { agentRegistry, createAgentId } from '@agent-studio/shared';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 
-/** Minimal cat config for registry — only fields needed by catIdSchema validation */
-function stubCatConfig(id) {
+/** Minimal agent config for registry — only fields needed by agentIdSchema validation */
+function stubAgentConfig(id) {
   return {
-    id: createCatId(id),
+    id: createAgentId(id),
     name: id,
     displayName: id,
     avatar: `/avatars/${id}.png`,
@@ -35,13 +35,13 @@ describe('POST /api/messages — replyTo validation', () => {
   let deps;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
-    // Register cats so catIdSchema passes for whisper tests
-    catRegistry.reset();
+    // Register agents so agentIdSchema passes for whisper tests
+    agentRegistry.reset();
     for (const id of ['opus', 'codex', 'gemini']) {
-      catRegistry.register(id, stubCatConfig(id));
+      agentRegistry.register(id, stubAgentConfig(id));
     }
 
     messageStore = new MessageStore();
@@ -57,11 +57,11 @@ describe('POST /api/messages — replyTo validation', () => {
       },
       router: {
         resolveTargetsAndIntent: mock.fn(async () => ({
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: { intent: 'execute' },
         })),
         routeExecution: mock.fn(async function* () {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
         route: mock.fn(async function* () {
@@ -76,7 +76,7 @@ describe('POST /api/messages — replyTo validation', () => {
         complete: mock.fn(),
         completeAll: mock.fn(),
         has: mock.fn(() => false),
-        cancel: mock.fn(() => ({ cancelled: true, catIds: [] })),
+        cancel: mock.fn(() => ({ cancelled: true, agentIds: [] })),
         cancelAll: mock.fn(() => []),
         cancelInvocation: mock.fn(() => []),
         isDeleting: mock.fn(() => false),
@@ -106,7 +106,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
   afterEach(async () => {
     if (app) await app.close();
-    catRegistry.reset();
+    agentRegistry.reset();
   });
 
   async function createThread(title = 'Test thread') {
@@ -140,7 +140,7 @@ describe('POST /api/messages — replyTo validation', () => {
     const thread = await createThread();
     const sysMsg = messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'SYSTEM BADGE — internal',
       mentions: [],
       timestamp: 1000,
@@ -161,7 +161,7 @@ describe('POST /api/messages — replyTo validation', () => {
     const thread = await createThread();
     const briefingMsg = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'TOP SECRET BRIEFING',
       mentions: [],
       timestamp: 1000,
@@ -185,7 +185,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const otherThreadMsg = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'message in thread 2',
       mentions: [],
       timestamp: 1000,
@@ -214,7 +214,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const deleted = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'will be deleted',
       mentions: [],
       timestamp: 1000,
@@ -244,7 +244,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const queued = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'queued message',
       mentions: [],
       timestamp: 1000,
@@ -274,7 +274,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const canceled = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'canceled message',
       mentions: [],
       timestamp: 1000,
@@ -304,7 +304,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const target = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'original message',
       mentions: [],
       timestamp: 1000,
@@ -335,7 +335,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const whisperMsg = messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'secret whisper content',
       mentions: [],
       timestamp: 1000,
@@ -367,7 +367,7 @@ describe('POST /api/messages — replyTo validation', () => {
     // Parent whispered only to codex
     const whisperMsg = messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'private to codex only',
       mentions: [],
       timestamp: 1000,
@@ -401,7 +401,7 @@ describe('POST /api/messages — replyTo validation', () => {
 
     const whisperMsg = messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'whisper to codex',
       mentions: [],
       timestamp: 1000,

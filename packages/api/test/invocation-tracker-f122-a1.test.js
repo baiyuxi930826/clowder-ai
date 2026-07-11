@@ -8,11 +8,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
 describe('F122 Phase A.1: TOCTOU regression', () => {
   it('AC-A10: tryStartThread returns null after thread becomes busy (simulated TOCTOU)', () => {
-    // Simulates: has() returned false at T1, but another cat started at T2
+    // Simulates: has() returned false at T1, but another agent started at T2
     const tracker = new InvocationTracker();
     // T1: thread is idle — smart-default would compute mode='immediate'
     assert.equal(tracker.has('thread1'), false);
@@ -57,7 +57,7 @@ describe('F122 Phase A.1: TOCTOU regression', () => {
 
   it('AC-A10 variant: tryStartThread succeeds when same slot was previously completed', () => {
     const tracker = new InvocationTracker();
-    // Cat A runs and completes
+    // Agent A runs and completes
     const c1 = tracker.start('thread1', 'catA', 'user1');
     tracker.complete('thread1', 'catA', c1);
     // Now thread is idle — tryStartThread should succeed

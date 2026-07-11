@@ -87,7 +87,7 @@ describe('RepoScanTaskSpec', () => {
 
     const opts = {
       repoAllowlist: ['owner/repo'],
-      inboxCatId: 'cat-maine-coon',
+      inboxAgentId: 'agent-code-reviewer',
       defaultUserId: 'user-maintainer',
       reconciliationDedup,
       bindingStore: createMockBindingStore(bindings),
@@ -217,7 +217,7 @@ describe('RepoScanTaskSpec', () => {
       assert.equal(result.workItems.length, 3);
     });
 
-    it('caps work items per scan to avoid waking the cat once per backlog item', async () => {
+    it('caps work items per scan to avoid waking the agent once per backlog item', async () => {
       const { opts } = createOpts({
         maxWorkItemsPerRun: 2,
       });
@@ -269,7 +269,7 @@ describe('RepoScanTaskSpec', () => {
     it('filters out OWNER PRs and issues — repo owner actions should not trigger community intake', async () => {
       const ownerPr = {
         number: 50,
-        title: 'sync: cat-cafe → clowder-ai',
+        title: 'sync: agent-studio → baiyuxi-agent-studio',
         html_url: 'https://github.com/r/p/pull/50',
         user: 'repoowner',
         author_association: 'OWNER',
@@ -343,11 +343,11 @@ describe('RepoScanTaskSpec', () => {
       const gateResult = await spec.admission.gate(gateCtx());
       const workItem = gateResult.workItems[0];
 
-      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedCatId: null });
+      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedAgentId: null });
 
       assert.equal(deliveredMessages.length, 1);
       assert.equal(deliveredMessages[0].threadId, 'thread-inbox-1');
-      assert.equal(deliveredMessages[0].catId, 'cat-maine-coon');
+      assert.equal(deliveredMessages[0].agentId, 'agent-code-reviewer');
       assert.ok(deliveredMessages[0].content.includes('#10'));
     });
 
@@ -357,22 +357,22 @@ describe('RepoScanTaskSpec', () => {
       const gateResult = await spec.admission.gate(gateCtx());
       const workItem = gateResult.workItems[0];
 
-      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedCatId: null });
+      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedAgentId: null });
 
       assert.equal(await reconciliationDedup.isNotified('owner/repo', 'pr', 10), true);
     });
 
-    it('triggers cat after delivery', async () => {
+    it('triggers agent after delivery', async () => {
       const { opts, triggerCalls } = createOpts();
       const spec = createRepoScanTaskSpec(opts);
       const gateResult = await spec.admission.gate(gateCtx());
       const workItem = gateResult.workItems[0];
 
-      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedCatId: null });
+      await spec.run.execute(workItem.signal, workItem.subjectKey, { assignedAgentId: null });
 
       assert.equal(triggerCalls.length, 1);
       assert.equal(triggerCalls[0][0], 'thread-inbox-1'); // threadId
-      assert.equal(triggerCalls[0][1], 'cat-maine-coon'); // catId
+      assert.equal(triggerCalls[0][1], 'agent-code-reviewer'); // agentId
     });
 
     it('skips delivery if no inbox thread exists for repo', async () => {
@@ -393,7 +393,7 @@ describe('RepoScanTaskSpec', () => {
         action: 'opened',
       };
 
-      await spec.run.execute(signal, 'repo-owner/repo#pr-99', { assignedCatId: null });
+      await spec.run.execute(signal, 'repo-owner/repo#pr-99', { assignedAgentId: null });
 
       assert.equal(deliveredMessages.length, 0);
     });

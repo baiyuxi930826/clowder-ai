@@ -18,8 +18,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ cats: [], isLoading: false, getCatById: () => undefined, getCatsByBreed: () => new Map() }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
 }));
 
 const { ChatMessage } = await import('../ChatMessage');
@@ -46,14 +46,14 @@ afterEach(() => {
   container.remove();
 });
 
-const getCatById = () => undefined;
+const getAgentById = () => undefined;
 
 describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)', () => {
   it('merged callback bubble with cliStdout → CLI Output shows stream working log (not just tools)', () => {
     const msg = {
       id: 'msg-z11-merge',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       // content = full concat (Z8 unchanged). Body should NOT show this whole thing.
       content: 'STREAM_WORKING_LOG_TEXT\n\nPOST_MSG_SPEECH_TEXT',
       origin: 'callback' as const,
@@ -70,7 +70,7 @@ describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)'
       },
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     const text = container.textContent ?? '';
     // CLI Output block present + carries the stream working log (consistency fix)
@@ -84,7 +84,7 @@ describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)'
     const msg = {
       id: 'msg-z11-nodup',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'DUP_STREAM_LOG\n\nTHE_SPEECH',
       origin: 'callback' as const,
       toolEvents: [{ id: 't1', type: 'tool_use' as const, label: 'bash', timestamp: 1000 }],
@@ -100,7 +100,7 @@ describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)'
       },
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     // DUP_STREAM_LOG must appear exactly once (in CLI Output), not twice
     // (would be twice if main body rendered the full concat).
@@ -112,7 +112,7 @@ describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)'
     const msg = {
       id: 'msg-z11-pure-stream',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'PURE_STREAM_STDOUT',
       origin: 'stream' as const,
       toolEvents: [{ id: 't1', type: 'tool_use' as const, label: 'Read y.ts', timestamp: 1000 }],
@@ -120,7 +120,7 @@ describe('F194 Phase Z11 — ChatMessage CLI Output stdout consistency (AC-Z29)'
       isStreaming: false,
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     const text = container.textContent ?? '';
     expect(text).toContain('CLI Output');

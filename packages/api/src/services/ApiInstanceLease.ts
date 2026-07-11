@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hostname as getHostname } from 'node:os';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RedisClient } from '@agent-studio/shared/utils';
 
 export const API_INSTANCE_LEASE_KEY = 'runtime:api-instance-lease:v1';
 

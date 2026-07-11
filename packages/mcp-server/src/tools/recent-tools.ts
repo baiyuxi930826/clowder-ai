@@ -13,7 +13,7 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 export const listRecentInputSchema = {
   scope: z
@@ -69,7 +69,7 @@ export async function handleListRecent(input: {
   if (input.since) params.set('since', input.since);
   if (input.limit != null) params.set('limit', String(input.limit));
   if (input.kinds && input.kinds.length > 0) params.set('kinds', input.kinds.join(','));
-  const currentThreadId = process.env['CAT_CAFE_THREAD_ID']?.trim();
+  const currentThreadId = process.env['AGENT_STUDIO_THREAD_ID']?.trim();
   if (currentThreadId) params.set('currentThreadId', currentThreadId);
 
   const qs = params.toString();
@@ -121,7 +121,7 @@ function formatRecent(data: RecentResponse, since: string): string {
     if (hasCrossPostItems) {
       lines.push('');
       lines.push(
-        '  Tip: use cat_cafe_cross_post_message(threadId, targetCats, content) — targetCats or a line-start @mention in content required.',
+        '  Tip: use agent_studio_cross_post_message(threadId, targetAgents, content) — targetAgents or a line-start @mention in content required.',
       );
     }
   }
@@ -137,7 +137,7 @@ function formatRecent(data: RecentResponse, since: string): string {
 
 function crossReferenceFooter(): string {
   return [
-    '— Clowder AI 7-tool memory family —',
+    '— Baiyuxi Agent Studio 7-tool memory family —',
     '  search_evidence: semantic / fuzzy find (lexical/semantic/hybrid)',
     '  graph_resolve: precise anchor / relations',
     '  list_recent: zero-prior / scan recent (this tool)',
@@ -147,7 +147,7 @@ function crossReferenceFooter(): string {
 
 export const recentTools = [
   {
-    name: 'cat_cafe_list_recent',
+    name: 'agent_studio_list_recent',
     description: [
       'Browse recent docs/threads by time window. NO query needed — designed for cold-start "我记得最近讨论过什么" / "压缩后扫一眼" scenarios.',
       'Use when: zero prior knowledge of what to search for; want to scan latest activity.',

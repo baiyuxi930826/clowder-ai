@@ -180,7 +180,7 @@ export class RecentBrowseResolver {
         const rows = db.prepare(sql).all(...params) as Array<{
           trajectory_id: string;
           task_context: string | null;
-          cat_id: string;
+          agent_id: string;
           files_read_json: string;
           files_modified_json: string;
           output_verified: number;
@@ -191,10 +191,10 @@ export class RecentBrowseResolver {
           const filesModified = JSON.parse(r.files_modified_json || '[]') as string[];
           items.push({
             anchor: r.trajectory_id,
-            title: r.task_context ?? `Trajectory by ${r.cat_id}`,
+            title: r.task_context ?? `Trajectory by ${r.agent_id}`,
             kind: 'trajectory',
             updatedAt: new Date(r.created_at).toISOString(),
-            source: r.cat_id,
+            source: r.agent_id,
             filesRead: filesRead.length,
             filesModified: filesModified.length,
             verified: r.output_verified === 1,

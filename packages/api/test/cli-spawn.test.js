@@ -168,7 +168,7 @@ test(
         command: process.execPath,
         args: [
           '-e',
-          'console.log(JSON.stringify({ type: "env", parentPid: process.env.CAT_CAFE_SUPERVISOR_PARENT_PID ?? null }))',
+          'console.log(JSON.stringify({ type: "env", parentPid: process.env.AGENT_STUDIO_SUPERVISOR_PARENT_PID ?? null }))',
         ],
         timeoutMs: 5_000,
       }),
@@ -206,7 +206,7 @@ test(
 );
 
 test('resolveCliSupervisorNodeArgs falls back to source ts file under tsx runtime', async () => {
-  const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-cli-supervisor-source-'));
+  const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-cli-supervisor-source-'));
   try {
     const utilsDir = join(tempDir, 'src', 'utils');
     await mkdir(utilsDir, { recursive: true });
@@ -224,7 +224,7 @@ test('resolveCliSupervisorNodeArgs falls back to source ts file under tsx runtim
 });
 
 test('resolveCliSupervisorNodeArgs drops API env-file execArgv from source ts fallback', async () => {
-  const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-cli-supervisor-env-file-'));
+  const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-cli-supervisor-env-file-'));
   try {
     const utilsDir = join(tempDir, 'src', 'utils');
     await mkdir(utilsDir, { recursive: true });
@@ -252,7 +252,7 @@ test('resolveCliSupervisorNodeArgs drops API env-file execArgv from source ts fa
 });
 
 test('resolveCliSupervisorNodeArgs prefers built js file when present', async () => {
-  const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-cli-supervisor-dist-'));
+  const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-cli-supervisor-dist-'));
   try {
     const utilsDir = join(tempDir, 'dist', 'utils');
     await mkdir(utilsDir, { recursive: true });
@@ -279,7 +279,7 @@ test(
   'cli supervisor terminates supervised child when original parent is gone',
   { skip: process.platform === 'win32' && 'Unix process-group supervisor is not used on Windows' },
   async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-cli-supervisor-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-cli-supervisor-'));
     const markerPath = join(tempDir, 'terminated.txt');
     const supervisorPath = fileURLToPath(new URL('../dist/utils/cli-supervisor.js', import.meta.url));
     const childScript = [
@@ -293,9 +293,9 @@ test(
       supervisor = nodeSpawn(process.execPath, [supervisorPath, '--', process.execPath, '-e', childScript], {
         env: {
           ...process.env,
-          CAT_CAFE_SUPERVISOR_PARENT_PID: '999999',
-          CAT_CAFE_SUPERVISOR_POLL_MS: '500',
-          CAT_CAFE_SUPERVISOR_KILL_GRACE_MS: '300',
+          AGENT_STUDIO_SUPERVISOR_PARENT_PID: '999999',
+          AGENT_STUDIO_SUPERVISOR_POLL_MS: '500',
+          AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS: '300',
         },
         stdio: ['ignore', 'ignore', 'pipe'],
       });
@@ -334,9 +334,9 @@ test(
     const supervisor = nodeSpawn(process.execPath, [supervisorPath, '--', process.execPath, '-e', childScript], {
       env: {
         ...process.env,
-        CAT_CAFE_SUPERVISOR_PARENT_PID: '999999',
-        CAT_CAFE_SUPERVISOR_POLL_MS: '100',
-        CAT_CAFE_SUPERVISOR_KILL_GRACE_MS: '150',
+        AGENT_STUDIO_SUPERVISOR_PARENT_PID: '999999',
+        AGENT_STUDIO_SUPERVISOR_POLL_MS: '100',
+        AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS: '150',
       },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -793,7 +793,7 @@ test('spawnCli handles empty stdout', async () => {
   assert.equal(results.length, 0);
 });
 
-// === New tests for 缅因猫 review findings ===
+// === New tests for Code Reviewer review findings ===
 
 test('spawnCli yields __cliError on non-zero exit code >= 2 (stderr sanitized)', async () => {
   const proc = createMockProcess({ exitOnKill: false });

@@ -9,7 +9,7 @@ import { apiFetch } from '@/utils/api-client';
  * VoiceSession is ephemeral (memory only, no persistence).
  * Closing the page ends the session.
  *
- * P0 scope: one thread, one cat, auto-play, PTT.
+ * P0 scope: one thread, one agent, auto-play, PTT.
  */
 
 export type PlaybackState = 'idle' | 'playing' | 'paused';
@@ -17,7 +17,7 @@ export type PlaybackState = 'idle' | 'playing' | 'paused';
 export interface VoiceSession {
   sessionId: string;
   boundThreadId: string;
-  activeCatId: string;
+  activeAgentId: string;
   voiceMode: boolean;
   /** Whether user gesture has unlocked browser autoplay */
   autoplayUnlocked: boolean;
@@ -44,7 +44,7 @@ function syncVoiceModeToBackend(threadId: string, voiceMode: boolean, keepalive 
 
 interface VoiceSessionActions {
   session: VoiceSession | null;
-  start: (threadId: string, catId: string, autoplayUnlocked: boolean) => void;
+  start: (threadId: string, agentId: string, autoplayUnlocked: boolean) => void;
   stop: () => void;
   setPlaybackState: (state: PlaybackState) => void;
   confirmAutoplayUnlocked: () => void;
@@ -84,7 +84,7 @@ const playbackControls = new Map<string, { pause: () => void; resume: () => void
 export const useVoiceSessionStore = create<VoiceSessionActions>((set, get) => ({
   session: null,
 
-  start: (threadId, catId, autoplayUnlocked) => {
+  start: (threadId, agentId, autoplayUnlocked) => {
     // Clear old thread's voiceMode if switching threads
     const prev = get().session;
     if (prev?.boundThreadId && prev.boundThreadId !== threadId) {
@@ -95,7 +95,7 @@ export const useVoiceSessionStore = create<VoiceSessionActions>((set, get) => ({
       session: {
         sessionId: `vs-${Date.now()}-${sessionCounter}`,
         boundThreadId: threadId,
-        activeCatId: catId,
+        activeAgentId: agentId,
         voiceMode: true,
         autoplayUnlocked,
         playbackState: 'idle',

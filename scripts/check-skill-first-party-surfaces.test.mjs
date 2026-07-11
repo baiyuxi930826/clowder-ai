@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 
 import { loadAllowlist, scanSkillSurfaceText } from './check-skill-first-party-surfaces.mjs';
 
-const REL_PATH = 'cat-cafe-skills/workspace-navigator/SKILL.md';
+const REL_PATH = 'agent-studio-skills/workspace-navigator/SKILL.md';
 
 function scan(content, allowlist = []) {
   return scanSkillSurfaceText(content, REL_PATH, allowlist);
@@ -20,7 +20,7 @@ Use this command:
 \`\`\`bash
 curl -X POST http://localhost:3004/api/workspace/navigate \\
   -H 'Content-Type: application/json' \\
-  -d '{"worktreeId":"cat-cafe","path":"docs/foo.md","action":"open"}'
+  -d '{"worktreeId":"agent-studio","path":"docs/foo.md","action":"open"}'
 \`\`\`
 `);
     assert.equal(hits.length, 1);
@@ -31,7 +31,7 @@ curl -X POST http://localhost:3004/api/workspace/navigate \\
     const hits = scan(`
 \`\`\`bash
 curl -X POST localhost:3004/api/workspace/navigate \\
-  -d '{"worktreeId":"cat-cafe","path":"docs/foo.md","action":"open"}'
+  -d '{"worktreeId":"agent-studio","path":"docs/foo.md","action":"open"}'
 \`\`\`
 `);
     assert.equal(hits.length, 1);
@@ -41,7 +41,7 @@ curl -X POST localhost:3004/api/workspace/navigate \\
     const hits = scan(`
 \`\`\`bash
 curl -sS -X POST \\
-  "$CAT_CAFE_API_URL/api/preview/auto-open" \\
+  "$AGENT_STUDIO_API_URL/api/preview/auto-open" \\
   -d '{"port":5102}'
 \`\`\`
 `);
@@ -51,7 +51,7 @@ curl -sS -X POST \\
   it('allows typed MCP guidance', () => {
     const hits = scan(`
 \`\`\`ts
-await cat_cafe_workspace_navigate({ worktreeId: 'cat-cafe', path: 'docs/foo.md', action: 'open' });
+await agent_studio_workspace_navigate({ worktreeId: 'agent-studio', path: 'docs/foo.md', action: 'open' });
 \`\`\`
 `);
     assert.deepEqual(hits, []);
@@ -67,13 +67,13 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:PORT
   });
 
   it('allows negative guidance that warns against raw curl', () => {
-    const hits = scan('不要手写 `/api/preview/auto-open` 的 `curl`，主路径是 `cat_cafe_preview_open`。');
+    const hits = scan('不要手写 `/api/preview/auto-open` 的 `curl`，主路径是 `agent_studio_preview_open`。');
     assert.deepEqual(hits, []);
   });
 
   it('allows explicit instead-of-raw-curl guidance', () => {
     const hits = scan(
-      'Use `cat_cafe_workspace_navigate` instead of raw curl to `localhost:3004/api/workspace/navigate`.',
+      'Use `agent_studio_workspace_navigate` instead of raw curl to `localhost:3004/api/workspace/navigate`.',
     );
     assert.deepEqual(hits, []);
   });
@@ -82,7 +82,7 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:PORT
     const hits = scan(`
 If the MCP tool is unavailable, run this instead:
 curl -X POST localhost:3004/api/workspace/navigate \\
-  -d '{"worktreeId":"cat-cafe","path":"docs/foo.md","action":"open"}'
+  -d '{"worktreeId":"agent-studio","path":"docs/foo.md","action":"open"}'
 `);
     assert.equal(hits.length, 1);
   });

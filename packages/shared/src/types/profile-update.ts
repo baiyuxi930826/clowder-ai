@@ -1,9 +1,9 @@
 /**
  * F231 Phase C: Profile update proposal types.
  *
- * Cats propose a capsule/primer update via `cat_cafe_propose_profile_update`;
+ * Agents propose a capsule/primer update via `agent_studio_propose_profile_update`;
  * the operator sees a card and approves/rejects. Only on approve does the backend
- * write the per-cat primer + provenance (KD-12 cost-tiered: low-cost per-cat
+ * write the per-agent primer + provenance (KD-12 cost-tiered: low-cost per-agent
  * primer writes go here; high-cost shared-capsule promotion is C2 / KD-15).
  *
  * State machine mirrors F128 ThreadProposal (review-proven edges):
@@ -17,25 +17,25 @@
  * section against concurrent same-primer approves — see decision route, KD-15).
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
-/** AC-C1 only writes the per-cat primer (low-cost). `'capsule'` (high-cost, shared) is C2. */
+/** AC-C1 only writes the per-agent primer (low-cost). `'capsule'` (high-cost, shared) is C2. */
 export type ProfileUpdateTargetLayer = 'primer';
 
 export type ProfileUpdateProposalStatus = 'pending' | 'approving' | 'approved' | 'rejected';
 
 /**
  * KD-9 whitelist source — where the relationship signal came from.
- * AC-C1: manual entry only (`cat-declared` / `cvo-instructed`); NO classifier-inferred kinds.
+ * AC-C1: manual entry only (`agent-declared` / `cvo-instructed`); NO classifier-inferred kinds.
  */
 export interface ProfileUpdateSignalProvenance {
-  kind: 'cat-declared' | 'cvo-instructed';
+  kind: 'agent-declared' | 'cvo-instructed';
   sourceThreadId: string;
   sourceMessageId?: string;
 }
 
 /**
- * A profile-update proposal created by a cat, awaiting operator decision.
+ * A profile-update proposal created by a agent, awaiting operator decision.
  */
 export interface ProfileUpdateProposal {
   proposalId: string;
@@ -44,7 +44,7 @@ export interface ProfileUpdateProposal {
   // Source / lineage
   sourceThreadId: string;
   sourceInvocationId: string;
-  sourceCatId: CatId; // owner cat (primer is per-cat)
+  sourceAgentId: AgentId; // owner agent (primer is per-agent)
 
   // Target
   targetLayer: ProfileUpdateTargetLayer;

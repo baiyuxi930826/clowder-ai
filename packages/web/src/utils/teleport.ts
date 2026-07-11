@@ -133,7 +133,7 @@ export function shouldLoadOlderForTeleport(params: {
  * explicitly nudge useChatHistory to (re)run the SAME older-page resolver — no
  * second paging system.
  */
-export const TELEPORT_RESOLVE_EVENT = 'cafe:teleport-resolve';
+export const TELEPORT_RESOLVE_EVENT = 'studio:teleport-resolve';
 
 /** Dispatch the resolver kick (browser-only; no-op under SSR/tests without window). */
 export function kickTeleportResolve(): void {

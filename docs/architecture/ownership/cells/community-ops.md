@@ -43,12 +43,12 @@ F168 owns the community operations event-sourcing infrastructure: append-only Ev
 
 - Append new `CommunityEventKind` values to the shared type and add transition rules to the state machine's explicit table.
 - Implement new projection side-effects as pure functions inside `community-projector.ts`.
-- The Role Registry (`RoleResolver` interface) must remain engine-agnostic — no cat names, no roster imports in core packages.
+- The Role Registry (`RoleResolver` interface) must remain engine-agnostic — no agent names, no roster imports in core packages.
 
 ## Do NOT Unify With
 
 - Do not add a second canonical store for community case state. `CommunityEventLog` is the only truth source; `CommunityObjectStore` is a rebuildable projection.
-- Do not import `getRoster()` or any cat-name constant from core engine code (multi-tenant boundary — Phase C RoleResolver migration point).
+- Do not import `getRoster()` or any agent-name constant from core engine code (multi-tenant boundary — Phase C RoleResolver migration point).
 - Do not move delivery/wake-up logic here; that belongs to the `dispatch` cell. Phase A only appends events as side-effects; it does not change invocation paths.
 - Do not store GitHub facts as canonical; GitHub is external truth verified by the Reconciler (Phase D).
 

@@ -1,4 +1,4 @@
-import type { RichBlock } from '@cat-cafe/shared';
+import type { RichBlock } from '@agent-studio/shared';
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -33,8 +33,8 @@ function blockToHtml(block: RichBlock): string {
   }
 }
 
-export function formatTelegramHtml(blocks: RichBlock[], catDisplayName: string, textContent?: string): string {
-  const header = `<b>【${esc(catDisplayName)}🐱】</b>`;
+export function formatTelegramHtml(blocks: RichBlock[], agentDisplayName: string, textContent?: string): string {
+  const header = `<b>【Agent ${esc(agentDisplayName)}】</b>`;
   const parts = [header];
   if (textContent) {
     parts.push(esc(textContent));

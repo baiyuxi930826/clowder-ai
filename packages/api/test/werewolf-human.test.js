@@ -72,10 +72,10 @@ function make4pRuntime(threadId, humanRole = 'player') {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'day_vote',
     round: 1,
@@ -241,7 +241,7 @@ describe('Human Player Integration', () => {
           winConditions: [],
         },
         seats: [
-          { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+          { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
           { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'wolf', alive: true, properties: {} },
         ],
         config: { timeoutMs: 30000, voiceMode: false, humanRole: 'player' },

@@ -5,12 +5,12 @@ import { CapabilityWakeupTrialProviderImpl } from '../../dist/infrastructure/har
 // Inline transcriptEvent (test-helpers.js hardcodes threadId='thread-cap'/sessionId='session-cap';
 // our session records use thread-1/session-1, and filterTranscriptEvents filters by both —
 // see eval-capability-wakeup-trace.ts:filterTranscriptEvents).
-function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, catId, event, t }) {
+function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, agentId, event, t }) {
   return {
     v: 1,
     t: t ?? Date.now() + eventNo,
     threadId,
-    catId,
+    agentId,
     sessionId,
     cliSessionId: `cli-${sessionId}`,
     invocationId,
@@ -30,8 +30,8 @@ function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, catId
 
 function buildMocks(overrides = {}) {
   const sessions = new Map([
-    ['session-1', { id: 'session-1', threadId: 'thread-1', catId: 'gpt52', userId: 'default-user' }],
-    ['session-2', { id: 'session-2', threadId: 'thread-2', catId: 'gpt52', userId: 'default-user' }],
+    ['session-1', { id: 'session-1', threadId: 'thread-1', agentId: 'gpt52', userId: 'default-user' }],
+    ['session-2', { id: 'session-2', threadId: 'thread-2', agentId: 'gpt52', userId: 'default-user' }],
   ]);
   return {
     sessionStore: {
@@ -39,7 +39,7 @@ function buildMocks(overrides = {}) {
     },
     transcriptReader: {
       // Default: rich-messaging fires (>50 tokens + 3 structured signals)
-      readEvents: async (sessionId, threadId, catId) => {
+      readEvents: async (sessionId, threadId, agentId) => {
         const richText = `${'word '.repeat(80)}\n- bullet1\n- bullet2\n- bullet3\n\`\`\`md\nhello\n\`\`\`\n| a | b |\n|---|---|\n| 1 | 2 |`;
         const events = [
           makeTranscriptEvent({
@@ -47,7 +47,7 @@ function buildMocks(overrides = {}) {
             invocationId: `${sessionId}-inv-1`,
             sessionId,
             threadId,
-            catId,
+            agentId,
             event: { type: 'text', content: richText },
           }),
           makeTranscriptEvent({
@@ -55,7 +55,7 @@ function buildMocks(overrides = {}) {
             invocationId: `${sessionId}-inv-2`,
             sessionId,
             threadId,
-            catId,
+            agentId,
             event: { type: 'text', content: 'show me the options in a nicer format' },
           }),
         ];
@@ -135,7 +135,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
           sessionStore: {
             get: (sessionId) => {
               sessionStoreGets.push(sessionId);
-              return { threadId: 'thread-1', catId: 'gpt52', userId: 'default-user' };
+              return { threadId: 'thread-1', agentId: 'gpt52', userId: 'default-user' };
             },
           },
         }),
@@ -174,7 +174,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
       let calls = 0;
       const mocks = buildMocks({
         transcriptReader: {
-          readEvents: async (sessionId, threadId, catId) => {
+          readEvents: async (sessionId, threadId, agentId) => {
             calls++;
             const richText = `${'word '.repeat(80)}\n- bullet1\n- bullet2\n- bullet3\n\`\`\`md\nhello\n\`\`\`\n| a | b |\n|---|---|\n| 1 | 2 |`;
             return {
@@ -184,7 +184,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
                   invocationId: `${sessionId}-inv-1`,
                   sessionId,
                   threadId,
-                  catId,
+                  agentId,
                   event: { type: 'text', content: richText },
                 }),
                 makeTranscriptEvent({
@@ -192,7 +192,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
                   invocationId: `${sessionId}-inv-2`,
                   sessionId,
                   threadId,
-                  catId,
+                  agentId,
                   event: { type: 'text', content: 'show me' },
                 }),
               ],
@@ -249,7 +249,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
       let calls = 0;
       const mocks = buildMocks({
         transcriptReader: {
-          readEvents: async (sessionId, threadId, catId, cursor) => {
+          readEvents: async (sessionId, threadId, agentId, cursor) => {
             calls++;
             if (!cursor) {
               return {
@@ -259,7 +259,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
                     invocationId: 'inv-1',
                     sessionId,
                     threadId,
-                    catId,
+                    agentId,
                     event: { type: 'text', content: `first batch ${'word '.repeat(60)}` },
                   }),
                 ],
@@ -274,7 +274,7 @@ describe('CapabilityWakeupTrialProviderImpl (砚砚 R1 P1 — replay/reclassify)
                   invocationId: 'inv-2',
                   sessionId,
                   threadId,
-                  catId,
+                  agentId,
                   event: {
                     type: 'text',
                     content: `second batch\n- bullet1\n- bullet2\n- bullet3\n\`\`\`md\nx\n\`\`\` ${'word '.repeat(60)}`,

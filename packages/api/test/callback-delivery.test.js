@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
 const { MessageDeliveryService } = await import(
-  '../dist/domains/cats/services/agents/invocation/MessageDeliveryService.js'
+  '../dist/domains/agents/services/agents/invocation/MessageDeliveryService.js'
 );
 
 function logger() {

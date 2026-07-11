@@ -1,15 +1,15 @@
 /**
  * F129 PackStore — Local Pack Storage
- * Manages installed packs on disk at .cat-cafe/packs/<name>/
+ * Manages installed packs on disk at .agent-studio/packs/<name>/
  *
- * AC-A4: cafe pack add
- * AC-A5: cafe pack list / remove
+ * AC-A4: studio pack add
+ * AC-A5: studio pack list / remove
  */
 
 import { cp, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PackManifest, PackOnDisk } from '@cat-cafe/shared';
-import { PackManifestSchema } from '@cat-cafe/shared';
+import type { PackManifest, PackOnDisk } from '@agent-studio/shared';
+import { PackManifestSchema } from '@agent-studio/shared';
 import { parse } from 'yaml';
 
 export class PackStore {

@@ -41,10 +41,10 @@ describe('TaskOutcomeEpisodeStore (F192 Phase G)', () => {
       category: 'a2',
       record: {
         type: 'permission_cancel',
-        toolName: 'cat_cafe_hold_ball',
+        toolName: 'agent_studio_hold_ball',
         reason: 'wrong_direction',
         timestamp: new Date().toISOString(),
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
       },
     });
@@ -67,7 +67,7 @@ describe('TaskOutcomeEpisodeStore (F192 Phase G)', () => {
         word: '脚手架',
         timestamp: new Date().toISOString(),
         threadId: 'thread_xyz',
-        catId: 'codex',
+        agentId: 'codex',
       },
     });
     const signals = store.getSignals(ep.episodeId);

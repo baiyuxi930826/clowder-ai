@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { AntigravitySideEffectJournal } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravitySideEffectJournal.js';
+import { AntigravitySideEffectJournal } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravitySideEffectJournal.js';
 import {
   ANTIGRAVITY_SUPERVISOR_KEY_PREFIX,
   InMemoryAntigravitySupervisorStore,
   projectAntigravitySupervisorToInvocationLiveness,
   RedisAntigravitySupervisorStore,
-} from '../dist/domains/cats/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
-import { classifyAntigravityStepEffect } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-step-effects.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
+import { classifyAntigravityStepEffect } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-step-effects.js';
 
 class FakeRedis {
   constructor() {
@@ -38,7 +38,7 @@ class FakeRedis {
 function buildJournalSummary(target = '/home/user/id_rsa') {
   const journal = new AntigravitySideEffectJournal({
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     cascadeId: 'cascade-1',
     invocationId: 'inv-1',
     now: () => 1770000000000,
@@ -57,7 +57,7 @@ function buildSupervisorRecord(overrides = {}) {
     schemaVersion: 1,
     originalInvocationId: 'inv-1',
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     cascadeId: 'cascade-1',
     status: 'running',
     lastObservedStepCount: 8,
@@ -214,7 +214,7 @@ describe('F201 AntigravitySupervisorStore', () => {
     assert.deepEqual(projected, {
       provider: 'antigravity',
       originalInvocationId: 'inv-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       threadId: 'thread-1',
       status: 'resumable',
       recoveryStrategy: 'manual_card',

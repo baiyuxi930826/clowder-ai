@@ -1,13 +1,13 @@
 /**
  * S1 Review Fix Tests
- * 缅因猫 review 发现的 3 个问题的回归测试
+ * Code Reviewer review 发现的 3 个问题的回归测试
  *
  * P1-1: duplicate 请求不应 abort 活跃调用
  * P1-2: 新流程需要持久化 @mentions 到 participants
  * P2:   multipart 路径需要提取 idempotencyKey
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
 
@@ -15,13 +15,13 @@ import { describe, mock, test } from 'node:test';
 
 describe('P1-1: duplicate request must not abort active invocation', () => {
   test('isDeleting() returns false for normal threads', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
     assert.equal(tracker.isDeleting('thread-1'), false);
   });
 
   test('isDeleting() returns true during delete guard', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
     const guard = tracker.guardDelete('thread-1');
     assert.equal(guard.acquired, true);
@@ -31,7 +31,7 @@ describe('P1-1: duplicate request must not abort active invocation', () => {
   });
 
   test('start() aborts existing invocation but isDeleting() does not', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
 
     // Start an active invocation
@@ -94,10 +94,10 @@ describe('P1-2: resolveTargetsAndIntent persist writes participants', () => {
       }),
       list: () => [],
       listByProject: () => [],
-      addParticipants: (threadId, catIds) => {
+      addParticipants: (threadId, agentIds) => {
         if (!participants[threadId]) participants[threadId] = [];
-        for (const catId of catIds) {
-          if (!participants[threadId].includes(catId)) participants[threadId].push(catId);
+        for (const agentId of agentIds) {
+          if (!participants[threadId].includes(agentId)) participants[threadId].push(agentId);
         }
       },
       getParticipants: (threadId) => participants[threadId] ?? [],
@@ -111,13 +111,13 @@ describe('P1-2: resolveTargetsAndIntent persist writes participants', () => {
   function createMockService() {
     return {
       invoke: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
   }
 
   test('persist: false (default) does NOT write participants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore();
     const router = new AgentRouter(
@@ -136,7 +136,7 @@ describe('P1-2: resolveTargetsAndIntent persist writes participants', () => {
   });
 
   test('persist: true writes @mentions to thread participants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore();
     const router = new AgentRouter(
@@ -150,8 +150,8 @@ describe('P1-2: resolveTargetsAndIntent persist writes participants', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@codex 你好', 'thread-1', { persist: true });
-    assert.ok(targetCats.includes('codex'));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@codex 你好', 'thread-1', { persist: true });
+    assert.ok(targetAgents.includes('codex'));
     assert.ok(threadStore._participants['thread-1']?.includes('codex'));
   });
 });
@@ -198,9 +198,9 @@ describe('P2: parseMultipart extracts idempotencyKey', () => {
 describe('Integration: dedup does not trigger tracker abort', () => {
   test('duplicate create does not require tracker.start()', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const store = new InvocationRecordStore();
     const tracker = new InvocationTracker();
@@ -209,7 +209,7 @@ describe('Integration: dedup does not trigger tracker abort', () => {
     const first = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
@@ -221,7 +221,7 @@ describe('Integration: dedup does not trigger tracker abort', () => {
     const second = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
@@ -241,12 +241,12 @@ import { migrateRouterOpts } from './helpers/agent-registry-helpers.js';
 
 describe('R2: delete-guard race via POST /api/messages route', () => {
   test('returns 409 and cancels InvocationRecord when start() returns aborted controller', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -307,7 +307,7 @@ describe('R2: delete-guard race via POST /api/messages route', () => {
     const mockRouter = {
       async resolveTargetsAndIntent(_msg) {
         return {
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: { intent: 'execute', explicit: false, promptTags: [] },
         };
       },

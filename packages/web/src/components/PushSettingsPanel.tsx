@@ -11,13 +11,13 @@ import {
 } from './SettingsResourceCard';
 import { PushDiagnosticsSection } from './settings/PushDiagnosticsSection';
 
-const STORAGE_KEY = 'cat-cafe-notify-prefs';
+const STORAGE_KEY = 'agent-studio-notify-prefs';
 
 type NotifyTypeId = 'reply' | 'permission' | 'mention' | 'schedule' | 'signal';
 
 const NOTIFY_TYPES: { id: NotifyTypeId; label: string; desc: string; defaultOn: boolean }[] = [
-  { id: 'reply', label: '猫猫消息', desc: 'AI 回复和主动消息', defaultOn: true },
-  { id: 'permission', label: '权限请求', desc: '猫猫需要授权时通知', defaultOn: true },
+  { id: 'reply', label: 'Agent 消息', desc: 'AI 回复和主动消息', defaultOn: true },
+  { id: 'permission', label: '权限请求', desc: 'Agent 需要授权时通知', defaultOn: true },
   { id: 'mention', label: '@提及', desc: '协作成员提及你时', defaultOn: true },
   { id: 'schedule', label: '定时任务', desc: '定时任务执行结果', defaultOn: true },
   { id: 'signal', label: '信号更新', desc: '新信号入站提醒', defaultOn: false },
@@ -59,7 +59,7 @@ function BrowserPushCard({
   return (
     <div className={`${settingsResourceCardClass} overflow-hidden`}>
       <div className={settingsResourceRowClass}>
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl shrink-0 bg-[var(--cafe-accent,#c96442)]">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl shrink-0 bg-[var(--studio-accent,#c96442)]">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -76,8 +76,8 @@ function BrowserPushCard({
           </svg>
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-base font-extrabold text-cafe">浏览器推送</p>
-          <p className="text-xs text-cafe-muted">
+          <p className="text-base font-extrabold text-studio">浏览器推送</p>
+          <p className="text-xs text-studio-muted">
             {isSubscribed ? '已订阅 · 通知栏接收' : pushConfigured ? '未订阅' : '推送服务未配置'}
           </p>
         </div>
@@ -98,7 +98,7 @@ function BrowserPushCard({
             type="button"
             onClick={onSendTest}
             disabled={isTesting || isLoading}
-            className="text-xs text-cafe-secondary hover:text-cafe disabled:opacity-50 transition-colors"
+            className="text-xs text-studio-secondary hover:text-studio disabled:opacity-50 transition-colors"
           >
             {isTesting ? '发送中...' : '发送测试通知'}
           </button>
@@ -107,7 +107,7 @@ function BrowserPushCard({
 
       {!pushConfigured && (
         <div className="px-4 pb-4 pt-3">
-          <p className="mb-3 text-xs text-cafe-muted leading-relaxed">
+          <p className="mb-3 text-xs text-studio-muted leading-relaxed">
             浏览器推送需要配置服务端密钥对来标识推送身份。终端运行{' '}
             <code className="text-micro bg-[var(--console-field-bg)] px-1 py-0.5 rounded">
               npx web-push generate-vapid-keys
@@ -187,11 +187,11 @@ export function PushSettingsPanel() {
   if (!isSupported) {
     return (
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-cafe">通知渠道</h3>
+        <h3 className="text-sm font-semibold text-studio">通知渠道</h3>
         <div className="rounded-2xl border border-conn-amber-ring bg-conn-amber-bg px-5 py-4 space-y-2">
           <p className="text-sm text-conn-amber-text font-medium">{environmentHint ?? '当前浏览器不支持推送通知。'}</p>
           <p className="text-xs text-conn-amber-text">
-            iPhone 用户请将 Clowder AI 添加到主屏幕后再开启推送（Safari 普通标签页不支持 Web Push）。
+            iPhone 用户请将 Baiyuxi Agent Studio 添加到主屏幕后再开启推送（Safari 普通标签页不支持 Web Push）。
           </p>
         </div>
       </div>
@@ -206,7 +206,7 @@ export function PushSettingsPanel() {
     <div className="space-y-6">
       {/* Section 1: Channels */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-cafe">通知渠道</h3>
+        <h3 className="text-sm font-semibold text-studio">通知渠道</h3>
 
         <BrowserPushCard
           isSubscribed={isSubscribed}
@@ -235,8 +235,8 @@ export function PushSettingsPanel() {
               </svg>
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-base font-extrabold text-cafe">应用内通知</p>
-              <p className="text-xs text-cafe-muted">页面内消息提示，始终开启</p>
+              <p className="text-base font-extrabold text-studio">应用内通知</p>
+              <p className="text-xs text-studio-muted">页面内消息提示，始终开启</p>
             </div>
             <span className="shrink-0 rounded-xl px-2.5 py-1 text-xs font-semibold bg-conn-emerald-bg text-conn-emerald-text">
               已开启
@@ -248,10 +248,10 @@ export function PushSettingsPanel() {
       {/* Section 2: Preferences */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-cafe">通知偏好</h3>
+          <h3 className="text-sm font-semibold text-studio">通知偏好</h3>
           {prefsSaved && <span className="text-xs text-conn-emerald-text">已保存</span>}
         </div>
-        <p className="text-xs text-cafe-muted">选择哪些事件触发通知</p>
+        <p className="text-xs text-studio-muted">选择哪些事件触发通知</p>
         <div className={`${settingsResourceCardClass} overflow-hidden divide-y divide-[var(--console-border-soft)]`}>
           {NOTIFY_TYPES.map((type) => (
             <label
@@ -262,10 +262,10 @@ export function PushSettingsPanel() {
                 type="checkbox"
                 checked={prefs[type.id]}
                 onChange={() => togglePref(type.id)}
-                className="h-3.5 w-3.5 rounded accent-[var(--color-cafe-accent)]"
+                className="h-3.5 w-3.5 rounded accent-[var(--color-studio-accent)]"
               />
-              <span className="text-sm font-medium text-cafe">{type.label}</span>
-              <span className="text-xs text-cafe-muted">{type.desc}</span>
+              <span className="text-sm font-medium text-studio">{type.label}</span>
+              <span className="text-xs text-studio-muted">{type.desc}</span>
             </label>
           ))}
         </div>
@@ -295,9 +295,9 @@ export function PushSettingsPanel() {
 
       {lastTestSummary && (
         <div className={`${settingsResourceCardClass} p-4 text-xs space-y-1`}>
-          <div className="text-sm font-medium text-cafe">最近测试</div>
-          {lastTestMessage && <p className="text-cafe-secondary">{lastTestMessage}</p>}
-          <p className="text-cafe-secondary">
+          <div className="text-sm font-medium text-studio">最近测试</div>
+          {lastTestMessage && <p className="text-studio-secondary">{lastTestMessage}</p>}
+          <p className="text-studio-secondary">
             尝试 {lastTestSummary.attempted} · 成功 {lastTestSummary.delivered} · 失败 {lastTestSummary.failed} · 清理{' '}
             {lastTestSummary.removed}
           </p>

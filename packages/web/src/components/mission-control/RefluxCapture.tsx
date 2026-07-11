@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefluxCategory, RefluxPattern } from '@cat-cafe/shared';
+import type { RefluxCategory, RefluxPattern } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 
@@ -20,7 +20,7 @@ interface RefluxCaptureProps {
 
 export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCaptureProps) {
   const [showForm, setShowForm] = useState(false);
-  const [category, setCategory] = useState<RefluxCategory>('methodology');
+  const [category, setAgentegory] = useState<RefluxCategory>('methodology');
   const [title, setTitle] = useState('');
   const [insight, setInsight] = useState('');
   const [evidence, setEvidence] = useState('');
@@ -61,13 +61,13 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold text-cafe">经验回流</div>
-          <div className="text-micro text-cafe-secondary">方法论经验沉淀 — 只回流知识，不回流项目数据</div>
+          <div className="text-sm font-semibold text-studio">经验回流</div>
+          <div className="text-micro text-studio-secondary">方法论经验沉淀 — 只回流知识，不回流项目数据</div>
         </div>
         <button
           type="button"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)]"
+          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)]"
         >
           {showForm ? '取消' : 'Capture Insight'}
         </button>
@@ -78,8 +78,8 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
         <div className="space-y-2 rounded-xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value as RefluxCategory)}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            onChange={(e) => setAgentegory(e.target.value as RefluxCategory)}
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           >
             {CATEGORY_OPTIONS.map((c) => (
               <option key={c} value={c}>
@@ -91,27 +91,27 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="标题"
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           />
           <textarea
             value={insight}
             onChange={(e) => setInsight(e.target.value)}
             placeholder="Insight..."
             rows={3}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           />
           <textarea
             value={evidence}
             onChange={(e) => setEvidence(e.target.value)}
             placeholder="Evidence..."
             rows={2}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           />
           <button
             type="button"
             onClick={() => void handleCreate()}
             disabled={submitting || !title.trim() || !insight.trim()}
-            className="w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
+            className="w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
           >
             {submitting ? '提交中...' : '提交'}
           </button>
@@ -120,7 +120,7 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
 
       {/* Pattern list */}
       {patterns.length === 0 ? (
-        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-cafe-secondary">
+        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-studio-secondary">
           暂无经验记录
         </div>
       ) : (
@@ -137,7 +137,7 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
                     <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${style.bg} ${style.text}`}>
                       {style.label}
                     </span>
-                    <span className="font-medium text-cafe">{p.title}</span>
+                    <span className="font-medium text-studio">{p.title}</span>
                   </div>
                   <button
                     type="button"
@@ -147,9 +147,9 @@ export function RefluxCapture({ projectId, patterns, onUpdate }: RefluxCapturePr
                     删除
                   </button>
                 </div>
-                <div className="text-cafe-secondary">{p.insight}</div>
+                <div className="text-studio-secondary">{p.insight}</div>
                 {p.evidence && (
-                  <div className="mt-1 rounded bg-[var(--console-hover-bg)] px-2 py-1 text-micro text-cafe-secondary">
+                  <div className="mt-1 rounded bg-[var(--console-hover-bg)] px-2 py-1 text-micro text-studio-secondary">
                     {p.evidence}
                   </div>
                 )}

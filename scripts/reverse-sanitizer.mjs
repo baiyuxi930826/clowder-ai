@@ -3,7 +3,7 @@
 //
 // Scans files for boundary term violations:
 //   outbound: home-only terms that shouldn't appear in public exports
-//   inbound:  public-only terms that shouldn't appear in cat-cafe paths
+//   inbound:  public-only terms that shouldn't appear in agent-studio paths
 //
 // Usage:
 //   node scripts/reverse-sanitizer.mjs --direction outbound file1 file2 ...
@@ -81,7 +81,7 @@ function buildMatchers(dict, direction) {
     //
     // 2. Target has NO canonical (e.g. persona.private_nicknames):
     //    Variant lists are parallel by position → use index-based mapping.
-    //    [Ragdoll, Maine Coon, Siamese] ↔ [宪宪, 砚砚, 烁烁]
+    //    [Ethan, Owen, Andy] ↔ [宪宪, 砚砚, 烁烁]
     const srcVariants = srcSide?.variants || [];
     const tgtVariants = tgtSide?.variants || [];
     const tgtCanonical = tgtSide?.canonical || '';
@@ -141,7 +141,7 @@ function dedupeArray(arr) {
 function isExcepted(matched, exceptions) {
   for (const exPattern of exceptions) {
     // Simple glob → check if matched text contains the exception core
-    // e.g., "@cat-cafe/*" excepts any text containing "@cat-cafe/"
+    // e.g., "@agent-studio/*" excepts any text containing "@agent-studio/"
     const core = exPattern.replace(/\*/g, '').replace(/\/$/, '');
     if (core && matched.includes(core)) return true;
 
@@ -267,7 +267,7 @@ function scanFile(filePath, matchers, direction, stats = null) {
  *
  * Phase 1 — exact dedup + substring overlap suppression (R1 fix):
  *   - Remove exact (file, location, termId, matched) duplicates
- *   - When "Clowder AI Hub" and "Clowder AI" both match at the same location,
+ *   - When "Baiyuxi Agent Studio Hub" and "Baiyuxi Agent Studio" both match at the same location,
  *     keep only the longer match (product.hub wins over product.primary)
  *
  * Phase 2 — same-token dedup (R2 fix):

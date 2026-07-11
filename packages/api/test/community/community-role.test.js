@@ -23,7 +23,7 @@ import { describe, it } from 'node:test';
 describe('F168 Phase C C1.1: CommunityRole + RoleCapability contract', () => {
   describe('COMMUNITY_ROLES — bounded set (INV-4)', () => {
     it('is exactly {narrator, case-owner, reconciler}', async () => {
-      const { COMMUNITY_ROLES } = await import('@cat-cafe/shared');
+      const { COMMUNITY_ROLES } = await import('@agent-studio/shared');
       assert.deepEqual(
         [...COMMUNITY_ROLES].sort(),
         ['case-owner', 'narrator', 'reconciler'],
@@ -34,14 +34,14 @@ describe('F168 Phase C C1.1: CommunityRole + RoleCapability contract', () => {
 
   describe('isCommunityRole — fail-closed membership (INV-4)', () => {
     it('accepts the three known roles', async () => {
-      const { isCommunityRole } = await import('@cat-cafe/shared');
+      const { isCommunityRole } = await import('@agent-studio/shared');
       assert.equal(isCommunityRole('narrator'), true);
       assert.equal(isCommunityRole('case-owner'), true);
       assert.equal(isCommunityRole('reconciler'), true);
     });
 
     it('rejects unknown / malformed values (fail-closed, 不静默吞)', async () => {
-      const { isCommunityRole } = await import('@cat-cafe/shared');
+      const { isCommunityRole } = await import('@agent-studio/shared');
       assert.equal(isCommunityRole('bogus'), false);
       assert.equal(isCommunityRole(''), false);
       assert.equal(isCommunityRole('Narrator'), false, 'case-sensitive — no fuzzy match');
@@ -55,12 +55,12 @@ describe('F168 Phase C C1.1: CommunityRole + RoleCapability contract', () => {
 
   describe('ROLE_CAPABILITIES — narrator capability ceiling (INV-2)', () => {
     it('is exactly {triage, route-recommend, public-reply}', async () => {
-      const { ROLE_CAPABILITIES } = await import('@cat-cafe/shared');
+      const { ROLE_CAPABILITIES } = await import('@agent-studio/shared');
       assert.deepEqual([...ROLE_CAPABILITIES].sort(), ['public-reply', 'route-recommend', 'triage']);
     });
 
     it('explicitly excludes code / merge / worktree (engine power separation)', async () => {
-      const { ROLE_CAPABILITIES } = await import('@cat-cafe/shared');
+      const { ROLE_CAPABILITIES } = await import('@agent-studio/shared');
       for (const forbidden of ['code', 'merge', 'worktree']) {
         assert.equal(
           ROLE_CAPABILITIES.includes(forbidden),
@@ -73,7 +73,7 @@ describe('F168 Phase C C1.1: CommunityRole + RoleCapability contract', () => {
 
   describe('isRoleCapability — membership guard', () => {
     it('accepts known capabilities, rejects code/unknown/malformed', async () => {
-      const { isRoleCapability } = await import('@cat-cafe/shared');
+      const { isRoleCapability } = await import('@agent-studio/shared');
       assert.equal(isRoleCapability('triage'), true);
       assert.equal(isRoleCapability('route-recommend'), true);
       assert.equal(isRoleCapability('public-reply'), true);

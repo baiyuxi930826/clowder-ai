@@ -63,7 +63,7 @@ describe('projects-bootstrap routes', () => {
         method: 'GET',
         url: '/api/projects/index-state',
         query: { projectPath: join(tmpDir, 'unknown') },
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 200);
       const body = res.json();
@@ -78,7 +78,7 @@ describe('projects-bootstrap routes', () => {
         method: 'GET',
         url: '/api/projects/index-state',
         query: { projectPath: p },
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.json().status, 'ready');
     });
@@ -91,7 +91,7 @@ describe('projects-bootstrap routes', () => {
         method: 'GET',
         url: '/api/projects/index-state',
         query: { projectPath: p },
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.json().status, 'stale');
     });
@@ -100,7 +100,7 @@ describe('projects-bootstrap routes', () => {
       const res = await app.inject({
         method: 'GET',
         url: '/api/projects/index-state',
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 400);
     });
@@ -122,7 +122,7 @@ describe('projects-bootstrap routes', () => {
         method: 'POST',
         url: '/api/projects/bootstrap',
         payload: { projectPath: p },
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 202);
       assert.equal(res.json().started, true);
@@ -137,7 +137,7 @@ describe('projects-bootstrap routes', () => {
         method: 'POST',
         url: '/api/projects/bootstrap',
         payload: {},
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 400);
     });
@@ -159,7 +159,7 @@ describe('projects-bootstrap routes', () => {
         method: 'POST',
         url: '/api/projects/bootstrap/snooze',
         payload: { projectPath: p },
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 200);
       assert.ok(res.json().snoozedUntil);
@@ -171,7 +171,7 @@ describe('projects-bootstrap routes', () => {
         method: 'POST',
         url: '/api/projects/bootstrap/snooze',
         payload: {},
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 400);
     });

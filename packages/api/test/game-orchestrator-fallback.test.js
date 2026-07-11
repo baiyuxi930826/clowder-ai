@@ -5,13 +5,13 @@
  * - action.requested event logged when action first received
  * - action.submitted event logged on completion
  * - timeout fires → action.timeout for missing seats + action.fallback with random target
- * - grace period: first round gets extra time per cat breed
+ * - grace period: first round gets extra time per agent role
  * - after fallback → game advances (no stuck phase)
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameOrchestrator } from '../dist/domains/cats/services/game/GameOrchestrator.js';
+import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
 
 function createStubGameStore() {
   const games = new Map();
@@ -98,10 +98,10 @@ function makeDefinition() {
 
 function makeSeats() {
   return [
-    { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-    { seatId: 'P2', actorType: 'cat', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P2', actorType: 'agent', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
     { seatId: 'P3', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'villager', alive: true, properties: {} },
   ];
 }
 

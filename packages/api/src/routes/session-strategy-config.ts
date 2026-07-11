@@ -1,15 +1,15 @@
 /**
  * F33 Phase 3: Session Strategy Configuration Routes
  *
- * GET    /api/config/session-strategy           — all variant cats' effective strategy + source
- * PATCH  /api/config/session-strategy/:catId    — set runtime override (Redis-backed)
- * DELETE /api/config/session-strategy/:catId    — remove runtime override (fall back to lower sources)
+ * GET    /api/config/session-strategy           — all variant agents' effective strategy + source
+ * PATCH  /api/config/session-strategy/:agentId    — set runtime override (Redis-backed)
+ * DELETE /api/config/session-strategy/:agentId    — remove runtime override (fall back to lower sources)
  */
 
-import type { SessionStrategyConfig } from '@cat-cafe/shared';
-import { catRegistry } from '@cat-cafe/shared';
+import type { SessionStrategyConfig } from '@agent-studio/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
-import { isSessionChainEnabled, sessionStrategySchema } from '../config/cat-config-loader.js';
+import { isSessionChainEnabled, sessionStrategySchema } from '../config/agent-config-loader.js';
 import { getSessionStrategyWithSource } from '../config/session-strategy.js';
 import {
   deleteRuntimeOverride,
@@ -33,56 +33,56 @@ function resolveOperator(raw: unknown): string | null {
 export async function sessionStrategyConfigRoutes(app: FastifyInstance, _opts: FastifyPluginOptions): Promise<void> {
   /**
    * GET /api/config/session-strategy
-   * Returns every registered variant cat's effective strategy, source, and override status.
+   * Returns every registered variant agent's effective strategy, source, and override status.
    */
   app.get('/api/config/session-strategy', async () => {
     const allOverrides = getAllRuntimeOverrides();
-    const cats = [];
+    const agents = [];
 
-    for (const id of catRegistry.getAllIds()) {
-      const catId = id as string;
-      const entry = catRegistry.tryGet(catId);
+    for (const id of agentRegistry.getAllIds()) {
+      const agentId = id as string;
+      const entry = agentRegistry.tryGet(agentId);
       if (!entry) continue;
 
-      const { effective, source } = getSessionStrategyWithSource(catId);
-      const override = allOverrides.get(catId);
+      const { effective, source } = getSessionStrategyWithSource(agentId);
+      const override = allOverrides.get(agentId);
 
-      cats.push({
-        catId,
+      agents.push({
+        agentId,
         displayName: entry.config.displayName,
         clientId: entry.config.clientId,
-        breedId: entry.config.breedId,
+        roleId: entry.config.roleId,
         effective,
         source,
         hasOverride: override != null,
         override: override ?? null,
         hybridCapable: HOOK_CAPABLE_PROVIDERS.has(entry.config.clientId),
-        sessionChainEnabled: isSessionChainEnabled(catId),
+        sessionChainEnabled: isSessionChainEnabled(agentId),
       });
     }
 
-    return { cats };
+    return { agents };
   });
 
   /**
-   * PATCH /api/config/session-strategy/:catId
-   * Set or update a runtime strategy override for a specific variant cat.
+   * PATCH /api/config/session-strategy/:agentId
+   * Set or update a runtime strategy override for a specific variant agent.
    * The override is deep-merged with the base strategy at read time.
    */
-  app.patch<{ Params: { catId: string } }>('/api/config/session-strategy/:catId', async (request, reply) => {
+  app.patch<{ Params: { agentId: string } }>('/api/config/session-strategy/:agentId', async (request, reply) => {
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
-    const { catId } = request.params;
+    const { agentId } = request.params;
 
-    // Verify cat exists in registry
-    const entry = catRegistry.tryGet(catId);
+    // Verify agent exists in registry
+    const entry = agentRegistry.tryGet(agentId);
     if (!entry) {
       reply.status(404);
-      return { error: `Unknown cat ID: "${catId}"` };
+      return { error: `Unknown agent ID: "${agentId}"` };
     }
 
     // Validate the override payload with the shared Zod schema
@@ -104,19 +104,19 @@ export async function sessionStrategyConfigRoutes(app: FastifyInstance, _opts: F
       return {
         error:
           `hybrid strategy requires a hook-capable provider (${[...HOOK_CAPABLE_PROVIDERS].join(', ')}), ` +
-          `but "${catId}" uses provider "${entry.config.clientId}"`,
+          `but "${agentId}" uses provider "${entry.config.clientId}"`,
       };
     }
 
     // Zod .optional() produces `T | undefined` for nested props; our type uses optional-only.
     // Shapes are equivalent at runtime after validation.
-    await setRuntimeOverride(catId, override as unknown as Partial<SessionStrategyConfig>);
-    request.log.info({ operator, catId, override }, 'session strategy override set');
+    await setRuntimeOverride(agentId, override as unknown as Partial<SessionStrategyConfig>);
+    request.log.info({ operator, agentId, override }, 'session strategy override set');
 
     // Return the new effective config after applying the override
-    const { effective, source } = getSessionStrategyWithSource(catId);
+    const { effective, source } = getSessionStrategyWithSource(agentId);
     return {
-      catId,
+      agentId,
       effective,
       source,
       override,
@@ -124,33 +124,33 @@ export async function sessionStrategyConfigRoutes(app: FastifyInstance, _opts: F
   });
 
   /**
-   * DELETE /api/config/session-strategy/:catId
-   * Remove a runtime override for a variant cat — it falls back to lower-priority sources.
+   * DELETE /api/config/session-strategy/:agentId
+   * Remove a runtime override for a variant agent — it falls back to lower-priority sources.
    */
-  app.delete<{ Params: { catId: string } }>('/api/config/session-strategy/:catId', async (request, reply) => {
+  app.delete<{ Params: { agentId: string } }>('/api/config/session-strategy/:agentId', async (request, reply) => {
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
-    const { catId } = request.params;
+    const { agentId } = request.params;
 
-    // Verify cat exists in registry
-    if (!catRegistry.tryGet(catId)) {
+    // Verify agent exists in registry
+    if (!agentRegistry.tryGet(agentId)) {
       reply.status(404);
-      return { error: `Unknown cat ID: "${catId}"` };
+      return { error: `Unknown agent ID: "${agentId}"` };
     }
 
-    const existed = await deleteRuntimeOverride(catId);
-    request.log.info({ operator, catId, deleted: existed }, 'session strategy override delete');
+    const existed = await deleteRuntimeOverride(agentId);
+    request.log.info({ operator, agentId, deleted: existed }, 'session strategy override delete');
     if (!existed) {
       reply.status(404);
-      return { error: `No runtime override exists for "${catId}"` };
+      return { error: `No runtime override exists for "${agentId}"` };
     }
 
     // Return the new effective config after removing the override
-    const { effective, source } = getSessionStrategyWithSource(catId);
-    return { catId, effective, source, deleted: true };
+    const { effective, source } = getSessionStrategyWithSource(agentId);
+    return { agentId, effective, source, deleted: true };
   });
 }

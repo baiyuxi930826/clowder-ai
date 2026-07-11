@@ -3,7 +3,7 @@
  *
  * MCP wrapper for the existing /api/library/graph/resolve endpoint.
  * Exposes graph drill-down (precise anchor → connected subgraph) and
- * candidate list (fuzzy query → ranked candidates) to cats.
+ * candidate list (fuzzy query → ranked candidates) to agents.
  *
  * KD-8 enforcement: callerCollections NOT in input schema. v1 ships
  * without dimension/collections params; future versions will derive
@@ -15,7 +15,7 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 const RELATION_TYPES = ['wikilink', 'doc_link', 'feature_ref', 'related_to'] as const;
 
@@ -211,7 +211,7 @@ function formatNoMatch(n: GraphNoMatch): string {
 
 function crossReferenceFooter(): string {
   return [
-    '— Clowder AI 7-tool memory family —',
+    '— Baiyuxi Agent Studio 7-tool memory family —',
     '  search_evidence: semantic / fuzzy find (lexical/semantic/hybrid)',
     '  graph_resolve: precise anchor / relations (this tool)',
     '  list_recent: zero-prior / scan recent',
@@ -221,14 +221,14 @@ function crossReferenceFooter(): string {
 
 export const graphTools = [
   {
-    name: 'cat_cafe_graph_resolve',
+    name: 'agent_studio_graph_resolve',
     description: [
       'Drill into the knowledge graph by anchor or fuzzy query.',
       'Use when: you have a precise anchor (F186) and want neighbors/edges, OR a fuzzy term and need candidate anchors.',
       'Not for: pure semantic search → use search_evidence. Scanning recent activity → use list_recent.',
       'Depth tip: depth>=2 without a relations filter can trigger hub fan-out around super-hubs (F102/F188). Prefer depth=1 first, or pass relations to narrow traversal.',
       '',
-      'RANKING (F200 live): Edge weights incorporate consumption frequency — paths cats traverse more often rank higher in candidate ordering. Constitutional edges are immune to demotion.',
+      'RANKING (F200 live): Edge weights incorporate consumption frequency — paths agents traverse more often rank higher in candidate ordering. Constitutional edges are immune to demotion.',
       '',
       'v1 limitation (KD-8): does NOT accept collection scoping params. Visibility is server-derived from agent identity. Future versions may add dimension/collections after server-side identity wiring lands.',
     ].join('\n'),

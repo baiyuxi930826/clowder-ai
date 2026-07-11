@@ -5,13 +5,13 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('canViewMessage', () => {
   let canViewMessage;
 
   beforeEach(async () => {
-    ({ canViewMessage } = await import('../dist/domains/cats/services/stores/visibility.js'));
+    ({ canViewMessage } = await import('../dist/domains/agents/services/stores/visibility.js'));
   });
 
   test('user always sees everything', () => {
@@ -25,28 +25,28 @@ describe('canViewMessage', () => {
     assert.equal(canViewMessage(unrevealedWhisper, viewer), true);
   });
 
-  test('public messages visible to all cats', () => {
-    const viewer = { type: 'cat', catId: 'opus' };
+  test('public messages visible to all agents', () => {
+    const viewer = { type: 'agent', agentId: 'opus' };
     assert.equal(canViewMessage({ visibility: 'public' }, viewer), true);
     assert.equal(canViewMessage({}, viewer), true); // undefined = public
   });
 
   test('whisper visible only to recipients', () => {
     const whisper = { visibility: 'whisper', whisperTo: ['opus', 'gemini'] };
-    assert.equal(canViewMessage(whisper, { type: 'cat', catId: 'opus' }), true);
-    assert.equal(canViewMessage(whisper, { type: 'cat', catId: 'gemini' }), true);
-    assert.equal(canViewMessage(whisper, { type: 'cat', catId: 'codex' }), false);
+    assert.equal(canViewMessage(whisper, { type: 'agent', agentId: 'opus' }), true);
+    assert.equal(canViewMessage(whisper, { type: 'agent', agentId: 'gemini' }), true);
+    assert.equal(canViewMessage(whisper, { type: 'agent', agentId: 'codex' }), false);
   });
 
   test('revealed whisper visible to all', () => {
     const revealed = { visibility: 'whisper', whisperTo: ['opus'], revealedAt: Date.now() };
-    assert.equal(canViewMessage(revealed, { type: 'cat', catId: 'opus' }), true);
-    assert.equal(canViewMessage(revealed, { type: 'cat', catId: 'codex' }), true);
+    assert.equal(canViewMessage(revealed, { type: 'agent', agentId: 'opus' }), true);
+    assert.equal(canViewMessage(revealed, { type: 'agent', agentId: 'codex' }), true);
   });
 
-  test('whisper with empty whisperTo is invisible to all cats', () => {
+  test('whisper with empty whisperTo is invisible to all agents', () => {
     const whisper = { visibility: 'whisper' }; // no whisperTo
-    assert.equal(canViewMessage(whisper, { type: 'cat', catId: 'opus' }), false);
+    assert.equal(canViewMessage(whisper, { type: 'agent', agentId: 'opus' }), false);
   });
 });
 
@@ -55,14 +55,14 @@ describe('MessageStore whisper', () => {
   let store;
 
   beforeEach(async () => {
-    ({ MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js'));
+    ({ MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js'));
     store = new MessageStore();
   });
 
   test('append stores visibility and whisperTo', () => {
     const msg = store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'secret message',
       mentions: ['opus'],
       timestamp: Date.now(),
@@ -78,7 +78,7 @@ describe('MessageStore whisper', () => {
   test('revealWhispers sets revealedAt on all whispers in thread', () => {
     store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'public msg',
       mentions: [],
       timestamp: 1000,
@@ -86,7 +86,7 @@ describe('MessageStore whisper', () => {
     });
     store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'whisper 1',
       mentions: ['opus'],
       timestamp: 2000,
@@ -96,7 +96,7 @@ describe('MessageStore whisper', () => {
     });
     store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'whisper 2',
       mentions: ['codex'],
       timestamp: 3000,
@@ -106,7 +106,7 @@ describe('MessageStore whisper', () => {
     });
     store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'other thread whisper',
       mentions: ['opus'],
       timestamp: 4000,
@@ -136,7 +136,7 @@ describe('MessageStore whisper', () => {
   test('revealWhispers is idempotent', () => {
     store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'whisper',
       mentions: ['opus'],
       timestamp: 1000,

@@ -134,33 +134,33 @@ test('MetricsSnapshotStore: clear removes all', () => {
 
 test('parsePrometheusText: parses gauge/counter lines', () => {
   const text = [
-    '# HELP cat_cafe_invocations_total Total invocations',
-    '# TYPE cat_cafe_invocations_total counter',
-    'cat_cafe_invocations_total{agent_id="ragdoll"} 42',
-    'cat_cafe_invocations_total{agent_id="maine-coon"} 7',
+    '# HELP agent_studio_invocations_total Total invocations',
+    '# TYPE agent_studio_invocations_total counter',
+    'agent_studio_invocations_total{agent_id="lead-architect"} 42',
+    'agent_studio_invocations_total{agent_id="code-reviewer"} 7',
     '# HELP process_uptime_seconds Process uptime',
     '# TYPE process_uptime_seconds gauge',
     'process_uptime_seconds 3600.5',
   ].join('\n');
 
   const metrics = parsePrometheusText(text);
-  assert.equal(metrics['cat_cafe_invocations_total{agent_id="ragdoll"}'], 42);
-  assert.equal(metrics['cat_cafe_invocations_total{agent_id="maine-coon"}'], 7);
+  assert.equal(metrics['agent_studio_invocations_total{agent_id="lead-architect"}'], 42);
+  assert.equal(metrics['agent_studio_invocations_total{agent_id="code-reviewer"}'], 7);
   assert.equal(metrics['process_uptime_seconds'], 3600.5);
 });
 
 test('parsePrometheusText: skips _bucket, _count, _sum lines', () => {
   const text = [
-    'cat_cafe_duration_bucket{le="0.5"} 10',
-    'cat_cafe_duration_bucket{le="1"} 20',
-    'cat_cafe_duration_count{} 30',
-    'cat_cafe_duration_sum{} 45.5',
-    'cat_cafe_active_sessions 5',
+    'agent_studio_duration_bucket{le="0.5"} 10',
+    'agent_studio_duration_bucket{le="1"} 20',
+    'agent_studio_duration_count{} 30',
+    'agent_studio_duration_sum{} 45.5',
+    'agent_studio_active_sessions 5',
   ].join('\n');
 
   const metrics = parsePrometheusText(text);
   assert.equal(Object.keys(metrics).length, 1);
-  assert.equal(metrics['cat_cafe_active_sessions'], 5);
+  assert.equal(metrics['agent_studio_active_sessions'], 5);
 });
 
 test('parsePrometheusText: handles empty and comment-only input', () => {

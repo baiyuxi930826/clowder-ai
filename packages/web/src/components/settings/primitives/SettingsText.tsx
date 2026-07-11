@@ -11,9 +11,9 @@ const variantMap: Record<TextVariant, string> = {
 };
 
 const toneMap: Record<TextTone, string> = {
-  default: 'text-cafe',
-  secondary: 'text-cafe-secondary',
-  muted: 'text-cafe-muted',
+  default: 'text-studio',
+  secondary: 'text-studio-secondary',
+  muted: 'text-studio-muted',
   emerald: 'text-conn-emerald-text',
   green: 'text-conn-green-text',
   amber: 'text-conn-amber-text',

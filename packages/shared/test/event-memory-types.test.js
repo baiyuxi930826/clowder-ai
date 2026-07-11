@@ -6,14 +6,14 @@ import { describe, it } from 'node:test';
  *
  * Source of truth: docs/discussions/2026-06-06-f227-design-gate.md
  *   "新增 EventMemory typed model，使用终态 10 字段：
- *    type, trigger, cat, threadId, messageId, timestamp, summary,
+ *    type, trigger, agent, threadId, messageId, timestamp, summary,
  *    cognitiveTransition, relatedHarness, confidence."
  * cognitiveTransition / relatedHarness are nullable but the KEY must exist
  * (terminal 10-field shape — writers must explicitly say "no transition" = null,
  * not forget the field).
  */
 
-const TRIGGERS = ['human_brake', 'cat_brake', 'cat_shout', 'flywheel_selffix', 'lesson_settle'];
+const TRIGGERS = ['human_brake', 'agent_brake', 'agent_shout', 'flywheel_selffix', 'lesson_settle'];
 const TRANSITIONS = [
   'user_brake',
   'self_brake',
@@ -32,7 +32,7 @@ function validRecord() {
   return {
     type: 'scaffold',
     trigger: 'human_brake',
-    cat: 'cat-opus',
+    agent: 'agent-opus',
     threadId: 'thread_abc123',
     messageId: 'msg_xyz789',
     timestamp: 1717650000000,
@@ -112,7 +112,7 @@ describe('F227: EventMemory types', () => {
     const ALL_FIELDS = [
       'type',
       'trigger',
-      'cat',
+      'agent',
       'threadId',
       'messageId',
       'timestamp',

@@ -11,7 +11,7 @@ import { formInputClass } from './mcp-form-helpers';
 
 const CLIENT_OPTIONS: BuiltinAccountClient[] = ['anthropic', 'openai', 'google', 'kimi', 'dare', 'opencode'];
 
-/** Suggested models per client — kept in sync with cat-template.json clientDefaults. */
+/** Suggested models per client — kept in sync with agent-template.json clientDefaults. */
 const MODEL_SUGGESTIONS: Partial<Record<BuiltinAccountClient, string[]>> = {
   anthropic: [
     'claude-sonnet-4-6',
@@ -91,7 +91,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
 
   /** POSIX env var key: must start with uppercase or _, rest alphanumeric + _. */
   const ENV_KEY_RE = /^[A-Z_][A-Za-z0-9_]*$/;
-  const isValidEnvKey = (k: string) => ENV_KEY_RE.test(k) && !k.startsWith('CAT_CAFE_');
+  const isValidEnvKey = (k: string) => ENV_KEY_RE.test(k) && !k.startsWith('AGENT_STUDIO_');
 
   /** Build envVars Record from entries, filtering empty/invalid/reserved keys. */
   const buildEnvVars = (): Record<string, string> | undefined => {
@@ -222,7 +222,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-full p-1 text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary"
+            className="rounded-full p-1 text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary"
             aria-label="关闭"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -231,8 +231,8 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
           </button>
         </div>
 
-        <p className="mb-1 text-xs text-cafe-muted">{isEdit ? '编辑账户' : '系统配置 > 账户配置 > 添加认证'}</p>
-        <h4 className="mb-4 text-base font-semibold text-cafe">{isEdit ? '编辑账户认证' : '添加账户认证'}</h4>
+        <p className="mb-1 text-xs text-studio-muted">{isEdit ? '编辑账户' : '系统配置 > 账户配置 > 添加认证'}</p>
+        <h4 className="mb-4 text-base font-semibold text-studio">{isEdit ? '编辑账户认证' : '添加账户认证'}</h4>
 
         {/* Mode toggle */}
         <div
@@ -242,7 +242,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
             type="button"
             onClick={() => !isEdit && setAuthMode('oauth')}
             className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${
-              isOAuth ? 'bg-cafe-accent text-[var(--cafe-surface)] shadow-sm' : 'text-cafe-secondary'
+              isOAuth ? 'bg-studio-accent text-[var(--studio-surface)] shadow-sm' : 'text-studio-secondary'
             } ${isEdit ? 'cursor-not-allowed' : !isOAuth ? 'hover:bg-[var(--console-hover-bg)]' : ''}`}
             disabled={isEdit}
           >
@@ -252,7 +252,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
             type="button"
             onClick={() => !isEdit && setAuthMode('api_key')}
             className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${
-              !isOAuth ? 'bg-cafe-accent text-[var(--cafe-surface)] shadow-sm' : 'text-cafe-secondary'
+              !isOAuth ? 'bg-studio-accent text-[var(--studio-surface)] shadow-sm' : 'text-studio-secondary'
             } ${isEdit ? 'cursor-not-allowed' : isOAuth ? 'hover:bg-[var(--console-hover-bg)]' : ''}`}
             disabled={isEdit}
           >
@@ -263,7 +263,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
         <div className="space-y-3" data-guide-id="accounts.create-details">
           {/* 账号名称 — always shown */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-cafe-secondary">账号名称</label>
+            <label className="mb-1 block text-xs font-medium text-studio-secondary">账号名称</label>
             <input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -275,7 +275,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
           {/* OAuth mode: Client dropdown */}
           {isOAuth && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-cafe-secondary">Client</label>
+              <label className="mb-1 block text-xs font-medium text-studio-secondary">Client</label>
               {initialClientId ? (
                 <p className={formInputClass}>{builtinClientLabel(initialClientId)}</p>
               ) : (
@@ -298,7 +298,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
           {!isOAuth && (
             <>
               <div>
-                <label className="mb-1 block text-xs font-medium text-cafe-secondary">API 服务地址 (Base URL)</label>
+                <label className="mb-1 block text-xs font-medium text-studio-secondary">API 服务地址 (Base URL)</label>
                 <input
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
@@ -307,7 +307,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-cafe-secondary">
+                <label className="mb-1 block text-xs font-medium text-studio-secondary">
                   API Key{isEdit && '（留空保持不变）'}
                 </label>
                 <input
@@ -327,7 +327,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
 
           {/* 可用模型 */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-cafe-secondary">可用模型</label>
+            <label className="mb-1 block text-xs font-medium text-studio-secondary">可用模型</label>
             <TagEditor
               tags={models}
               tone="purple"
@@ -341,7 +341,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
             {isOAuth &&
               (MODEL_SUGGESTIONS[initialClientId ?? clientId] ?? []).filter((m) => !models.includes(m)).length > 0 && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  <span className="text-micro text-cafe-muted">推荐</span>
+                  <span className="text-micro text-studio-muted">推荐</span>
                   {(MODEL_SUGGESTIONS[initialClientId ?? clientId] ?? [])
                     .filter((m) => !models.includes(m))
                     .map((m) => (
@@ -349,7 +349,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                         key={m}
                         type="button"
                         onClick={() => setModels([...models, m])}
-                        className="rounded-full border border-dashed border-[var(--console-border-soft)] px-2 py-0.5 text-micro text-cafe-secondary transition hover:border-cafe-accent hover:text-cafe-accent"
+                        className="rounded-full border border-dashed border-[var(--console-border-soft)] px-2 py-0.5 text-micro text-studio-secondary transition hover:border-studio-accent hover:text-studio-accent"
                       >
                         + {m}
                       </button>
@@ -363,15 +363,15 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
             <button
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full items-center gap-1 px-3 py-2 text-xs font-medium text-cafe-secondary hover:bg-[var(--console-card-bg)]"
+              className="flex w-full items-center gap-1 px-3 py-2 text-xs font-medium text-studio-secondary hover:bg-[var(--console-card-bg)]"
             >
               <span className="text-micro">{advancedOpen ? '\u25BE' : '\u25B8'}</span>
               高级配置 (可选)
             </button>
             {advancedOpen && (
               <div className="console-divider-t px-3 pb-3 pt-2">
-                <p className="mb-2 text-micro text-cafe-muted">
-                  自定义环境变量，启动 agent 时注入子进程 (CAT_CAFE_ 前缀为保留变量)
+                <p className="mb-2 text-micro text-studio-muted">
+                  自定义环境变量，启动 agent 时注入子进程 (AGENT_STUDIO_ 前缀为保留变量)
                 </p>
                 <div className="space-y-1.5">
                   {envEntries.map((entry, i) => (
@@ -392,7 +392,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                           }`}
                         />
                       </div>
-                      <span className="text-micro text-cafe-muted">=</span>
+                      <span className="text-micro text-studio-muted">=</span>
                       <div className="min-w-0 flex-1">
                         <input
                           value={entry.value}
@@ -408,7 +408,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                       <button
                         type="button"
                         onClick={() => setEnvEntries(envEntries.filter((_, j) => j !== i))}
-                        className="text-xs text-cafe-muted hover:text-semantic-critical"
+                        className="text-xs text-studio-muted hover:text-semantic-critical"
                         title="删除"
                       >
                         <HubIcon name="trash" className="h-3.5 w-3.5" />
@@ -417,7 +417,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                   ))}
                   {envEntries.some((e) => e.key.trim() && !isValidEnvKey(e.key.trim())) && (
                     <p className="text-micro text-semantic-critical">
-                      {envEntries.some((e) => e.key.trim().startsWith('CAT_CAFE_')) ? 'CAT_CAFE_ 前缀为系统保留；' : ''}
+                      {envEntries.some((e) => e.key.trim().startsWith('AGENT_STUDIO_')) ? 'AGENT_STUDIO_ 前缀为系统保留；' : ''}
                       变量名须以大写字母或下划线开头，仅含 A-Z、0-9、_
                     </p>
                   )}
@@ -425,7 +425,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                 <button
                   type="button"
                   onClick={() => setEnvEntries([...envEntries, { key: '', value: '' }])}
-                  className="mt-2 text-micro font-medium text-cafe-accent hover:text-cafe-accent-hover"
+                  className="mt-2 text-micro font-medium text-studio-accent hover:text-studio-accent-hover"
                 >
                   + 添加变量
                 </button>
@@ -443,7 +443,7 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
             data-guide-id="accounts.create-submit"
             onClick={handleSubmit}
             disabled={saving || !canSubmit}
-            className="rounded-lg bg-cafe-accent px-5 py-2 text-sm font-semibold text-[var(--cafe-surface)] transition hover:bg-cafe-accent-hover disabled:opacity-50"
+            className="rounded-lg bg-studio-accent px-5 py-2 text-sm font-semibold text-[var(--studio-surface)] transition hover:bg-studio-accent-hover disabled:opacity-50"
           >
             {saving ? '保存中...' : '保存'}
           </button>

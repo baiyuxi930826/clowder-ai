@@ -1,6 +1,6 @@
 'use client';
 
-import type { MarketplaceSearchResult } from '@cat-cafe/shared';
+import type { MarketplaceSearchResult } from '@agent-studio/shared';
 import { EcosystemBadge, TrustBadge } from './marketplace-badges';
 
 export function ArtifactCard({
@@ -16,16 +16,16 @@ export function ArtifactCard({
       className="w-full rounded-xl bg-[var(--console-card-bg)] p-4 text-left shadow-[0_8px_22px_rgba(43,33,26,0.04)] transition-shadow hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold text-cafe">{result.displayName}</span>
+        <span className="text-sm font-semibold text-studio">{result.displayName}</span>
         <div className="flex shrink-0 items-center gap-1.5">
           <EcosystemBadge ecosystem={result.ecosystem} />
           <TrustBadge level={result.trustLevel} />
         </div>
       </div>
 
-      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-cafe-secondary">{result.componentSummary}</p>
+      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-studio-secondary">{result.componentSummary}</p>
 
-      <div className="mt-2 flex items-center justify-between text-micro text-cafe-muted">
+      <div className="mt-2 flex items-center justify-between text-micro text-studio-muted">
         <span>{result.sourceLocator}</span>
         {result.publisherIdentity && <span>{result.publisherIdentity}</span>}
       </div>

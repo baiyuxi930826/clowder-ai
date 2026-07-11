@@ -12,20 +12,20 @@ describe('LimbLeaseManager', () => {
   it('acquire returns lease for unleased capability', () => {
     const lease = manager.acquire('opus', 'iphone-1', 'camera');
     assert.ok(lease);
-    assert.equal(lease.catId, 'opus');
+    assert.equal(lease.agentId, 'opus');
     assert.equal(lease.nodeId, 'iphone-1');
     assert.equal(lease.capability, 'camera');
     assert.equal(lease.renewCount, 0);
     assert.ok(lease.leaseId);
   });
 
-  it('acquire returns null when already leased by another cat', () => {
+  it('acquire returns null when already leased by another agent', () => {
     manager.acquire('opus', 'iphone-1', 'camera');
     const lease = manager.acquire('codex', 'iphone-1', 'camera');
     assert.equal(lease, null);
   });
 
-  it('acquire succeeds when leased by same cat (idempotent)', () => {
+  it('acquire succeeds when leased by same agent (idempotent)', () => {
     const first = manager.acquire('opus', 'iphone-1', 'camera');
     const second = manager.acquire('opus', 'iphone-1', 'camera');
     assert.equal(first.leaseId, second.leaseId);
@@ -36,7 +36,7 @@ describe('LimbLeaseManager', () => {
     await new Promise((r) => setTimeout(r, 120)); // wait for expiry
     const lease = manager.acquire('codex', 'iphone-1', 'camera');
     assert.ok(lease);
-    assert.equal(lease.catId, 'codex');
+    assert.equal(lease.agentId, 'codex');
   });
 
   it('release frees the lease', () => {
@@ -46,7 +46,7 @@ describe('LimbLeaseManager', () => {
 
     const newLease = manager.acquire('codex', 'iphone-1', 'camera');
     assert.ok(newLease);
-    assert.equal(newLease.catId, 'codex');
+    assert.equal(newLease.agentId, 'codex');
   });
 
   it('renew extends expiry', () => {
@@ -74,13 +74,13 @@ describe('LimbLeaseManager', () => {
     assert.equal(manager.size, 0);
   });
 
-  it('releaseAllByCat clears all leases for a cat', () => {
+  it('releaseAllByAgent clears all leases for a agent', () => {
     manager.acquire('opus', 'iphone-1', 'camera');
     manager.acquire('opus', 'server-1', 'gpu_render');
     manager.acquire('codex', 'iphone-1', 'location');
     assert.equal(manager.size, 3);
 
-    const released = manager.releaseAllByCat('opus');
+    const released = manager.releaseAllByAgent('opus');
     assert.equal(released.length, 2);
     assert.equal(manager.size, 1); // codex's lease remains
   });

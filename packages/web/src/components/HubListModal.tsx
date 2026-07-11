@@ -97,16 +97,16 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
       }}
       data-testid="hub-list-modal"
     >
-      <div className="bg-cafe-surface rounded-2xl shadow-xl w-[520px] max-h-[80vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-cafe-subtle">
+      <div className="bg-studio-surface rounded-2xl shadow-xl w-[520px] max-h-[80vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-studio-subtle">
           <div className="flex items-center gap-2.5">
             <HubIcon className="w-5 h-5 text-[var(--semantic-info)]" />
-            <span className="text-lg font-semibold text-cafe">IM Hub</span>
+            <span className="text-lg font-semibold text-studio">IM Hub</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-cafe-muted hover:text-cafe-secondary transition-colors"
+            className="text-studio-muted hover:text-studio-secondary transition-colors"
             data-testid="hub-list-close"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -115,12 +115,12 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
           </button>
         </div>
 
-        <div className="flex border-b border-cafe-subtle px-6" data-testid="hub-tabs">
+        <div className="flex border-b border-studio-subtle px-6" data-testid="hub-tabs">
           <button
             type="button"
             onClick={() => setActiveTab('threads')}
             className={`px-4 py-2.5 text-sm font-medium transition-colors relative ${
-              activeTab === 'threads' ? 'text-[var(--semantic-info)]' : 'text-cafe-secondary hover:text-cafe-secondary'
+              activeTab === 'threads' ? 'text-[var(--semantic-info)]' : 'text-studio-secondary hover:text-studio-secondary'
             }`}
             data-testid="hub-tab-threads"
           >
@@ -133,7 +133,7 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
             type="button"
             onClick={() => setActiveTab('config')}
             className={`px-4 py-2.5 text-sm font-medium transition-colors relative ${
-              activeTab === 'config' ? 'text-[var(--semantic-info)]' : 'text-cafe-secondary hover:text-cafe-secondary'
+              activeTab === 'config' ? 'text-[var(--semantic-info)]' : 'text-studio-secondary hover:text-studio-secondary'
             }`}
             data-testid="hub-tab-config"
             data-guide-id="im-hub.config-tab"
@@ -149,7 +149,7 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
             className={`px-4 py-2.5 text-sm font-medium transition-colors relative ${
               activeTab === 'permissions'
                 ? 'text-[var(--semantic-info)]'
-                : 'text-cafe-secondary hover:text-cafe-secondary'
+                : 'text-studio-secondary hover:text-studio-secondary'
             }`}
             data-testid="hub-tab-permissions"
           >
@@ -171,8 +171,8 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
                     onClick={() => setPermConnector(c.id)}
                     className={`px-3 py-1 text-xs rounded-full transition-colors ${
                       permConnector === c.id
-                        ? 'bg-conn-blue-text text-[var(--cafe-surface)]'
-                        : 'bg-cafe-surface-elevated text-cafe-secondary hover:bg-cafe-surface-elevated'
+                        ? 'bg-conn-blue-text text-[var(--studio-surface)]'
+                        : 'bg-studio-surface-elevated text-studio-secondary hover:bg-studio-surface-elevated'
                     }`}
                     data-testid={`perm-connector-${c.id}`}
                   >
@@ -189,7 +189,7 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
           ) : activeTab === 'threads' ? (
             <div className="space-y-4">
               {isLoading ? (
-                <p className="text-center text-cafe-muted py-8 text-sm">加载中...</p>
+                <p className="text-center text-studio-muted py-8 text-sm">加载中...</p>
               ) : loadError ? (
                 <div
                   className="rounded-xl border border-conn-red-ring bg-conn-red-bg px-4 py-3 text-sm text-conn-red-text"
@@ -199,13 +199,13 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
                   {loadError}
                 </div>
               ) : hubThreads.length === 0 ? (
-                <p className="text-center text-cafe-muted py-8 text-sm">
+                <p className="text-center text-studio-muted py-8 text-sm">
                   还没有 IM Hub。从飞书/Telegram 发送消息建立绑定后，命令将自动路由到专用 Hub thread。
                 </p>
               ) : (
                 Array.from(grouped.entries()).map(([connectorId, threads]) => (
                   <div key={connectorId}>
-                    <div className="text-xs font-semibold text-cafe-secondary uppercase tracking-wide mb-2">
+                    <div className="text-xs font-semibold text-studio-secondary uppercase tracking-wide mb-2">
                       {CONNECTOR_LABELS[connectorId] ?? connectorId} Hub
                     </div>
                     <div className="space-y-2">
@@ -220,12 +220,12 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
                             className={`w-full text-left p-3 rounded-xl border transition-colors ${
                               isCurrent
                                 ? 'border-[var(--semantic-info)] bg-conn-blue-bg opacity-60 cursor-default'
-                                : 'border-cafe bg-cafe-surface-elevated hover:bg-cafe-surface-elevated'
+                                : 'border-studio bg-studio-surface-elevated hover:bg-studio-surface-elevated'
                             }`}
                             data-testid={`hub-item-${t.id}`}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-base font-medium text-cafe">
+                              <span className="text-base font-medium text-studio">
                                 {t.title ?? `${CONNECTOR_LABELS[connectorId] ?? connectorId} IM Hub`}
                               </span>
                               {isCurrent && (
@@ -235,10 +235,10 @@ export function HubListModal({ open, onClose, currentThreadId }: HubListModalPro
                               )}
                             </div>
                             {t.externalChatId && (
-                              <div className="text-xs text-cafe-muted mt-1 truncate">{t.externalChatId}</div>
+                              <div className="text-xs text-studio-muted mt-1 truncate">{t.externalChatId}</div>
                             )}
                             {t.lastCommandAt && (
-                              <div className="text-xs text-cafe-muted mt-0.5">
+                              <div className="text-xs text-studio-muted mt-0.5">
                                 最近命令 {formatRelativeTime(t.lastCommandAt)}
                               </div>
                             )}

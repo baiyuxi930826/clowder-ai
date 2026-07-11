@@ -34,8 +34,8 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useCafeTheme', () => ({
-  useCafeTheme: () => ({ toggleTheme: vi.fn(), resolvedTheme: 'light' }),
+vi.mock('@/hooks/useStudioTheme', () => ({
+  useStudioTheme: () => ({ toggleTheme: vi.fn(), resolvedTheme: 'light' }),
 }));
 
 vi.mock('@/hooks/usePinnedSections', () => ({

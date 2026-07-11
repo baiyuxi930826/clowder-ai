@@ -1,7 +1,7 @@
 /**
  * ConciergeReplyValidator (F229 KD-17 + Phase B)
  *
- * Post-processes duty cat reply text:
+ * Post-processes duty agent reply text:
  * - Scans for [跳过去 R{n}] and [原地看 R{n}] markers
  * - Scans for <!-- triage-plan --> blocks (Phase B: TriagePlan extraction)
  * - Looks up HandleMap → validates anchor exists
@@ -12,10 +12,10 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import type { TriagePlanIntent, TriagePlanTarget } from '@cat-cafe/shared';
+import type { TriagePlanIntent, TriagePlanTarget } from '@agent-studio/shared';
 import type { IConciergeHandleMapStore } from './ConciergeHandleMapStore.js';
 import type { IConciergeTriagePlanStore } from './ConciergeTriagePlanStore.js';
-import { resolveTargetCats, type TargetCatsResolverDeps } from './concierge-target-cats-resolver.js';
+import { resolveTargetAgents, type TargetAgentsResolverDeps } from './concierge-target-agents-resolver.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,7 +35,7 @@ export interface ConciergeAction {
     planId?: string;
     intent?: string;
     summary?: string;
-    targetCats?: string[];
+    targetAgents?: string[];
   };
 }
 
@@ -80,9 +80,9 @@ function shouldSkipAction(
 // ---------------------------------------------------------------------------
 
 /**
- * Extract concierge CardBlock actions from duty cat reply text.
+ * Extract concierge CardBlock actions from duty agent reply text.
  *
- * @param replyText - raw reply text from the duty cat
+ * @param replyText - raw reply text from the duty agent
  * @param threadId - concierge thread ID (HandleMap scope)
  * @param store - HandleMap store for anchor lookups
  * @returns actions array ready to inject into CardBlock (may be empty)
@@ -142,14 +142,14 @@ const FALLBACK_MAX_ACTIONS = 8;
 /**
  * Build concierge CardBlock actions with KD-19 fallback (AC-A3 robustness).
  *
- * Marker-first: if the duty cat used [跳过去/原地看 Rn] markers, honor its curation
+ * Marker-first: if the duty agent used [跳过去/原地看 Rn] markers, honor its curation
  * (sonnet-class compliance) and return only those actions.
  *
- * Fallback: if the duty cat produced NO usable marker actions (gemini-class
+ * Fallback: if the duty agent produced NO usable marker actions (gemini-class
  * non-compliance — knows the protocol but ignores it, per KD-19 alpha comparison),
  * surface ALL thread-type handles from the HandleMap as a "related records"
  * clickable list. AC-A3 (the goldfish-memory use case) must not depend on duty
- * cat marker compliance.
+ * agent marker compliance.
  *
  * Non-thread handles (feature/doc) are skipped — only real threads are navigable.
  * Markers remain a bonus (in-body precise highlight is a Phase B enhancement).
@@ -227,7 +227,7 @@ export interface TriagePlanExtractionDeps {
   triagePlanStore: IConciergeTriagePlanStore;
   userId: string;
   sourceMessageId: string;
-  targetCatsResolverDeps?: TargetCatsResolverDeps;
+  targetAgentsResolverDeps?: TargetAgentsResolverDeps;
 }
 
 function parseHandleReference(value: string | undefined): string | undefined {
@@ -235,25 +235,25 @@ function parseHandleReference(value: string | undefined): string | undefined {
   return normalized && /^R\d+$/.test(normalized) ? normalized : undefined;
 }
 
-function parseExplicitTargetCats(value: string | undefined): string[] | undefined {
+function parseExplicitTargetAgents(value: string | undefined): string[] | undefined {
   if (!value) return undefined;
-  const cats = value
+  const agents = value
     .split(/[\s,，、]+/)
     .map((item) => item.trim().replace(/^@/, ''))
     .filter(Boolean);
-  return cats.length > 0 ? Array.from(new Set(cats)) : undefined;
+  return agents.length > 0 ? Array.from(new Set(agents)) : undefined;
 }
 
 async function resolveTriageTarget(
   intent: TriagePlanIntent,
   targetRaw: string | undefined,
-  targetCatsRaw: string | undefined,
+  targetAgentsRaw: string | undefined,
   conciergeThreadId: string,
   handleMapStore: IConciergeHandleMapStore,
   deps: TriagePlanExtractionDeps,
 ): Promise<{ target: TriagePlanTarget; label: string } | null> {
   if (intent === 'relay') {
-    return resolveRelayTarget(targetRaw, targetCatsRaw, conciergeThreadId, handleMapStore, deps);
+    return resolveRelayTarget(targetRaw, targetAgentsRaw, conciergeThreadId, handleMapStore, deps);
   }
   if (intent === 'go') {
     return resolveGoTarget(targetRaw, conciergeThreadId, handleMapStore);
@@ -272,7 +272,7 @@ async function resolveGoTarget(
 
 async function resolveRelayTarget(
   targetRaw: string | undefined,
-  targetCatsRaw: string | undefined,
+  targetAgentsRaw: string | undefined,
   conciergeThreadId: string,
   handleMapStore: IConciergeHandleMapStore,
   deps: TriagePlanExtractionDeps,
@@ -280,21 +280,21 @@ async function resolveRelayTarget(
   const anchor = await lookupThreadAnchor(targetRaw, conciergeThreadId, handleMapStore);
   if (!anchor) return null;
 
-  const explicitCats = parseExplicitTargetCats(targetCatsRaw);
-  const resolved = deps.targetCatsResolverDeps
-    ? await resolveTargetCats(explicitCats, anchor.threadId, deps.targetCatsResolverDeps)
-    : { targetCats: explicitCats ?? [], needsSelection: !(explicitCats && explicitCats.length > 0) };
+  const explicitAgents = parseExplicitTargetAgents(targetAgentsRaw);
+  const resolved = deps.targetAgentsResolverDeps
+    ? await resolveTargetAgents(explicitAgents, anchor.threadId, deps.targetAgentsResolverDeps)
+    : { targetAgents: explicitAgents ?? [], needsSelection: !(explicitAgents && explicitAgents.length > 0) };
   if (resolved.needsSelection) {
-    if (resolved.targetCats.length === 0) return null;
+    if (resolved.targetAgents.length === 0) return null;
     return {
-      target: { threadId: anchor.threadId, threadTitle: anchor.title, candidateCats: resolved.targetCats },
+      target: { threadId: anchor.threadId, threadTitle: anchor.title, candidateAgents: resolved.targetAgents },
       label: anchor.title,
     };
   }
-  if (resolved.targetCats.length === 0) return null;
+  if (resolved.targetAgents.length === 0) return null;
 
   return {
-    target: { threadId: anchor.threadId, threadTitle: anchor.title, targetCats: resolved.targetCats },
+    target: { threadId: anchor.threadId, threadTitle: anchor.title, targetAgents: resolved.targetAgents },
     label: anchor.title,
   };
 }
@@ -322,16 +322,16 @@ function buildTriageConfirmActions(
   label: string,
   summary: string,
 ): ConciergeAction[] {
-  if (intent === 'relay' && target.candidateCats?.length && !target.targetCats?.length) {
-    return target.candidateCats.map((catId) => ({
+  if (intent === 'relay' && target.candidateAgents?.length && !target.targetAgents?.length) {
+    return target.candidateAgents.map((agentId) => ({
       action: 'concierge_triage_confirm',
-      label: `确认传话给 @${catId}：${label}`.trim(),
+      label: `确认传话给 @${agentId}：${label}`.trim(),
       payload: {
         planId,
         intent,
         summary,
         ...(target.threadId ? { threadId: target.threadId } : {}),
-        targetCats: [catId],
+        targetAgents: [agentId],
       },
     }));
   }
@@ -354,11 +354,11 @@ function buildTriageConfirmActions(
         intent,
         summary,
         ...(target.threadId ? { threadId: target.threadId } : {}),
-        // Note: do NOT include targetCats here for uniquely-resolved targets.
-        // The plan already stores target.targetCats in Redis; the server uses it directly.
+        // Note: do NOT include targetAgents here for uniquely-resolved targets.
+        // The plan already stores target.targetAgents in Redis; the server uses it directly.
         // Including it causes the frontend to echo it back, triggering 422 because
-        // validateSelectedTargetCats checks candidateCats (empty for unique resolution).
-        // Only the multi-candidate branch (line 325-337 above) needs targetCats in payload.
+        // validateSelectedTargetAgents checks candidateAgents (empty for unique resolution).
+        // Only the multi-candidate branch (line 325-337 above) needs targetAgents in payload.
       },
     },
   ];
@@ -378,7 +378,7 @@ export function extractTriagePlanIdsFromActions(actions: ConciergeAction[]): str
 }
 
 /**
- * Extract TriagePlan from duty cat reply text (Phase B).
+ * Extract TriagePlan from duty agent reply text (Phase B).
  *
  * Parses `<!-- triage-plan -->` markers, creates a proposed TriagePlan in the store,
  * and returns confirm/cancel card actions for injection.
@@ -397,7 +397,7 @@ export async function extractTriagePlanActions(
   const block = match[1];
   const intentRaw = parseTriageField(block, '意图');
   const targetRaw = parseTriageField(block, '目标');
-  const targetCatsRaw = parseTriageField(block, '目标猫');
+  const targetAgentsRaw = parseTriageField(block, '目标智能体');
   const originalText = parseTriageField(block, '原文');
   const summary = parseTriageField(block, '操作');
 
@@ -408,7 +408,7 @@ export async function extractTriagePlanActions(
   const resolvedTarget = await resolveTriageTarget(
     intent,
     targetRaw,
-    targetCatsRaw,
+    targetAgentsRaw,
     conciergeThreadId,
     handleMapStore,
     deps,

@@ -9,7 +9,7 @@ import { describe, test } from 'node:test';
 describe('WorklistRegistry: a2aTriggerMessageId (F121)', () => {
   test('a2aTriggerMessageId tracks trigger message through pushToWorklist', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-trigger-msg';
@@ -57,7 +57,7 @@ describe('WorklistRegistry: a2aTriggerMessageId (F121)', () => {
     // This mirrors what route-serial.ts does for response-text @mentions:
     // it directly sets a2aTriggerMessageId on the entry (not via pushToWorklist).
     const { registerWorklist, unregisterWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-response-text-trigger';
@@ -74,7 +74,7 @@ describe('WorklistRegistry: a2aTriggerMessageId (F121)', () => {
       assert.equal(entry.a2aTriggerMessageId.get('codex'), 'opus-msg-1');
       assert.equal(entry.a2aFrom.get('codex'), 'opus');
 
-      // Simulate: opus also @mentions sonnet (new cat, pushed to worklist)
+      // Simulate: opus also @mentions sonnet (new agent, pushed to worklist)
       entry.a2aTriggerMessageId.set('sonnet', storedMsgId);
       entry.a2aFrom.set('sonnet', 'opus');
       assert.equal(entry.a2aTriggerMessageId.get('sonnet'), 'opus-msg-1');
@@ -88,7 +88,7 @@ describe('WorklistRegistry: a2aTriggerMessageId (F121)', () => {
 
   test('original pending target does NOT get triggerMessageId overwritten', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-trigger-msg-original';

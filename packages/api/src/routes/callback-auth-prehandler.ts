@@ -5,9 +5,9 @@
  * verifies via InvocationRegistry, and decorates request.callbackAuth.
  */
 
-import type { AgentKeyVerifyResult, CallbackPrincipal } from '@cat-cafe/shared';
+import type { AgentKeyVerifyResult, CallbackPrincipal } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { InvocationRecord, VerifyResult } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationRecord, VerifyResult } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import type { CallbackAuthSystemMessageNotifier } from './callback-auth-system-message.js';
 import { recordCallbackAuthFailure, recordLegacyFallbackHit } from './callback-auth-telemetry.js';
 import { makeCallbackAuthError } from './callback-errors.js';
@@ -15,7 +15,7 @@ import { derivePrincipal } from './callback-scope-helpers.js';
 
 /**
  * F174 Phase D1: derive a concise tool name from the request URL for
- * `cat_cafe.callback_auth.failures{callback.tool}` attribute. Strips
+ * `agent_studio.callback_auth.failures{callback.tool}` attribute. Strips
  * `/api/callbacks/` prefix and any query string; returns `unknown` if
  * the URL doesn't follow the callback route shape (defensive default).
  */
@@ -36,7 +36,7 @@ export interface CallbackAuthRegistry {
   verify(invocationId: string, callbackToken: string): Promise<VerifyResult>;
   /**
    * F174 D2b-1: pure record read, ignoring TTL. Used by the in-context
-   * surface to recover threadId/catId/userId for the notifier even when
+   * surface to recover threadId/agentId/userId for the notifier even when
    * verify() has just deleted the record on `expired` (砚砚 P1 #1397
    * review — getRecord() also deletes on expired so it can't be used for
    * this purpose).
@@ -139,7 +139,7 @@ export function registerCallbackAuthHook(
         try {
           await options.notifier.notify({
             threadId: recordSnapshot.threadId,
-            catId: recordSnapshot.catId,
+            agentId: recordSnapshot.agentId,
             userId: recordSnapshot.userId,
             reason: result.reason,
             tool,

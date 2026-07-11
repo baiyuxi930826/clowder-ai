@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { delimiter, isAbsolute, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import {
@@ -44,6 +44,40 @@ function restoreEnv() {
       process.env[key] = value;
     }
   }
+}
+
+function resolvePosixShell() {
+  if (process.platform !== 'win32') return 'sh';
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  const candidates = [
+    process.env.SHELL,
+    process.env.BASH,
+    'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+    ...pathEntries.flatMap((entry) => {
+      const trimmed = entry.replace(/[\\/]$/, '');
+      return [`${trimmed}\\sh.exe`, `${trimmed}\\bash.exe`];
+    }),
+  ].filter(Boolean);
+
+  return candidates.find(
+    (candidate) =>
+      /\\(?:ba)?sh\.exe$/i.test(candidate) &&
+      existsSync(candidate) &&
+      !/\\(System32|WindowsApps)\\(?:ba)?sh\.exe$/i.test(candidate),
+  );
+}
+
+function readEnvViaShell(envFilePath, name) {
+  const shell = resolvePosixShell();
+  assert.ok(shell, 'A usable POSIX shell is required for env-file sourcing assertions');
+  return execFileSync(shell, ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$${name}"`], {
+    encoding: 'utf8',
+  }).trim();
 }
 
 describe('env-registry', () => {
@@ -220,7 +254,7 @@ describe('buildEnvSummary', () => {
     assert.ok(summary.length < ENV_VARS.length);
   });
 
-  it('hides per-cat runtime budget env vars from hub summary', () => {
+  it('hides per-agent runtime budget env vars from hub summary', () => {
     const summary = buildEnvSummary();
     assert.equal(
       summary.some((v) => v.name === 'CAT_OPUS_MAX_PROMPT_CHARS'),
@@ -244,8 +278,8 @@ describe('buildEnvSummary', () => {
 describe('GET /api/config/env-summary (route)', () => {
   it('projectRoot follows CAT_TEMPLATE_PATH directory when set', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-summary-'));
-    const templatePath = resolve(tempRoot, 'cat-template.json');
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-summary-'));
+    const templatePath = resolve(tempRoot, 'agent-template.json');
     writeFileSync(templatePath, '{}', 'utf8');
     setEnv('CAT_TEMPLATE_PATH', templatePath);
     const app = Fastify({ logger: false });
@@ -277,7 +311,7 @@ describe('GET /api/config/env-summary (route)', () => {
     assert.ok(dataDirs, 'paths.dataDirs should exist');
     for (const key of ['auditLogs', 'cliArchive', 'redisDevSandbox', 'uploads']) {
       assert.ok(dataDirs[key], `dataDirs.${key} should exist`);
-      assert.ok(dataDirs[key].startsWith('/'), `dataDirs.${key} should be absolute, got: ${dataDirs[key]}`);
+      assert.ok(isAbsolute(dataDirs[key]), `dataDirs.${key} should be absolute, got: ${dataDirs[key]}`);
     }
 
     await app.close();
@@ -302,7 +336,7 @@ describe('GET /api/config/env-summary (route)', () => {
         LOG_DIR_PATH,
         'runtimeLogs MUST equal logger LOG_DIR_PATH (R3+R4 single-source fix)',
       );
-      assert.ok(body.paths.dataDirs.runtimeLogs.startsWith('/'), 'absolute path');
+      assert.ok(isAbsolute(body.paths.dataDirs.runtimeLogs), 'absolute path');
     } finally {
       await app.close();
     }
@@ -312,7 +346,7 @@ describe('GET /api/config/env-summary (route)', () => {
     const { configRoutes } = await import('../dist/routes/config.js');
     const { LOG_DIR_PATH } = await import('../dist/infrastructure/logger.js');
     // Mutate AFTER logger already captured (simulates runtime PATCH /api/config/env).
-    const mutatedPath = mkdtempSync(resolve(tmpdir(), 'cat-cafe-mutated-log-'));
+    const mutatedPath = mkdtempSync(resolve(tmpdir(), 'agent-studio-mutated-log-'));
     setEnv('LOG_DIR', mutatedPath);
     const app = Fastify({ logger: false });
     try {
@@ -342,7 +376,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('writes runtime-editable env vars back to the configured .env file', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     const auditEvents = [];
     writeFileSync(envFilePath, 'FRONTEND_URL=http://localhost:3004\nOPENAI_API_KEY=sk-old\n', 'utf8');
@@ -363,7 +397,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'FRONTEND_URL', value: 'http://localhost:3200' }],
         },
@@ -384,7 +418,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('escapes shell substitution characters when persisting .env values', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     const literal = 'https://proxy.example/$HOME/$(whoami)/`whoami`';
     writeFileSync(envFilePath, '', 'utf8');
@@ -401,7 +435,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'FRONTEND_URL', value: literal }],
         },
@@ -411,9 +445,7 @@ describe('PATCH /api/config/env (route)', () => {
       const persisted = readFileSync(envFilePath, 'utf8');
       assert.match(persisted, /^FRONTEND_URL="https:\/\/proxy\.example\/\\\$HOME\/\\\$\(whoami\)\/\\`whoami\\`"$/m);
 
-      const sourced = execFileSync('sh', ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$FRONTEND_URL"`], {
-        encoding: 'utf8',
-      }).trim();
+      const sourced = readEnvViaShell(envFilePath, 'FRONTEND_URL');
       assert.equal(sourced, literal);
     } finally {
       await app.close();
@@ -423,7 +455,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('escapes CR/LF characters to avoid multiline env injection', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     const literal = 'line1\r\nline2\nline3';
     writeFileSync(envFilePath, '', 'utf8');
@@ -440,7 +472,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'FRONTEND_URL', value: literal }],
         },
@@ -451,9 +483,7 @@ describe('PATCH /api/config/env (route)', () => {
       assert.match(persisted, /^FRONTEND_URL="line1\\\\r\\\\nline2\\\\nline3"$/m);
       assert.equal(persisted.trimEnd().split('\n').length, 1);
 
-      const sourced = execFileSync('sh', ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$FRONTEND_URL"`], {
-        encoding: 'utf8',
-      }).trim();
+      const sourced = readEnvViaShell(envFilePath, 'FRONTEND_URL');
       assert.equal(sourced, 'line1\\r\\nline2\\nline3');
     } finally {
       await app.close();
@@ -463,7 +493,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects OPENAI_API_KEY env write since it is no longer runtimeEditable (#340 P6)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'OPENAI_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', undefined);
@@ -480,7 +510,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'OPENAI_API_KEY', value: 'sk-new' }],
         },
@@ -497,7 +527,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects CONNECTOR_GATEWAY_AUTOSTART hub writes because IM autostart is a startup trust boundary', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'CONNECTOR_GATEWAY_AUTOSTART=0\n', 'utf8');
     setEnv('CONNECTOR_GATEWAY_AUTOSTART', '0');
@@ -514,7 +544,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'CONNECTOR_GATEWAY_AUTOSTART', value: '1' }],
         },
@@ -532,7 +562,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects client-bundled NEXT_PUBLIC vars from hub writes because the browser reads them at build time', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(
       envFilePath,
@@ -560,7 +590,7 @@ describe('PATCH /api/config/env (route)', () => {
         const res = await app.inject({
           method: 'PATCH',
           url: '/api/config/env',
-          headers: { 'x-cat-cafe-user': 'codex' },
+          headers: { 'x-agent-studio-user': 'codex' },
           payload: {
             updates: [{ name, value: `${name}-changed` }],
           },
@@ -579,7 +609,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects internal runtime budget env vars from hub writes', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'CAT_OPUS_MAX_PROMPT_CHARS=150000\n', 'utf8');
 
@@ -595,7 +625,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'CAT_OPUS_MAX_PROMPT_CHARS', value: '180000' }],
         },
@@ -613,7 +643,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects API_SERVER_PORT from hub writes but keeps PREVIEW_GATEWAY_PORT editable', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'API_SERVER_PORT=3003\nPREVIEW_GATEWAY_PORT=4100\n', 'utf8');
 
@@ -629,7 +659,7 @@ describe('PATCH /api/config/env (route)', () => {
       const apiPortRes = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'API_SERVER_PORT', value: '3203' }],
         },
@@ -640,7 +670,7 @@ describe('PATCH /api/config/env (route)', () => {
       const previewPortRes = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'PREVIEW_GATEWAY_PORT', value: '4200' }],
         },
@@ -658,7 +688,7 @@ describe('PATCH /api/config/env (route)', () => {
 
   it('rejects REDIS_URL from hub writes because runtime redis clients are bootstrapped at startup', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'REDIS_URL=redis://localhost:6399/15\n', 'utf8');
 
@@ -674,7 +704,7 @@ describe('PATCH /api/config/env (route)', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: {
           updates: [{ name: 'REDIS_URL', value: 'redis://localhost:6398/15' }],
         },

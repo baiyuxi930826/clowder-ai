@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { transformDareEvent } from '../dist/domains/cats/services/agents/providers/dare-event-transform.js';
+import { transformDareEvent } from '../dist/domains/agents/services/agents/providers/dare-event-transform.js';
 
-const catId = 'dare';
+const agentId = 'dare';
 
 /** Helper: wrap data in DARE headless envelope */
 function envelope(event, data, overrides = {}) {
@@ -22,11 +22,11 @@ describe('transformDareEvent', () => {
   // ── session ──
   test('maps session.started → session_init', () => {
     const event = envelope('session.started', { mode: 'chat', entrypoint: 'script' });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'session_init');
     assert.strictEqual(result.sessionId, 'sess-abc');
-    assert.strictEqual(result.catId, catId);
+    assert.strictEqual(result.agentId, agentId);
   });
 
   // ── tool events ──
@@ -39,7 +39,7 @@ describe('transformDareEvent', () => {
       risk_level: 0,
       requires_approval: false,
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'tool_use');
     assert.strictEqual(result.toolName, 'read_file');
@@ -52,7 +52,7 @@ describe('transformDareEvent', () => {
       success: true,
       duration_ms: 42.5,
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'tool_result');
     assert.ok(result.content);
@@ -65,7 +65,7 @@ describe('transformDareEvent', () => {
       success: false,
       error: 'Permission denied',
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'tool_result');
     assert.ok(result.content?.includes('Permission denied'));
@@ -78,7 +78,7 @@ describe('transformDareEvent', () => {
       output: { result: 'ok' },
       rendered_output: 'Hello! This is the DARE agent response.',
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'text');
     assert.strictEqual(result.content, 'Hello! This is the DARE agent response.');
@@ -90,7 +90,7 @@ describe('transformDareEvent', () => {
       output: null,
       rendered_output: '',
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'text');
     assert.strictEqual(result.content, '');
@@ -101,7 +101,7 @@ describe('transformDareEvent', () => {
       task: 'do something',
       error: 'Approval timed out',
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'error');
     assert.ok(result.error?.includes('Approval timed out'));
@@ -112,7 +112,7 @@ describe('transformDareEvent', () => {
       task: 'do something',
       errors: ['error1', 'error2'],
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'error');
     assert.ok(result.error);
@@ -124,7 +124,7 @@ describe('transformDareEvent', () => {
       tool_name: 'shell',
       risk_level: 2,
     });
-    const result = transformDareEvent(event, catId);
+    const result = transformDareEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'system_info');
     assert.ok(result.content?.includes('approval'));
@@ -132,34 +132,34 @@ describe('transformDareEvent', () => {
 
   // ── filtering ──
   test('returns null for log events', () => {
-    assert.strictEqual(transformDareEvent(envelope('log.info', { message: 'hi' }), catId), null);
-    assert.strictEqual(transformDareEvent(envelope('log.header', {}), catId), null);
+    assert.strictEqual(transformDareEvent(envelope('log.info', { message: 'hi' }), agentId), null);
+    assert.strictEqual(transformDareEvent(envelope('log.header', {}), agentId), null);
   });
 
   test('returns null for transport events', () => {
-    assert.strictEqual(transformDareEvent(envelope('transport.raw', {}), catId), null);
+    assert.strictEqual(transformDareEvent(envelope('transport.raw', {}), agentId), null);
   });
 
   test('returns null for model.response (no user-facing content)', () => {
     assert.strictEqual(
-      transformDareEvent(envelope('model.response', { iteration: 1, has_tool_calls: false }), catId),
+      transformDareEvent(envelope('model.response', { iteration: 1, has_tool_calls: false }), agentId),
       null,
     );
   });
 
   test('returns null for non-object input', () => {
-    assert.strictEqual(transformDareEvent('string', catId), null);
-    assert.strictEqual(transformDareEvent(null, catId), null);
-    assert.strictEqual(transformDareEvent(42, catId), null);
+    assert.strictEqual(transformDareEvent('string', agentId), null);
+    assert.strictEqual(transformDareEvent(null, agentId), null);
+    assert.strictEqual(transformDareEvent(42, agentId), null);
   });
 
   test('returns null for non-DARE envelope (wrong schema_version)', () => {
     const event = { schema_version: 'other.v1', event: 'task.completed', data: {} };
-    assert.strictEqual(transformDareEvent(event, catId), null);
+    assert.strictEqual(transformDareEvent(event, agentId), null);
   });
 
   test('returns null for missing schema_version', () => {
     const event = { event: 'task.completed', data: {} };
-    assert.strictEqual(transformDareEvent(event, catId), null);
+    assert.strictEqual(transformDareEvent(event, agentId), null);
   });
 });

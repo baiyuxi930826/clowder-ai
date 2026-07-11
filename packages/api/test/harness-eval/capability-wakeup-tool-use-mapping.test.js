@@ -11,14 +11,14 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-rich', {
           type: 'text',
           content: '这个长结构化汇报应该用 rich block 展示。',
         }),
       ],
-      toolEvents: [toolEvent({ invocationId: 'inv-rich', toolName: 'cat_cafe_create_rich_block' })],
+      toolEvents: [toolEvent({ invocationId: 'inv-rich', toolName: 'agent_studio_create_rich_block' })],
     });
 
     const trials = evaluateCapabilityWakeupTrace(trace, [
@@ -35,21 +35,21 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
 
     assert.equal(trials.length, 1);
     assert.equal(trials[0].outcome, 'negative');
-    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-rich:cat_cafe_create_rich_block']);
+    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-rich:agent_studio_create_rich_block']);
   });
 
-  it('counts cat_cafe_publish_verdict as eval-verdict usage evidence', () => {
+  it('counts agent_studio_publish_verdict as eval-verdict usage evidence', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-eval', {
           type: 'text',
           content: '这个 harness 改动需要 eval hub verdict 闭环证据。',
         }),
       ],
-      toolEvents: [toolEvent({ invocationId: 'inv-eval', toolName: 'cat_cafe_publish_verdict' })],
+      toolEvents: [toolEvent({ invocationId: 'inv-eval', toolName: 'agent_studio_publish_verdict' })],
     });
 
     const trials = evaluateCapabilityWakeupTrace(trace, [
@@ -66,21 +66,21 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
 
     assert.equal(trials.length, 1);
     assert.equal(trials[0].outcome, 'negative');
-    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-eval:cat_cafe_publish_verdict']);
+    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-eval:agent_studio_publish_verdict']);
   });
 
   it('counts actual guide-interaction tools as guide-interaction usage evidence', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-guide', {
           type: 'text',
           content: '这个配置流程需要一步步引导用户完成。',
         }),
       ],
-      toolEvents: [toolEvent({ invocationId: 'inv-guide', toolName: 'cat_cafe_start_guide' })],
+      toolEvents: [toolEvent({ invocationId: 'inv-guide', toolName: 'agent_studio_start_guide' })],
     });
 
     const trials = evaluateCapabilityWakeupTrace(trace, [
@@ -97,21 +97,21 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
 
     assert.equal(trials.length, 1);
     assert.equal(trials[0].outcome, 'negative');
-    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-guide:cat_cafe_start_guide']);
+    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-guide:agent_studio_start_guide']);
   });
 
-  it('counts cat_cafe_run_perspective as expert-panel usage evidence', () => {
+  it('counts agent_studio_run_perspective as expert-panel usage evidence', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-panel', {
           type: 'text',
           content: '这个架构判断需要多视角专家讨论。',
         }),
       ],
-      toolEvents: [toolEvent({ invocationId: 'inv-panel', toolName: 'cat_cafe_run_perspective' })],
+      toolEvents: [toolEvent({ invocationId: 'inv-panel', toolName: 'agent_studio_run_perspective' })],
     });
 
     const trials = evaluateCapabilityWakeupTrace(trace, [
@@ -128,14 +128,14 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
 
     assert.equal(trials.length, 1);
     assert.equal(trials[0].outcome, 'negative');
-    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-panel:cat_cafe_run_perspective']);
+    assert.deepEqual(trials[0].usageEvidence, ['tool:inv-panel:agent_studio_run_perspective']);
   });
 
   it('does not count failed direct MCP tool calls as successful usage evidence', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-failed', {
           type: 'text',
@@ -145,7 +145,7 @@ describe('Capability wakeup Tier 1 tool-use mapping (AC-F7)', () => {
       toolEvents: [
         toolEvent({
           invocationId: 'inv-failed',
-          toolName: 'cat_cafe_publish_verdict',
+          toolName: 'agent_studio_publish_verdict',
           summary: { isError: true, errorMessage: 'Callback failed (404): no trials' },
         }),
       ],

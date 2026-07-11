@@ -4,7 +4,7 @@ import { SqliteWorldStore } from '../../dist/domains/world/SqliteWorldStore.js';
 import { WorldRuntimeCoordinator } from '../../dist/domains/world/WorldRuntimeCoordinator.js';
 
 const NOW = '2026-04-30T12:00:00Z';
-const actor = { kind: 'cat', id: 'opus', displayName: '宪宪' };
+const actor = { kind: 'agent', id: 'opus', displayName: '宪宪' };
 
 async function seedWorld(store) {
   await store.createWorld({
@@ -42,7 +42,7 @@ function makeEnvelope(actions, overrides = {}) {
   return {
     worldId: 'w1',
     sceneId: 's1',
-    actorCatId: 'opus',
+    actorAgentId: 'opus',
     mode: 'perform',
     idempotencyKey: `idem-${Date.now()}-${Math.random()}`,
     actions,

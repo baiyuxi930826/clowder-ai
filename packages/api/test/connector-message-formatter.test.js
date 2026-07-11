@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 /**
  * ConnectorMessageFormatter — platform-agnostic message envelope generator.
  *
- * Takes cat reply metadata and produces a unified MessageEnvelope
+ * Takes agent reply metadata and produces a unified MessageEnvelope
  * that each adapter converts to its platform format.
  */
 
@@ -26,20 +26,20 @@ describe('ConnectorMessageFormatter', () => {
     const formatter = new mod.ConnectorMessageFormatter();
 
     const envelope = formatter.format({
-      catDisplayName: '布偶猫/宪宪',
-      catEmoji: '🐱',
+      agentDisplayName: 'Lead Architect/宪宪',
+      catEmoji: '▶',
       threadShortId: 'T12',
       threadTitle: '飞书登录bug排查',
       featId: 'F088',
       body: '看了一下回调逻辑，问题出在 OAuth token 过期。',
-      deepLinkUrl: 'https://cafe.clowder-ai.com/t/abc123',
+      deepLinkUrl: 'https://studio.baiyuxi.local/t/abc123',
       timestamp: new Date('2026-03-10T01:22:00Z'),
     });
 
-    assert.equal(envelope.header, '🐱 布偶猫/宪宪');
+    assert.equal(envelope.header, '▶ Lead Architect/宪宪');
     assert.equal(envelope.subtitle, 'T12 飞书登录bug排查 · F088');
     assert.equal(envelope.body, '看了一下回调逻辑，问题出在 OAuth token 过期。');
-    assert.ok(envelope.footer.includes('cafe.clowder-ai.com/t/abc123'));
+    assert.ok(envelope.footer.includes('studio.baiyuxi.local/t/abc123'));
     assert.ok(envelope.footer.includes('01:22'));
   });
 
@@ -48,12 +48,12 @@ describe('ConnectorMessageFormatter', () => {
     const formatter = new mod.ConnectorMessageFormatter();
 
     const envelope = formatter.format({
-      catDisplayName: '缅因猫/砚砚',
-      catEmoji: '🐱',
+      agentDisplayName: 'Code Reviewer/砚砚',
+      catEmoji: '▶',
       threadShortId: 'T7',
       threadTitle: '周报整理',
       body: '已整理完毕。',
-      deepLinkUrl: 'https://cafe.clowder-ai.com/t/def456',
+      deepLinkUrl: 'https://studio.baiyuxi.local/t/def456',
       timestamp: new Date('2026-03-10T02:00:00Z'),
     });
 
@@ -66,11 +66,11 @@ describe('ConnectorMessageFormatter', () => {
     const formatter = new mod.ConnectorMessageFormatter();
 
     const envelope = formatter.format({
-      catDisplayName: '布偶猫/宪宪',
-      catEmoji: '🐱',
+      agentDisplayName: 'Lead Architect/宪宪',
+      catEmoji: '▶',
       threadShortId: 'T3',
       body: '收到。',
-      deepLinkUrl: 'https://cafe.clowder-ai.com/t/ghi789',
+      deepLinkUrl: 'https://studio.baiyuxi.local/t/ghi789',
       timestamp: new Date('2026-03-10T03:00:00Z'),
     });
 
@@ -82,8 +82,8 @@ describe('ConnectorMessageFormatter', () => {
     const formatter = new mod.ConnectorMessageFormatter();
 
     const envelope = formatter.format({
-      catDisplayName: '布偶猫/宪宪',
-      catEmoji: '🐱',
+      agentDisplayName: 'Lead Architect/宪宪',
+      catEmoji: '▶',
       threadShortId: 'T1',
       body: 'Hello!',
       timestamp: new Date('2026-03-10T04:00:00Z'),
@@ -99,8 +99,8 @@ describe('ConnectorMessageFormatter', () => {
     const formatter = new mod.ConnectorMessageFormatter();
 
     const envelope = formatter.format({
-      catDisplayName: '布偶猫/宪宪',
-      catEmoji: '🐱',
+      agentDisplayName: 'Lead Architect/宪宪',
+      catEmoji: '▶',
       threadShortId: 'T5',
       threadTitle: 'Test',
       body: 'Content',

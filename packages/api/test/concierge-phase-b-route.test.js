@@ -8,27 +8,27 @@
  * - POST /api/concierge/triage/:planId/cancel — cancel a proposed plan
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const USER_HEADER = { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' };
+const USER_HEADER = { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' };
 /** For requests without a body — omit content-type to avoid Fastify JSON parse error */
-const USER_HEADER_NO_BODY = { 'x-cat-cafe-user': 'test-user' };
+const USER_HEADER_NO_BODY = { 'x-agent-studio-user': 'test-user' };
 
 async function buildApp() {
   const { conciergeRoutes } = await import('../dist/routes/concierge.js');
   const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
   const { ConciergeThreadService } = await import('../dist/domains/concierge/ConciergeThreadService.js');
-  const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
   const { MemoryConciergeRelayStore } = await import('../dist/domains/concierge/ConciergeRelayStore.js');
   const { MemoryConciergeConfirmationStore } = await import('../dist/domains/concierge/ConciergeConfirmationStore.js');
   const { MemoryConciergeTriagePlanStore } = await import('../dist/domains/concierge/ConciergeTriagePlanStore.js');
   const { MemoryConciergeInvestigationJobStore } = await import(
     '../dist/domains/concierge/ConciergeInvestigationJobStore.js'
   );
-  const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
   const conciergeConfigStore = new MemoryConciergeConfigStore();
   const threadStore = new ThreadStore();
@@ -102,7 +102,7 @@ describe('GET /api/concierge/confirmations', () => {
       action: {
         kind: 'concierge_relay',
         targetThreadId: 'thread-2',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         originalText: 'test',
         sourceMessageId: 'src-1',
       },
@@ -175,7 +175,7 @@ describe('GET /api/concierge/confirmations', () => {
       confirmationMessageId: 'msg-assistant-2',
       originalText: '取消传话',
       intent: 'relay',
-      target: { threadId: 'thread-1', targetCats: ['codex'] },
+      target: { threadId: 'thread-1', targetAgents: ['codex'] },
       status: 'proposed',
       createdAt: now - 1,
       updatedAt: now - 1,
@@ -250,7 +250,7 @@ describe('POST /api/concierge/triage', () => {
         target: {
           threadId: 'thread-abc',
           threadTitle: '砚砚的 thread',
-          targetCats: ['codex'],
+          targetAgents: ['codex'],
         },
       },
     });
@@ -438,7 +438,7 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
         sourceMessageId: 'msg-1',
         originalText: '帮我问砚砚',
         intent: 'relay',
-        target: { threadId: 'thread-abc', targetCats: ['codex'] },
+        target: { threadId: 'thread-abc', targetAgents: ['codex'] },
       },
     });
     const { planId } = JSON.parse(createRes.body);
@@ -458,10 +458,10 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
     assert.ok(plan.result?.relayReceiptId);
   });
 
-  it('P1: uniquely-resolved relay confirm does not 422 when frontend echoes targetCats from action payload', async () => {
-    // Bug: buildTriageConfirmActions puts targetCats in the else-branch payload
+  it('P1: uniquely-resolved relay confirm does not 422 when frontend echoes targetAgents from action payload', async () => {
+    // Bug: buildTriageConfirmActions puts targetAgents in the else-branch payload
     // for uniquely-resolved targets. Frontend reads payload and sends it back.
-    // Server's validateSelectedTargetCats checks candidateCats (empty) → 422.
+    // Server's validateSelectedTargetAgents checks candidateAgents (empty) → 422.
     const { app, conciergeTriagePlanStore } = await buildApp();
 
     const threadRes = await app.inject({
@@ -471,7 +471,7 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
     });
     assert.strictEqual(threadRes.statusCode, 200);
 
-    // Create a relay plan with uniquely-resolved target (targetCats, NOT candidateCats)
+    // Create a relay plan with uniquely-resolved target (targetAgents, NOT candidateAgents)
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/concierge/triage',
@@ -480,18 +480,18 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
         sourceMessageId: 'msg-1',
         originalText: '帮我传话给砚砚',
         intent: 'relay',
-        target: { threadId: 'thread-abc', targetCats: ['codex'] },
+        target: { threadId: 'thread-abc', targetAgents: ['codex'] },
       },
     });
     const { planId } = JSON.parse(createRes.body);
 
-    // Frontend echoes targetCats from the confirm action payload — this is the bug trigger.
-    // Before the fix, this returns 422 "No candidate targetCats are available for this plan"
+    // Frontend echoes targetAgents from the confirm action payload — this is the bug trigger.
+    // Before the fix, this returns 422 "No candidate targetAgents are available for this plan"
     const confirmRes = await app.inject({
       method: 'POST',
       url: `/api/concierge/triage/${planId}/confirm`,
       headers: USER_HEADER,
-      payload: { targetCats: ['codex'] },
+      payload: { targetAgents: ['codex'] },
     });
     assert.strictEqual(confirmRes.statusCode, 200, `Expected 200 but got ${confirmRes.statusCode}: ${confirmRes.body}`);
     assert.strictEqual(JSON.parse(confirmRes.body).status, 'completed');
@@ -500,8 +500,8 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
     assert.strictEqual(plan.status, 'completed');
   });
 
-  it('P1: uniquely-resolved relay ignores client attempt to rewrite targetCats to a different cat', async () => {
-    // Security regression: a malicious/buggy client could POST targetCats: ['opus']
+  it('P1: uniquely-resolved relay ignores client attempt to rewrite targetAgents to a different agent', async () => {
+    // Security regression: a malicious/buggy client could POST targetAgents: ['opus']
     // to a plan that was uniquely resolved to ['codex']. Without the guard,
     // dispatchPlan would overwrite the target, misrouting the relay.
     const { app, conciergeTriagePlanStore } = await buildApp();
@@ -522,17 +522,17 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
         sourceMessageId: 'msg-1',
         originalText: '帮我传话给砚砚',
         intent: 'relay',
-        target: { threadId: 'thread-abc', targetCats: ['codex'] },
+        target: { threadId: 'thread-abc', targetAgents: ['codex'] },
       },
     });
     const { planId } = JSON.parse(createRes.body);
 
-    // Attacker sends a different catId — server must ignore it
+    // Attacker sends a different agentId — server must ignore it
     const confirmRes = await app.inject({
       method: 'POST',
       url: `/api/concierge/triage/${planId}/confirm`,
       headers: USER_HEADER,
-      payload: { targetCats: ['opus'] },
+      payload: { targetAgents: ['opus'] },
     });
     assert.strictEqual(confirmRes.statusCode, 200, `Expected 200 but got ${confirmRes.statusCode}: ${confirmRes.body}`);
     assert.strictEqual(JSON.parse(confirmRes.body).status, 'completed');
@@ -541,13 +541,13 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
     const plan = await conciergeTriagePlanStore.get(planId);
     assert.strictEqual(plan.status, 'completed');
     assert.deepStrictEqual(
-      plan.target.targetCats,
+      plan.target.targetAgents,
       ['codex'],
-      'Server must use stored targetCats, not client-submitted ones',
+      'Server must use stored targetAgents, not client-submitted ones',
     );
   });
 
-  it('P1: dispatches ambiguous relay after user-selected targetCats are supplied', async () => {
+  it('P1: dispatches ambiguous relay after user-selected targetAgents are supplied', async () => {
     const { app, conciergeTriagePlanStore } = await buildApp();
 
     const threadRes = await app.inject({
@@ -559,12 +559,12 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
 
     const now = Date.now();
     await conciergeTriagePlanStore.create({
-      id: 'plan-select-cat',
+      id: 'plan-select-agent',
       userId: 'test-user',
       sourceMessageId: 'msg-1',
       originalText: '帮我问问',
       intent: 'relay',
-      target: { threadId: 'thread-abc', threadTitle: '多人 thread', candidateCats: ['codex', 'opus'] },
+      target: { threadId: 'thread-abc', threadTitle: '多人 thread', candidateAgents: ['codex', 'opus'] },
       status: 'proposed',
       createdAt: now,
       updatedAt: now,
@@ -572,16 +572,16 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
 
     const confirmRes = await app.inject({
       method: 'POST',
-      url: '/api/concierge/triage/plan-select-cat/confirm',
+      url: '/api/concierge/triage/plan-select-agent/confirm',
       headers: USER_HEADER,
-      payload: { targetCats: ['codex'] },
+      payload: { targetAgents: ['codex'] },
     });
     assert.strictEqual(confirmRes.statusCode, 200);
     assert.strictEqual(JSON.parse(confirmRes.body).status, 'completed');
 
-    const plan = await conciergeTriagePlanStore.get('plan-select-cat');
+    const plan = await conciergeTriagePlanStore.get('plan-select-agent');
     assert.strictEqual(plan.status, 'completed');
-    assert.deepStrictEqual(plan.target.targetCats, ['codex']);
+    assert.deepStrictEqual(plan.target.targetAgents, ['codex']);
     assert.ok(plan.result?.relayReceiptId);
   });
 
@@ -589,7 +589,7 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
     const { app, conciergeTriagePlanStore } = await buildApp();
     const now = Date.now();
     await conciergeTriagePlanStore.create({
-      id: 'plan-missing-cats',
+      id: 'plan-missing-agents',
       userId: 'test-user',
       sourceMessageId: 'msg-1',
       originalText: '帮我问砚砚',
@@ -602,14 +602,14 @@ describe('POST /api/concierge/triage/:planId/confirm', () => {
 
     const res = await app.inject({
       method: 'POST',
-      url: '/api/concierge/triage/plan-missing-cats/confirm',
+      url: '/api/concierge/triage/plan-missing-agents/confirm',
       headers: USER_HEADER_NO_BODY,
     });
     assert.strictEqual(res.statusCode, 422);
     const body = JSON.parse(res.body);
     assert.match(body.error, /Invalid relay target/);
 
-    const plan = await conciergeTriagePlanStore.get('plan-missing-cats');
+    const plan = await conciergeTriagePlanStore.get('plan-missing-agents');
     assert.strictEqual(plan.status, 'failed');
   });
 
@@ -682,7 +682,7 @@ describe('POST /api/concierge/triage/:planId/cancel', () => {
         sourceMessageId: 'msg-1',
         originalText: '传话给砚砚',
         intent: 'relay',
-        target: { threadId: 'thread-1', targetCats: ['codex'] },
+        target: { threadId: 'thread-1', targetAgents: ['codex'] },
       },
     });
     const { planId } = JSON.parse(createRes.body);

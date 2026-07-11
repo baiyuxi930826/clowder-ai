@@ -17,12 +17,12 @@ describe('F146 review fixes', () => {
 
   beforeEach(async () => {
     projectRoot = await mkdtemp(join(tmpdir(), 'f146-review-'));
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
     const seed = {
       version: 1,
       capabilities: [
         { id: 'test-mcp', type: 'mcp', enabled: true, source: 'external' },
-        { id: 'managed-mcp', type: 'mcp', enabled: true, source: 'cat-cafe' },
+        { id: 'managed-mcp', type: 'mcp', enabled: true, source: 'agent-studio' },
       ],
     };
     await writeCapabilitiesConfig(projectRoot, seed);
@@ -105,10 +105,10 @@ describe('F146 review fixes', () => {
     }, /resolver must be a string/);
   });
 
-  test('P2-2: hard delete blocked for source=cat-cafe (programmatic check)', async () => {
+  test('P2-2: hard delete blocked for source=agent-studio (programmatic check)', async () => {
     const config = await readCapabilitiesConfig(projectRoot);
     const managed = config.capabilities.find((c) => c.id === 'managed-mcp');
-    assert.equal(managed.source, 'cat-cafe');
+    assert.equal(managed.source, 'agent-studio');
     assert.notEqual(managed.source, 'external');
   });
 
@@ -117,7 +117,7 @@ describe('F146 review fixes', () => {
   test('CR2-P1-1: install must not overwrite managed (source!=external) MCP', async () => {
     const config = await readCapabilitiesConfig(projectRoot);
     const managed = config.capabilities.find((c) => c.id === 'managed-mcp');
-    assert.equal(managed.source, 'cat-cafe');
+    assert.equal(managed.source, 'agent-studio');
     assert.notEqual(managed.source, 'external', 'managed MCP must be blocked from overwrite');
   });
 

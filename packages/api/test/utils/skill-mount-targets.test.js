@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import { buildMountPointDirCandidates, buildSkillMountTargets } from '../../dist/utils/skill-mount.js';
 
 const PROJECT = '/tmp/proj';
 const HOME = '/Users/test';
+const p = (...parts) => join(...parts);
 
 describe('buildSkillMountTargets (F228)', () => {
   test('returns 4 standard targets for DEFAULT rules', () => {
@@ -23,7 +25,7 @@ describe('buildSkillMountTargets (F228)', () => {
   test('each standard target has [projectDir, homeDir] candidates in canonical order', () => {
     const targets = buildSkillMountTargets(PROJECT, HOME);
     const claude = targets.find((t) => t.id === 'claude');
-    assert.deepEqual(claude.candidates, ['/tmp/proj/.claude/skills', '/Users/test/.claude/skills']);
+    assert.deepEqual(claude.candidates, [p(PROJECT, '.claude/skills'), p(HOME, '.claude/skills')]);
   });
 
   test('standard HOME candidates stay canonical when project mount path is customized', () => {
@@ -35,11 +37,11 @@ describe('buildSkillMountTargets (F228)', () => {
       },
     };
     const candidates = buildMountPointDirCandidates(PROJECT, HOME, rules);
-    assert.deepEqual(candidates.claude, ['/tmp/proj/.project-claude/skills', '/Users/test/.claude/skills']);
+    assert.deepEqual(candidates.claude, [p(PROJECT, '.project-claude/skills'), p(HOME, '.claude/skills')]);
 
     const targets = buildSkillMountTargets(PROJECT, HOME, rules);
     const claude = targets.find((t) => t.id === 'claude');
-    assert.deepEqual(claude.candidates, ['/tmp/proj/.project-claude/skills', '/Users/test/.claude/skills']);
+    assert.deepEqual(claude.candidates, [p(PROJECT, '.project-claude/skills'), p(HOME, '.claude/skills')]);
   });
 
   test('omits disabled standard mount points', () => {
@@ -75,7 +77,7 @@ describe('buildSkillMountTargets (F228)', () => {
     };
     const targets = buildSkillMountTargets(PROJECT, HOME, rules);
     const custom = targets.find((t) => t.id === 'opencode');
-    assert.deepEqual(custom.candidates, ['/Users/test/.opencode/skills']);
+    assert.deepEqual(custom.candidates, [p(HOME, '.opencode/skills')]);
   });
 
   test('resolves project-relative custom path against project root', () => {
@@ -85,7 +87,7 @@ describe('buildSkillMountTargets (F228)', () => {
     };
     const targets = buildSkillMountTargets(PROJECT, HOME, rules);
     const custom = targets.find((t) => t.id === 'opencode');
-    assert.deepEqual(custom.candidates, ['/tmp/proj/.opencode/skills']);
+    assert.deepEqual(custom.candidates, [p(PROJECT, '.opencode/skills')]);
   });
 
   test('expands bare ~ to home root', () => {
@@ -102,7 +104,7 @@ describe('buildSkillMountTargets (F228)', () => {
     const targets = buildSkillMountTargets(HOME, HOME);
     const claude = targets.find((t) => t.id === 'claude');
     assert.equal(claude.candidates.length, 1, 'project/home overlap should collapse to one candidate');
-    assert.equal(claude.candidates[0], '/Users/test/.claude/skills');
+    assert.equal(claude.candidates[0], p(HOME, '.claude/skills'));
   });
 
   test('returns empty array when all standard mount points disabled and no custom paths', () => {

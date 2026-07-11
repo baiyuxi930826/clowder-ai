@@ -1,13 +1,13 @@
 'use client';
 
-import type { SourceTag, TriageBucket } from '@cat-cafe/shared';
+import type { SourceTag, TriageBucket } from '@agent-studio/shared';
 
 const BUCKET_STYLES: Record<TriageBucket, { bg: string; text: string; label: string }> = {
   build_now: { bg: 'bg-conn-green-bg', text: 'text-green-800', label: 'Build Now' },
   clarify_first: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Clarify First' },
   validate_first: { bg: 'bg-orange-100', text: 'text-orange-800', label: 'Validate First' },
   challenge: { bg: 'bg-conn-red-bg', text: 'text-red-800', label: 'Challenge' },
-  later: { bg: 'bg-[var(--console-card-bg)]', text: 'text-cafe-secondary', label: 'Later' },
+  later: { bg: 'bg-[var(--console-card-bg)]', text: 'text-studio-secondary', label: 'Later' },
 };
 
 const SOURCE_STYLES: Record<SourceTag, { bg: string; text: string }> = {

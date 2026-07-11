@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# check-skills-mount.sh — Clowder AI Skills 挂载看板
-# 检查 cat-cafe-skills/ 下所有 skill 是否按 project-level-first 口径挂载：
-# 1. 目录级 symlink（<project>/.{claude,codex,gemini,kimi}/skills -> cat-cafe-skills）
+# check-skills-mount.sh — Baiyuxi Agent Studio Skills 挂载看板
+# 检查 agent-studio-skills/ 下所有 skill 是否按 project-level-first 口径挂载：
+# 1. 目录级 symlink（<project>/.{claude,codex,gemini,kimi}/skills -> agent-studio-skills）
 # 2. per-skill symlink（<project>/.xxx/skills/<skill> 或 ~/.xxx/skills/<skill>）
-# 注：OpenCode（金渐层）读取 ~/.claude/ 配置，Claude 挂了 = OpenCode 也挂了
+# 注：OpenCode（Nora）读取 ~/.claude/ 配置，Claude 挂了 = OpenCode 也挂了
 # 并校验 BOOTSTRAP.md 注册一致性
 # 用法: pnpm check:skills
 
@@ -11,9 +11,9 @@ set -euo pipefail
 
 MAIN_REPO="$(git worktree list --porcelain | head -1 | sed 's/^worktree //')"
 WORKTREE_REPO="$(git rev-parse --show-toplevel)"
-SKILLS_SRC="$WORKTREE_REPO/cat-cafe-skills"
-[ -f "$SKILLS_SRC/manifest.yaml" ] || SKILLS_SRC="$MAIN_REPO/cat-cafe-skills"
-FALLBACK_SKILLS_SRC="$MAIN_REPO/cat-cafe-skills"
+SKILLS_SRC="$WORKTREE_REPO/agent-studio-skills"
+[ -f "$SKILLS_SRC/manifest.yaml" ] || SKILLS_SRC="$MAIN_REPO/agent-studio-skills"
+FALLBACK_SKILLS_SRC="$MAIN_REPO/agent-studio-skills"
 BOOTSTRAP="$SKILLS_SRC/BOOTSTRAP.md"
 CLAUDE_SKILLS="$HOME/.claude/skills"
 CODEX_SKILLS="$HOME/.codex/skills"
@@ -84,7 +84,7 @@ is_skill_mounted_for_provider() {
 
 # ─── Part 1: Symlink Mount Check ───
 
-printf "\n${BOLD}Clowder AI Skills 挂载看板${NC}\n"
+printf "\n${BOLD}Baiyuxi Agent Studio Skills 挂载看板${NC}\n"
 printf "源目录: %s\n\n" "$SKILLS_SRC"
 printf "%-35s  %-8s  %-8s  %-8s  %-8s\n" "Skill" "Claude*" "Codex" "Gemini" "Kimi"
 printf "%-35s  %-8s  %-8s  %-8s  %-8s\n" "-----------------------------------" "--------" "--------" "--------" "--------"
@@ -211,10 +211,10 @@ else
     printf "  ln -s %s/{skill-name} ~/.codex/skills/{skill-name}\n" "$SKILLS_SRC"
     printf "  ln -s %s/{skill-name} ~/.gemini/skills/{skill-name}\n" "$SKILLS_SRC"
     printf "  ln -s %s/{skill-name} ~/.kimi/skills/{skill-name}\n\n" "$SKILLS_SRC"
-    printf "  * Claude 列同时覆盖 OpenCode（金渐层读取 ~/.claude/ 配置）\n\n"
+    printf "  * Claude 列同时覆盖 OpenCode（Nora读取 ~/.claude/ 配置）\n\n"
   fi
   if [ "$reg_warnings" -gt 0 ]; then
-    printf "修复注册: 编辑 cat-cafe-skills/BOOTSTRAP.md 添加/移除对应条目\n\n"
+    printf "修复注册: 编辑 agent-studio-skills/BOOTSTRAP.md 添加/移除对应条目\n\n"
   fi
   # Mount failures and manifest failures are blocking.
   if [ "$missing" -gt 0 ] || [ "$manifest_failures" -gt 0 ]; then

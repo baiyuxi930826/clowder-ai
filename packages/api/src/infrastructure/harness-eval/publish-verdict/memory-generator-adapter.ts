@@ -12,11 +12,11 @@ import { validateMemoryRecallSelector } from './validation.js';
  *      (rejects a2a refs / cw selector early — defense-in-depth; handler
  *       normally guards this but adapter self-protects for non-handler callers)
  *   2. validateMemoryRecallSelector (structural validator — windowDays in
- *      [1, 90] integer, optional catId/toolName non-empty, no newlines)
+ *      [1, 90] integer, optional agentId/toolName non-empty, no newlines)
  *   3. provider.resolve(selector) → {recallMetrics, libraryHealth}
  *   4. Load EvalDomainRegistryEntry from registry inside isolated harness root
  *      (registry is on origin/main, included in isolated worktree)
- *   5. generateMemoryLiveVerdict with submittedPacket (cat owns verdict;
+ *   5. generateMemoryLiveVerdict with submittedPacket (agent owns verdict;
  *      generator only overrides bundle refs in evidencePacket)
  *
  * Adapter is constructed at bootstrap (index.ts) with a real `provider` —
@@ -66,7 +66,7 @@ export function createMemoryGeneratorAdapter(provider: MemoryMetricsProvider): V
       recallMetrics,
       libraryHealth,
       windowDays: selector.windowDays,
-      filters: { catId: selector.catId, toolName: selector.toolName },
+      filters: { agentId: selector.agentId, toolName: selector.toolName },
       submittedPacket: packet,
     });
 

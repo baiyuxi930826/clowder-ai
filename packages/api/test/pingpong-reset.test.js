@@ -2,7 +2,7 @@
  * F167 L1 AC-A3: streak reset triggers.
  *
  * (A) user message POST → resetStreak hook clears streakPair on active worklist.
- * (B) third-cat injection → pushToWorklist internal samePair check auto-resets
+ * (B) third-agent injection → pushToWorklist internal samePair check auto-resets
  *     (覆盖在 worklist-registry-streak.test.js，此处只做 sanity check).
  */
 
@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-  '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+  '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
 );
 
 function buildDeps(overrides = {}) {
@@ -31,9 +31,9 @@ function buildDeps(overrides = {}) {
       emitToUser: mock.fn(),
     },
     router: {
-      resolveTargetsAndIntent: mock.fn(async () => ({ targetCats: ['opus'], intent: { intent: 'execute' } })),
+      resolveTargetsAndIntent: mock.fn(async () => ({ targetAgents: ['opus'], intent: { intent: 'execute' } })),
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
@@ -48,7 +48,7 @@ function buildDeps(overrides = {}) {
       complete: mock.fn(),
       completeAll: mock.fn(),
       has: mock.fn(() => false),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       isDeleting: mock.fn(() => false),
     },
     invocationRecordStore: {
@@ -93,7 +93,7 @@ describe('F167 L1 AC-A3: ping-pong reset triggers', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/messages',
-        headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+        headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
         payload: {
           content: '新的一轮，重新开始',
           threadId,
@@ -126,7 +126,7 @@ describe('F167 L1 AC-A3: ping-pong reset triggers', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/messages',
-        headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+        headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
         payload: {
           content: '新的一轮（parentInvocationId 场景）',
           threadId,
@@ -149,7 +149,7 @@ describe('F167 L1 AC-A3: ping-pong reset triggers', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '没有 worklist 时发消息',
         threadId: 'thread-pp-reset',
@@ -158,8 +158,8 @@ describe('F167 L1 AC-A3: ping-pong reset triggers', () => {
     assert.ok(res.statusCode < 500, `expected non-500, got ${res.statusCode}: ${res.body}`);
   });
 
-  it('third-cat injection via pushToWorklist auto-resets streak (sanity: no route-layer hook required)', () => {
-    const threadId = 'thread-pp-third-cat';
+  it('third-agent injection via pushToWorklist auto-resets streak (sanity: no route-layer hook required)', () => {
+    const threadId = 'thread-pp-third-agent';
     const entry = registerWorklist(threadId, ['opus'], 10);
     try {
       // Build up opus↔codex streak
@@ -168,11 +168,11 @@ describe('F167 L1 AC-A3: ping-pong reset triggers', () => {
       pushToWorklist(threadId, ['opus'], 'codex');
       assert.equal(entry.streakPair?.count, 2);
 
-      // Now gemini (third cat) pushes opus — different pair → streak resets to 1
+      // Now gemini (third agent) pushes opus — different pair → streak resets to 1
       entry.list.push('gemini');
       entry.executedIndex = 3;
       const result = pushToWorklist(threadId, ['opus'], 'gemini');
-      assert.ok(!result.warnPingPong, 'third-cat push must NOT carry warn');
+      assert.ok(!result.warnPingPong, 'third-agent push must NOT carry warn');
       assert.equal(entry.streakPair?.count, 1, 'streak reset to 1 for new pair');
     } finally {
       unregisterWorklist(threadId, entry);

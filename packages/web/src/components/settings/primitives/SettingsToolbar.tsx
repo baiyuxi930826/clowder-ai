@@ -21,13 +21,13 @@ interface SettingsSearchInputProps {
 
 export function SettingsSearchInput({ icon, value, onChange, placeholder }: SettingsSearchInputProps) {
   return (
-    <label className="flex min-w-[220px] items-center gap-2 rounded-lg border border-[var(--console-border-soft)] bg-transparent px-3 py-2 text-xs text-cafe-muted transition-shadow focus-within:bg-[var(--console-card-bg)] focus-within:ring-1 focus-within:ring-[var(--console-input-stroke)]">
+    <label className="flex min-w-[220px] items-center gap-2 rounded-lg border border-[var(--console-border-soft)] bg-transparent px-3 py-2 text-xs text-studio-muted transition-shadow focus-within:bg-[var(--console-card-bg)] focus-within:ring-1 focus-within:ring-[var(--console-input-stroke)]">
       {icon}
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-cafe-secondary outline-none placeholder:text-cafe-muted"
+        className="min-w-0 flex-1 bg-transparent text-studio-secondary outline-none placeholder:text-studio-muted"
       />
     </label>
   );

@@ -3,7 +3,7 @@
  * Uses lightweight Fastify injection (no real HTTP server).
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
@@ -25,7 +25,7 @@ describe('Tasks Routes', () => {
   let socketManager;
 
   beforeEach(async () => {
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     taskStore = new TaskStore();
     socketManager = createMockSocketManager();
   });
@@ -101,7 +101,7 @@ describe('Tasks Routes', () => {
         threadId: 'thread-1',
         title: 'Test',
         why: '',
-        createdBy: 'invalid-cat',
+        createdBy: 'invalid-agent',
       },
     });
 

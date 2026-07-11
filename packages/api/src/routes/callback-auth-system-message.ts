@@ -1,15 +1,15 @@
 /**
  * F174 Phase D2b-1 — In-context callback auth failure surface.
  *
- * When callback auth fails with a "surface-able" reason (the cat's invocation
+ * When callback auth fails with a "surface-able" reason (the agent's invocation
  * record is still queryable so we know who/where), post a system rich block
- * into the affected thread + broadcast via socket so the cat and the human
+ * into the affected thread + broadcast via socket so the agent and the human
  * see the failure on the spot. Statistics live in HubObservabilityTab; this
  * is the "明厨亮灶" (transparent kitchen) layer — entity carries its own state,
  * surfaced where it happens.
  *
- * Surface decision (per `cat-cafe-skills/refs/in-context-observability-checklist.md`):
- *  - `expired` / `invalid_token` → surface (record still queryable for catId/threadId)
+ * Surface decision (per `agent-studio-skills/refs/in-context-observability-checklist.md`):
+ *  - `expired` / `invalid_token` → surface (record still queryable for agentId/threadId)
  *  - `stale_invocation` → skip (just got replaced by a newer invocation, no user action needed)
  *  - `unknown_invocation` → skip (record gone, no reliable metadata to attach)
  *  - `missing_creds` → skip (no invocationId means no thread context at all)
@@ -20,22 +20,22 @@
  *    refresh-token 心跳触发的"幽灵失败"。
  *
  * Dedup (anti-noise per checklist):
- *  - Same (reason, tool, catId, threadId, userId) within 5min → suppressed
+ *  - Same (reason, tool, agentId, threadId, userId) within 5min → suppressed
  *  - "Hide similar" opt-out: 24h suppression for that key
  *  - Cloud Codex P1 #1397: dedup MUST include threadId/userId — process-global
  *    notifier without those would cross-suppress unrelated threads/tenants.
  */
 
 import { randomUUID } from 'node:crypto';
-import type { CatId, ConnectorSource } from '@cat-cafe/shared';
-import type { AuthFailureReason } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import type { AgentId, ConnectorSource } from '@agent-studio/shared';
+import type { AuthFailureReason } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 
 /**
  * F174 D2b-1 — connector source for the in-context surface.
  *
  * Without `source`, messages.ts:1209 timeline classification falls through
- * to `'user'` because catId=null + no source ≠ system + no isSystemUserMessage.
+ * to `'user'` because agentId=null + no source ≠ system + no isSystemUserMessage.
  * That made the warning look like the human posted it (砚砚 P1 #1397 review).
  * With this source, the message is classified as 'connector' on reload.
  *
@@ -67,10 +67,10 @@ const SURFACEABLE_REASONS = new Set<AuthFailureReason | 'missing_creds'>(['expir
  *
  * Source: alpha 验收 #5 (2026-04-26 16:31) — co-creator「gemini 都一小时没说话了
  * 为什么会有这个奇怪的提醒？」 caused by refresh-token timer firing while
- * cat was idle. 现场可感知性 = "用户驱动 callback 失败"，不是 "system 心跳失败"。
+ * agent was idle. 现场可感知性 = "用户驱动 callback 失败"，不是 "system 心跳失败"。
  *
  * Related: post_message / register_pr_tracking / update_task / retain_memory
- * etc. ARE user-driven (cat invoked them as part of user task) — they remain
+ * etc. ARE user-driven (agent invoked them as part of user task) — they remain
  * surfaceable.
  */
 const BACKGROUND_HEARTBEAT_TOOLS = new Set<string>(['refresh-token']);
@@ -85,7 +85,7 @@ const REASON_DESCRIPTIONS: Record<AuthFailureReason | 'missing_creds', string> =
 
 export interface NotifyParams {
   threadId: string;
-  catId: CatId;
+  agentId: AgentId;
   userId: string;
   reason: AuthFailureReason | 'missing_creds';
   tool: string;
@@ -95,7 +95,7 @@ export interface NotifyParams {
 export interface HideSimilarParams {
   reason: AuthFailureReason | 'missing_creds';
   tool: string;
-  catId: CatId;
+  agentId: AgentId;
   /** F174 D2b-1 cloud P1 #1397: scope hide to a specific thread (no cross-thread bleed). */
   threadId: string;
   /** F174 D2b-1 cloud P1 #1397: scope hide per user (multi-tenant isolation). */
@@ -117,11 +117,11 @@ interface DedupState {
   hiddenAt?: number;
 }
 
-function dedupKey(p: { reason: string; tool: string; catId: string; threadId: string; userId: string }): string {
+function dedupKey(p: { reason: string; tool: string; agentId: string; threadId: string; userId: string }): string {
   // Cloud Codex P1 #1397: include threadId + userId so a hide/dedup in one
-  // thread doesn't silently suppress the same (cat, tool, reason) tuple in
+  // thread doesn't silently suppress the same (agent, tool, reason) tuple in
   // an unrelated thread or tenant.
-  return `${p.reason}:${p.tool}:${p.catId}:${p.threadId}:${p.userId}`;
+  return `${p.reason}:${p.tool}:${p.agentId}:${p.threadId}:${p.userId}`;
 }
 
 export class CallbackAuthSystemMessageNotifier {
@@ -138,7 +138,7 @@ export class CallbackAuthSystemMessageNotifier {
 
   /**
    * Cloud Codex P2 #1397: opportunistically evict dedup entries whose
-   * window has elapsed. Without this, `(reason, tool, catId, threadId, userId)`
+   * window has elapsed. Without this, `(reason, tool, agentId, threadId, userId)`
    * tuples accumulate forever in long-lived API processes (multi-tenant + many
    * threads) — slow but real memory leak. Called on every notify(); cheap
    * because notifications are rare (5min dedup window) and the map is small
@@ -175,14 +175,14 @@ export class CallbackAuthSystemMessageNotifier {
     if (!SURFACEABLE_REASONS.has(params.reason)) return false;
     // D2b-1 follow-up: skip in-context surface for background heartbeat tools
     // (e.g. refresh-token). User has no actionable response to a heartbeat
-    // failure when they're not currently driving the cat — telemetry still
+    // failure when they're not currently driving the agent — telemetry still
     // counts toward D2b-3 panel + HubButton badge.
     if (BACKGROUND_HEARTBEAT_TOOLS.has(params.tool)) return false;
 
     const key = dedupKey({
       reason: params.reason,
       tool: params.tool,
-      catId: params.catId,
+      agentId: params.agentId,
       threadId: params.threadId,
       userId: params.userId,
     });
@@ -206,13 +206,13 @@ export class CallbackAuthSystemMessageNotifier {
       const block = buildAuthFailureBlock({ ...params, failedAt: now });
       stored = await this.messageStore.append({
         userId: params.userId,
-        catId: null,
+        agentId: null,
         content: `[callback-auth] ${params.tool} → ${params.reason}${params.fallbackOk ? ' (fallback ok)' : ''}`,
         mentions: [],
         timestamp: now,
         threadId: params.threadId,
         // F174 D2b-1 (砚砚 P1 #1397): without `source`, messages.ts timeline
-        // classifies catId=null messages as `user` on reload, making the warning
+        // classifies agentId=null messages as `user` on reload, making the warning
         // appear as if the human posted it. Connector source fixes the type.
         source: CALLBACK_AUTH_SOURCE,
         extra: { rich: { v: 1 as const, blocks: [block] } },
@@ -245,7 +245,7 @@ export class CallbackAuthSystemMessageNotifier {
 
   /**
    * Hide subsequent in-context surfaces for the same
-   * (reason, tool, catId, threadId, userId) tuple for 24h.
+   * (reason, tool, agentId, threadId, userId) tuple for 24h.
    */
   hideSimilar(params: HideSimilarParams): void {
     const key = dedupKey(params);
@@ -257,7 +257,7 @@ export class CallbackAuthSystemMessageNotifier {
 interface BlockParams {
   reason: AuthFailureReason | 'missing_creds';
   tool: string;
-  catId: CatId;
+  agentId: AgentId;
   threadId: string;
   userId: string;
   failedAt: number;
@@ -275,7 +275,7 @@ function buildAuthFailureBlock(params: BlockParams) {
     fields: [
       { label: 'Reason', value: params.reason },
       { label: 'Tool', value: params.tool },
-      { label: 'Cat', value: params.catId },
+      { label: 'Agent', value: params.agentId },
       { label: 'Failed', value: new Date(params.failedAt).toISOString() },
     ],
     // Cloud Codex P1 #1397: meta carries threadId/userId so the frontend
@@ -284,7 +284,7 @@ function buildAuthFailureBlock(params: BlockParams) {
       kind: 'callback_auth_failure',
       reason: params.reason,
       tool: params.tool,
-      catId: params.catId,
+      agentId: params.agentId,
       threadId: params.threadId,
       userId: params.userId,
       failedAt: params.failedAt,

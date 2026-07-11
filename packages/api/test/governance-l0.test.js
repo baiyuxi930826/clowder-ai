@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const { compileGovernanceL0FromMarkdown, loadCompiledGovernanceL0 } = await import(
-  '../dist/domains/cats/services/context/governance-l0.js'
+  '../dist/domains/agents/services/context/governance-l0.js'
 );
 
 function findProjectRoot() {
@@ -19,8 +19,8 @@ function findProjectRoot() {
 }
 
 function makeSharedRulesRoot(baseContent) {
-  const root = mkdtempSync(join(tmpdir(), 'cat-cafe-governance-l0-'));
-  const refsDir = join(root, 'cat-cafe-skills', 'refs');
+  const root = mkdtempSync(join(tmpdir(), 'agent-studio-governance-l0-'));
+  const refsDir = join(root, 'agent-studio-skills', 'refs');
   writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages: []\n');
   mkdirSync(refsDir, { recursive: true });
   writeFileSync(join(refsDir, 'shared-rules.md'), baseContent);
@@ -29,7 +29,7 @@ function makeSharedRulesRoot(baseContent) {
 
 describe('governance-l0 compiler (#747)', () => {
   const root = findProjectRoot();
-  const sharedRules = readFileSync(join(root, 'cat-cafe-skills', 'refs', 'shared-rules.md'), 'utf-8');
+  const sharedRules = readFileSync(join(root, 'agent-studio-skills', 'refs', 'shared-rules.md'), 'utf-8');
 
   it('compiles the required governance anchors from shared-rules.md', () => {
     const l0 = compileGovernanceL0FromMarkdown(sharedRules);
@@ -40,7 +40,7 @@ describe('governance-l0 compiler (#747)', () => {
     for (const w of ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8']) {
       assert.ok(l0.includes(`**${w}**`), `missing ${w}`);
     }
-    for (const word of ['脚手架', '绕路了', '喵约', '星星罐子', '第一性原理', '数学之美', '下次一定']) {
+    for (const word of ['脚手架', '绕路了', '协作约定', '星星罐子', '第一性原理', '数学之美', '下次一定']) {
       assert.ok(l0.includes(word), `missing magic word ${word}`);
     }
     assert.ok(l0.includes('hold_ball'));
@@ -49,7 +49,7 @@ describe('governance-l0 compiler (#747)', () => {
     assert.ok(l0.includes('只在 main 改'));
     assert.ok(l0.includes('fallback 层数检测'));
     assert.ok(l0.includes('创意-实现解耦'));
-    // Decision funnel projection (four-cat discussion 2026-06-01)
+    // Decision funnel projection (four-agent discussion 2026-06-01)
     assert.ok(l0.includes('决策漏斗'), 'missing decision funnel section');
     assert.ok(l0.includes('能翻代码解决的不要问人'), 'missing self-resolve reflex');
     assert.ok(l0.includes('Decision Packet'), 'missing Decision Packet anchor');
@@ -111,28 +111,28 @@ describe('governance-l0 compiler (#747)', () => {
 
   it('accepts public-sanitized family labels in governance protocol headings (outbound sync)', () => {
     const sanitizedSharedRules = sharedRules
-      .replace('### 缅因猫 fallback 层数检测协议', '### Maine Coon fallback 层数检测协议')
-      .replace('### 暹罗猫 创意-实现解耦协议', '### Siamese 创意-实现解耦协议');
+      .replace('### Code Reviewer fallback 层数检测协议', '### Owen fallback 层数检测协议')
+      .replace('### Frontend Designer 创意-实现解耦协议', '### Andy 创意-实现解耦协议');
 
     const l0 = compileGovernanceL0FromMarkdown(sanitizedSharedRules);
 
-    assert.ok(l0.includes('Maine Coon fallback 层数检测'));
-    assert.ok(l0.includes('Siamese 创意-实现解耦'));
+    assert.ok(l0.includes('Owen fallback 层数检测'));
+    assert.ok(l0.includes('Andy 创意-实现解耦'));
   });
 
   it('loads base shared-rules.md and returns source metadata', async () => {
     const loaded = await loadCompiledGovernanceL0(root);
 
     assert.equal(loaded.source, 'base');
-    assert.equal(loaded.generatedFrom, 'cat-cafe-skills/refs/shared-rules.md');
+    assert.equal(loaded.generatedFrom, 'agent-studio-skills/refs/shared-rules.md');
     assert.equal(loaded.overlayPath, null);
-    assert.equal(loaded.sourcePath, join(root, 'cat-cafe-skills', 'refs', 'shared-rules.md'));
+    assert.equal(loaded.sourcePath, join(root, 'agent-studio-skills', 'refs', 'shared-rules.md'));
     assert.ok(loaded.content.includes('Rule 0'));
   });
 
   it('appends shared-rules.local.md after the compiled base digest', async () => {
     const tempRoot = makeSharedRulesRoot(sharedRules);
-    const localPath = join(tempRoot, 'cat-cafe-skills', 'refs', 'shared-rules.local.md');
+    const localPath = join(tempRoot, 'agent-studio-skills', 'refs', 'shared-rules.local.md');
     writeFileSync(localPath, 'LOCAL-L0-APPEND-MARKER');
 
     const loaded = await loadCompiledGovernanceL0(tempRoot);
@@ -147,7 +147,7 @@ describe('governance-l0 compiler (#747)', () => {
 
   it('uses shared-rules.local-override.md as the final compiled governance block', async () => {
     const tempRoot = makeSharedRulesRoot(sharedRules);
-    const overridePath = join(tempRoot, 'cat-cafe-skills', 'refs', 'shared-rules.local-override.md');
+    const overridePath = join(tempRoot, 'agent-studio-skills', 'refs', 'shared-rules.local-override.md');
     writeFileSync(overridePath, 'OVERRIDE-L0-ONLY');
 
     const loaded = await loadCompiledGovernanceL0(tempRoot);

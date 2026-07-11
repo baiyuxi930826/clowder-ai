@@ -23,7 +23,7 @@ const TEST_THREADS = [
     createdAt: Date.now(),
     pinned: false,
     favorited: false,
-    preferredCats: [],
+    preferredAgents: [],
   },
 ];
 
@@ -40,10 +40,10 @@ const mockStore: Record<string, unknown> = {
   isLoadingThreads: false,
   setLoadingThreads: vi.fn(),
   updateThreadTitle: vi.fn(),
-  getThreadState: () => ({ catStatuses: {}, unreadCount: 0 }),
+  getThreadState: () => ({ agentStatuses: {}, unreadCount: 0 }),
   updateThreadPin: vi.fn(),
   updateThreadFavorite: vi.fn(),
-  updateThreadPreferredCats: vi.fn(),
+  updateThreadPreferredAgents: vi.fn(),
   threadStates: {},
   clearUnread: vi.fn(),
   clearAllUnread: vi.fn(),
@@ -60,8 +60,8 @@ vi.mock('@/stores/chatStore', () => {
 });
 
 vi.mock('../TaskPanel', () => ({ TaskPanel: () => null }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => null, cats: [] }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => null, agents: [] }),
 }));
 
 function jsonOk(data: unknown) {

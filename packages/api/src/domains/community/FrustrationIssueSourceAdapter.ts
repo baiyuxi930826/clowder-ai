@@ -1,11 +1,11 @@
 /**
  * F235 KD-6: Source adapter — converts a confirmed FrustrationIssue into a
  * sanitized CommunityIssueDraft. Generic pipeline: other source types
- * (e.g. cat-initiated issues) plug in as new adapters in Phase B.
+ * (e.g. agent-initiated issues) plug in as new adapters in Phase B.
  */
 
-import type { CommunityIssueDraft, FrustrationIssue, FrustrationSignalType } from '@cat-cafe/shared';
-import type { ICommunityIssueDraftStore } from '../cats/services/stores/ports/CommunityIssueDraftStore.js';
+import type { CommunityIssueDraft, FrustrationIssue, FrustrationSignalType } from '@agent-studio/shared';
+import type { ICommunityIssueDraftStore } from '../agents/services/stores/ports/CommunityIssueDraftStore.js';
 import { sanitize } from './CommunityIssueSanitizer.js';
 
 // ── Config ────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ function buildBody(issue: FrustrationIssue): string {
   }
 
   // Footer
-  sections.push('---\n*Reported via Clowder AI*');
+  sections.push('---\n*Reported via Baiyuxi Agent Studio*');
 
   return sections.join('\n\n');
 }

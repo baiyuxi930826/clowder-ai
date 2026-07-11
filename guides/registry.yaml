@@ -1,6 +1,6 @@
 # F155 Guide Registry
 # Maps guide IDs to flow files and user-facing discovery metadata.
-# Guide discovery now returns the available catalog directly; the cat chooses
+# Guide discovery now returns the available catalog directly; the agent chooses
 # among the returned guide descriptions instead of keyword-resolving an intent.
 
 guides:
@@ -12,11 +12,11 @@ guides:
       - 添加成员
       - 加成员
       - 新成员
-      - 加猫
-      - 新猫
+      - 添加智能体
+      - 新智能体
       - 新建成员
       - add member
-      - add cat
+      - add agent
       - create member
     category: member-config
     priority: P0
@@ -24,13 +24,13 @@ guides:
     estimated_time: 3min
 
   - id: bootcamp-add-teammate
-    name: 添加第二只猫猫
-    description: 首次体验引导 — 开发完成后添加第二只猫猫队友来协作
+    name: 添加第二只智能体
+    description: 首次体验引导 — 开发完成后添加第二只智能体队友来协作
     flow_file: flows/bootcamp-add-teammate.yaml
     keywords:
       - bootcamp
       - 训练营
-      - 第二只猫
+      - 第二个智能体
       - 添加队友
       - add teammate
     category: bootcamp

@@ -1,33 +1,33 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
-import { catColorVar } from '@/lib/cat-slug';
-import type { CatInvocationInfo } from '@/stores/chatStore';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
+import { agentColorVar } from '@/lib/agent-slug';
+import type { AgentInvocationInfo } from '@/stores/chatStore';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 import { AuditExplorerPanel } from './audit/AuditExplorerPanel';
-import { CatTokenUsage } from './CatTokenUsage';
+import { AgentTokenUsage } from './AgentTokenUsage';
 import { PlanBoardPanel } from './PlanBoardPanel';
 import { SessionChainPanel } from './SessionChainPanel';
 import { settingsResourceCardClass } from './SettingsResourceCard';
 import {
-  type CatStatus,
-  collectSnapshotActiveCats,
-  deriveActiveCats,
+  type AgentStatus,
+  collectSnapshotActiveAgents,
+  deriveActiveAgents,
   type IntentMode,
   modeLabel,
   statusLabel,
   statusTone,
 } from './status-helpers';
-import { CatInvocationTime, CollapsibleIds } from './status-panel-parts';
+import { AgentInvocationTime, CollapsibleIds } from './status-panel-parts';
 
 export interface RightStatusPanelProps {
   intentMode: IntentMode;
-  targetCats: string[];
-  catStatuses: Record<string, CatStatus>;
-  catInvocations: Record<string, CatInvocationInfo>;
-  activeInvocations?: Record<string, { catId: string; mode: string; startedAt?: number }>;
+  targetAgents: string[];
+  agentStatuses: Record<string, AgentStatus>;
+  agentInvocations: Record<string, AgentInvocationInfo>;
+  activeInvocations?: Record<string, { agentId: string; mode: string; startedAt?: number }>;
   hasActiveInvocation?: boolean;
   threadId: string;
   messageSummary: {
@@ -37,27 +37,27 @@ export interface RightStatusPanelProps {
     evidence: number;
     followup: number;
   };
-  /** Panel width in px (clowder-ai#28: drag-to-resize). Falls back to 304. */
+  /** Panel width in px (baiyuxi-agent-studio#28: drag-to-resize). Falls back to 304. */
   width?: number;
   /** Allow tests to render history section expanded (SSR default: collapsed). */
   initialHistoryOpen?: boolean;
 }
 
-/* ── Cat invocation card (shared between active/history) ──── */
-function CatInvocationCard({
-  catId,
+/* ── Agent invocation card (shared between active/history) ──── */
+function AgentInvocationCard({
+  agentId,
   inv,
   onCopy,
   isActive,
 }: {
-  catId: string;
-  inv: CatInvocationInfo;
+  agentId: string;
+  inv: AgentInvocationInfo;
   onCopy: (v: string) => void;
   isActive: boolean;
 }) {
-  const { getCatById } = useCatData();
-  const cat = getCatById(catId);
-  const dotColor = catColorVar(cat?.id, 'primary');
+  const { getAgentById } = useAgentData();
+  const agent = getAgentById(agentId);
+  const dotColor = agentColorVar(agent?.id, 'primary');
   return (
     <div className="text-xs">
       <div className="flex items-center gap-1.5 mb-1 min-w-0">
@@ -65,13 +65,13 @@ function CatInvocationCard({
           className={`shrink-0 inline-block h-2.5 w-2.5 rounded-full ${isActive ? 'animate-pulse' : ''}`}
           style={{ backgroundColor: dotColor }}
         />
-        <span className="truncate min-w-0 font-medium text-cafe-secondary">{cat ? formatCatName(cat) : catId}</span>
+        <span className="truncate min-w-0 font-medium text-studio-secondary">{agent ? formatAgentName(agent) : agentId}</span>
         {inv.sessionSeq !== undefined && (
           <span
             className={`shrink-0 text-micro px-1 py-0.5 rounded ${
               inv.sessionSealed
                 ? 'bg-conn-amber-bg text-conn-amber-text'
-                : 'bg-cafe-surface-elevated text-cafe-secondary'
+                : 'bg-studio-surface-elevated text-studio-secondary'
             }`}
             title={inv.sessionSealed ? `会话 #${inv.sessionSeq} 已封存` : `会话 #${inv.sessionSeq}`}
           >
@@ -79,11 +79,11 @@ function CatInvocationCard({
             {inv.sessionSealed ? ' sealed' : ''}
           </span>
         )}
-        <CatInvocationTime invocation={inv} />
+        <AgentInvocationTime invocation={inv} />
       </div>
       {inv.usage && (
         <div className="ml-3.5">
-          <CatTokenUsage catId={catId} usage={inv.usage} contextHealth={inv.contextHealth} />
+          <AgentTokenUsage agentId={agentId} usage={inv.usage} contextHealth={inv.contextHealth} />
         </div>
       )}
       {(inv.sessionId || inv.invocationId) && (
@@ -130,8 +130,8 @@ function ThinkingModeToggle({ threadId }: { threadId: string }) {
       </span>
       <button
         onClick={toggle}
-        className="shrink-0 rounded-full px-3 py-1 text-label transition-colors hover:text-cafe"
-        title={isDebug ? '切换到游戏模式（猫猫互相看不到心里话）' : '切换到调试模式（猫猫互相分享心里话）'}
+        className="shrink-0 rounded-full px-3 py-1 text-label transition-colors hover:text-studio"
+        title={isDebug ? '切换到游戏模式（Agent互相看不到心里话）' : '切换到调试模式（Agent互相分享心里话）'}
       >
         {isDebug ? '切换游戏' : '切换调试'}
       </button>
@@ -212,7 +212,7 @@ function BubbleDisplayToggle({
       <button
         onClick={cycle}
         disabled={bubbleRestorePending}
-        className="shrink-0 rounded-full px-3 py-1 text-label transition-colors hover:text-cafe"
+        className="shrink-0 rounded-full px-3 py-1 text-label transition-colors hover:text-studio"
       >
         {bubbleRestorePending ? '恢复中...' : BUBBLE_LABELS[next as keyof typeof BUBBLE_LABELS]}
       </button>
@@ -338,10 +338,10 @@ function RuntimeLogsButton() {
 
   return (
     <section className={`${SIDEBAR_CARD} flex items-center justify-between px-3 py-2`}>
-      <h3 className="text-label font-bold text-cafe">运行日志</h3>
+      <h3 className="text-label font-bold text-studio">运行日志</h3>
       <button
         onClick={handleClick}
-        className="text-label font-bold text-cafe transition-colors hover:text-cafe"
+        className="text-label font-bold text-studio transition-colors hover:text-studio"
         title="在 Workspace 面板中打开运行日志目录"
       >
         查看日志
@@ -352,9 +352,9 @@ function RuntimeLogsButton() {
 
 export function RightStatusPanel({
   intentMode,
-  targetCats,
-  catStatuses,
-  catInvocations,
+  targetAgents,
+  agentStatuses,
+  agentInvocations,
   activeInvocations,
   hasActiveInvocation,
   threadId,
@@ -363,21 +363,21 @@ export function RightStatusPanel({
   initialHistoryOpen = false,
 }: RightStatusPanelProps) {
   // F26: Split into active (working now) vs history (appeared before)
-  // review-#784 P2 + AC-Z15: pass intentMode so deriveActiveCats preserves the
-  // full targetCats union during ideate rounds (matches ParallelStatusBar /
-  // MobileStatusSheet behavior; without this, finished-cat slots get demoted
+  // review-#784 P2 + AC-Z15: pass intentMode so deriveActiveAgents preserves the
+  // full targetAgents union during ideate rounds (matches ParallelStatusBar /
+  // MobileStatusSheet behavior; without this, finished-agent slots get demoted
   // to history while the round is still running).
-  const { activeCats, historyCats } = useMemo(() => {
-    const snapshotCats = collectSnapshotActiveCats(catInvocations);
-    const active = deriveActiveCats({ targetCats, snapshotCats, activeInvocations, hasActiveInvocation, intentMode });
-    const allParticipants = new Set([...active, ...Object.keys(catInvocations)]);
+  const { activeAgents, historyAgents } = useMemo(() => {
+    const snapshotAgents = collectSnapshotActiveAgents(agentInvocations);
+    const active = deriveActiveAgents({ targetAgents, snapshotAgents, activeInvocations, hasActiveInvocation, intentMode });
+    const allParticipants = new Set([...active, ...Object.keys(agentInvocations)]);
     const history = [...allParticipants].filter((c) => !active.includes(c));
-    return { activeCats: active, historyCats: history };
-  }, [targetCats, catInvocations, activeInvocations, hasActiveInvocation, intentMode]);
+    return { activeAgents: active, historyAgents: history };
+  }, [targetAgents, agentInvocations, activeInvocations, hasActiveInvocation, intentMode]);
 
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const [historyOpen, setHistoryOpen] = useState(initialHistoryOpen);
-  const [viewSession, setViewSession] = useState<{ id: string; catId?: string } | null>(null);
+  const [viewSession, setViewSession] = useState<{ id: string; agentId?: string } | null>(null);
 
   // Clear session viewer when switching threads
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally reset on threadId change only
@@ -400,45 +400,45 @@ export function RightStatusPanel({
       }}
     >
       <div className="px-0.5 pb-1">
-        <p className="text-sm font-bold text-cafe">状态栏</p>
-        <span className="text-micro text-cafe-secondary">当前模式：{modeLabel(intentMode)}</span>
+        <p className="text-sm font-bold text-studio">状态栏</p>
+        <span className="text-micro text-studio-secondary">当前模式：{modeLabel(intentMode)}</span>
       </div>
 
       <section className={`${SIDEBAR_CARD} p-2.5`}>
-        <h3 className="text-label font-bold text-cafe mb-2">猫猫状态</h3>
+        <h3 className="text-label font-bold text-studio mb-2">角色状态</h3>
         <div className="space-y-2">
-          {activeCats.length > 0 ? (
-            activeCats.map((catId) => {
-              const cat = getCatById(catId);
-              const dotColor = catColorVar(cat?.id, 'primary');
-              const status = catStatuses[catId] ?? 'pending';
-              const inv = catInvocations[catId];
+          {activeAgents.length > 0 ? (
+            activeAgents.map((agentId) => {
+              const agent = getAgentById(agentId);
+              const dotColor = agentColorVar(agent?.id, 'primary');
+              const status = agentStatuses[agentId] ?? 'pending';
+              const inv = agentInvocations[agentId];
               return (
-                <div key={catId} className="console-list-card rounded-xl p-2">
+                <div key={agentId} className="console-list-card rounded-xl p-2">
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
                       <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dotColor }} />
-                      <span className="text-xs text-cafe-secondary">{cat ? formatCatName(cat) : catId}</span>
+                      <span className="text-xs text-studio-secondary">{agent ? formatAgentName(agent) : agentId}</span>
                     </div>
                     <span className={`text-xs font-medium ${statusTone(status)}`}>{statusLabel(status)}</span>
                   </div>
-                  {inv && <CatInvocationCard catId={catId} inv={inv} onCopy={copyText} isActive />}
+                  {inv && <AgentInvocationCard agentId={agentId} inv={inv} onCopy={copyText} isActive />}
                 </div>
               );
             })
           ) : (
-            <div className="text-label text-cafe-muted">空闲</div>
+            <div className="text-label text-studio-muted">空闲</div>
           )}
         </div>
       </section>
 
-      {historyCats.length > 0 && (
+      {historyAgents.length > 0 && (
         <section className={`${SIDEBAR_CARD} p-2.5`}>
           <button
             onClick={() => setHistoryOpen((v) => !v)}
-            className="w-full flex items-center justify-between text-label font-bold text-cafe hover:text-cafe"
+            className="w-full flex items-center justify-between text-label font-bold text-studio hover:text-studio"
           >
-            <span>历史参与 ({historyCats.length})</span>
+            <span>历史参与 ({historyAgents.length})</span>
             <svg
               className={`w-3 h-3 transition-transform ${historyOpen ? 'rotate-180' : ''}`}
               viewBox="0 0 24 24"
@@ -451,21 +451,21 @@ export function RightStatusPanel({
           </button>
           {historyOpen && (
             <div className="p-2.5 space-y-2">
-              {historyCats.map((catId) => {
-                const inv = catInvocations[catId];
+              {historyAgents.map((agentId) => {
+                const inv = agentInvocations[agentId];
                 if (!inv) {
-                  const cat = getCatById(catId);
+                  const agent = getAgentById(agentId);
                   return (
-                    <div key={catId} className="flex items-center gap-2 text-xs text-cafe-muted">
+                    <div key={agentId} className="flex items-center gap-2 text-xs text-studio-muted">
                       <span
                         className="inline-block h-2 w-2 rounded-full opacity-50"
-                        style={{ backgroundColor: catColorVar(cat?.id, 'primary') }}
+                        style={{ backgroundColor: agentColorVar(agent?.id, 'primary') }}
                       />
-                      {cat ? formatCatName(cat) : catId}
+                      {agent ? formatAgentName(agent) : agentId}
                     </div>
                   );
                 }
-                return <CatInvocationCard key={catId} catId={catId} inv={inv} onCopy={copyText} isActive={false} />;
+                return <AgentInvocationCard key={agentId} agentId={agentId} inv={inv} onCopy={copyText} isActive={false} />;
               })}
             </div>
           )}
@@ -473,10 +473,10 @@ export function RightStatusPanel({
       )}
 
       <section className={`${SIDEBAR_CARD} p-2.5`}>
-        <h3 className="text-label font-bold text-cafe mb-2">消息统计</h3>
-        <div className="console-list-card rounded-xl p-2.5 text-label text-cafe-secondary space-y-1">
+        <h3 className="text-label font-bold text-studio mb-2">消息统计</h3>
+        <div className="console-list-card rounded-xl p-2.5 text-label text-studio-secondary space-y-1">
           <div>
-            总数 {messageSummary.total} 猫猫消息 {messageSummary.assistant}
+            总数 {messageSummary.total} Agent 消息 {messageSummary.assistant}
           </div>
           <div>
             系统消息 {messageSummary.system} Evidence {messageSummary.evidence}
@@ -485,21 +485,21 @@ export function RightStatusPanel({
         </div>
       </section>
 
-      <PlanBoardPanel threadId={threadId} catInvocations={catInvocations} />
+      <PlanBoardPanel threadId={threadId} agentInvocations={agentInvocations} />
 
       <SessionChainPanel
         threadId={threadId}
-        catInvocations={catInvocations}
-        onViewSession={(id, catId) => setViewSession({ id, catId })}
+        agentInvocations={agentInvocations}
+        onViewSession={(id, agentId) => setViewSession({ id, agentId })}
       />
 
       <section className={`${SIDEBAR_CARD} p-2.5`}>
-        <h3 className="text-label font-bold text-cafe mb-2">对话信息</h3>
-        <div className="console-list-card rounded-xl p-2.5 text-label text-cafe-secondary space-y-1.5">
+        <h3 className="text-label font-bold text-studio mb-2">对话信息</h3>
+        <div className="console-list-card rounded-xl p-2.5 text-label text-studio-secondary space-y-1.5">
           <div className="flex items-baseline gap-1 min-w-0">
             <span className="shrink-0">Thread:</span>
             <button
-              className="truncate min-w-0 text-cafe-secondary font-mono hover:text-cafe cursor-pointer transition-colors"
+              className="truncate min-w-0 text-studio-secondary font-mono hover:text-studio cursor-pointer transition-colors"
               title={`点击复制: ${threadId}`}
               onClick={() => copyText(threadId)}
             >
@@ -517,7 +517,7 @@ export function RightStatusPanel({
         key={threadId}
         threadId={threadId}
         externalSessionId={viewSession?.id ?? null}
-        externalSessionCatId={viewSession?.catId}
+        externalSessionAgentId={viewSession?.agentId}
         onCloseSession={() => setViewSession(null)}
       />
 

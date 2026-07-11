@@ -10,7 +10,7 @@ export function makeToolEvent(id: string, overrides: Partial<ToolEvent> = {}): T
     id,
     type: 'tool_use',
     label: 'command_execution',
-    detail: '/bin/zsh -lc "gh pr view 931 --repo zts212653/clowder-ai"',
+    detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/clowder-ai"',
     timestamp: 1781577227400,
     ...overrides,
   };
@@ -20,7 +20,7 @@ export function makeMsg(overrides: Partial<ChatMessage>): ChatMessage {
   return {
     id: 'm-default',
     type: 'assistant',
-    catId: 'codex',
+    agentId: 'codex',
     origin: 'stream',
     content: 'hello',
     timestamp: 1781577227533,
@@ -43,13 +43,13 @@ export function makeA2AHandoffMessage(overrides: Partial<ChatMessage> = {}): Cha
     id: 'a2a-1781577100000-codex-1',
     type: 'system',
     variant: 'info',
-    content: '缅因猫 → 布偶猫 → 缅因猫',
+    content: 'Owen（验证与审查） → Ethan（任务主控与实现） → Owen（验证与审查）',
     timestamp: 1781577100000,
     extra: {
       systemKind: 'a2a_routing',
       a2aRouting: {
-        fromCatId: 'codex',
-        targetCatId: 'opus48',
+        fromAgentId: 'codex',
+        targetAgentId: 'opus48',
         invocationId: PARENT_INVOCATION_ID,
       },
     },

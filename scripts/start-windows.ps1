@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Clowder AI (Cat Cafe) - Windows Startup Script
+  Baiyuxi Agent Studio (Agent Studio) - Windows Startup Script
 
 .DESCRIPTION
   Starts API server and Frontend (Next.js) with .env loading.
@@ -24,7 +24,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# clowder-ai#269: ensure UTF-8 output on CJK locale systems.
+# baiyuxi-agent-studio#269: ensure UTF-8 output on CJK locale systems.
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -46,8 +46,8 @@ $ScriptDir = Split-Path -Parent $ScriptPath
 $ProjectRoot = Split-Path -Parent $ScriptDir
 Set-Location $ProjectRoot
 
-$Profile_ = $env:CAT_CAFE_PROFILE  # set by start-entry.mjs when --profile=* is given
-Write-Host "Cat Cafe - Windows Startup" -ForegroundColor Cyan
+$Profile_ = $env:AGENT_STUDIO_PROFILE  # set by start-entry.mjs when --profile=* is given
+Write-Host "Agent Studio - Windows Startup" -ForegroundColor Cyan
 Write-Host "=========================="
 if ($Profile_) { Write-Host "  Profile: $Profile_" -ForegroundColor Cyan }
 
@@ -61,7 +61,7 @@ $profileControlledVars = @(
     'TASK_TTL_SECONDS', 'SUMMARY_TTL_SECONDS',
     'REDIS_PROFILE'
 )
-if ($env:CAT_CAFE_STRICT_PROFILE_DEFAULTS -eq "1" -and $Profile_) {
+if ($env:AGENT_STUDIO_STRICT_PROFILE_DEFAULTS -eq "1" -and $Profile_) {
     foreach ($var in $profileControlledVars) {
         [System.Environment]::SetEnvironmentVariable($var, $null, "Process")
     }
@@ -94,11 +94,11 @@ function Preserve-ServiceFlagForApiLifecycle {
     }
 }
 
-Preserve-ServiceFlagForApiLifecycle -SourceName "ASR_ENABLED" -TargetName "CAT_CAFE_SERVICE_ASR_ENABLED"
-Preserve-ServiceFlagForApiLifecycle -SourceName "TTS_ENABLED" -TargetName "CAT_CAFE_SERVICE_TTS_ENABLED"
-Preserve-ServiceFlagForApiLifecycle -SourceName "LLM_POSTPROCESS_ENABLED" -TargetName "CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED"
-Preserve-ServiceFlagForApiLifecycle -SourceName "EMBED_ENABLED" -TargetName "CAT_CAFE_SERVICE_EMBED_ENABLED"
-Preserve-ServiceFlagForApiLifecycle -SourceName "AUDIO_SERVICE_ENABLED" -TargetName "CAT_CAFE_SERVICE_AUDIO_ENABLED"
+Preserve-ServiceFlagForApiLifecycle -SourceName "ASR_ENABLED" -TargetName "AGENT_STUDIO_SERVICE_ASR_ENABLED"
+Preserve-ServiceFlagForApiLifecycle -SourceName "TTS_ENABLED" -TargetName "AGENT_STUDIO_SERVICE_TTS_ENABLED"
+Preserve-ServiceFlagForApiLifecycle -SourceName "LLM_POSTPROCESS_ENABLED" -TargetName "AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED"
+Preserve-ServiceFlagForApiLifecycle -SourceName "EMBED_ENABLED" -TargetName "AGENT_STUDIO_SERVICE_EMBED_ENABLED"
+Preserve-ServiceFlagForApiLifecycle -SourceName "AUDIO_SERVICE_ENABLED" -TargetName "AGENT_STUDIO_SERVICE_AUDIO_ENABLED"
 
 # -- Apply profile defaults (mirrors start-dev.sh apply_profile_defaults) --
 # Profile defaults are fallbacks: .env value wins if set, otherwise profile default applies.
@@ -160,7 +160,7 @@ Write-Ok "pnpm: $pnpmCommand"
 $ApiPort = if ($env:API_SERVER_PORT) { $env:API_SERVER_PORT } else { "3004" }
 $WebPort = if ($env:FRONTEND_PORT) { $env:FRONTEND_PORT } else { "3003" }
 $RedisPort = if ($env:REDIS_PORT) { $env:REDIS_PORT } else { "6399" }
-$RunDir = Join-Path $ProjectRoot ".cat-cafe/run/windows"
+$RunDir = Join-Path $ProjectRoot ".agent-studio/run/windows"
 $ApiPidFile = Join-Path $RunDir "api-$ApiPort.pid"
 $WebPidFile = Join-Path $RunDir "web-$WebPort.pid"
 New-Item -Path $RunDir -ItemType Directory -Force | Out-Null
@@ -201,14 +201,14 @@ function Get-ProcessCommandLine {
     }
 }
 
-function Test-ClowderOwnedProcess {
+function Test-AgentStudioOwnedProcess {
     param([int]$ProcessId, [string]$ProjectRoot)
     $commandLine = Get-ProcessCommandLine -ProcessId $ProcessId
     if (-not $commandLine) {
         return $false
     }
     # Normalize ProjectRoot with trailing separator to avoid substring false positives
-    # e.g. C:\projects\clowder must not match C:\projects\clowder-test
+    # e.g. C:\projects\agent-studio must not match C:\projects\agent-studio-test
     $normalizedRoot = $ProjectRoot.TrimEnd('\', '/') + '\'
     return ($commandLine -like "*$normalizedRoot*") -or ($commandLine -like "*$ProjectRoot`"*") -or ($commandLine -like "*$ProjectRoot'*")
 }
@@ -220,10 +220,10 @@ function Stop-PortProcess {
         $managedPid = Get-ManagedProcessId -PidFile $PidFile
         foreach ($conn in $connections) {
             $isManagedPid = $managedPid -and ($conn.OwningProcess -eq $managedPid)
-            $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
-            if (-not $isClowderOwned) {
-                Write-Err "Port $Port ($Name) is in use by non-Clowder PID $($conn.OwningProcess). Stop it manually or change the configured port."
-                throw "Port $Port ($Name) is in use by a non-Clowder process"
+            $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
+            if (-not $isAgentStudioOwned) {
+                Write-Err "Port $Port ($Name) is in use by non-Baiyuxi Agent Studio PID $($conn.OwningProcess). Stop it manually or change the configured port."
+                throw "Port $Port ($Name) is in use by a non-Baiyuxi Agent Studio process"
             }
             Write-Warn "Port $Port ($Name) in use by PID $($conn.OwningProcess) - stopping"
             Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
@@ -286,7 +286,7 @@ $embedEnabled = if ($null -ne $embedEnabledRaw -and $embedEnabledRaw -ne "") {
 $env:EMBED_ENABLED = if ($embedEnabled) { "1" } else { "0" }
 
 # Embedding sidecar lifecycle is owned by the API startup reconciler: it reads
-# .cat-cafe/services.json and starts or cleans Cat Cafe-owned listeners based
+# .agent-studio/services.json and starts or cleans Agent Studio-owned listeners based
 # on Console state. This script only computes EMBED_URL/EMBED_PORT so the API
 # can locate the sidecar.
 $embedPortDefault = if ($env:EMBED_PORT) { [int]$env:EMBED_PORT } else { 9880 }
@@ -336,20 +336,20 @@ if ($useRedis) {
         if (Test-RedisReachable -RedisUrl $localUrl) {
             # Redis already listening on our managed port; verify ownership.
             $redisConnections = Get-NetTCPConnection -LocalPort $RedisPort -State Listen -ErrorAction SilentlyContinue
-            $hasNonClowder = $false
+            $hasNonAgentStudio = $false
             if ($redisConnections) {
                 $managedRedisPid = Get-ManagedProcessId -PidFile $redisPidFile
                 foreach ($conn in $redisConnections) {
                     $isManagedPid = $managedRedisPid -and ($conn.OwningProcess -eq $managedRedisPid)
-                    $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
-                    if (-not $isClowderOwned) {
-                        Write-Err "Redis port $RedisPort is in use by non-Clowder PID $($conn.OwningProcess). Stop it manually or change REDIS_PORT."
-                        $hasNonClowder = $true
+                    $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
+                    if (-not $isAgentStudioOwned) {
+                        Write-Err "Redis port $RedisPort is in use by non-Baiyuxi Agent Studio PID $($conn.OwningProcess). Stop it manually or change REDIS_PORT."
+                        $hasNonAgentStudio = $true
                     }
                 }
             }
-            if ($hasNonClowder) {
-                throw "Redis port $RedisPort is in use by a non-Clowder process"
+            if ($hasNonAgentStudio) {
+                throw "Redis port $RedisPort is in use by a non-Baiyuxi Agent Studio process"
             }
             Write-Ok "Redis already running on port $RedisPort"
             if ($configuredRedisUrl) {
@@ -405,11 +405,11 @@ if ($useRedis) {
                     }
                 } else {
                     Write-Warn "Redis not installed - using memory storage"
-                    Write-Warn "Run .\\scripts\\install.ps1 again to fetch the project-local Redis bundle into .cat-cafe/redis/windows."
+                    Write-Warn "Run .\\scripts\\install.ps1 again to fetch the project-local Redis bundle into .agent-studio/redis/windows."
                     $useRedis = $false
                 }
             } catch {
-                if ($_.Exception -and $_.Exception.Message -like "Redis port $RedisPort is in use by a non-Clowder process") {
+                if ($_.Exception -and $_.Exception.Message -like "Redis port $RedisPort is in use by a non-Baiyuxi Agent Studio process") {
                     throw
                 }
                 Write-Warn "Redis start failed - using memory storage"
@@ -467,7 +467,7 @@ try {
     # -- Configure MCP server path -------------------------------
     $mcpPath = Join-Path $ProjectRoot "packages/mcp-server/dist/index.js"
     if (Test-Path $mcpPath) {
-        $env:CAT_CAFE_MCP_SERVER_PATH = $mcpPath
+        $env:AGENT_STUDIO_MCP_SERVER_PATH = $mcpPath
         Write-Ok "MCP server path: $mcpPath"
     }
 
@@ -499,10 +499,12 @@ try {
     $apiNodeEnv = if ($Dev) { 'development' } else { 'production' }
     $globalSidecarOwner = if ($useRedis -and -not $Dev) { "1" } else { $null }
     $runtimeRootMarker = if (-not $Dev) { $ProjectRoot } else { $null }
+    $workspaceRoot = if ($env:AGENT_STUDIO_WORKSPACE_ROOT) { $env:AGENT_STUDIO_WORKSPACE_ROOT } else { $ProjectRoot }
     $runtimeEnvOverrides = @{
         REDIS_URL = $env:REDIS_URL
         MEMORY_STORE = $env:MEMORY_STORE
-        CAT_CAFE_MCP_SERVER_PATH = $env:CAT_CAFE_MCP_SERVER_PATH
+        AGENT_STUDIO_MCP_SERVER_PATH = $env:AGENT_STUDIO_MCP_SERVER_PATH
+        AGENT_STUDIO_WORKSPACE_ROOT = $workspaceRoot
         API_SERVER_PORT = $ApiPort
         FRONTEND_PORT = $WebPort
         NODE_ENV = $apiNodeEnv
@@ -510,17 +512,17 @@ try {
         EMBED_PORT = $EmbedPort
         EMBED_ENABLED = $env:EMBED_ENABLED
         EMBED_MODE = $env:EMBED_MODE
-        CAT_CAFE_SERVICE_ASR_ENABLED = $env:CAT_CAFE_SERVICE_ASR_ENABLED
-        CAT_CAFE_SERVICE_TTS_ENABLED = $env:CAT_CAFE_SERVICE_TTS_ENABLED
-        CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED = $env:CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED
-        CAT_CAFE_SERVICE_EMBED_ENABLED = $env:CAT_CAFE_SERVICE_EMBED_ENABLED
-        CAT_CAFE_SERVICE_AUDIO_ENABLED = $env:CAT_CAFE_SERVICE_AUDIO_ENABLED
-        CAT_CAFE_PROVISION_GLOBAL_SIDECAR = $globalSidecarOwner
-        CAT_CAFE_RUNTIME_ROOT = $runtimeRootMarker
+        AGENT_STUDIO_SERVICE_ASR_ENABLED = $env:AGENT_STUDIO_SERVICE_ASR_ENABLED
+        AGENT_STUDIO_SERVICE_TTS_ENABLED = $env:AGENT_STUDIO_SERVICE_TTS_ENABLED
+        AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED = $env:AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED
+        AGENT_STUDIO_SERVICE_EMBED_ENABLED = $env:AGENT_STUDIO_SERVICE_EMBED_ENABLED
+        AGENT_STUDIO_SERVICE_AUDIO_ENABLED = $env:AGENT_STUDIO_SERVICE_AUDIO_ENABLED
+        AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR = $globalSidecarOwner
+        AGENT_STUDIO_RUNTIME_ROOT = $runtimeRootMarker
     }
 
-    # Embedding sidecar (and other Cat Cafe ML services) are reconciled by the
-    # API startup lifecycle after it starts, per .cat-cafe/services.json. No
+    # Embedding sidecar (and other Agent Studio ML services) are reconciled by the
+    # API startup lifecycle after it starts, per .agent-studio/services.json. No
     # manual Start-Job here.
 
     # API Server
@@ -621,7 +623,7 @@ try {
 
     Write-Host ""
     Write-Host "  ========================================" -ForegroundColor Green
-    Write-Host "  Cat Cafe started!" -ForegroundColor Green
+    Write-Host "  Agent Studio started!" -ForegroundColor Green
     Write-Host "  ========================================" -ForegroundColor Green
     Write-Host ""
     Write-Host "  Frontend: http://localhost:$WebPort"

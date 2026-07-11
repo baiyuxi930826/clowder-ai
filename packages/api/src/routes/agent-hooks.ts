@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
-import { getAgentHookStatus, syncAgentHooks } from '../agent-hooks/index.js';
+import { getAgentHookStatus, syncAgentHooks, type AgentHookStatusResponse } from '../agent-hooks/index.js';
 import { findMonorepoRoot } from '../utils/monorepo-root.js';
 
 export interface AgentHooksRouteOptions {
@@ -80,6 +80,21 @@ function resolveOptions(options: AgentHooksRouteOptions, request: FastifyRequest
   };
 }
 
+function unsupportedRemoteStatus(): AgentHookStatusResponse {
+  return {
+    status: 'unsupported',
+    targets: [
+      {
+        name: 'agent-hooks',
+        drifted: false,
+        status: 'unsupported',
+        targetPath: '',
+        reason: 'Agent hook health is only available from a local API host or an explicit targetRoot',
+      },
+    ],
+  };
+}
+
 export const agentHooksRoutes: FastifyPluginAsync<AgentHooksRouteOptions> = async (app, options) => {
   app.get('/api/agent-hooks/status', async (request, reply) => {
     const userId = resolveStrictAgentHookUserId(request);
@@ -90,8 +105,7 @@ export const agentHooksRoutes: FastifyPluginAsync<AgentHooksRouteOptions> = asyn
 
     const resolved = resolveOptions(options, request);
     if (!resolved) {
-      reply.status(403);
-      return { error: 'Agent hook health requires an explicit targetRoot or a local API host' };
+      return unsupportedRemoteStatus();
     }
 
     return getAgentHookStatus(resolved);

@@ -1,6 +1,6 @@
 'use client';
 
-import type { BacklogItem, BacklogStatus, CatId } from '@cat-cafe/shared';
+import type { BacklogItem, BacklogStatus, AgentId } from '@agent-studio/shared';
 import { useMemo, useState } from 'react';
 import { useFeatureDocDetail } from '../../hooks/useFeatureDocDetail';
 import { extractFeatureId } from './FeatureBirdEyePanel';
@@ -10,7 +10,7 @@ interface ThreadSituationSummary {
   id: string;
   title?: string;
   lastActiveAt: number;
-  participants: CatId[];
+  participants: AgentId[];
   backlogItemId?: string;
 }
 
@@ -32,7 +32,7 @@ const STATUS_DOT: Record<BacklogStatus, string> = {
 };
 
 const STATUS_BADGE: Record<BacklogStatus, { bg: string; text: string; label: string }> = {
-  open: { bg: 'bg-[var(--mc-status-open-bg)]', text: 'text-cafe-secondary', label: '待建议' },
+  open: { bg: 'bg-[var(--mc-status-open-bg)]', text: 'text-studio-secondary', label: '待建议' },
   suggested: {
     bg: 'bg-[var(--mc-status-suggested-bg)]',
     text: 'text-[var(--mc-status-suggested-text)]',
@@ -123,12 +123,12 @@ export function FeatureRowList({
             onClick={() => setDoneExpanded(!doneExpanded)}
             className="flex w-full items-center gap-2 rounded-xl bg-[var(--console-hover-bg)] px-4 py-3"
           >
-            <span className="text-xs text-cafe-secondary">{doneExpanded ? '▼' : '▸'}</span>
-            <span className="text-sm font-semibold text-cafe-secondary">已完成</span>
-            <span className="rounded-full bg-[var(--console-border-soft)] px-2 py-0.5 text-xs font-bold text-cafe-secondary">
+            <span className="text-xs text-studio-secondary">{doneExpanded ? '▼' : '▸'}</span>
+            <span className="text-sm font-semibold text-studio-secondary">已完成</span>
+            <span className="rounded-full bg-[var(--console-border-soft)] px-2 py-0.5 text-xs font-bold text-studio-secondary">
               {doneGroups.length}
             </span>
-            <span className="text-xs text-cafe-muted">{doneGroups.map(([t]) => t).join(' · ')}</span>
+            <span className="text-xs text-studio-muted">{doneGroups.map(([t]) => t).join(' · ')}</span>
           </button>
           {doneExpanded && (
             <div className="mt-2 space-y-2">
@@ -191,13 +191,13 @@ function FeatureRow({
     >
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[status]}`} />
-        <span className="w-11 shrink-0 text-sm font-bold text-cafe-secondary">{tag}</span>
-        <span className="min-w-0 flex-1 truncate text-sm text-cafe">{name ?? featureItems[0]?.title ?? ''}</span>
+        <span className="w-11 shrink-0 text-sm font-bold text-studio-secondary">{tag}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-studio">{name ?? featureItems[0]?.title ?? ''}</span>
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${badge.bg} ${badge.text}`}>
           {badge.label}
         </span>
         {totalThreadCount > 0 && (
-          <span className="flex shrink-0 items-center gap-1 text-xs text-cafe-secondary">
+          <span className="flex shrink-0 items-center gap-1 text-xs text-studio-secondary">
             <svg
               className="h-3.5 w-3.5"
               viewBox="0 0 24 24"
@@ -212,14 +212,14 @@ function FeatureRow({
             {totalThreadCount}
           </span>
         )}
-        <span className="shrink-0 text-xs text-cafe-muted">{expanded ? '▼' : '▸'}</span>
+        <span className="shrink-0 text-xs text-studio-muted">{expanded ? '▼' : '▸'}</span>
       </button>
 
       {expanded && (
         <div className="console-divider-t px-4 py-3" data-testid={`mc-feature-detail-${tag}`}>
           <div className="grid gap-4 md:grid-cols-[1fr_280px]">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-cafe-secondary">任务进度</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-studio-secondary">任务进度</p>
               <div className="space-y-1.5">
                 {featureItems.map((item) => (
                   <button
@@ -248,7 +248,7 @@ function FeatureRow({
                     ) : (
                       <span className="h-4 w-4 shrink-0 rounded-full border-2 border-[var(--console-border-soft)]" />
                     )}
-                    <span className={item.status === 'done' ? 'text-cafe-secondary line-through' : 'text-cafe'}>
+                    <span className={item.status === 'done' ? 'text-studio-secondary line-through' : 'text-studio'}>
                       {item.title}
                     </span>
                     <span
@@ -261,7 +261,7 @@ function FeatureRow({
               </div>
               {featureItems[0]?.dependencies && (
                 <div className="mt-3">
-                  <p className="mb-1 text-xs font-bold uppercase tracking-wider text-cafe-secondary">依赖关系</p>
+                  <p className="mb-1 text-xs font-bold uppercase tracking-wider text-studio-secondary">依赖关系</p>
                   <div className="flex flex-wrap gap-1">
                     {featureItems[0].dependencies.evolvedFrom?.map((id) => (
                       <span
@@ -282,7 +282,7 @@ function FeatureRow({
                     {featureItems[0].dependencies.related?.map((id) => (
                       <span
                         key={`rel-${id}`}
-                        className="rounded-md bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-medium text-cafe-secondary"
+                        className="rounded-md bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-medium text-studio-secondary"
                       >
                         ↔ {id.toUpperCase()}
                       </span>
@@ -290,7 +290,7 @@ function FeatureRow({
                   </div>
                 </div>
               )}
-              {detailLoading && <p className="mt-3 text-xs text-cafe-muted animate-pulse">加载 Phase 进度...</p>}
+              {detailLoading && <p className="mt-3 text-xs text-studio-muted animate-pulse">加载 Phase 进度...</p>}
               {detail && (
                 <div className="mt-3">
                   <FeatureProgressPanel detail={detail} />
@@ -298,7 +298,7 @@ function FeatureRow({
               )}
             </div>
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-cafe-secondary">关联线程</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-studio-secondary">关联线程</p>
               <div className="space-y-1.5">
                 {featureItems
                   .filter((i) => i.status === 'dispatched' && threadsByBacklogId[i.id])
@@ -308,10 +308,10 @@ function FeatureRow({
                       <a
                         key={thread.id}
                         href={`/thread/${thread.id}`}
-                        className="flex items-center gap-1.5 rounded-lg bg-[var(--console-hover-bg)] px-2.5 py-1.5 text-xs text-cafe-secondary transition-colors hover:bg-[var(--console-hover-bg)]"
+                        className="flex items-center gap-1.5 rounded-lg bg-[var(--console-hover-bg)] px-2.5 py-1.5 text-xs text-studio-secondary transition-colors hover:bg-[var(--console-hover-bg)]"
                       >
                         <svg
-                          className="h-3.5 w-3.5 shrink-0 text-cafe-secondary"
+                          className="h-3.5 w-3.5 shrink-0 text-studio-secondary"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -331,10 +331,10 @@ function FeatureRow({
                     <a
                       key={t.id}
                       href={`/thread/${t.id}`}
-                      className="flex items-center gap-1.5 rounded-lg bg-[var(--console-hover-bg)] px-2.5 py-1.5 text-xs text-cafe-secondary transition-colors hover:bg-[var(--console-hover-bg)]"
+                      className="flex items-center gap-1.5 rounded-lg bg-[var(--console-hover-bg)] px-2.5 py-1.5 text-xs text-studio-secondary transition-colors hover:bg-[var(--console-hover-bg)]"
                     >
                       <svg
-                        className="h-3.5 w-3.5 shrink-0 text-cafe-secondary"
+                        className="h-3.5 w-3.5 shrink-0 text-studio-secondary"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -345,12 +345,12 @@ function FeatureRow({
                         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
                       </svg>
                       <span className="truncate">{t.title ?? t.id}</span>
-                      <span className="ml-auto shrink-0 text-micro text-cafe-muted">标题匹配</span>
+                      <span className="ml-auto shrink-0 text-micro text-studio-muted">标题匹配</span>
                     </a>
                   ))}
                 {titleMatchedThreads.length === 0 &&
                   featureItems.filter((i) => i.status === 'dispatched' && threadsByBacklogId[i.id]).length === 0 && (
-                    <p className="text-xs text-cafe-muted">暂无关联线程</p>
+                    <p className="text-xs text-studio-muted">暂无关联线程</p>
                   )}
               </div>
             </div>

@@ -22,7 +22,7 @@ export type CliErrorReasonCode =
   | 'context_window_exceeded'
   | 'tool_call_parse_failed'
   | 'server_overloaded'
-  /** Phase G (clowder-ai#875): CLI exited cleanly with event stream that has events but
+  /** Phase G (baiyuxi-agent-studio#875): CLI exited cleanly with event stream that has events but
    *  no text events (e.g. OpenCode + DeepSeek producing only `step_start`). NOT an error
    *  per se but surfaced via cliDiagnostics so users get evidence instead of generic
    *  "completed without textual output" message. */
@@ -68,7 +68,7 @@ export interface CliDiagnostics {
      * tokens only: no raw cwd/HOME/prompt/env values.
      */
     homeMode?: 'process_home' | 'child_env_home' | 'agy_profile_home';
-    spawnCwdMode?: 'cat_cafe_agy_cwd' | 'agy_profile_cwd';
+    spawnCwdMode?: 'agent_studio_agy_cwd' | 'agy_profile_cwd';
     spawnCwdKey?: string;
     profileId?: string;
   };

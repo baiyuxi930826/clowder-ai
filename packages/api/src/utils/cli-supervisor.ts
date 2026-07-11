@@ -49,13 +49,13 @@ async function main(): Promise<void> {
   const command = sep >= 0 ? process.argv[sep + 1] : undefined;
   const args = sep >= 0 ? process.argv.slice(sep + 2) : [];
   if (!command) {
-    console.error('[cat-cafe-cli-supervisor] missing command');
+    console.error('[agent-studio-cli-supervisor] missing command');
     process.exit(64);
   }
 
-  const parentPid = parsePositiveInt(process.env.CAT_CAFE_SUPERVISOR_PARENT_PID, 0);
-  const pollMs = parsePositiveInt(process.env.CAT_CAFE_SUPERVISOR_POLL_MS, DEFAULT_POLL_MS);
-  const killGraceMs = parsePositiveInt(process.env.CAT_CAFE_SUPERVISOR_KILL_GRACE_MS, DEFAULT_KILL_GRACE_MS);
+  const parentPid = parsePositiveInt(process.env.AGENT_STUDIO_SUPERVISOR_PARENT_PID, 0);
+  const pollMs = parsePositiveInt(process.env.AGENT_STUDIO_SUPERVISOR_POLL_MS, DEFAULT_POLL_MS);
+  const killGraceMs = parsePositiveInt(process.env.AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS, DEFAULT_KILL_GRACE_MS);
 
   const child = spawn(command, args, {
     detached: !IS_WINDOWS,
@@ -114,7 +114,7 @@ async function main(): Promise<void> {
 
   child.once('error', (err) => {
     clearTimers();
-    console.error(`[cat-cafe-cli-supervisor] spawn failed: ${err.message}`);
+    console.error(`[agent-studio-cli-supervisor] spawn failed: ${err.message}`);
     process.exit((err as NodeJS.ErrnoException).code === 'ENOENT' ? 127 : 1);
   });
 

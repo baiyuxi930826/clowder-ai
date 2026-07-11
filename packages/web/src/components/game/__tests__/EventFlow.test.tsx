@@ -1,4 +1,4 @@
-import type { GameEvent } from '@cat-cafe/shared';
+import type { GameEvent } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -18,8 +18,8 @@ function makeEvent(overrides: Partial<GameEvent> & { eventId: string }): GameEve
   };
 }
 
-function render(events: GameEvent[], catDisplayNames?: Record<string, string>): string {
-  return renderToStaticMarkup(React.createElement(EventFlow, { events, catDisplayNames }));
+function render(events: GameEvent[], agentDisplayNames?: Record<string, string>): string {
+  return renderToStaticMarkup(React.createElement(EventFlow, { events, agentDisplayNames }));
 }
 
 describe('EventFlow', () => {
@@ -176,11 +176,11 @@ describe('EventFlow', () => {
         payload: { seatId: 'P1', actorId: 'opus', text: 'P2太可疑了' },
       }),
     ];
-    const html = render(events, { opus: '布偶猫(opus)' });
+    const html = render(events, { opus: 'Ethan（任务主控与实现）(opus)' });
     expect(html).toContain('data-testid="chat-bubble"');
     expect(html).toContain('心声');
     expect(html).toContain('P2太可疑了');
-    expect(html).toContain('布偶猫(opus)');
+    expect(html).toContain('Ethan（任务主控与实现）(opus)');
   });
 
   // --- P2 fix: displayName fallback ---
@@ -193,7 +193,7 @@ describe('EventFlow', () => {
         payload: { seatId: 'P5', text: 'hello' },
       }),
     ];
-    // No catDisplayNames, no seatToActor — should fall back to 'P5'
+    // No agentDisplayNames, no seatToActor — should fall back to 'P5'
     const html = render(events);
     expect(html).toContain('P5');
     expect(html).toContain('发言');

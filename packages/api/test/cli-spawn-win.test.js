@@ -418,6 +418,21 @@ test('parseShimFile resolves native exe entrypoints when the shim directly launc
   }
 });
 
+test('parseShimFile resolves absolute native exe launcher shims', () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), 'cli-spawn-win-parse-absolute-exe-'));
+  const cmdPath = join(tempRoot, 'codex.cmd');
+  const exePath = join(tempRoot, 'codex.exe');
+
+  writeFileSync(cmdPath, `@echo off\r\n"${exePath}" %*\r\n`, 'utf8');
+  writeFileSync(exePath, 'MZ fake codex exe', 'utf8');
+
+  try {
+    assert.equal(parseShimFile(cmdPath), exePath);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('parseShimFile prefers .js match over extensionless when both exist', () => {
   const tempRoot = mkdtempSync(join(tmpdir(), 'cli-spawn-win-parse-prefer-js-'));
   mkdirSync(join(tempRoot, 'node_modules', 'pkg', 'bin'), { recursive: true });

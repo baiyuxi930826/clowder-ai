@@ -1,6 +1,6 @@
 'use client';
 
-import type { SignalSource } from '@cat-cafe/shared';
+import type { SignalSource } from '@agent-studio/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchSignalSources, triggerSourceFetch, updateSignalSource } from '@/utils/signals-api';
 import { groupSignalSourcesByTierAndCategory } from '@/utils/signals-view';
@@ -92,8 +92,8 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
       <main className="flex-1 overflow-y-auto">
         <div className={`${CONTENT_SURFACE_CLASS} space-y-4`} data-testid="signal-sources-content-surface">
           <div>
-            <h1 className="text-xl font-bold text-cafe">信号源</h1>
-            <p className="mt-0.5 text-xs text-cafe-secondary">集中管理信号源开关，无需手改 yaml。</p>
+            <h1 className="text-xl font-bold text-studio">信号源</h1>
+            <p className="mt-0.5 text-xs text-studio-secondary">集中管理信号源开关，无需手改 yaml。</p>
           </div>
           <SignalNav active="sources" initialReferrerThread={initialReferrerThread} />
           <section className="flex flex-wrap gap-2">
@@ -107,14 +107,14 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
             <button
               type="button"
               onClick={() => void setAllEnabled(false)}
-              className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+              className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-studio-secondary hover:bg-[var(--console-hover-bg)]"
             >
               全部关闭
             </button>
             <button
               type="button"
               onClick={() => void reloadSources()}
-              className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+              className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-studio-secondary hover:bg-[var(--console-hover-bg)]"
             >
               刷新
             </button>
@@ -137,7 +137,7 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
               <span className="font-semibold">{fetchResult.sourceId}</span>: {fetchResult.message}
             </div>
           )}
-          {loading && <p className="text-sm text-cafe-secondary">加载中...</p>}
+          {loading && <p className="text-sm text-studio-secondary">加载中...</p>}
 
           <section className="space-y-4">
             {groupedSources.map((group) => (
@@ -147,21 +147,21 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
               >
                 <div className="mb-3 flex items-center gap-2">
                   <SignalTierBadge tier={group.tier} />
-                  <h2 className="text-sm font-semibold text-cafe-black">{group.category}</h2>
-                  <span className="text-xs text-cafe-secondary">({group.sources.length})</span>
+                  <h2 className="text-sm font-semibold text-studio-black">{group.category}</h2>
+                  <span className="text-xs text-studio-secondary">({group.sources.length})</span>
                 </div>
                 <ul className="space-y-2">
                   {group.sources.map((source) => (
                     <li key={source.id} className="rounded-xl bg-[var(--console-field-bg)] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-cafe-black">{source.name}</p>
+                          <p className="text-sm font-semibold text-studio-black">{source.name}</p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
                             <a
                               href={source.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="break-all text-xs text-cafe-interactive hover:underline"
+                              className="break-all text-xs text-studio-interactive hover:underline"
                             >
                               {source.url}
                             </a>
@@ -174,7 +174,7 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
                               访问 ↗
                             </a>
                           </div>
-                          <p className="mt-1 text-xs text-cafe-secondary">
+                          <p className="mt-1 text-xs text-studio-secondary">
                             {source.fetch.method} · {source.schedule.frequency}
                           </p>
                         </div>
@@ -195,7 +195,7 @@ export function SignalSourcesView({ initialReferrerThread = null }: { initialRef
                               'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                               source.enabled
                                 ? 'border-codex-light bg-codex-bg text-codex-dark'
-                                : 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-cafe-secondary',
+                                : 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-studio-secondary',
                             ].join(' ')}
                           >
                             {updatingId === source.id ? '更新中...' : source.enabled ? '开启' : '关闭'}

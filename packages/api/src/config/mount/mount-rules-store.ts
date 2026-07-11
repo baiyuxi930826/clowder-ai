@@ -18,7 +18,7 @@ import {
   STANDARD_MOUNT_POINT_IDS,
   type StandardMountPointId,
   type StandardMountPointRule,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { readCapabilitiesConfig, writeCapabilitiesConfig } from '../capabilities/capability-orchestrator.js';
 
 const STANDARD_MOUNT_POINT_SET = new Set<string>(STANDARD_MOUNT_POINT_IDS);

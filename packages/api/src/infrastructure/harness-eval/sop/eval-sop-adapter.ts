@@ -21,23 +21,23 @@ import type { SopTrace } from './sop-trace-adapter.js';
 
 /**
  * AC-E21: Optional rule-owner → handoff target resolver.
- * Maps a RuleOwner (from SOP definition) to a concrete featureId + ownerCatId
+ * Maps a RuleOwner (from SOP definition) to a concrete featureId + ownerAgentId
  * for verdict handoff routing. When not provided or returns undefined,
  * falls back to domain-level handoffTargetResolver.
  */
-export type RuleHandoffTargetResolver = (owner: RuleOwner) => { featureId: string; ownerCatId: string } | undefined;
+export type RuleHandoffTargetResolver = (owner: RuleOwner) => { featureId: string; ownerAgentId: string } | undefined;
 
 /**
  * AC-E21: Session context for default rule-owner resolution.
  * When violations have rule owners AND sessionContext is provided,
  * the default resolver routes the verdict to the session author
- * (the cat who committed the SOP violation) rather than the domain
+ * (the agent who committed the SOP violation) rather than the domain
  * infrastructure maintainer. This is the "按 rule 归属解析" path
  * that triggers based on rule ownership existence.
  */
 export interface SopSessionContext {
-  /** The catId of the session author whose trace is being evaluated. */
-  readonly authorCatId: string;
+  /** The agentId of the session author whose trace is being evaluated. */
+  readonly authorAgentId: string;
   /** The featureId the session was working on (if known). */
   readonly featureId?: string;
 }
@@ -153,7 +153,7 @@ export interface RunSopEvalInput {
  * and **derives sessionContext from the trace** so that rule-owner
  * handoff routing works out of the box without external injection.
  *
- * The trace's `handles.author` IS the session author — the cat whose
+ * The trace's `handles.author` IS the session author — the agent whose
  * SOP compliance is being evaluated. When violations have rule owners,
  * the verdict routes to this author (tier 2) rather than the domain
  * infra maintainer (tier 3).
@@ -164,7 +164,7 @@ export function runSopEval(input: RunSopEvalInput): VerdictHandoffPacket {
   // Derive sessionContext from the trace — this is the production wiring
   // that makes AC-E21 "按 rule 归属解析" work without external injection.
   const sessionContext: SopSessionContext | undefined = input.trace.handles.author
-    ? { authorCatId: input.trace.handles.author }
+    ? { authorAgentId: input.trace.handles.author }
     : undefined;
 
   return buildSopVerdictHandoff({
@@ -207,7 +207,7 @@ function buildViolationPacketInput(
   const counts = countsByStatus(input.evalResults);
 
   // AC-E21: resolve handoff target per rule owner (session context → custom resolver → domain fallback)
-  const { targetFeatureId, targetOwnerCatId } = resolveOwnerAskTarget(
+  const { targetFeatureId, targetOwnerAgentId } = resolveOwnerAskTarget(
     domain,
     violations,
     input.resolveRuleHandoffTarget,
@@ -250,7 +250,7 @@ function buildViolationPacketInput(
     verdict: 'fix',
     ownerAsk: {
       targetFeatureId,
-      targetOwnerCatId,
+      targetOwnerAgentId,
       requestedAction: buildOwnerAwareRequestedAction(violations),
     },
     acceptanceReevalPlan: {
@@ -306,7 +306,7 @@ function buildKeepObservePacketInput(
     verdict: 'keep_observe',
     ownerAsk: {
       targetFeatureId: domain.handoffTargetResolver.featureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: 'No action required; keep observing the next scheduled eval.',
     },
     acceptanceReevalPlan: {
@@ -324,7 +324,7 @@ function buildKeepObservePacketInput(
  *
  * Three-tier resolution (first match wins):
  * 1. Explicit resolver callback → resolver(primaryOwner)
- * 2. Session context → route to session author (the cat whose session
+ * 2. Session context → route to session author (the agent whose session
  *    violated the SOP), gated by rule ownership existence
  * 3. Domain-level fallback → handoffTargetResolver
  *
@@ -332,17 +332,17 @@ function buildKeepObservePacketInput(
  * the violated rule HAS an owner, and routes to the session author
  * who should fix their SOP violation. The rule's skill attribution
  * is in requestedAction (what to fix), the session author is in
- * targetOwnerCatId (who should fix it).
+ * targetOwnerAgentId (who should fix it).
  */
 function resolveOwnerAskTarget(
   domain: EvalDomainRegistryEntry,
   violations: readonly SopEvalResult[],
   resolver?: RuleHandoffTargetResolver,
   sessionContext?: SopSessionContext,
-): { targetFeatureId: string; targetOwnerCatId: string } {
+): { targetFeatureId: string; targetOwnerAgentId: string } {
   const domainFallback = {
     targetFeatureId: domain.handoffTargetResolver.featureId,
-    targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+    targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
   };
 
   const primaryOwner = findPrimaryViolationOwner(violations);
@@ -351,7 +351,7 @@ function resolveOwnerAskTarget(
   if (resolver && primaryOwner) {
     const resolved = resolver(primaryOwner);
     if (resolved) {
-      return { targetFeatureId: resolved.featureId, targetOwnerCatId: resolved.ownerCatId };
+      return { targetFeatureId: resolved.featureId, targetOwnerAgentId: resolved.ownerAgentId };
     }
   }
 
@@ -359,7 +359,7 @@ function resolveOwnerAskTarget(
   if (sessionContext && primaryOwner) {
     return {
       targetFeatureId: sessionContext.featureId ?? domainFallback.targetFeatureId,
-      targetOwnerCatId: sessionContext.authorCatId,
+      targetOwnerAgentId: sessionContext.authorAgentId,
     };
   }
 

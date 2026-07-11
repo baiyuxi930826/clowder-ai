@@ -8,7 +8,7 @@
  *
  * AC-J8: hydrate-side `synthesizeToolSpansFromEvents` must pair tool_use ↔
  *        tool_result events by toolUseId and emit one real-duration
- *        `cat_cafe.tool_use {toolName}` TraceSpanDTO per pair, with status
+ *        `agent_studio.tool_use {toolName}` TraceSpanDTO per pair, with status
  *        mapped to OTel SpanStatusCode (ok=1, error=2, unknown/missing=0).
  *
  * KD-41 honesty: events without the four-piece set (toolUseId / tracing /
@@ -30,7 +30,7 @@ test('F153 Phase J AC-J8: pairs tool_use + tool_result by toolUseId, computes re
     {
       id: 'tool-1',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'use-1',
       tracing: tracing('t-aaa', 's-bbb', 'p-inv-1'),
       startTimeMs: 1_000_000,
@@ -49,7 +49,7 @@ test('F153 Phase J AC-J8: pairs tool_use + tool_result by toolUseId, computes re
   ];
 
   const [dto] = synthesizeToolSpansFromEvents(events, 'opus', 1_000_500);
-  assert.equal(dto.name, 'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_post_message');
+  assert.equal(dto.name, 'agent_studio.tool_use mcp__agent-studio__agent_studio_post_message');
   assert.equal(dto.traceId, 't-aaa');
   assert.equal(dto.spanId, 's-bbb');
   assert.equal(dto.parentSpanId, 'p-inv-1');
@@ -67,7 +67,7 @@ test('F153 Phase J AC-J8: error status maps to OTel SpanStatusCode.ERROR (=2)', 
     {
       id: 'tool-2',
       type: 'tool_use',
-      label: 'codex → mcp:cat-cafe/post_message',
+      label: 'codex → mcp:agent-studio/post_message',
       toolUseId: 'use-err',
       tracing: tracing('t-2', 's-2'),
       startTimeMs: 2_000,
@@ -95,7 +95,7 @@ test('F153 Phase J AC-J8: unknown status maps to UNSET (=0) — KD-38 honesty, n
     {
       id: 'tool-3',
       type: 'tool_use',
-      label: 'sonnet → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'sonnet → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'use-?',
       tracing: tracing('t-3', 's-3'),
       startTimeMs: 100,
@@ -159,7 +159,7 @@ test('F153 Phase J AC-J8: tool_use without matching tool_result is silently skip
     {
       id: 'tool-open',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'use-open',
       tracing: tracing('t-x', 's-x'),
       startTimeMs: 7_000,
@@ -178,7 +178,7 @@ test('F153 Phase J AC-J8 (砚砚 R1 P2-1 fix): tool_result MISSING status is ski
     {
       id: 'tool-missing-status',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'use-no-status',
       tracing: tracing('t-m', 's-m'),
       startTimeMs: 100,
@@ -207,7 +207,7 @@ test('F153 Phase J AC-J8 (云端 Codex P2 fix): duplicate tool_use preserves FIR
     {
       id: 'tool-first',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'dup',
       tracing: tracing('t-d', 's-d', 'p-d'),
       startTimeMs: 1_000, // ← FIRST (should win)
@@ -216,7 +216,7 @@ test('F153 Phase J AC-J8 (云端 Codex P2 fix): duplicate tool_use preserves FIR
     {
       id: 'tool-dup',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'dup',
       tracing: tracing('t-d', 's-d-LATER', 'p-d'),
       startTimeMs: 1_500, // ← later, must NOT overwrite
@@ -246,7 +246,7 @@ test('F153 Phase J AC-J8: zero / negative duration is rejected (sanity guard)', 
     {
       id: 'tool-bad',
       type: 'tool_use',
-      label: 'opus → mcp:cat-cafe/post_message',
+      label: 'opus → mcp:agent-studio/post_message',
       toolUseId: 'use-bad',
       tracing: tracing('t-b', 's-b'),
       startTimeMs: 9_000,
@@ -272,7 +272,7 @@ test('F153 Phase J AC-J8: multiple tool calls in one message produce independent
     {
       id: 'tool-a',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'A',
       tracing: tracing('t-shared', 's-A', 'p-inv'),
       startTimeMs: 10,
@@ -281,7 +281,7 @@ test('F153 Phase J AC-J8: multiple tool calls in one message produce independent
     {
       id: 'tool-b',
       type: 'tool_use',
-      label: 'opus → mcp:cat-cafe/list_threads',
+      label: 'opus → mcp:agent-studio/list_threads',
       toolUseId: 'B',
       tracing: tracing('t-shared', 's-B', 'p-inv'),
       startTimeMs: 20,
@@ -315,10 +315,10 @@ test('F153 Phase J AC-J8: multiple tool calls in one message produce independent
   const bDto = dtos.find((d) => d.attributes['tool.use_id'] === 'B');
   assert.equal(aDto.durationMs, 20, 'A: 30-10');
   assert.equal(aDto.status.code, 2, 'A: ERROR');
-  assert.equal(aDto.name, 'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_post_message');
+  assert.equal(aDto.name, 'agent_studio.tool_use mcp__agent-studio__agent_studio_post_message');
   assert.equal(bDto.durationMs, 5, 'B: 25-20');
   assert.equal(bDto.status.code, 1, 'B: OK');
-  assert.equal(bDto.name, 'cat_cafe.tool_use mcp:cat-cafe/list_threads');
+  assert.equal(bDto.name, 'agent_studio.tool_use mcp:agent-studio/list_threads');
 });
 
 test('F153 Phase J AC-J7 schema: StoredToolEvent backward compat — old events (no new fields) still load', () => {
@@ -361,14 +361,14 @@ function makeMockRedis(messages) {
       const calls = [];
       return {
         hmget(_key, ..._fields) {
-          // We always pull (extra, timestamp, catId, metadata, toolEvents) per hydrate's contract.
+          // We always pull (extra, timestamp, agentId, metadata, toolEvents) per hydrate's contract.
           calls.push(_key);
           return this;
         },
         async exec() {
           return messages.map((m) => [
             null,
-            [m.extra ?? null, String(m.timestamp), m.catId ?? null, m.metadata ?? null, m.toolEvents ?? null],
+            [m.extra ?? null, String(m.timestamp), m.agentId ?? null, m.metadata ?? null, m.toolEvents ?? null],
           ]);
         },
       };
@@ -386,7 +386,7 @@ test('F153 Phase J AC-J8 (maintainer R3 P2 fix): error/tool-only record (no extr
     {
       id: 'tool-1',
       type: 'tool_use',
-      label: 'opus → mcp__cat-cafe__cat_cafe_post_message',
+      label: 'opus → mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'use-err-1',
       tracing: { traceId: 't-err', spanId: 's-err', parentSpanId: 'p-inv' },
       startTimeMs: start,
@@ -416,7 +416,7 @@ test('F153 Phase J AC-J8 (maintainer R3 P2 fix): error/tool-only record (no extr
       id: 'msg-error-tool-only',
       extra: extraNoTracing,
       timestamp: now - 100,
-      catId: 'opus',
+      agentId: 'opus',
       metadata: null,
       toolEvents,
     },
@@ -427,7 +427,7 @@ test('F153 Phase J AC-J8 (maintainer R3 P2 fix): error/tool-only record (no extr
 
   assert.equal(store.stats().spanCount, 1, 'one tool span synthesized even without msg-level extra.tracing');
   const spans = store.query({});
-  assert.equal(spans[0].name, 'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_post_message');
+  assert.equal(spans[0].name, 'agent_studio.tool_use mcp__agent-studio__agent_studio_post_message');
   assert.equal(spans[0].durationMs, 120, 'real duration 120ms');
   assert.equal(spans[0].status.code, 2, 'error → OTel ERROR=2');
 });
@@ -443,7 +443,7 @@ test('F153 Phase J AC-J8: record WITH msg-level tracing produces invocation.rest
     {
       id: 'tool-x',
       type: 'tool_use',
-      label: 'opus → mcp:cat-cafe/list_threads',
+      label: 'opus → mcp:agent-studio/list_threads',
       toolUseId: 'use-x',
       tracing: { traceId: 't-inv', spanId: 's-tool', parentSpanId: 's-inv' },
       startTimeMs: ts - 300,
@@ -465,7 +465,7 @@ test('F153 Phase J AC-J8: record WITH msg-level tracing produces invocation.rest
       id: 'msg-with-tracing',
       extra: extraWithTracing,
       timestamp: ts,
-      catId: 'opus',
+      agentId: 'opus',
       metadata: JSON.stringify({ usage: { durationMs: 100 } }),
       toolEvents,
     },
@@ -474,8 +474,8 @@ test('F153 Phase J AC-J8: record WITH msg-level tracing produces invocation.rest
   await hydrateTraceStoreFromRedis(store, redis);
   const spans = store.query({});
   assert.equal(spans.length, 2, 'one invocation.restored + one tool_use');
-  const invocationSpan = spans.find((s) => s.name === 'cat_cafe.invocation.restored');
-  const toolSpan = spans.find((s) => s.name.startsWith('cat_cafe.tool_use '));
+  const invocationSpan = spans.find((s) => s.name === 'agent_studio.invocation.restored');
+  const toolSpan = spans.find((s) => s.name.startsWith('agent_studio.tool_use '));
   assert.ok(invocationSpan, 'invocation.restored present (msg-level tracing OK)');
   assert.ok(toolSpan, 'tool span synthesized');
 });
@@ -486,7 +486,7 @@ test('F153 Phase J AC-J8: record without tracing AND without toolEvents is a no-
       id: 'msg-empty',
       extra: null,
       timestamp: Date.now() - 100,
-      catId: 'opus',
+      agentId: 'opus',
       metadata: null,
       toolEvents: null,
     },
@@ -504,17 +504,17 @@ test('F153 Phase J AC-J8: record without tracing AND without toolEvents is a no-
 
 test('R6: toolName data field is preferred over label — label format change does NOT degrade span name', () => {
   // Simulate a stored event where the UI label format has been changed (e.g.
-  // arrow swapped, catId prefix dropped, label localized) but the persisted
+  // arrow swapped, agentId prefix dropped, label localized) but the persisted
   // `toolName` data field still carries the truth.
   const events = [
     {
       id: 'tool-r6-a',
       type: 'tool_use',
-      // Label format intentionally different from the legacy "{catId} → {toolName}"
+      // Label format intentionally different from the legacy "{agentId} → {toolName}"
       // pattern — could be localized, shortened, or swapped to a colon delimiter.
       // Hydrate must NOT parse this; it must use the toolName field instead.
-      label: '🐾 工具调用：发送消息（已脱敏）',
-      toolName: 'mcp__cat-cafe__cat_cafe_post_message',
+      label: ' 工具调用：发送消息（已脱敏）',
+      toolName: 'mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'r6-use-a',
       tracing: tracing('t-r6a', 's-r6a', 'p-r6'),
       startTimeMs: 5_000,
@@ -523,7 +523,7 @@ test('R6: toolName data field is preferred over label — label format change do
     {
       id: 'toolr-r6-a',
       type: 'tool_result',
-      label: '🐾 结果',
+      label: ' 结果',
       toolUseId: 'r6-use-a',
       status: 'ok',
       tracing: tracing('t-r6a', 's-r6a', 'p-r6'),
@@ -535,7 +535,7 @@ test('R6: toolName data field is preferred over label — label format change do
   const [dto] = synthesizeToolSpansFromEvents(events, 'opus', 6_000);
   assert.equal(
     dto.name,
-    'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_post_message',
+    'agent_studio.tool_use mcp__agent-studio__agent_studio_post_message',
     'span name derives from toolName data field, NOT from parsing label',
   );
   assert.equal(dto.durationMs, 120, 'duration still computed from start/end');
@@ -544,13 +544,13 @@ test('R6: toolName data field is preferred over label — label format change do
 
 test('R6: legacy stored event without toolName falls back to parsing label (backward compat)', () => {
   // Pre-R6 stored events have no `toolName` field. Hydrate must still recover
-  // the tool name by parsing the legacy "{catId} → {toolName}" label format.
+  // the tool name by parsing the legacy "{agentId} → {toolName}" label format.
   const events = [
     {
       id: 'tool-legacy',
       type: 'tool_use',
       // Note: NO toolName field — simulating a stored event written before R6.
-      label: 'sonnet → mcp__cat-cafe__cat_cafe_list_threads',
+      label: 'sonnet → mcp__agent-studio__agent_studio_list_threads',
       toolUseId: 'legacy-use',
       tracing: tracing('t-leg', 's-leg', 'p-leg'),
       startTimeMs: 7_000,
@@ -571,8 +571,8 @@ test('R6: legacy stored event without toolName falls back to parsing label (back
   const [dto] = synthesizeToolSpansFromEvents(events, 'sonnet', 8_000);
   assert.equal(
     dto.name,
-    'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_list_threads',
-    'legacy fallback parses label "{catId} → {toolName}" when toolName absent',
+    'agent_studio.tool_use mcp__agent-studio__agent_studio_list_threads',
+    'legacy fallback parses label "{agentId} → {toolName}" when toolName absent',
   );
 });
 
@@ -603,5 +603,5 @@ test('R6: legacy stored event without toolName AND label missing arrow → unkno
   ];
 
   const [dto] = synthesizeToolSpansFromEvents(events, 'opus', 12_000);
-  assert.equal(dto.name, 'cat_cafe.tool_use unknown', 'last-resort fallback to unknown');
+  assert.equal(dto.name, 'agent_studio.tool_use unknown', 'last-resort fallback to unknown');
 });

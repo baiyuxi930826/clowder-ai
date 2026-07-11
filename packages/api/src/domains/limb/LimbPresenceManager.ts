@@ -5,7 +5,7 @@
  * 超时的节点自动标记为 offline，能力从可用列表移除。
  */
 
-import type { LimbNodeStatus } from '@cat-cafe/shared';
+import type { LimbNodeStatus } from '@agent-studio/shared';
 import type { LimbRegistry } from './LimbRegistry.js';
 
 export type StatusChangeCallback = (nodeId: string, from: LimbNodeStatus, to: LimbNodeStatus) => void;

@@ -2,12 +2,12 @@
  * F174 Phase C — MCP client background refresh loop.
  *
  * Periodically pings POST /api/callbacks/refresh-token to keep the callback
- * token alive in long sessions where猫 has no incidental tool calls.
+ * token alive in long sessions where智能体 has no incidental tool calls.
  * Uses adaptive interval per KD-6 (gpt52 proposal):
  *   nextDelayMs = clamp(ttlRemainingMs / 4, 5min, 30min) * jitter
  *
- * Why background loop instead of猫-callable tool: refresh is plumbing, not a
- * cognitive action; surfacing it as an MCP tool would invite猫 to call it
+ * Why background loop instead of智能体-callable tool: refresh is plumbing, not a
+ * cognitive action; surfacing it as an MCP tool would invite智能体 to call it
  * proactively for the wrong reasons. Best-effort; failures log warn and
  * reschedule — the next real verify() surfaces auth issues with structured
  * reason from Phase A.

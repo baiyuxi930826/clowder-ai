@@ -6,7 +6,7 @@
  * and bootstrap reporting.
  */
 
-import { lstat, mkdir, readdir, readFile, readlink, stat, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, readlink, realpath, stat, symlink, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import {
   type BootstrapAction,
@@ -14,7 +14,7 @@ import {
   type CapabilitiesConfig,
   type MountRules,
   STANDARD_MOUNT_POINT_IDS,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { updateSkillMountPaths, writeSkillsSyncState } from '../../skills/skill-sync-config.js';
 import { pathsEqual } from '../../utils/project-path.js';
 import { computeSourceManifestHash } from '../../utils/skill-source.js';
@@ -75,9 +75,9 @@ function enabledSkillMountTargetIds(rules: MountRules): string[] {
   ];
 }
 
-function findCatCafeSkillCapability(config: CapabilitiesConfig | null | undefined, skillName: string) {
+function findAgentStudioSkillCapability(config: CapabilitiesConfig | null | undefined, skillName: string) {
   return config?.capabilities.find(
-    (cap) => cap.type === 'skill' && cap.id === skillName && cap.source === 'cat-cafe' && !cap.pluginId,
+    (cap) => cap.type === 'skill' && cap.id === skillName && cap.source === 'agent-studio' && !cap.pluginId,
   );
 }
 
@@ -86,20 +86,54 @@ function globalSkillMountPolicy(
   skillName: string,
   rules: MountRules,
 ): Set<string> | null {
-  const cap = findCatCafeSkillCapability(config, skillName);
+  const cap = findAgentStudioSkillCapability(config, skillName);
   if (!cap) return null;
   if (Array.isArray(cap.mountPaths)) return new Set(cap.mountPaths);
   return (cap.globalEnabled ?? cap.enabled) ? new Set(enabledSkillMountTargetIds(rules)) : new Set();
 }
 
-async function readDisabledCatCafeSkillNames(projectRoot: string): Promise<Set<string>> {
+async function symlinkPointsTo(linkPath: string, expectedPath: string): Promise<boolean> {
+  const current = await readlink(linkPath);
+  const resolved = resolve(dirname(linkPath), current);
+  if (pathsEqual(resolved, expectedPath)) return true;
+
+  return pathResolvesTo(resolved, expectedPath);
+}
+
+async function pathResolvesTo(path: string, expectedPath: string): Promise<boolean> {
+  const [resolvedReal, expectedReal] = await Promise.all([
+    realpath(path).catch(() => path),
+    realpath(expectedPath).catch(() => expectedPath),
+  ]);
+  return pathsEqual(resolvedReal, expectedReal);
+}
+
+async function pathResolvesToEventually(path: string, expectedPath: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (await pathResolvesTo(path, expectedPath)) return true;
+    await new Promise((resolveDelay) => {
+      setTimeout(resolveDelay, 10);
+    });
+  }
+  return false;
+}
+
+async function unlinkIfPresent(path: string): Promise<void> {
+  try {
+    await unlink(path);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+  }
+}
+
+async function readDisabledAgentStudioSkillNames(projectRoot: string): Promise<Set<string>> {
   const config = await readCapabilitiesConfig(projectRoot);
   return new Set(
     config?.capabilities
       .filter(
         (cap) =>
           cap.type === 'skill' &&
-          cap.source === 'cat-cafe' &&
+          cap.source === 'agent-studio' &&
           !cap.pluginId &&
           (cap.globalEnabled ?? cap.enabled) === false,
       )
@@ -109,13 +143,13 @@ async function readDisabledCatCafeSkillNames(projectRoot: string): Promise<Set<s
 
 function ensureDisabledSkillPolicy(config: CapabilitiesConfig, skillName: string): boolean {
   const existing = config.capabilities.find(
-    (cap) => cap.type === 'skill' && cap.id === skillName && cap.source === 'cat-cafe' && !cap.pluginId,
+    (cap) => cap.type === 'skill' && cap.id === skillName && cap.source === 'agent-studio' && !cap.pluginId,
   );
   if (!existing) {
     config.capabilities.push({
       id: skillName,
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: false,
       globalEnabled: false,
       mountPaths: [],
@@ -127,7 +161,7 @@ function ensureDisabledSkillPolicy(config: CapabilitiesConfig, skillName: string
     (existing.globalEnabled ?? existing.enabled) !== false ||
     !Array.isArray(existing.mountPaths) ||
     existing.mountPaths.length > 0;
-  existing.source = 'cat-cafe';
+  existing.source = 'agent-studio';
   existing.enabled = false;
   existing.globalEnabled = false;
   existing.mountPaths = [];
@@ -155,8 +189,8 @@ export interface BootstrapOptions {
 export class GovernanceBootstrapService {
   private readonly registry: GovernanceRegistry;
 
-  constructor(private readonly catCafeRoot: string) {
-    this.registry = new GovernanceRegistry(catCafeRoot);
+  constructor(private readonly agentStudioRoot: string) {
+    this.registry = new GovernanceRegistry(agentStudioRoot);
   }
 
   getRegistry(): GovernanceRegistry {
@@ -176,12 +210,12 @@ export class GovernanceBootstrapService {
 
     // 2. Per-skill symlinks for effective mount targets (ADR-025 + F228)
     const discoveredSkillNames = await this.discoverSkillNames();
-    const globallyDisabledSkillNames = await readDisabledCatCafeSkillNames(this.catCafeRoot);
+    const globallyDisabledSkillNames = await readDisabledAgentStudioSkillNames(this.agentStudioRoot);
     const skillNames = discoveredSkillNames.filter((name) => !globallyDisabledSkillNames.has(name));
     const disabledSkillNames = discoveredSkillNames.filter((name) => globallyDisabledSkillNames.has(name));
-    const globalConfig = await readCapabilitiesConfig(this.catCafeRoot);
-    const globalMountRules = await readMountRules(this.catCafeRoot, this.catCafeRoot);
-    const mountRules = await readMountRules(targetProject, this.catCafeRoot);
+    const globalConfig = await readCapabilitiesConfig(this.agentStudioRoot);
+    const globalMountRules = await readMountRules(this.agentStudioRoot, this.agentStudioRoot);
+    const mountRules = await readMountRules(targetProject, this.agentStudioRoot);
     const skillMountTargets = enabledSkillMountTargets(targetProject, mountRules);
     const targetIdsBySkill = new Map<string, string[]>();
     const mountTargetIds = skillMountTargets.map((target) => target.id);
@@ -203,7 +237,7 @@ export class GovernanceBootstrapService {
 
     // 2a. Write capabilities.json#skillsSync (v2, ADR-025 Phase 1)
     if (!opts.dryRun && discoveredSkillNames.length > 0) {
-      const sourceRoot = resolve(this.catCafeRoot, 'cat-cafe-skills');
+      const sourceRoot = resolve(this.agentStudioRoot, 'agent-studio-skills');
       const hash = await computeSourceManifestHash(sourceRoot);
       const sourceRootRelative = relative(targetProject, sourceRoot);
       const lastSyncedAt = new Date().toISOString();
@@ -305,9 +339,9 @@ export class GovernanceBootstrapService {
     };
   }
 
-  /** Scan cat-cafe-skills/ for subdirs containing SKILL.md. */
+  /** Scan agent-studio-skills/ for subdirs containing SKILL.md. */
   private async discoverSkillNames(): Promise<string[]> {
-    const sourceRoot = resolve(this.catCafeRoot, 'cat-cafe-skills');
+    const sourceRoot = resolve(this.agentStudioRoot, 'agent-studio-skills');
     try {
       const entries = await readdir(sourceRoot, { withFileTypes: true });
       const names: string[] = [];
@@ -333,7 +367,7 @@ export class GovernanceBootstrapService {
     skillNames: string[],
     dryRun: boolean,
   ): Promise<BootstrapAction[]> {
-    const sourceRoot = resolve(this.catCafeRoot, 'cat-cafe-skills');
+    const sourceRoot = resolve(this.agentStudioRoot, 'agent-studio-skills');
     const actions: BootstrapAction[] = [];
 
     if (!dryRun) {
@@ -363,18 +397,19 @@ export class GovernanceBootstrapService {
       try {
         const s = await lstat(linkPath);
         if (s.isSymbolicLink()) {
-          const current = await readlink(linkPath);
-          const resolved = resolve(dirname(linkPath), current);
-          if (pathsEqual(resolved, sourceSkill)) {
+          if (await symlinkPointsTo(linkPath, sourceSkill)) {
             actions.push({ file: `${displayDir}/${name}`, action: 'skipped', reason: 'symlink already correct' });
             continue;
           }
           // Wrong target — remove and recreate
           if (!dryRun) {
-            const { unlink } = await import('node:fs/promises');
-            await unlink(linkPath);
+            await unlinkIfPresent(linkPath);
           }
         } else {
+          if (await pathResolvesTo(linkPath, sourceSkill)) {
+            actions.push({ file: `${displayDir}/${name}`, action: 'skipped', reason: 'symlink already correct' });
+            continue;
+          }
           // Exists but not a symlink — skip to avoid damage
           actions.push({
             file: `${displayDir}/${name}`,
@@ -389,7 +424,12 @@ export class GovernanceBootstrapService {
 
       if (!dryRun) {
         const relPath = IS_WIN32 ? sourceSkill : relative(dirname(linkPath), sourceSkill);
-        await symlink(relPath, linkPath, IS_WIN32 ? 'junction' : undefined);
+        try {
+          await symlink(relPath, linkPath, IS_WIN32 ? 'junction' : undefined);
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+          if (!(await pathResolvesToEventually(linkPath, sourceSkill))) throw err;
+        }
       }
       actions.push({ file: `${displayDir}/${name}`, action: 'symlinked', reason: `linked to ${sourceSkill}` });
     }
@@ -403,8 +443,8 @@ export class GovernanceBootstrapService {
     hooksDir: string,
     dryRun: boolean,
   ): Promise<BootstrapAction | null> {
-    // Source hooks dir must exist in catCafeRoot
-    const sourceHooksPath = resolve(this.catCafeRoot, hooksDir);
+    // Source hooks dir must exist in agentStudioRoot
+    const sourceHooksPath = resolve(this.agentStudioRoot, hooksDir);
     try {
       const stat = await lstat(sourceHooksPath);
       if (!stat.isDirectory() && !stat.isSymbolicLink()) return null;
@@ -419,24 +459,31 @@ export class GovernanceBootstrapService {
     try {
       const stat = await lstat(targetPath);
       if (stat.isSymbolicLink()) {
-        const currentTarget = await readlink(targetPath);
-        const resolvedCurrent = resolve(dirname(targetPath), currentTarget);
-        if (pathsEqual(resolvedCurrent, sourceHooksPath)) {
+        if (await symlinkPointsTo(targetPath, sourceHooksPath)) {
           return { file: hooksDir, action: 'skipped', reason: 'hooks symlink already correct' };
         }
+        if (!dryRun) await unlinkIfPresent(targetPath);
+      } else if (await pathResolvesTo(targetPath, sourceHooksPath)) {
+        return { file: hooksDir, action: 'skipped', reason: 'hooks symlink already correct' };
+      } else {
+        return { file: hooksDir, action: 'skipped', reason: 'hooks path exists but is not a symlink to agent-studio hooks' };
       }
-      return { file: hooksDir, action: 'skipped', reason: 'hooks path exists but is not a symlink to cat-cafe hooks' };
     } catch {
       // Doesn't exist — create
     }
 
     if (!dryRun) {
       await mkdir(dirname(targetPath), { recursive: true });
-      if (IS_WIN32) {
-        await symlink(sourceHooksPath, targetPath, 'junction');
-      } else {
-        const relPath = relative(dirname(targetPath), sourceHooksPath);
-        await symlink(relPath, targetPath);
+      try {
+        if (IS_WIN32) {
+          await symlink(sourceHooksPath, targetPath, 'junction');
+        } else {
+          const relPath = relative(dirname(targetPath), sourceHooksPath);
+          await symlink(relPath, targetPath);
+        }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+        if (!(await pathResolvesToEventually(targetPath, sourceHooksPath))) throw err;
       }
     }
 
@@ -474,7 +521,7 @@ export class GovernanceBootstrapService {
   }
 
   private async saveReport(targetProject: string, report: BootstrapReport): Promise<void> {
-    const dir = resolve(targetProject, '.cat-cafe');
+    const dir = resolve(targetProject, '.agent-studio');
     await mkdir(dir, { recursive: true });
     const filePath = resolve(dir, 'governance-bootstrap-report.json');
     await writeFile(filePath, `${JSON.stringify(report, null, 2)}\n`, 'utf-8');

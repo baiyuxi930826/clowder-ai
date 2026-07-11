@@ -1,7 +1,7 @@
 // F102: Memory domain barrel export
 
 // F152 Phase A: Scanners
-export { CatCafeScanner } from './CatCafeScanner.js';
+export { AgentStudioScanner } from './AgentStudioScanner.js';
 export type { CollectionRebuildResult } from './CollectionIndexBuilder.js';
 // F186 Phase B: Collection scanners
 export { CollectionIndexBuilder } from './CollectionIndexBuilder.js';

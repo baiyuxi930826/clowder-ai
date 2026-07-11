@@ -36,7 +36,7 @@ const verdictHandoffPacketSchema = z
     verdict: z.enum(['delete_sunset', 'build', 'fix', 'keep_observe']),
     ownerAsk: z.object({
       targetFeatureId: z.string().min(1),
-      targetOwnerCatId: z.string().min(1),
+      targetOwnerAgentId: z.string().min(1),
       requestedAction: z.string().min(1),
     }),
     governance: z

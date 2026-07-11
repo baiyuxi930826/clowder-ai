@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import { governanceStatusRoute } from '../../dist/routes/governance-status.js';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 function buildApp() {
   const app = Fastify();

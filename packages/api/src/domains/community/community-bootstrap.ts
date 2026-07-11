@@ -18,7 +18,7 @@
  *   closed           → closed
  */
 
-import type { CommunityEvent, CommunityObjectState } from '@cat-cafe/shared';
+import type { CommunityEvent, CommunityObjectState } from '@agent-studio/shared';
 import type { ICommunityEventLog } from './CommunityEventLog.js';
 import type { ICommunityObjectStore } from './CommunityObjectStore.js';
 import { CommunityProjector } from './community-projector.js';
@@ -45,7 +45,7 @@ interface LegacyIssueRecord {
   issueNumber: number;
   state: string;
   assignedThreadId: string | null;
-  assignedCatId?: string | null;
+  assignedAgentId?: string | null;
   [key: string]: unknown;
 }
 
@@ -111,7 +111,7 @@ export async function communityBootstrap(opts: BootstrapOptions): Promise<Bootst
         mappedState,
         originalState: issue.state,
         ownerThreadId: issue.assignedThreadId,
-        ownerRole: issue.assignedCatId ?? null,
+        ownerRole: issue.assignedAgentId ?? null,
         originalRecord: issue,
       },
       at: Date.now(),

@@ -2,7 +2,7 @@
  * F177 Phase H — route-serial server-side routing guard integration.
  *
  * Pure decision coverage lives in `routing-guard-remedial.test.js`. This suite
- * locks the route-serial side effect: codex-family cats that cannot use native
+ * locks the route-serial side effect: codex-family agents that cannot use native
  * Stop hooks get one inline remedial invoke when they end without a routing
  * exit. Exit-only remedials route the original visible content instead of
  * replacing it with a bare outlet.
@@ -10,14 +10,14 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-let catRegistryLock = Promise.resolve();
+let agentRegistryLock = Promise.resolve();
 
-async function withCatRegistryLock(fn) {
-  const previous = catRegistryLock;
+async function withAgentRegistryLock(fn) {
+  const previous = agentRegistryLock;
   let release;
-  catRegistryLock = new Promise((resolve) => {
+  agentRegistryLock = new Promise((resolve) => {
     release = resolve;
   });
   await previous;
@@ -28,7 +28,7 @@ async function withCatRegistryLock(fn) {
   }
 }
 
-function createSequenceService(catId, texts, { needsGuard = true } = {}) {
+function createSequenceService(agentId, texts, { needsGuard = true } = {}) {
   const calls = [];
   return {
     calls,
@@ -38,15 +38,15 @@ function createSequenceService(catId, texts, { needsGuard = true } = {}) {
       const turn = texts[Math.min(calls.length - 1, texts.length - 1)] ?? '';
       yield {
         type: 'system_info',
-        catId,
-        content: JSON.stringify({ type: 'invocation_created', invocationId: `${catId}-inv-${calls.length}` }),
+        agentId,
+        content: JSON.stringify({ type: 'invocation_created', invocationId: `${agentId}-inv-${calls.length}` }),
         timestamp: Date.now(),
       };
       const events = Array.isArray(turn) ? turn : [{ type: 'text', content: turn }];
       for (const event of events) {
-        yield { catId, timestamp: Date.now(), ...event };
+        yield { agentId, timestamp: Date.now(), ...event };
       }
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -80,7 +80,7 @@ function createMockDeps(services, appendedMessages, { voiceMode = false, socketE
         const stored = {
           id: `msg-${++counter}`,
           userId: msg.userId ?? '',
-          catId: msg.catId ?? null,
+          agentId: msg.agentId ?? null,
           content: msg.content ?? '',
           mentions: msg.mentions ?? [],
           timestamp: msg.timestamp ?? 0,
@@ -117,7 +117,7 @@ function createMockDeps(services, appendedMessages, { voiceMode = false, socketE
 }
 
 async function installFakeStreamingTtsRegistry() {
-  const { initStreamingTtsRegistry } = await import('../dist/domains/cats/services/tts/StreamingTtsChunker.js');
+  const { initStreamingTtsRegistry } = await import('../dist/domains/agents/services/tts/StreamingTtsChunker.js');
   initStreamingTtsRegistry({
     getDefault: () => ({
       synthesize: async (request) => ({
@@ -130,22 +130,22 @@ async function installFakeStreamingTtsRegistry() {
 }
 
 async function loadRealRoster() {
-  const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-  const runtimeConfigs = toAllCatConfigs(loadCatConfig());
-  catRegistry.reset();
+  const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+  const runtimeConfigs = toAllAgentConfigs(loadAgentConfig());
+  agentRegistry.reset();
   for (const [id, config] of Object.entries(runtimeConfigs)) {
-    catRegistry.register(id, config);
+    agentRegistry.register(id, config);
   }
 }
 
 async function runRoute(service, threadId, extraServices = {}, mockOptions = {}) {
-  return withCatRegistryLock(async () => {
+  return withAgentRegistryLock(async () => {
     const { thinkingMode = 'play', ...depsOptions } = mockOptions;
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     const appended = [];
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const deps = createMockDeps({ codex: service, ...extraServices }, appended, depsOptions);
       const yielded = [];
       for await (const msg of routeSerial(deps, ['codex'], 'guard test', 'user1', threadId, {
@@ -155,16 +155,16 @@ async function runRoute(service, threadId, extraServices = {}, mockOptions = {})
       }
       return { appended, yielded, calls: service.calls };
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 }
 
 describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
-  test('guard-enabled cat with no exit gets one remedial invoke and persists the original visible content', async () => {
+  test('guard-enabled agent with no exit gets one remedial invoke and persists the original visible content', async () => {
     const service = createSequenceService('codex', ['I will keep going from here.', '@co-creator']);
 
     const { appended, calls, yielded } = await runRoute(service, 'thread-routing-guard-1');
@@ -173,7 +173,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     assert.match(calls[1], /路由守卫/);
     assert.match(calls[1], /不要重做/);
 
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'I will keep going from here.');
     assert.equal(
@@ -208,7 +208,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_search_evidence',
+          toolName: 'agent_studio_search_evidence',
           toolInput: { q: 'thread opus' },
         },
         {
@@ -245,7 +245,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     assert.deepEqual(
       yielded.filter((m) => m.type === 'tool_use' || m.type === 'tool_result').map((m) => [m.type, m.toolName ?? null]),
       [
-        ['tool_use', 'cat_cafe_search_evidence'],
+        ['tool_use', 'agent_studio_search_evidence'],
         ['tool_result', null],
       ],
       'guard must not delay tool progress events behind routing validation',
@@ -256,7 +256,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       'first-pass text should be withheld until the route-only remedial validates it',
     );
 
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'Invalid first-pass response.');
   });
@@ -267,7 +267,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     const { appended, calls, yielded } = await runRoute(service, 'thread-routing-guard-prefixed-co-creator');
 
     assert.equal(calls.length, 2, 'first-pass no-exit text should trigger one remedial invoke');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'I will escalate this to the co-creator.');
     assert.equal(codexMessages[0].mentionsUser, true);
@@ -302,7 +302,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     const { appended, calls, yielded } = await runRoute(service, 'thread-routing-guard-punctuated-co-creator');
 
     assert.equal(calls.length, 2, 'punctuated route-only remedial should validate the guarded response');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'Here is the generated cover candidate.');
     assert.equal(codexMessages[0].mentionsUser, true);
@@ -311,7 +311,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     assert.equal(done?.mentionsUser, true);
   });
 
-  test('remedial line-start cat mention flows through existing A2A worklist enqueue', async () => {
+  test('remedial line-start agent mention flows through existing A2A worklist enqueue', async () => {
     const codexService = createSequenceService('codex', ['I will keep going from here.', '@opus']);
     const opusService = createSequenceService('opus', ['ack from opus'], { needsGuard: false });
 
@@ -319,7 +319,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
 
     assert.equal(calls.length, 2, 'codex should run initial turn plus remedial turn');
     assert.equal(opusService.calls.length, 1, 'remedial @opus should enqueue and invoke opus');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'I will keep going from here.');
     assert.deepEqual(codexMessages[0].mentions, ['opus']);
@@ -356,7 +356,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_hold_ball',
+          toolName: 'agent_studio_hold_ball',
           toolInput: { wakeAfterSeconds: 60, reason: '等外部结果' },
         },
       ],
@@ -370,7 +370,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       undefined,
       'hold_ball tool-only remedial is a valid exit',
     );
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, '我先持球继续。');
     assert.deepEqual(
@@ -385,7 +385,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_search_evidence',
+          toolName: 'agent_studio_search_evidence',
           toolInput: { q: 'thread opus' },
         },
       ],
@@ -407,22 +407,22 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       false,
       'guarded tool-only turns should be remediated, not surfaced as silent_completion',
     );
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, '@co-creator');
   });
 
-  test('confirmed callback post with line-start cat mention counts as the routing exit', async () => {
+  test('confirmed callback post with line-start agent mention counts as the routing exit', async () => {
     const service = createSequenceService('codex', [
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_post_message',
+          toolName: 'agent_studio_post_message',
           toolInput: { content: '@opus\n\nCallback handoff from the tool content.' },
         },
         {
           type: 'tool_result',
-          toolName: 'cat_cafe_post_message',
+          toolName: 'agent_studio_post_message',
           content: '{"status":"ok","messageId":"msg-callback","threadId":"thread-routing-guard-callback"}',
         },
       ],
@@ -444,12 +444,12 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_cross_post_message',
-          toolInput: { content: '@codex\n\nCross-thread handoff back to this cat in another thread.' },
+          toolName: 'agent_studio_cross_post_message',
+          toolInput: { content: '@codex\n\nCross-thread handoff back to this agent in another thread.' },
         },
         {
           type: 'tool_result',
-          toolName: 'cat_cafe_cross_post_message',
+          toolName: 'agent_studio_cross_post_message',
           content: '{"status":"ok","messageId":"msg-cross","threadId":"thread-routing-guard-cross-target"}',
         },
       ],
@@ -485,7 +485,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_hold_ball',
+          toolName: 'agent_studio_hold_ball',
           toolInput: { wakeAfterSeconds: 60, reason: '等外部结果' },
         },
       ],
@@ -494,7 +494,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     const { appended, calls } = await runRoute(service, 'thread-routing-guard-1e');
 
     assert.equal(calls.length, 2, 'original rich-block response should still trigger fake-hold remediation');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, '我先持球继续。');
     assert.deepEqual(
@@ -526,7 +526,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     const { appended, calls } = await runRoute(service, 'thread-routing-guard-rich-text-remedial');
 
     assert.equal(calls.length, 2, 'original rich-block response should trigger route-only remediation');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'Here is the generated title card.');
     assert.deepEqual(
@@ -562,7 +562,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
 
     assert.equal(calls.length, 2, 'original rich-block response should trigger route-only remediation');
     assert.equal(opusService.calls.length, 1, 'numbered parenthesis route-only remedial should enqueue opus');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'Here is the generated title card with details.');
     assert.deepEqual(codexMessages[0].mentions, ['opus']);
@@ -574,7 +574,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_search_evidence',
+          toolName: 'agent_studio_search_evidence',
           toolInput: { q: 'thread opus' },
         },
         {
@@ -586,7 +586,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_hold_ball',
+          toolName: 'agent_studio_hold_ball',
           toolInput: { wakeAfterSeconds: 60, reason: '等外部结果' },
         },
       ],
@@ -595,15 +595,15 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     const { appended, calls } = await runRoute(service, 'thread-routing-guard-1f');
 
     assert.equal(calls.length, 2, 'original tool-using response should trigger fake-hold remediation');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, '证据查完了，我先持球继续。');
     assert.deepEqual(
       codexMessages[0].toolEvents?.map((event) => [event.type, event.toolName ?? null]),
       [
-        ['tool_use', 'cat_cafe_search_evidence'],
+        ['tool_use', 'agent_studio_search_evidence'],
         ['tool_result', null],
-        ['tool_use', 'cat_cafe_hold_ball'],
+        ['tool_use', 'agent_studio_hold_ball'],
       ],
       'when remedial keeps original text, persisted toolEvents must keep original work evidence plus the routing exit',
     );
@@ -637,7 +637,7 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
       [
         {
           type: 'tool_use',
-          toolName: 'cat_cafe_hold_ball',
+          toolName: 'agent_studio_hold_ball',
           toolInput: { wakeAfterSeconds: 60, reason: '等外部结果' },
         },
       ],
@@ -664,13 +664,13 @@ describe('F177 Phase H — route-serial routing guard remedial invoke', () => {
     assert.deepEqual(spokenChunks, ['我先持球继续。'], 'voice TTS should match the preserved live text');
   });
 
-  test('guard-disabled cat still runs once and keeps legacy non-blocking hint behavior', async () => {
+  test('guard-disabled agent still runs once and keeps legacy non-blocking hint behavior', async () => {
     const service = createSequenceService('codex', ['I will keep going from here.'], { needsGuard: false });
 
     const { appended, calls } = await runRoute(service, 'thread-routing-guard-2');
 
-    assert.equal(calls.length, 1, 'cats with native Stop-hook coverage must not get server re-invoked');
-    const codexMessages = appended.filter((m) => m.catId === 'codex' && m.origin === 'stream');
+    assert.equal(calls.length, 1, 'agents with native Stop-hook coverage must not get server re-invoked');
+    const codexMessages = appended.filter((m) => m.agentId === 'codex' && m.origin === 'stream');
     assert.equal(codexMessages.length, 1);
     assert.equal(codexMessages[0].content, 'I will keep going from here.');
   });

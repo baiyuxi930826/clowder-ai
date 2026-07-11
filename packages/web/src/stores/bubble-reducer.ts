@@ -5,7 +5,7 @@ import type {
   BubbleOriginPhase,
   BubbleRecoveryAction,
   BubbleSourcePath,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import {
   deriveBubbleKindFromMessage,
   findBubbleStoreInvariantViolations,
@@ -19,17 +19,17 @@ export interface BubbleEvent {
   threadId: string;
   actorId: string;
   /**
-   * F194 Phase Z3 (砚砚 R2 P1-1): bubble identity stable key SoT — preferred = per-cat-turn id
+   * F194 Phase Z3 (砚砚 R2 P1-1): bubble identity stable key SoT — preferred = per-agent-turn id
    * (turnInvocationId from backend dual id). Reducer uses this for `msg-{id}-{actor}-{kind}`
    * fallback id and dedup key. Falls back to chain/parent id when turn id absent (legacy / single
-   * cat per chain). Same parent + same cat 多 turn 不同 canonicalInvocationId → bubble 不合并。
+   * agent per chain). Same parent + same agent 多 turn 不同 canonicalInvocationId → bubble 不合并。
    */
   canonicalInvocationId?: string;
   /**
    * F194 Phase Z3 (砚砚 R2 P1-2): chain/parent invocation id — kept ALONGSIDE canonicalInvocationId
    * so reducer can write `extra.stream = { invocationId: parent, turnInvocationId: turn }` matching
    * the backend dual id schema. Used for liveness/queue/cancel reads (parent SoT). Optional —
-   * legacy/single-cat callers that don't separate parent/turn leave this undefined and reducer
+   * legacy/single-agent callers that don't separate parent/turn leave this undefined and reducer
    * stamps `extra.stream.invocationId = canonical` (no turn key).
    */
   chainInvocationId?: string;
@@ -132,7 +132,7 @@ function makePlaceholder(event: BubbleEvent, content = '', currentMessages: Chat
   return {
     id: ensureMessageId(event, currentMessages),
     type: 'assistant',
-    catId: event.actorId,
+    agentId: event.actorId,
     content,
     // Round 11 P1: timestamp 也走 deterministic fallback（caller 应传 ts）
     timestamp: event.timestamp ?? 0,
@@ -192,7 +192,7 @@ function findExistingByStableKey(
   //     placeholder（content="" && 无 toolEvents && 无 thinking），且当前 event 是其他
   //     kind（tool_or_cli/thinking/rich_block），就把 placeholder 当 same-turn container
   //     吸收掉（AC-Z14 reconcile，避免 helper 提前创建 assistant_text placeholder 后
-  //     被 reducer 别的 kind 事件分裂成两个 bubble = co-creator alpha catch 的 Bug A 形态）
+  //     被 reducer 别的 kind 事件分裂成两个 bubble = owner alpha catch 的 Bug A 形态）
   //
   // F194 Phase Z5 R5 (cloud Codex P1): 吸收必须 gate 在 incoming kind 上 — 只允许
   // assistant 容器内的子事件（assistant_text / thinking / tool_or_cli / rich_block）。
@@ -202,7 +202,7 @@ function findExistingByStableKey(
   const incomingKindIsPlaceholderAbsorbable = event.bubbleKind !== 'system_status';
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    if (m.catId !== event.actorId) continue;
+    if (m.agentId !== event.actorId) continue;
     // F194 Phase Z3 R3 P1-1 (砚砚): use dual-id stable key (turn > parent) so refresh-hydrated
     // dual-id messages match incoming events with canonicalInvocationId=turn.
     const existingInvocationId = getStableInvocationKey(m);
@@ -244,7 +244,7 @@ function findUpgradableLocalPlaceholders(
   const candidates: Array<{ index: number; message: ChatMessage }> = [];
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    if (m.catId !== event.actorId) continue;
+    if (m.agentId !== event.actorId) continue;
     if (m.extra?.stream?.invocationId) continue; // already has canonical id → not local
     if (deriveBubbleKindFromMessage(m) !== event.bubbleKind) continue;
     // Round 6 P1 (云端): require explicit streaming markers — hydrated callback
@@ -326,7 +326,7 @@ function reduceStreamChunk(messages: ChatMessage[], event: BubbleEvent): ChatMes
 // F183 Phase B1.3 — terminal lifecycle marker. `done` event 没有自己的 bubble，它
 // 标记 invocation 完成 → 把该 invocation 下所有 streaming bubbles（assistant_text、
 // tool_or_cli、thinking 等共存 kind 全部）isStreaming=false。invocationless `done`
-// 在 reducer 是 no-op（lifecycle 在 caller 用 cat status / slot cleanup 等 side-effect
+// 在 reducer 是 no-op（lifecycle 在 caller 用 agent status / slot cleanup 等 side-effect
 // 处理；ADR-033 不变量 #4 禁止 invocationless 参与 stable key 查重）。
 // F183 Phase B1.6 — tool_event / cli_output reducer: append toolEvent 到对应
 // invocation 的 assistant_text bubble 的 toolEvents 字段（UI-compat 数据模型）。
@@ -339,7 +339,7 @@ function reduceToolEvent(messages: ChatMessage[], event: BubbleEvent): ChatMessa
   const toolEvent = event.payload?.toolEvent as ChatMessage['toolEvents'] extends (infer T)[] | undefined ? T : never;
   if (!toolEvent) return messages;
 
-  // 找匹配 invocation+cat 的 assistant_text bubble。优先 isStreaming（active），
+  // 找匹配 invocation+agent 的 assistant_text bubble。优先 isStreaming（active），
   // 找不到再找已 finalize 的同 invocation bubble（late tool event after done）。
   // F183 Phase B1.6 (cloud P1): 必须 kind filter 'assistant_text'。ADR-033
   // 允许 thinking + assistant_text 同 invocation 共存；如果不区分 kind 直接拿
@@ -350,7 +350,7 @@ function reduceToolEvent(messages: ChatMessage[], event: BubbleEvent): ChatMessa
   // toolEvents 的 transient 状态。
   const isAssistantTextTarget = (m: ChatMessage): boolean =>
     m.type === 'assistant' &&
-    m.catId === event.actorId &&
+    m.agentId === event.actorId &&
     // F194 Phase Z3 R3 P1-1: dual-id stable key (turn > parent)
     getStableInvocationKey(m) === event.canonicalInvocationId &&
     deriveBubbleKindFromMessage(m) === 'assistant_text';
@@ -381,7 +381,7 @@ function reduceToolEvent(messages: ChatMessage[], event: BubbleEvent): ChatMessa
 
 function isLocalOnlyStreamSibling(message: ChatMessage, event: BubbleEvent): boolean {
   if (message.type !== 'assistant') return false;
-  if (message.catId !== event.actorId) return false;
+  if (message.agentId !== event.actorId) return false;
   if (message.origin !== 'stream') return false;
   if (getStableInvocationKey(message)) return false;
   if (event.timestamp !== undefined && message.timestamp > event.timestamp) return false;
@@ -395,7 +395,7 @@ function hasCanonicalSibling(messages: ChatMessage[], event: BubbleEvent): boole
   if (!event.canonicalInvocationId) return false;
   return messages.some(
     (m) =>
-      m.type === 'assistant' && m.catId === event.actorId && getStableInvocationKey(m) === event.canonicalInvocationId,
+      m.type === 'assistant' && m.agentId === event.actorId && getStableInvocationKey(m) === event.canonicalInvocationId,
   );
 }
 
@@ -412,7 +412,7 @@ function reduceDoneEvent(messages: ChatMessage[], event: BubbleEvent): ChatMessa
   const next: ChatMessage[] = [];
   for (const m of messages) {
     const matches =
-      m.catId === event.actorId &&
+      m.agentId === event.actorId &&
       // F194 Phase Z3 R3 P1-1: dual-id stable key (turn > parent)
       getStableInvocationKey(m) === event.canonicalInvocationId &&
       m.isStreaming === true;
@@ -429,7 +429,7 @@ function reduceDoneEvent(messages: ChatMessage[], event: BubbleEvent): ChatMessa
 
 // F183 Phase B1.3 — error/timeout 事件 = 可见 system_status bubble，承载 error
 // content。不自动 finalize streaming bubble（terminal orchestration 在 caller
-// 处理 cat status / slot cleanup / toast；reducer 只负责落 visible message）。
+// 处理 agent status / slot cleanup / toast；reducer 只负责落 visible message）。
 //
 // 砚砚 R1 P1 (B1.3 review): system_status 也必须遵守 ADR-033 不变量 #4 同
 // (actor, invocationId, kind) 唯一性。canonical event 命中 stable key 时替换
@@ -475,7 +475,7 @@ function reduceErrorEvent(messages: ChatMessage[], event: BubbleEvent): ChatMess
       id: ensureMessageId(event, messages),
       type: 'system',
       variant: 'error',
-      catId: event.actorId,
+      agentId: event.actorId,
       content,
       timestamp: event.timestamp ?? 0,
       ...(buildExtra(undefined) ? { extra: buildExtra(undefined) } : {}),
@@ -489,7 +489,7 @@ function reduceErrorEvent(messages: ChatMessage[], event: BubbleEvent): ChatMess
     id: ensureMessageId(event, messages),
     type: 'system',
     variant: 'error',
-    catId: event.actorId,
+    agentId: event.actorId,
     content,
     timestamp: event.timestamp ?? 0,
     ...(buildExtra(undefined) ? { extra: buildExtra(undefined) } : {}),
@@ -578,7 +578,7 @@ function findUpgradableCallbackPlaceholder(
   const candidates: Array<{ index: number; message: ChatMessage }> = [];
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    if (m.catId !== event.actorId) continue;
+    if (m.agentId !== event.actorId) continue;
     if (m.origin !== 'stream') continue;
     // 关键 guard: rich/tool-only placeholder。需要满足：empty content（trim 后无字符）
     // + 有 rich blocks 或 tool events。contentful invocationless live stream

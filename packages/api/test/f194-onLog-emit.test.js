@@ -17,7 +17,7 @@ import { describe, it } from 'node:test';
 import {
   DEFAULT_ZOMBIE_GRACE_MS,
   getThreadLiveInvocations,
-} from '../dist/domains/cats/services/agents/invocation/getThreadLiveInvocations.js';
+} from '../dist/domains/agents/services/agents/invocation/getThreadLiveInvocations.js';
 
 const THREAD_ID = 'thread-test-onlog';
 const USER_ID = 'user-onlog';
@@ -29,7 +29,7 @@ function makeRecord(overrides = {}) {
     threadId: overrides.threadId ?? THREAD_ID,
     userId: overrides.userId ?? USER_ID,
     userMessageId: 'msg-1',
-    targetCats: overrides.targetCats ?? ['opus'],
+    targetAgents: overrides.targetAgents ?? ['opus'],
     intent: 'execute',
     status: overrides.status ?? 'running',
     idempotencyKey: 'k',
@@ -45,7 +45,7 @@ function makeDraft(overrides = {}) {
     userId: USER_ID,
     threadId: THREAD_ID,
     invocationId: overrides.invocationId ?? 'inv-1',
-    catId: overrides.catId ?? 'opus',
+    agentId: overrides.agentId ?? 'opus',
     content: 'x',
     createdAt: overrides.createdAt ?? updatedAt,
     updatedAt,
@@ -57,7 +57,7 @@ function makeDeps({ records = [], drafts = [], slots = [], trackerUserIds = {}, 
     listRunningRecords: () => records,
     getDrafts: () => drafts,
     getActiveSlots: () => slots,
-    getTrackerUserId: (_t, catId) => trackerUserIds[catId] ?? null,
+    getTrackerUserId: (_t, agentId) => trackerUserIds[agentId] ?? null,
     onLog,
   };
 }
@@ -78,7 +78,7 @@ describe('F194 onLog emit — AC-B11/B12', () => {
     assert.equal(ev.source, 'record+draft');
     assert.equal(ev.reason, 'record_running_with_fresh_draft');
     assert.equal(ev.invocationId, 'inv-degraded');
-    assert.equal(ev.catId, 'opus');
+    assert.equal(ev.agentId, 'opus');
     assert.equal(ev.recordStatus, 'running');
     assert.equal(ev.trackerSlotPresent, false);
     assert.equal(ev.draftFresh, true);
@@ -123,7 +123,7 @@ describe('F194 onLog emit — AC-B11/B12', () => {
   it('does NOT emit for non-degraded record+tracker (healthy live)', async () => {
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-healthy', updatedAt: now - 5_000 });
-    const slot = { catId: 'opus', startedAt: now - 4_000 };
+    const slot = { agentId: 'opus', startedAt: now - 4_000 };
     const events = [];
     const deps = makeDeps({
       records: [record],
@@ -143,7 +143,7 @@ describe('F194 onLog emit — AC-B11/B12', () => {
       makeRecord({ id: 'inv-degraded', updatedAt: now - 60_000 }),
       makeRecord({
         id: 'inv-zombie',
-        targetCats: ['gpt52'],
+        targetAgents: ['gpt52'],
         updatedAt: now - DEFAULT_ZOMBIE_GRACE_MS - 1_000,
       }),
     ];

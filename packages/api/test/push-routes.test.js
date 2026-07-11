@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { PushSubscriptionStore } from '../dist/domains/cats/services/stores/ports/PushSubscriptionStore.js';
+import { PushSubscriptionStore } from '../dist/domains/agents/services/stores/ports/PushSubscriptionStore.js';
 import { pushRoutes } from '../dist/routes/push.js';
 
 /**
- * @typedef {import('../src/domains/cats/services/push/PushNotificationService.js').PushPayload} PushPayload
- * @typedef {import('../src/domains/cats/services/push/PushNotificationService.js').PushDeliverySummary} PushDeliverySummary
+ * @typedef {import('../src/domains/agents/services/push/PushNotificationService.js').PushPayload} PushPayload
+ * @typedef {import('../src/domains/agents/services/push/PushNotificationService.js').PushDeliverySummary} PushDeliverySummary
  * @typedef {{
  *   notifyUser: (userId: string, payload: PushPayload) => Promise<PushDeliverySummary>;
  *   notifyAll: (payload: PushPayload) => Promise<PushDeliverySummary>;
@@ -34,7 +34,7 @@ const ORIGINAL_OWNER_ID = process.env.DEFAULT_OWNER_USER_ID;
 describe('push routes', () => {
   /** @type {import('fastify').FastifyInstance} */
   let app;
-  /** @type {import('../src/domains/cats/services/stores/ports/PushSubscriptionStore.js').PushSubscriptionStore} */
+  /** @type {import('../src/domains/agents/services/stores/ports/PushSubscriptionStore.js').PushSubscriptionStore} */
   let store;
   /** @type {Array<{type:string,data:Record<string, unknown>}>} */
   let auditEvents;
@@ -170,7 +170,7 @@ describe('push routes', () => {
     const before = await appWithLiveConfig.inject({
       method: 'GET',
       url: '/api/push/status',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(before.statusCode, 200);
     assert.equal(JSON.parse(before.payload).capability.enabled, false);
@@ -181,7 +181,7 @@ describe('push routes', () => {
     const statusRes = await appWithLiveConfig.inject({
       method: 'GET',
       url: '/api/push/status',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(statusRes.statusCode, 200);
     const statusBody = JSON.parse(statusRes.payload);
@@ -232,7 +232,7 @@ describe('push routes', () => {
     const statusRes = await appWithLiveConfig.inject({
       method: 'GET',
       url: '/api/push/status',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(statusRes.statusCode, 200);
     const statusBody = JSON.parse(statusRes.payload);
@@ -244,7 +244,7 @@ describe('push routes', () => {
     const testRes = await appWithLiveConfig.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(testRes.statusCode, 503);
     assert.equal(notifyCalled, false, 'startup push service must not be used after live config disables push');
@@ -266,7 +266,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/push/generate-vapid',
-      headers: { 'x-cat-cafe-user': OWNER_ID },
+      headers: { 'x-agent-studio-user': OWNER_ID },
     });
     assert.equal(res.statusCode, 401);
     assert.match(JSON.parse(res.payload).error, /Identity required/);
@@ -318,7 +318,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/push/status',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.payload);
@@ -361,14 +361,14 @@ describe('push routes', () => {
     const testRes = await appWithPush.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(testRes.statusCode, 200);
 
     const statusRes = await appWithPush.inject({
       method: 'GET',
       url: '/api/push/status',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(statusRes.statusCode, 200);
     const body = JSON.parse(statusRes.payload);
@@ -398,7 +398,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/push/subscribe',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: {
         subscription: {
           endpoint: 'https://push.example.com/sub/1',
@@ -427,7 +427,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/push/subscribe',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: {
         subscription: {
           endpoint: 'https://push.example.com/sub/new',
@@ -450,7 +450,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/push/subscribe',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: {
         subscription: {
           endpoint: 'not-a-url',
@@ -472,7 +472,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/push/subscribe',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: { endpoint: 'https://push.example.com/sub/1' },
     });
     assert.equal(res.statusCode, 200);
@@ -492,7 +492,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/push/subscribe',
-      headers: { 'x-cat-cafe-user': 'intruder' },
+      headers: { 'x-agent-studio-user': 'intruder' },
       payload: { endpoint: 'https://push.example.com/sub/1' },
     });
     assert.equal(res.statusCode, 404);
@@ -503,7 +503,7 @@ describe('push routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
     assert.equal(res.statusCode, 503);
   });
@@ -527,7 +527,7 @@ describe('push routes', () => {
     const res = await appWithPush.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
 
     assert.equal(res.statusCode, 409);
@@ -577,7 +577,7 @@ describe('push routes', () => {
     const res = await appWithPush.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -624,7 +624,7 @@ describe('push routes', () => {
     const res = await appWithPush.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
     });
 
     assert.equal(res.statusCode, 502);

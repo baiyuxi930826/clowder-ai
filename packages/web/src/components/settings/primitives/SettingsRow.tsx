@@ -72,14 +72,14 @@ export function SettingsRow({
       {...rest}
     >
       <div className="flex items-center gap-3">
-        {dragHandle && <div className="shrink-0 cursor-grab text-cafe-muted">{dragHandle}</div>}
+        {dragHandle && <div className="shrink-0 cursor-grab text-studio-muted">{dragHandle}</div>}
         {icon && <div className="shrink-0">{icon}</div>}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-compact font-bold text-cafe">{title}</span>
+            <span className="truncate text-compact font-bold text-studio">{title}</span>
             {badges}
           </div>
-          {meta && <div className="mt-0.5 truncate text-xs text-cafe-secondary">{meta}</div>}
+          {meta && <div className="mt-0.5 truncate text-xs text-studio-secondary">{meta}</div>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         {isExpandable && (
@@ -89,7 +89,7 @@ export function SettingsRow({
               e.stopPropagation();
               onToggle();
             }}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-cafe-accent transition-colors hover:text-cafe"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-studio-accent transition-colors hover:text-studio"
             aria-expanded={isExpanded}
             aria-label={isExpanded ? '收起' : '展开'}
           >

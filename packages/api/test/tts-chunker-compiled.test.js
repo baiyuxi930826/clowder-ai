@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { chunkText } from '../dist/domains/cats/services/tts/TtsChunker.js';
+import { chunkText } from '../dist/domains/agents/services/tts/TtsChunker.js';
 
 describe('TtsChunker (compiled)', () => {
   it('splits Chinese sentences on hard breakpoints', () => {

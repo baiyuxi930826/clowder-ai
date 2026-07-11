@@ -20,7 +20,7 @@ type RuntimeSessionStatusFilter = 'all' | 'active' | 'sealed' | 'attention';
 
 export interface ExternalRuntimeSessionsPanelProps {
   limit?: number;
-  onViewSession?: (sessionId: string, catId?: string) => void;
+  onViewSession?: (sessionId: string, agentId?: string) => void;
   className?: string;
   initialStatusFilter?: RuntimeSessionStatusFilter;
 }
@@ -75,14 +75,14 @@ export function ExternalRuntimeSessionsPanel({
     <section className={`min-w-0 space-y-3 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-cafe-text">{formatRuntimeLabel('antigravity-desktop')}</h2>
-          <p className="text-micro text-cafe-muted">Runtime sessions（Café 派发 + IDE 直连）</p>
+          <h2 className="text-sm font-semibold text-studio-text">{formatRuntimeLabel('antigravity-desktop')}</h2>
+          <p className="text-micro text-studio-muted">Runtime sessions（Agent 派发 + IDE 直连）</p>
         </div>
         <button
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
-          className="h-8 shrink-0 rounded-lg bg-cafe-accent px-3 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50"
+          className="h-8 shrink-0 rounded-lg bg-studio-accent px-3 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50"
         >
           刷新
         </button>
@@ -98,8 +98,8 @@ export function ExternalRuntimeSessionsPanel({
               onClick={() => setStatusFilter(filter.key)}
               className={`h-8 flex-1 px-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--console-button-emphasis)] text-[var(--cafe-surface)]'
-                  : 'bg-transparent text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary'
+                  ? 'bg-[var(--console-button-emphasis)] text-[var(--studio-surface)]'
+                  : 'bg-transparent text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary'
               }`}
             >
               {filter.label}
@@ -114,10 +114,10 @@ export function ExternalRuntimeSessionsPanel({
         </div>
       )}
 
-      {loading && sessions.length === 0 && <div className="py-5 text-center text-xs text-cafe-muted">加载中...</div>}
+      {loading && sessions.length === 0 && <div className="py-5 text-center text-xs text-studio-muted">加载中...</div>}
 
       {!loading && !error && visibleSessions.length === 0 && (
-        <div className="rounded-lg border border-dashed border-[var(--console-border-soft)] py-8 text-center text-xs text-cafe-muted">
+        <div className="rounded-lg border border-dashed border-[var(--console-border-soft)] py-8 text-center text-xs text-studio-muted">
           没有 runtime 会话
         </div>
       )}
@@ -138,7 +138,7 @@ function RuntimeSessionRow({
   onViewSession,
 }: {
   session: ExternalRuntimeSessionListItem;
-  onViewSession?: (sessionId: string, catId?: string) => void;
+  onViewSession?: (sessionId: string, agentId?: string) => void;
 }) {
   const badge = formatLifecycleBadge(session.lifecycle);
   const sealReason = formatSealReason(session.lifecycle.sealReason);
@@ -156,14 +156,14 @@ function RuntimeSessionRow({
                 {surfaceBadge.label}
               </span>
             )}
-            {session.lifecycle.sealReason && <span className="text-micro text-cafe-muted">{sealReason}</span>}
-            <span className="min-w-0 truncate text-xs font-semibold text-cafe-text">
+            {session.lifecycle.sealReason && <span className="text-micro text-studio-muted">{sealReason}</span>}
+            <span className="min-w-0 truncate text-xs font-semibold text-studio-text">
               {formatRuntimeSessionTitle(session)}
             </span>
           </div>
-          <div className="grid min-w-0 gap-x-4 gap-y-1 text-micro text-cafe-muted sm:grid-cols-2">
+          <div className="grid min-w-0 gap-x-4 gap-y-1 text-micro text-studio-muted sm:grid-cols-2">
             <span className="min-w-0 truncate">
-              {session.catId} · {session.model ?? 'model unknown'}
+              {session.agentId} · {session.model ?? 'model unknown'}
             </span>
             <span className="min-w-0 truncate font-mono">{shortRuntimeId(session.runtimeSessionId)}</span>
             {session.runtimeConversationId && (
@@ -176,8 +176,8 @@ function RuntimeSessionRow({
         </div>
         <button
           type="button"
-          onClick={() => onViewSession?.(session.sessionId, session.catId)}
-          className="h-8 w-14 self-center rounded-lg bg-[var(--console-card-bg)] text-xs font-semibold text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)] hover:text-cafe"
+          onClick={() => onViewSession?.(session.sessionId, session.agentId)}
+          className="h-8 w-14 self-center rounded-lg bg-[var(--console-card-bg)] text-xs font-semibold text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)] hover:text-studio"
         >
           查看
         </button>

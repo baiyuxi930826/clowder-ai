@@ -9,7 +9,7 @@
  *
  * **appended:true guard 是 rebuild 安全的关键**（KD-2 / community-auto-tracking 注释）：
  *  - 实时动作首次 append → appended:true → apply 写时投影。
- *  - 同 sourceEventId 重复（@ 多猫去重边界 / 重试）→ appended:false → 不二次 apply，projection 不漂移。
+ *  - 同 sourceEventId 重复（@ 多智能体去重边界 / 重试）→ appended:false → 不二次 apply，projection 不漂移。
  *  - rebuild 走 projector.rebuild()（delete + replay），不经此路径，故不重放外部副作用（本 cell projector
  *    零外部副作用，副作用在 ProbeScheduler/WakeSender 实时 tick，B4 范围）。
  *
@@ -17,7 +17,7 @@
  * 漏写的事件由后续动作 / 简报 rebuild 兜底（observability 容忍 best-effort，非账务强一致）。
  */
 
-import type { BallCustodyEvent } from '@cat-cafe/shared';
+import type { BallCustodyEvent } from '@agent-studio/shared';
 import type { IBallCustodyEventLog } from './BallCustodyEventLog.js';
 import type { BallCustodyProjector } from './BallCustodyProjector.js';
 
@@ -28,7 +28,7 @@ export interface IBallCustodyIngest {
 export class BallCustodyIngest implements IBallCustodyIngest {
   /**
    * Per-subjectKey 串行化 chain（云端 review P1-2）：调用方 fire-and-forget record()，一个 route 可对同
-   * `ball:thread:*` emit 多个事件（如一条 response handoff 多猫）。projector.apply 是 read-modify-save
+   * `ball:thread:*` emit 多个事件（如一条 response handoff 多智能体）。projector.apply 是 read-modify-save
    * 整个 projection，若多个 apply 并发，后 save 基于 stale read 会 clobber 前一个 → holder/appliedEventCount
    * 偏离 append-only log 直到 rebuild。把同 subject 的 record 串到一条 promise chain 上，apply 串行执行
    * （不同 subject 各自独立 chain，互不阻塞）。

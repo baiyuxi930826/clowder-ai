@@ -48,7 +48,7 @@ function noopLog() {
   });
 }
 
-const tracking = { threadId: 'th-1', catId: 'opus', userId: 'u-1' };
+const tracking = { threadId: 'th-1', agentId: 'opus', userId: 'u-1' };
 
 // ─── Tests ─────────────────────────────────────────────────────────
 

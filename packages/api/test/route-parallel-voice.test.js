@@ -17,12 +17,12 @@ import { after, before, describe, it } from 'node:test';
 // ---------------------------------------------------------------------------
 
 /** Build a mock agent service that yields cc_rich text containing an audio block */
-function createVoiceService(catId, richJson) {
+function createVoiceService(agentId, richJson) {
   const text = `Here is my voice:\n\`\`\`cc_rich\n${richJson}\n\`\`\``;
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -46,7 +46,7 @@ function createMockDeps(services, appendCalls) {
     messageStore: {
       append: async (msg) => {
         if (appendCalls) appendCalls.push(msg);
-        return { id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 };
+        return { id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 };
       },
       getById: () => null,
       getRecent: () => [],
@@ -63,7 +63,7 @@ function createMockDeps(services, appendCalls) {
 // Setup: init VoiceBlockSynthesizer singleton with mock TTS provider
 // ---------------------------------------------------------------------------
 
-const tmpDir = path.join(os.tmpdir(), 'cat-cafe-rp-voice-test');
+const tmpDir = path.join(os.tmpdir(), 'agent-studio-rp-voice-test');
 
 before(async () => {
   // Clean stale cache
@@ -73,7 +73,7 @@ before(async () => {
     /* ok */
   }
 
-  const { initVoiceBlockSynthesizer } = await import('../dist/domains/cats/services/tts/VoiceBlockSynthesizer.js');
+  const { initVoiceBlockSynthesizer } = await import('../dist/domains/agents/services/tts/VoiceBlockSynthesizer.js');
 
   const mockRegistry = {
     getDefault: () => ({
@@ -104,7 +104,7 @@ after(() => {
 
 describe('routeParallel voice synthesis (F34-b regression)', () => {
   it('synthesizes text-only audio block in cc_rich to playable url', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const richPayload = JSON.stringify({
       v: 1,
@@ -134,7 +134,7 @@ describe('routeParallel voice synthesis (F34-b regression)', () => {
   });
 
   it('does NOT re-synthesize audio block that already has url', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const richPayload = JSON.stringify({
       v: 1,

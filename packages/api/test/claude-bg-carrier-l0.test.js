@@ -4,7 +4,7 @@
  *
  * The non-pack identity/家规 moves out of the user-message prepend (Task 2)
  * into the native system prompt. This test asserts the bg carrier compiles
- * per-cat L0 to a temp file and passes `--system-prompt-file <path>` to the
+ * per-agent L0 to a temp file and passes `--system-prompt-file <path>` to the
  * spawned `claude --bg`, and is fail-closed when compile fails.
  */
 
@@ -12,11 +12,11 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 import {
   CarrierError,
   ClaudeBgCarrierService,
-} from '../dist/domains/cats/services/agents/providers/ClaudeBgCarrierService.js';
+} from '../dist/domains/agents/services/agents/providers/ClaudeBgCarrierService.js';
 
 /** Fake spawn capturing args; emits a valid `backgrounded · <id>` line. */
 function buildArgCapturingSpawn() {
@@ -47,8 +47,8 @@ function buildArgCapturingSpawn() {
 
 /** Fake L0 compiler: records the call + writes content to outPath. */
 function buildFakeL0Compiler(content = 'COMPILED-L0-FOR-CAT') {
-  const fn = async ({ catId, outPath }) => {
-    fn.calls.push({ catId, outPath });
+  const fn = async ({ agentId, outPath }) => {
+    fn.calls.push({ agentId, outPath });
     if (outPath) writeFileSync(outPath, content, 'utf8');
     return content;
   };
@@ -58,18 +58,18 @@ function buildFakeL0Compiler(content = 'COMPILED-L0-FOR-CAT') {
 
 test('Task 3: bg carrier passes --system-prompt-file with compiled L0 path', async () => {
   const spawnFn = buildArgCapturingSpawn();
-  const l0CompilerFn = buildFakeL0Compiler('你是 布偶猫... L0 BODY');
+  const l0CompilerFn = buildFakeL0Compiler('你是 Lead Architect... L0 BODY');
   const service = new ClaudeBgCarrierService({
-    catId: createCatId('opus-47'),
+    agentId: createAgentId('opus-47'),
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
   });
   await service.startJob('hi');
 
-  // L0 compiler invoked for this cat with an outPath
+  // L0 compiler invoked for this agent with an outPath
   assert.equal(l0CompilerFn.calls.length, 1);
-  assert.equal(l0CompilerFn.calls[0].catId, 'opus-47');
+  assert.equal(l0CompilerFn.calls[0].agentId, 'opus-47');
   const l0Path = l0CompilerFn.calls[0].outPath;
   assert.ok(l0Path && l0Path.length > 0, 'compiler called with an outPath');
 
@@ -85,7 +85,7 @@ test('Task 3 parity: bg carrier appends pack-only systemPrompt via file (#840)',
   const spawnFn = buildArgCapturingSpawn();
   const l0CompilerFn = buildFakeL0Compiler('COMPILED-L0-FOR-OPUS');
   const service = new ClaudeBgCarrierService({
-    catId: createCatId('opus-47'),
+    agentId: createAgentId('opus-47'),
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -116,7 +116,7 @@ test('#840: bg carrier handles long systemPrompt without inlining into argv', as
   const spawnFn = buildArgCapturingSpawn();
   const l0CompilerFn = buildFakeL0Compiler('COMPILED-L0-FOR-OPUS');
   const service = new ClaudeBgCarrierService({
-    catId: createCatId('opus-47'),
+    agentId: createAgentId('opus-47'),
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -124,7 +124,7 @@ test('#840: bg carrier handles long systemPrompt without inlining into argv', as
 
   // Simulate A2A briefing payload large enough to risk ENAMETOOLONG when
   // inlined into argv (Windows CreateProcess limit is 32,767 chars).
-  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--clowder-ai-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
+  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--baiyuxi-agent-studio-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
   await service.startJob('hi', { systemPrompt: longPayload });
 
   const claudeCall = spawnFn.calls.find((c) => c.args.includes('--bg'));
@@ -141,7 +141,7 @@ test('#840 R2: bg carrier streams main prompt via stdin, not argv', async () => 
   const spawnFn = buildArgCapturingSpawn();
   const l0CompilerFn = buildFakeL0Compiler('COMPILED-L0-FOR-OPUS');
   const service = new ClaudeBgCarrierService({
-    catId: createCatId('opus-47'),
+    agentId: createAgentId('opus-47'),
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn,
@@ -182,10 +182,10 @@ test('#840 R2: bg carrier streams main prompt via stdin, not argv', async () => 
 test('Task 3 fail-closed: L0 compile failure rejects startJob with CarrierError', async () => {
   const spawnFn = buildArgCapturingSpawn();
   const failingCompiler = async () => {
-    throw new Error('L0 compile exited code=2 for opus-47: unknown catId');
+    throw new Error('L0 compile exited code=2 for opus-47: unknown agentId');
   };
   const service = new ClaudeBgCarrierService({
-    catId: createCatId('opus-47'),
+    agentId: createAgentId('opus-47'),
     spawnFn,
     model: 'claude-test-model',
     l0CompilerFn: failingCompiler,

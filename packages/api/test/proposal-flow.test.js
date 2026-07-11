@@ -4,7 +4,7 @@
  * Partial-commit + dedup + self-heal: proposal-resilience.test.js
  *
  * Covers AC-B7:
- *  - cat-auth propose happy path
+ *  - agent-auth propose happy path
  *  - stale invocation guard
  *  - cross-user parent ownership rejection
  *  - clientRequestId idempotency
@@ -18,7 +18,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 propose / approve / reject lifecycle', () => {
@@ -89,7 +89,7 @@ describe('F128 propose / approve / reject lifecycle', () => {
     assert.equal(proposal.approvedBy, 'alice');
   });
 
-  // Approve-side dispatch behaviours (queue processor wiring, preferredCats
+  // Approve-side dispatch behaviours (queue processor wiring, preferredAgents
   // fallback, intent default, fork-and-return header, explicit-mention
   // precedence) moved to proposal-approve-dispatch.test.js to keep this file
   // under the AC-X1 350-line cap.
@@ -185,11 +185,11 @@ describe('F128 propose / approve / reject lifecycle', () => {
     const newThread = await ctx.threadStore.get(threadId);
     assert.equal(newThread.title, 'edited title');
     const msgs = await ctx.messageStore.getByThread(threadId);
-    // Phase AA (AC-AA4): seed message catId is now sourceCatId ('opus' from
+    // Phase AA (AC-AA4): seed message agentId is now sourceAgentId ('opus' from
     // default test harness), not null. The user who approves is the userId.
     const userMsg = msgs.find((m) => m.userId === 'alice' && m.content.includes('edited msg'));
     assert.ok(userMsg, 'seed message must exist with user-edited content');
-    assert.equal(userMsg.catId, 'opus', 'AC-AA4: seed message catId = proposing cat, not null');
+    assert.equal(userMsg.agentId, 'opus', 'AC-AA4: seed message agentId = proposing agent, not null');
     // Server injects "## 主 Thread" header; edited message is at the start.
     assert.ok(userMsg.content.startsWith('edited msg'), 'thread first message should start with user-edited content');
     assert.ok(userMsg.content.includes('## 主 Thread'), 'thread first message should include parent header');
@@ -205,7 +205,7 @@ describe('F128 propose / approve / reject lifecycle', () => {
           threadId: source.id,
           body: {
             initialMessage: 'handoff to child',
-            preferredCats: ['opus'],
+            preferredAgents: ['opus'],
             reportingMode: 'final-only',
           },
         })

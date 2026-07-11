@@ -7,7 +7,7 @@ import { kickTeleportResolve, planTeleport } from '@/utils/teleport';
 
 /**
  * F227: drive the Hub to an exact thread message in response to a `thread:teleport`
- * socket event (emitted by the cat_cafe_teleport MCP tool → POST /api/memory/teleport).
+ * socket event (emitted by the agent_studio_teleport MCP tool → POST /api/memory/teleport).
  *
  * Same thread  → scroll now (raf-retry until the bubble mounts).
  * Other thread → switch thread; planTeleport records the pending teleport and

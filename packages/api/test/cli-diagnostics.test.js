@@ -35,6 +35,15 @@ test('AC-A1 + AC-A5: known reasonCode → safeExcerpt filled, publicSummary/Hint
   assert.match(d.publicHint, /模型/);
 });
 
+test('Codex Responses stream disconnect is classified as network_error', () => {
+  const d = buildCliDiagnostics({
+    rawText: 'stream disconnected before completion: stream closed before response.completed',
+    debugRef: { ...baseRef, command: 'codex.cmd' },
+  });
+  assert.strictEqual(d.reasonCode, 'network_error');
+  assert.ok(d.safeExcerpt?.includes('response.completed'), 'safeExcerpt should include upstream stream cause');
+});
+
 test('AC-A6: panic stack — safeExcerpt strips frame lines if any', () => {
   const rawText = [
     'thread "main" panicked at src/foo.rs:42:9:',
@@ -499,7 +508,7 @@ test('AC-F4/F5 backward-compat: buildCliDiagnostics omitting stderrEmpty keeps l
 });
 
 // =============================================================================
-// F212 Phase G — silent_completion diagnostic (clowder-ai#875)
+// F212 Phase G — silent_completion diagnostic (baiyuxi-agent-studio#875)
 // =============================================================================
 
 test('AC-G2: buildSilentCompletionDiagnostic returns silent_completion reasonCode + REASON_TEXT', () => {
@@ -595,7 +604,7 @@ test('AC-G2 cloud P2: silent_completion stderrExcerpt redacts non-HOME absolute 
     eventTypes: ['step_start'],
     stderrPresent: true,
     stderrExcerpt:
-      'loaded config from /workspace/cat-cafe/.opencode/config.json; cache at /srv/app/cache/index.db; windows D:\\work\\cat-cafe\\config.json',
+      'loaded config from /workspace/agent-studio/.opencode/config.json; cache at /srv/app/cache/index.db; windows D:\\work\\agent-studio\\config.json',
   });
   const evidence = JSON.parse(d.safeExcerpt);
   assert.ok(evidence.stderrExcerpt, 'stderrExcerpt should be populated');

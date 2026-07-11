@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from 'react';
  * Shared message bubble layout primitive.
  *
  * Single source of truth for the avatar + header + rounded bubble + footer
- * pattern used by all message types (cat, connector, co-creator). Type-specific
+ * pattern used by all message types (agent, connector, owner). Type-specific
  * content and styling are injected via props — the component owns only the
  * structural layout and shared visual properties (padding, hover, overflow).
  *
@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from 'react';
 interface MessageBubbleProps {
   /** Message ID for DOM targeting (scrollTo, reply anchors, navigation). */
   messageId: string;
-  /** Avatar element — CatAvatar / connector icon / co-creator avatar. */
+  /** Avatar element — agent avatar / connector icon / owner avatar. */
   avatar: ReactNode;
   /** Header row(s) — name, timestamp, badges, pills.
    *  Consumer controls internal layout (single-row flex or multi-row flex-col). */
@@ -26,16 +26,16 @@ interface MessageBubbleProps {
   children: ReactNode;
   /** Content below the bubble body (MetadataBadge, etc.). */
   footer?: ReactNode;
-  /** left = cat/connector (default), right = co-creator. */
+  /** left = agent/connector (default), right = owner. */
   align?: 'left' | 'right';
-  /** Bubble corner radius class (default: 'rounded-2xl').
-   *  Cat bubbles use breed-specific variants like 'rounded-2xl rounded-bl-sm'. */
+  /** Bubble corner radius class (default: 'rounded-lg').
+   *  Agent bubbles use role-specific variants like 'rounded-lg rounded-bl-sm'. */
   bubbleRadius?: string;
-  /** Extra CSS classes on bubble body div (breed font, whisper border, etc.). */
+  /** Extra CSS classes on bubble body div (role font, whisper border, etc.). */
   bubbleClassName?: string;
   /** Inline styles on bubble body (backgroundColor, color from OKLCH tokens). */
   bubbleStyle?: CSSProperties;
-  /** Extra CSS classes on the outer wrapper (cat-persona-derived, group, etc.). */
+  /** Extra CSS classes on the outer wrapper (agent-persona-derived, group, etc.). */
   wrapperClassName?: string;
   /** Inline styles on outer wrapper (--msg-hue, --msg-chroma CSS vars). */
   wrapperStyle?: CSSProperties;
@@ -51,7 +51,7 @@ export function MessageBubble({
   children,
   footer,
   align = 'left',
-  bubbleRadius = 'rounded-2xl',
+  bubbleRadius = 'rounded-lg',
   bubbleClassName = '',
   bubbleStyle,
   wrapperClassName = '',
@@ -71,7 +71,7 @@ export function MessageBubble({
       <div className={`${resolvedMaxWidth} min-w-0`}>
         {header}
         <div
-          className={`px-4 py-3 transition-transform hover:-translate-y-0.5 overflow-hidden ${bubbleRadius} ${bubbleClassName}`.trim()}
+          className={`console-message-bubble px-4 py-3 transition-transform overflow-hidden ${bubbleRadius} ${bubbleClassName}`.trim()}
           style={bubbleStyle}
         >
           {children}

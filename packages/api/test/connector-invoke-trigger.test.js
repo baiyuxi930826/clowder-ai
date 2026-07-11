@@ -2,7 +2,7 @@
 
 import assert from 'node:assert';
 import { beforeEach, describe, it } from 'node:test';
-import { InvocationQueue } from '../dist/domains/cats/services/agents/invocation/InvocationQueue.js';
+import { InvocationQueue } from '../dist/domains/agents/services/agents/invocation/InvocationQueue.js';
 import { ConnectorInvokeTrigger } from '../dist/infrastructure/email/ConnectorInvokeTrigger.js';
 
 // ─── Mocks ───────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ function noopLog() {
  */
 function mockRouter(opts = {}) {
   const calls =
-    /** @type {Array<{userId: string, message: string, threadId: string, userMessageId: string, targetCats: string[], intent: object, options?: object}>} */ ([]);
+    /** @type {Array<{userId: string, message: string, threadId: string, userMessageId: string, targetAgents: string[], intent: object, options?: object}>} */ ([]);
   const ackCalls = /** @type {Array<{userId: string, threadId: string}>} */ ([]);
 
   return {
@@ -36,25 +36,25 @@ function mockRouter(opts = {}) {
     ackCalls,
     /** @type {any} */
     router: {
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
-        calls.push({ userId, message, threadId, userMessageId, targetCats, intent, options });
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
+        calls.push({ userId, message, threadId, userMessageId, targetAgents, intent, options });
 
         if (opts.throwError) throw opts.throwError;
 
         if (opts.persistenceFail && options?.persistenceContext) {
           options.persistenceContext.failed = true;
-          options.persistenceContext.errors.push({ catId: targetCats[0], error: 'disk full' });
+          options.persistenceContext.errors.push({ agentId: targetAgents[0], error: 'disk full' });
         }
 
         yield {
           type: 'text',
-          catId: targetCats[0],
+          agentId: targetAgents[0],
           content: 'Review noted. Working on it.',
           timestamp: Date.now(),
         };
         yield {
           type: 'done',
-          catId: targetCats[0],
+          agentId: targetAgents[0],
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 100, outputTokens: 50 } },
@@ -136,13 +136,13 @@ function mockInvocationRecordStore() {
 }
 
 function mockInvocationTracker() {
-  const starts = /** @type {Array<{threadId: string, catId: string}>} */ ([]);
-  const tryStartThreadCalls = /** @type {Array<{threadId: string, catId: string}>} */ ([]);
-  const completes = /** @type {Array<{threadId: string, catId: string}>} */ ([]);
-  const cancelCalls = /** @type {Array<{threadId: string, catId: string, userId: (string|undefined)}>} */ ([]);
+  const starts = /** @type {Array<{threadId: string, agentId: string}>} */ ([]);
+  const tryStartThreadCalls = /** @type {Array<{threadId: string, agentId: string}>} */ ([]);
+  const completes = /** @type {Array<{threadId: string, agentId: string}>} */ ([]);
+  const cancelCalls = /** @type {Array<{threadId: string, agentId: string, userId: (string|undefined)}>} */ ([]);
   let aborted = false;
   let cancelDenied = false;
-  /** @type {Map<string, string>} key = "threadId:catId" or "threadId" for legacy */
+  /** @type {Map<string, string>} key = "threadId:agentId" or "threadId" for legacy */
   const activeSlots = new Map();
 
   return {
@@ -165,33 +165,33 @@ function mockInvocationTracker() {
     },
     /** @type {any} */
     tracker: {
-      start(threadId, catId, _userId, _targetCats) {
-        starts.push({ threadId, catId });
+      start(threadId, agentId, _userId, _targetAgents) {
+        starts.push({ threadId, agentId });
         const controller = { signal: { aborted } };
         return controller;
       },
-      tryStartThread(threadId, catId, _userId, _catIds) {
-        tryStartThreadCalls.push({ threadId, catId });
+      tryStartThread(threadId, agentId, _userId, _agentIds) {
+        tryStartThreadCalls.push({ threadId, agentId });
         if (activeSlots.has(threadId)) return null;
         return { signal: { aborted } };
       },
-      complete(threadId, catId, _controller) {
-        completes.push({ threadId, catId });
+      complete(threadId, agentId, _controller) {
+        completes.push({ threadId, agentId });
       },
-      has(threadId, _catId) {
+      has(threadId, _agentId) {
         return activeSlots.has(threadId);
       },
-      getUserId(threadId, _catId) {
+      getUserId(threadId, _agentId) {
         return activeSlots.get(threadId);
       },
-      cancel(threadId, catId, userId) {
-        cancelCalls.push({ threadId, catId, userId });
-        if (cancelDenied) return { cancelled: false, catIds: [] };
+      cancel(threadId, agentId, userId) {
+        cancelCalls.push({ threadId, agentId, userId });
+        if (cancelDenied) return { cancelled: false, agentIds: [] };
         const owner = activeSlots.get(threadId);
-        if (!owner) return { cancelled: false, catIds: [] };
-        if (userId && owner !== userId) return { cancelled: false, catIds: [] };
+        if (!owner) return { cancelled: false, agentIds: [] };
+        if (userId && owner !== userId) return { cancelled: false, agentIds: [] };
         activeSlots.delete(threadId);
-        return { cancelled: true, catIds: ['opus'] };
+        return { cancelled: true, agentIds: ['opus'] };
       },
     },
   };
@@ -246,7 +246,7 @@ describe('ConnectorInvokeTrigger', () => {
     // InvocationRecord created
     assert.strictEqual(recordMock.creates.length, 1);
     assert.strictEqual(recordMock.creates[0].threadId, 'thread-1');
-    assert.deepStrictEqual(recordMock.creates[0].targetCats, ['opus']);
+    assert.deepStrictEqual(recordMock.creates[0].targetAgents, ['opus']);
     assert.strictEqual(recordMock.creates[0].idempotencyKey, 'connector-msg-1');
 
     // routeExecution called
@@ -255,7 +255,7 @@ describe('ConnectorInvokeTrigger', () => {
     assert.strictEqual(routerMock.calls[0].message, 'Review msg');
     assert.strictEqual(routerMock.calls[0].threadId, 'thread-1');
     assert.strictEqual(routerMock.calls[0].userMessageId, 'msg-1');
-    assert.deepStrictEqual(routerMock.calls[0].targetCats, ['opus']);
+    assert.deepStrictEqual(routerMock.calls[0].targetAgents, ['opus']);
   });
 
   it('F222 P1: connector direct routeExecution passes frustrationAutoIssueEligible=false', async () => {
@@ -435,24 +435,24 @@ describe('ConnectorInvokeTrigger', () => {
 
   // ── F39 Phase C: Queue mode tests ──
 
-  // ── ISSUE-9: Multi-cat A2A outbound delivery ──
+  // ── ISSUE-9: Multi-agent A2A outbound delivery ──
 
-  it('delivers outbound messages per-cat for multi-cat A2A responses (ISSUE-9)', async () => {
-    // Mock router that yields messages from TWO cats (A2A chain: opus → codex)
+  it('delivers outbound messages per-agent for multi-agent A2A responses (ISSUE-9)', async () => {
+    // Mock router that yields messages from TWO agents (A2A chain: opus → codex)
     const multiCatRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
-        yield { type: 'text', catId: 'opus', content: 'Hello from opus!', timestamp: Date.now() };
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
+        yield { type: 'text', agentId: 'opus', content: 'Hello from opus!', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 100, outputTokens: 50 } },
         };
-        yield { type: 'text', catId: 'codex', content: 'Hello from codex!', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Hello from codex!', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 80, outputTokens: 40 } },
@@ -461,10 +461,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{threadId: string, content: string, catId: string}>} */ ([]);
+    const deliverCalls = /** @type {Array<{threadId: string, content: string, agentId: string}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ threadId, content, catId });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ threadId, content, agentId });
       },
     };
 
@@ -472,29 +472,29 @@ describe('ConnectorInvokeTrigger', () => {
     trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Hello', 'msg-1');
     await waitForTrigger();
 
-    // Should deliver TWICE — one per cat, not merged into one
-    assert.strictEqual(deliverCalls.length, 2, 'Should deliver once per cat in A2A chain');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    // Should deliver TWICE — one per agent, not merged into one
+    assert.strictEqual(deliverCalls.length, 2, 'Should deliver once per agent in A2A chain');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.strictEqual(deliverCalls[0].content, 'Hello from opus!');
-    assert.strictEqual(deliverCalls[1].catId, 'codex');
+    assert.strictEqual(deliverCalls[1].agentId, 'codex');
     assert.strictEqual(deliverCalls[1].content, 'Hello from codex!');
   });
 
   it('BUG-5: multi-turn delivers per-turn for all connectors (no merge needed)', async () => {
     const multiCatRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
-        yield { type: 'text', catId: 'opus', content: 'Hello from opus!', timestamp: Date.now() };
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
+        yield { type: 'text', agentId: 'opus', content: 'Hello from opus!', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 100, outputTokens: 50 } },
         };
-        yield { type: 'text', catId: 'codex', content: 'Hello from codex!', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Hello from codex!', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 80, outputTokens: 40 } },
@@ -503,10 +503,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{threadId: string, content: string, catId: string}>} */ ([]);
+    const deliverCalls = /** @type {Array<{threadId: string, content: string, agentId: string}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ threadId, content, catId });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ threadId, content, agentId });
       },
     };
 
@@ -515,17 +515,17 @@ describe('ConnectorInvokeTrigger', () => {
     await waitForTrigger();
 
     assert.strictEqual(deliverCalls.length, 2, 'Multi-turn delivers per-turn');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.strictEqual(deliverCalls[0].content, 'Hello from opus!');
-    assert.strictEqual(deliverCalls[1].catId, 'codex');
+    assert.strictEqual(deliverCalls[1].agentId, 'codex');
     assert.strictEqual(deliverCalls[1].content, 'Hello from codex!');
   });
 
-  it('single-cat outbound delivery still works with per-cat logic', async () => {
-    const deliverCalls = /** @type {Array<{threadId: string, content: string, catId: string}>} */ ([]);
+  it('single-agent outbound delivery still works with per-agent logic', async () => {
+    const deliverCalls = /** @type {Array<{threadId: string, content: string, agentId: string}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ threadId, content, catId });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ threadId, content, agentId });
       },
     };
 
@@ -533,22 +533,22 @@ describe('ConnectorInvokeTrigger', () => {
     trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Review msg', 'msg-1');
     await waitForTrigger();
 
-    assert.strictEqual(deliverCalls.length, 1, 'Single cat should deliver once');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    assert.strictEqual(deliverCalls.length, 1, 'Single agent should deliver once');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.strictEqual(deliverCalls[0].content, 'Review noted. Working on it.');
   });
 
   it('R1-P1: delivers richBlocks-only reply (no text) via outbound hook', async () => {
     // Router yields only richBlocks with no text content
     const richOnlyRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
         // Simulate richBlocks being stashed (no text message, just done with richBlocks)
         if (options?.persistenceContext) {
           options.persistenceContext.richBlocks = [{ type: 'code', language: 'js', content: 'console.log("hi")' }];
         }
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 10, outputTokens: 5 } },
@@ -557,10 +557,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{threadId: string, content: string, catId: string, richBlocks: any}>} */ ([]);
+    const deliverCalls = /** @type {Array<{threadId: string, content: string, agentId: string, richBlocks: any}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId, richBlocks) => {
-        deliverCalls.push({ threadId, content, catId, richBlocks });
+      deliver: async (threadId, content, agentId, richBlocks) => {
+        deliverCalls.push({ threadId, content, agentId, richBlocks });
       },
     };
 
@@ -572,21 +572,21 @@ describe('ConnectorInvokeTrigger', () => {
     assert.ok(deliverCalls[0].richBlocks?.length > 0, 'Should include richBlocks');
   });
 
-  it('R1-P2: multi-cat outbound delivery preserves order (sequential await)', async () => {
+  it('R1-P2: multi-agent outbound delivery preserves order (sequential await)', async () => {
     const multiCatRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
-        yield { type: 'text', catId: 'opus', content: 'First', timestamp: Date.now() };
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
+        yield { type: 'text', agentId: 'opus', content: 'First', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 1, outputTokens: 1 } },
         };
-        yield { type: 'text', catId: 'codex', content: 'Second', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Second', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 1, outputTokens: 1 } },
@@ -598,11 +598,11 @@ describe('ConnectorInvokeTrigger', () => {
     // Simulate slow network: first deliver takes longer than second
     const deliverOrder = /** @type {string[]} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        if (catId === 'opus') {
+      deliver: async (threadId, content, agentId) => {
+        if (agentId === 'opus') {
           await new Promise((r) => setTimeout(r, 20)); // slow
         }
-        deliverOrder.push(catId);
+        deliverOrder.push(agentId);
       },
     };
 
@@ -610,17 +610,17 @@ describe('ConnectorInvokeTrigger', () => {
     trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Hello', 'msg-1');
     await new Promise((r) => setTimeout(r, 200)); // wait for async
 
-    assert.deepStrictEqual(deliverOrder, ['opus', 'codex'], 'Should deliver in cat order, not race order');
+    assert.deepStrictEqual(deliverOrder, ['opus', 'codex'], 'Should deliver in agent order, not race order');
   });
 
   it('cloud-P1: delivers fallback message for silent invocation (#873)', async () => {
     // Router yields only 'done' — no text, no richBlocks.
     // #873 fix: silent path now delivers a fallback so IM users aren't left hanging.
     const silentRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 0, outputTokens: 0 } },
@@ -631,8 +631,8 @@ describe('ConnectorInvokeTrigger', () => {
 
     const deliverCalls = /** @type {any[]} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ threadId, content, catId });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ threadId, content, agentId });
       },
     };
 
@@ -641,25 +641,25 @@ describe('ConnectorInvokeTrigger', () => {
     await waitForTrigger();
 
     assert.strictEqual(deliverCalls.length, 1, 'Should deliver fallback for silent invocation');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.ok(deliverCalls[0].content, 'Fallback content should be non-empty');
   });
 
   it('cloud-P1: hanging deliver does not block tracker cleanup', async () => {
     const hangingRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
-        yield { type: 'text', catId: 'opus', content: 'Hello', timestamp: Date.now() };
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
+        yield { type: 'text', agentId: 'opus', content: 'Hello', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 1, outputTokens: 1 } },
         };
-        yield { type: 'text', catId: 'codex', content: 'World', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'World', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 1, outputTokens: 1 } },
@@ -678,7 +678,7 @@ describe('ConnectorInvokeTrigger', () => {
     // Use short timeout (100ms) to keep test fast
     const trigger = createTrigger({ router: hangingRouter, outboundHook, deliverTimeoutMs: 100 });
     trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'msg', 'msg-1');
-    // Wait longer than timeout (100ms * 2 cats + buffer)
+    // Wait longer than timeout (100ms * 2 agents + buffer)
     await new Promise((r) => setTimeout(r, 500));
 
     // Tracker must have completed despite hanging deliver
@@ -767,10 +767,10 @@ describe('ConnectorInvokeTrigger', () => {
     // Silent invocation (only done, no text) → deliver times out → deliver later succeeds
     // → cleanupPlaceholders must be called on late-success (R7 fix).
     const silentRouter = /** @type {any} */ ({
-      async *routeExecution(_u, _m, _t, _mid, targetCats, _i, _o) {
+      async *routeExecution(_u, _m, _t, _mid, targetAgents, _i, _o) {
         yield {
           type: 'done',
-          catId: targetCats[0],
+          agentId: targetAgents[0],
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 0, outputTokens: 0 } },
@@ -821,10 +821,10 @@ describe('ConnectorInvokeTrigger', () => {
     // Silent invocation → deliver times out → deliver later rejects
     // → cleanupPlaceholders must NOT be called (thinking card stays as fallback UX).
     const silentRouter = /** @type {any} */ ({
-      async *routeExecution(_u, _m, _t, _mid, targetCats, _i, _o) {
+      async *routeExecution(_u, _m, _t, _mid, targetAgents, _i, _o) {
         yield {
           type: 'done',
-          catId: targetCats[0],
+          agentId: targetAgents[0],
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 0, outputTokens: 0 } },
@@ -874,32 +874,32 @@ describe('ConnectorInvokeTrigger', () => {
     );
   });
 
-  it('cloud-P1-4: A→B→A ping-pong delivers 3 separate turns (not merged by catId)', async () => {
+  it('cloud-P1-4: A→B→A ping-pong delivers 3 separate turns (not merged by agentId)', async () => {
     const pingPongRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
         // Turn 1: opus responds
-        yield { type: 'text', catId: 'opus', content: 'Opus turn 1', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Opus turn 1', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 10, outputTokens: 5 } },
         };
         // Turn 2: codex responds (A2A)
-        yield { type: 'text', catId: 'codex', content: 'Codex review', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Codex review', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 20, outputTokens: 10 } },
         };
         // Turn 3: opus responds again (A2A back)
-        yield { type: 'text', catId: 'opus', content: 'Opus turn 3', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Opus turn 3', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 15, outputTokens: 8 } },
@@ -908,10 +908,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{catId: string, content: string}>} */ ([]);
+    const deliverCalls = /** @type {Array<{agentId: string, content: string}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ catId, content });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ agentId, content });
       },
     };
 
@@ -921,23 +921,23 @@ describe('ConnectorInvokeTrigger', () => {
 
     // Should deliver 3 separate turns, not 2 (with opus merged)
     assert.strictEqual(deliverCalls.length, 3, 'Should deliver 3 turns for A→B→A');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.strictEqual(deliverCalls[0].content, 'Opus turn 1');
-    assert.strictEqual(deliverCalls[1].catId, 'codex');
+    assert.strictEqual(deliverCalls[1].agentId, 'codex');
     assert.strictEqual(deliverCalls[1].content, 'Codex review');
-    assert.strictEqual(deliverCalls[2].catId, 'opus');
+    assert.strictEqual(deliverCalls[2].agentId, 'opus');
     assert.strictEqual(deliverCalls[2].content, 'Opus turn 3');
   });
 
-  it('cloud-P1-5: richBlocks-only re-entry after silent cat gets own turn', async () => {
+  it('cloud-P1-5: richBlocks-only re-entry after silent agent gets own turn', async () => {
     // A→B(silent)→A(richBlocks-only): opus text+done, codex silent done, opus richBlocks+done
     const reentryRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
         // Turn 1: opus responds with text
-        yield { type: 'text', catId: 'opus', content: 'Opus first', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Opus first', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 10, outputTokens: 5 } },
@@ -945,7 +945,7 @@ describe('ConnectorInvokeTrigger', () => {
         // Turn 2: codex is silent (only done, no text/richBlocks)
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 5, outputTokens: 0 } },
@@ -956,7 +956,7 @@ describe('ConnectorInvokeTrigger', () => {
         }
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 8, outputTokens: 3 } },
@@ -965,10 +965,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{catId: string, content: string, richBlocks: any}>} */ ([]);
+    const deliverCalls = /** @type {Array<{agentId: string, content: string, richBlocks: any}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId, richBlocks) => {
-        deliverCalls.push({ catId, content, richBlocks });
+      deliver: async (threadId, content, agentId, richBlocks) => {
+        deliverCalls.push({ agentId, content, richBlocks });
       },
     };
 
@@ -978,29 +978,29 @@ describe('ConnectorInvokeTrigger', () => {
 
     // Should deliver 2 turns: opus text + opus richBlocks (separate, not merged)
     assert.strictEqual(deliverCalls.length, 2, 'Should deliver 2 separate turns');
-    assert.strictEqual(deliverCalls[0].catId, 'opus');
+    assert.strictEqual(deliverCalls[0].agentId, 'opus');
     assert.strictEqual(deliverCalls[0].content, 'Opus first');
-    assert.strictEqual(deliverCalls[1].catId, 'opus');
+    assert.strictEqual(deliverCalls[1].agentId, 'opus');
     assert.ok(deliverCalls[1].richBlocks?.length > 0, 'Second turn should have richBlocks');
   });
 
-  it('cloud-P1-3: silent first cat → second cat reply uses actual speaker catId', async () => {
+  it('cloud-P1-3: silent first agent → second agent reply uses actual speaker agentId', async () => {
     // opus is silent (no text, no richBlocks), codex responds
     const silentFirstRouter = /** @type {any} */ ({
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, options) {
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, options) {
         // opus: silent — only done, no text
         yield {
           type: 'done',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 10, outputTokens: 0 } },
         };
         // codex: responds with text
-        yield { type: 'text', catId: 'codex', content: 'I can help!', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'I can help!', timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 50, outputTokens: 20 } },
@@ -1009,10 +1009,10 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{catId: string, content: string}>} */ ([]);
+    const deliverCalls = /** @type {Array<{agentId: string, content: string}>} */ ([]);
     const outboundHook = {
-      deliver: async (threadId, content, catId) => {
-        deliverCalls.push({ catId, content });
+      deliver: async (threadId, content, agentId) => {
+        deliverCalls.push({ agentId, content });
       },
     };
 
@@ -1022,12 +1022,12 @@ describe('ConnectorInvokeTrigger', () => {
     await waitForTrigger();
 
     assert.strictEqual(deliverCalls.length, 1, 'Should deliver only codex reply');
-    assert.strictEqual(deliverCalls[0].catId, 'codex', 'Should use actual speaker catId, not trigger catId');
+    assert.strictEqual(deliverCalls[0].agentId, 'codex', 'Should use actual speaker agentId, not trigger agentId');
     assert.strictEqual(deliverCalls[0].content, 'I can help!');
   });
 
   describe('queue mode (active invocation running)', () => {
-    it('enqueues connector message when another cat is running', async () => {
+    it('enqueues connector message when another agent is running', async () => {
       trackerMock.setActive('thread-1');
       const trigger = createTrigger();
       trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Review msg', 'msg-1');
@@ -1046,7 +1046,7 @@ describe('ConnectorInvokeTrigger', () => {
       assert.strictEqual(entries[0].content, 'Review msg');
       assert.strictEqual(entries[0].source, 'connector');
       assert.strictEqual(entries[0].messageId, 'msg-1');
-      assert.deepStrictEqual(entries[0].targetCats, ['opus']);
+      assert.deepStrictEqual(entries[0].targetAgents, ['opus']);
     });
 
     it('urgent connector enqueues with priority instead of preempting (F175)', async () => {
@@ -1083,7 +1083,7 @@ describe('ConnectorInvokeTrigger', () => {
         /** @type {any} */ ('opus'),
         'user-1',
         'Review with category',
-        'msg-cat-1',
+        'msg-agent-1',
         undefined,
         {
           priority: 'urgent',
@@ -1269,12 +1269,12 @@ describe('ConnectorInvokeTrigger', () => {
     it('P1 fix: direct execution calls queueProcessor.onInvocationComplete on success', async () => {
       // Codex cloud review P1: connector direct execution doesn't notify QueueProcessor,
       // so queued follow-ups stall forever. This test verifies the fix.
-      const qpCalls = /** @type {Array<{threadId: string, catId: string, status: string}>} */ ([]);
+      const qpCalls = /** @type {Array<{threadId: string, agentId: string, status: string}>} */ ([]);
       const mockQueueProcessor = /** @type {any} */ ({
         isThreadBusy: () => false,
         isCatBusy: () => false,
-        async onInvocationComplete(threadId, catId, status) {
-          qpCalls.push({ threadId, catId, status });
+        async onInvocationComplete(threadId, agentId, status) {
+          qpCalls.push({ threadId, agentId, status });
         },
       });
 
@@ -1289,12 +1289,12 @@ describe('ConnectorInvokeTrigger', () => {
     });
 
     it('P1 fix: direct execution calls queueProcessor.onInvocationComplete on failure', async () => {
-      const qpCalls = /** @type {Array<{threadId: string, catId: string, status: string}>} */ ([]);
+      const qpCalls = /** @type {Array<{threadId: string, agentId: string, status: string}>} */ ([]);
       const mockQueueProcessor = /** @type {any} */ ({
         isThreadBusy: () => false,
         isCatBusy: () => false,
-        async onInvocationComplete(threadId, catId, status) {
-          qpCalls.push({ threadId, catId, status });
+        async onInvocationComplete(threadId, agentId, status) {
+          qpCalls.push({ threadId, agentId, status });
         },
       });
 
@@ -1446,7 +1446,7 @@ describe('ConnectorInvokeTrigger', () => {
         async onInvocationComplete() {},
       });
       // Mock tryStartThread returning null (thread already has active invocation)
-      trackerMock.tracker.tryStartThread = (_threadId, _catId) => null;
+      trackerMock.tracker.tryStartThread = (_threadId, _agentId) => null;
       const trigger = createTrigger({ queueProcessor: mockQueueProcessor });
       const outcome = await trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Review msg', 'msg-1');
       await waitForTrigger();
@@ -1462,7 +1462,7 @@ describe('ConnectorInvokeTrigger', () => {
         async onInvocationComplete() {},
       });
       const acquiredController = new AbortController();
-      trackerMock.tracker.tryStartThread = (_threadId, _catId) => acquiredController;
+      trackerMock.tracker.tryStartThread = (_threadId, _agentId) => acquiredController;
       const trigger = createTrigger({ queueProcessor: mockQueueProcessor });
       const outcome = await trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'Review msg', 'msg-1');
       await waitForTrigger();
@@ -1471,7 +1471,7 @@ describe('ConnectorInvokeTrigger', () => {
       assert.strictEqual(routerMock.calls.length, 1, 'should call routeExecution');
     });
 
-    it('AC-10: connector + different cat busy in thread → enqueues (thread-level gate)', async () => {
+    it('AC-10: connector + different agent busy in thread → enqueues (thread-level gate)', async () => {
       // Scenario: opus is running, connector targets codex — should still queue (thread-level)
       trackerMock.setActive('thread-1', 'user-1');
       const trigger = createTrigger();
@@ -1483,7 +1483,7 @@ describe('ConnectorInvokeTrigger', () => {
         'msg-ci',
       );
 
-      assert.strictEqual(outcome, 'enqueued', 'connector must queue when ANY cat is busy in thread');
+      assert.strictEqual(outcome, 'enqueued', 'connector must queue when ANY agent is busy in thread');
       assert.strictEqual(routerMock.calls.length, 0, 'should NOT dispatch concurrently');
     });
 
@@ -1494,7 +1494,7 @@ describe('ConnectorInvokeTrigger', () => {
         async onInvocationComplete() {},
       });
       const acquiredController = new AbortController();
-      trackerMock.tracker.tryStartThread = (_threadId, _catId) => acquiredController;
+      trackerMock.tracker.tryStartThread = (_threadId, _agentId) => acquiredController;
       const trigger = createTrigger({ queueProcessor: mockQueueProcessor });
       trigger.trigger('thread-1', /** @type {any} */ ('opus'), 'user-1', 'msg', 'msg-1');
       await waitForTrigger();
@@ -1506,12 +1506,12 @@ describe('ConnectorInvokeTrigger', () => {
     });
 
     it('R2-P1-B: duplicate invocation does not notify queueProcessor with failed status', async () => {
-      const onCompleteCalls = /** @type {Array<{threadId: string, catId: string, status: string}>} */ ([]);
+      const onCompleteCalls = /** @type {Array<{threadId: string, agentId: string, status: string}>} */ ([]);
       const mockQueueProcessor = /** @type {any} */ ({
         isThreadBusy: () => false,
         isCatBusy: () => false,
-        async onInvocationComplete(threadId, catId, status) {
-          onCompleteCalls.push({ threadId, catId, status });
+        async onInvocationComplete(threadId, agentId, status) {
+          onCompleteCalls.push({ threadId, agentId, status });
         },
       });
       recordMock.setDuplicate();
@@ -1531,7 +1531,7 @@ describe('ConnectorInvokeTrigger', () => {
         size: () => 5,
         list: () => [],
         hasQueuedUserMessagesForThread: () => false,
-        hasActiveOrQueuedAgentForCat: () => false,
+        hasActiveOrQueuedAgentForAgent: () => false,
       });
       trackerMock.setActive('thread-1', 'user-1');
       const trigger = createTrigger({ invocationQueue: mockFullQueue });

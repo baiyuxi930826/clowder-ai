@@ -1,7 +1,7 @@
 import { mkdirSync, renameSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
-import { ToolEventLog } from '../domains/cats/services/tool-usage/ToolEventLog.js';
+import { ToolEventLog } from '../domains/agents/services/tool-usage/ToolEventLog.js';
 import { BindingDryRun } from '../domains/memory/BindingDryRun.js';
 import type { CollectionEmbedDeps } from '../domains/memory/CollectionIndexBuilder.js';
 import { CollectionIndexBuilder } from '../domains/memory/CollectionIndexBuilder.js';
@@ -191,7 +191,7 @@ export const libraryRoutes: FastifyPluginAsync<LibraryRoutesOptions> = async (ap
     opts.catalog.register(manifest);
     const storePath = dataDir
       ? resolveCollectionStorePath(dataDir, manifest.id)
-      : resolveCollectionStorePath('/tmp/cat-cafe-dev', manifest.id);
+      : resolveCollectionStorePath('/tmp/agent-studio-dev', manifest.id);
     mkdirSync(dirname(storePath), { recursive: true });
     const store = new SqliteEvidenceStore(storePath);
     await store.initialize();
@@ -207,13 +207,13 @@ export const libraryRoutes: FastifyPluginAsync<LibraryRoutesOptions> = async (ap
         opts.indexBuilder.addExcludePatterns([pattern]);
 
         // R4: immediately purge existing parent rows matching child prefix
-        const parentStore = opts.stores.get('project:cat-cafe');
+        const parentStore = opts.stores.get('project:agent-studio');
         if (parentStore && 'removeBySourcePrefix' in parentStore) {
           (parentStore as SqliteEvidenceStore).removeBySourcePrefix(`${rel}/`);
         }
 
         // R4: update parent catalog manifest so library rebuild path also respects new excludes
-        const parentManifest = opts.catalog.get('project:cat-cafe');
+        const parentManifest = opts.catalog.get('project:agent-studio');
         if (parentManifest) {
           const existing = parentManifest.exclude ?? [];
           if (!existing.includes(pattern)) {
@@ -345,7 +345,7 @@ export const libraryRoutes: FastifyPluginAsync<LibraryRoutesOptions> = async (ap
       reply.status(404);
       return { error: `Collection "${collectionId}" not found` };
     }
-    const BUILT_IN_IDS = new Set(['project:cat-cafe', 'global:methods']);
+    const BUILT_IN_IDS = new Set(['project:agent-studio', 'global:methods']);
     if (BUILT_IN_IDS.has(collectionId)) {
       reply.status(400);
       return { error: `Cannot archive built-in collection "${collectionId}"` };

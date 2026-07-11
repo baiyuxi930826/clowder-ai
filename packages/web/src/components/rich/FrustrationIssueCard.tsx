@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RichCardBlock } from '@/stores/chat-types';
 import { apiFetch } from '@/utils/api-client';
-import { CafeIcon } from './CafeIcons';
+import { StudioIcon } from './StudioIcons';
 import { CommunityPublishFlow } from './CommunityPublishFlow';
 
 interface FrustrationIssueCardProps {
@@ -55,7 +55,7 @@ function extractIssueId(block: RichCardBlock): string | null {
   return (block.meta as { issueId?: string } | undefined)?.issueId ?? null;
 }
 
-/** F225 猫猫化: signalType 透传 → user_report 用 megaphone，其余用 search（CafeIcon SVG）。 */
+/** F225 Agent化: signalType 透传 → user_report 用 megaphone，其余用 search（StudioIcon SVG）。 */
 function frustrationIconName(block: RichCardBlock): string {
   const signalType = (block.meta as { signalType?: string } | undefined)?.signalType;
   return signalType === 'user_report' ? 'megaphone' : 'search';
@@ -77,7 +77,7 @@ function resolvedLabel(status: IssueStatus): string {
 function resolvedBadgeClass(status: IssueStatus): string {
   if (status === 'confirmed') return 'bg-green-100 text-green-700';
   if (status === 'false_positive') return 'bg-orange-100 text-orange-700';
-  return 'bg-cafe-muted/20 text-cafe-muted';
+  return 'bg-studio-muted/20 text-studio-muted';
 }
 
 export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
@@ -223,24 +223,24 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
       <button
         type="button"
         onClick={() => setCollapsed(false)}
-        className="flex w-full items-center gap-2 rounded-lg border border-cafe/20 bg-cafe-surface/30 px-3 py-2 text-left text-sm transition hover:bg-cafe-surface/50"
+        className="flex w-full items-center gap-2 rounded-lg border border-studio/20 bg-studio-surface/30 px-3 py-2 text-left text-sm transition hover:bg-studio-surface/50"
       >
-        <CafeIcon name={frustrationIconName(block)} className="h-4 w-4 shrink-0 text-cafe-muted" />
-        <span className="flex-1 truncate text-cafe-muted">{displayFrustrationTitle(block.title)}</span>
+        <StudioIcon name={frustrationIconName(block)} className="h-4 w-4 shrink-0 text-studio-muted" />
+        <span className="flex-1 truncate text-studio-muted">{displayFrustrationTitle(block.title)}</span>
         <span className={`rounded px-2 py-0.5 text-xs ${resolvedBadgeClass(status)}`}>{resolvedLabel(status)}</span>
-        <span className="text-xs text-cafe-muted/50">▸</span>
+        <span className="text-xs text-studio-muted/50">▸</span>
       </button>
     );
   }
 
   return (
     <div
-      className={`rounded-lg border ${isResolved ? 'border-cafe/30 bg-cafe-surface/50' : 'border-amber-500/40 bg-amber-50/10'} p-3 text-sm`}
+      className={`rounded-lg border ${isResolved ? 'border-studio/30 bg-studio-surface/50' : 'border-amber-500/40 bg-amber-50/10'} p-3 text-sm`}
     >
       {/* Header */}
       <div className="mb-2 flex items-center gap-2">
-        <CafeIcon name={frustrationIconName(block)} className="h-[18px] w-[18px] shrink-0 text-amber-700" />
-        <span className="font-medium text-cafe-text">{displayFrustrationTitle(block.title)}</span>
+        <StudioIcon name={frustrationIconName(block)} className="h-[18px] w-[18px] shrink-0 text-amber-700" />
+        <span className="font-medium text-studio-text">{displayFrustrationTitle(block.title)}</span>
         {isResolved && (
           <>
             <span className={`ml-auto rounded px-2 py-0.5 text-xs ${resolvedBadgeClass(status)}`}>
@@ -249,7 +249,7 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
             <button
               type="button"
               onClick={() => setCollapsed(true)}
-              className="text-xs text-cafe-muted/50 transition hover:text-cafe-muted"
+              className="text-xs text-studio-muted/50 transition hover:text-studio-muted"
               title="收起"
             >
               ▾
@@ -260,7 +260,7 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
 
       {/* Body */}
       {block.bodyMarkdown && (
-        <div className="mb-2 whitespace-pre-wrap text-xs text-cafe-text/80">{block.bodyMarkdown}</div>
+        <div className="mb-2 whitespace-pre-wrap text-xs text-studio-text/80">{block.bodyMarkdown}</div>
       )}
 
       {/* Fields */}
@@ -268,7 +268,7 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
         <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
           {block.fields.map((f) => (
             <span key={f.label} className="text-xs">
-              <span className="text-cafe-muted">{f.label}:</span> <span className="text-cafe-text">{f.value}</span>
+              <span className="text-studio-muted">{f.label}:</span> <span className="text-studio-text">{f.value}</span>
             </span>
           ))}
         </div>
@@ -293,7 +293,7 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
             placeholder={'补充描述（可选，比如"每次打开都这样"）'}
             value={userDescription}
             onChange={(e) => setUserDescription(e.target.value)}
-            className="w-full rounded border border-cafe/30 bg-cafe-surface px-2 py-1.5 text-xs text-cafe-text placeholder:text-cafe-muted/50 focus:border-cafe focus:outline-none"
+            className="w-full rounded border border-studio/30 bg-studio-surface px-2 py-1.5 text-xs text-studio-text placeholder:text-studio-muted/50 focus:border-studio focus:outline-none"
             disabled={isActionInProgress}
           />
 
@@ -303,8 +303,8 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
               type="button"
               onClick={handleConfirm}
               disabled={isActionInProgress}
-              title="记录到本地反馈池，供猫猫优先处理"
-              className="rounded bg-cafe-accent px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cafe-accent/80 disabled:opacity-50"
+              title="记录到本地反馈池，供Agent优先处理"
+              className="rounded bg-studio-accent px-3 py-1.5 text-xs font-medium text-white transition hover:bg-studio-accent/80 disabled:opacity-50"
             >
               {status === 'confirming' ? '记录中...' : '确认记录'}
             </button>
@@ -312,7 +312,7 @@ export function FrustrationIssueCard({ block }: FrustrationIssueCardProps) {
               type="button"
               onClick={handleSkip}
               disabled={isActionInProgress}
-              className="rounded border border-cafe/30 px-3 py-1.5 text-xs text-cafe-muted transition hover:bg-cafe-surface disabled:opacity-50"
+              className="rounded border border-studio/30 px-3 py-1.5 text-xs text-studio-muted transition hover:bg-studio-surface disabled:opacity-50"
             >
               {status === 'skipping' ? '跳过中...' : '跳过'}
             </button>

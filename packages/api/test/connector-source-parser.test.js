@@ -2,7 +2,7 @@
 
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { safeParseConnectorSource } from '../dist/domains/cats/services/stores/redis/redis-message-parsers.js';
+import { safeParseConnectorSource } from '../dist/domains/agents/services/stores/redis/redis-message-parsers.js';
 
 describe('safeParseConnectorSource (F97)', () => {
   it('parses valid ConnectorSource JSON', () => {

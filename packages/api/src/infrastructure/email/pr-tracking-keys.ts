@@ -1,6 +1,6 @@
 /**
  * Redis key patterns for PR tracking storage.
- * All keys share the cat-cafe: prefix set by the Redis client.
+ * All keys share the agent-studio: prefix set by the Redis client.
  *
  * Data model:
  *   Hash  pr-tracking:{repo}#{prNumber}  → entry fields

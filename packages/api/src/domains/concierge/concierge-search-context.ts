@@ -4,7 +4,7 @@
  * Pre-fetches search results in the routing pipeline (before model invocation),
  * numbers them R1-R{n}, writes to HandleMap, returns formatted prompt context.
  *
- * Called once per concierge thread message. The duty cat sees numbered results
+ * Called once per concierge thread message. The duty agent sees numbered results
  * and references them via [跳过去 R1] / [原地看 R1] markers in its reply.
  * The reply validator (concierge-reply-validator.ts) post-processes these markers
  * into CardBlock actions using the same HandleMap.

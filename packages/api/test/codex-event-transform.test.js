@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { transformCodexEvent } = await import('../dist/domains/cats/services/agents/providers/codex-event-transform.js');
+const { transformCodexEvent } = await import('../dist/domains/agents/services/agents/providers/codex-event-transform.js');
 
 const CAT = 'codex';
 
@@ -22,6 +22,41 @@ test('item.completed agent_message → text', () => {
   const msg = transformCodexEvent({ type: 'item.completed', item: { type: 'agent_message', text: 'Hello' } }, CAT);
   assert.equal(msg?.type, 'text');
   assert.equal(msg?.content, 'Hello');
+});
+
+test('item.updated agent_message streams suffixes and final snapshot is deduped', () => {
+  const state = { hadPriorTextTurn: false };
+  const first = transformCodexEvent(
+    { type: 'item.updated', item: { id: 'msg-1', type: 'agent_message', text: 'Hello' } },
+    CAT,
+    state,
+  );
+  const second = transformCodexEvent(
+    { type: 'item.updated', item: { id: 'msg-1', type: 'agent_message', text: 'Hello world' } },
+    CAT,
+    state,
+  );
+  const final = transformCodexEvent(
+    { type: 'item.completed', item: { id: 'msg-1', type: 'agent_message', text: 'Hello world' } },
+    CAT,
+    state,
+  );
+
+  assert.equal(first?.type, 'text');
+  assert.equal(first?.content, 'Hello');
+  assert.equal(first?.textMode, 'append');
+  assert.equal(second?.type, 'text');
+  assert.equal(second?.content, ' world');
+  assert.equal(second?.textMode, 'append');
+  assert.equal(final, null, 'completed snapshot should not duplicate already streamed text');
+});
+
+test('response.output_text.delta maps to append text chunk', () => {
+  const state = { hadPriorTextTurn: false };
+  const msg = transformCodexEvent({ type: 'response.output_text.delta', delta: 'stream chunk' }, CAT, state);
+  assert.equal(msg?.type, 'text');
+  assert.equal(msg?.content, 'stream chunk');
+  assert.equal(msg?.textMode, 'append');
 });
 
 test('item.started command_execution → tool_use', () => {
@@ -202,14 +237,14 @@ test('item.started mcp_tool_call → tool_use', () => {
     type: 'item.started',
     item: {
       type: 'mcp_tool_call',
-      server: 'cat-cafe',
+      server: 'agent-studio',
       tool: 'post_message',
       arguments: { text: 'hello' },
     },
   };
   const msg = transformCodexEvent(event, CAT);
   assert.equal(msg?.type, 'tool_use');
-  assert.equal(msg?.toolName, 'mcp:cat-cafe/post_message');
+  assert.equal(msg?.toolName, 'mcp:agent-studio/post_message');
   assert.deepEqual(msg?.toolInput, { text: 'hello' });
 });
 
@@ -218,7 +253,7 @@ test('item.completed mcp_tool_call → tool_result', () => {
     type: 'item.completed',
     item: {
       type: 'mcp_tool_call',
-      server: 'cat-cafe',
+      server: 'agent-studio',
       tool: 'post_message',
       status: 'completed',
       result: { content: [{ type: 'text', text: 'ok' }] },
@@ -226,7 +261,7 @@ test('item.completed mcp_tool_call → tool_result', () => {
   };
   const msg = transformCodexEvent(event, CAT);
   assert.equal(msg?.type, 'tool_result');
-  assert.ok(msg?.content?.includes('mcp:cat-cafe/post_message'));
+  assert.ok(msg?.content?.includes('mcp:agent-studio/post_message'));
 });
 
 // ── F045: web_search → system_info(web_search) ──

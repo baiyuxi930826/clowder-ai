@@ -70,15 +70,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview please',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview please',
         userId: 'user-1',
         threadId: 't-deleting',
         triggerMessage: {
           id: 'msg-1',
           threadId: 't-deleting',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -126,15 +126,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't1',
         triggerMessage: {
           id: 'msg-1',
           threadId: 't1',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -145,7 +145,7 @@ describe('triggerA2AInvocation (fallback path)', () => {
     assert.equal(updates.length, 0, 'No updates on duplicate');
   });
 
-  test('skips redundant A2A when target cat is already in active parent target set', async () => {
+  test('skips redundant A2A when target agent is already in active parent target set', async () => {
     const { triggerA2AInvocation } = await import('../dist/routes/callback-a2a-trigger.js');
 
     let createCalled = 0;
@@ -182,7 +182,7 @@ describe('triggerA2AInvocation (fallback path)', () => {
     const mockRouter = {
       async *routeExecution() {
         routeCalled++;
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -202,15 +202,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nalready covered by parent',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nalready covered by parent',
         userId: 'user-1',
         threadId: 'active-thread',
         triggerMessage: {
           id: 'msg-covered',
           threadId: 'active-thread',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -283,15 +283,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nplease review',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nplease review',
         userId: 'user-1',
         threadId: 'thread-err',
         triggerMessage: {
           id: 'msg-err',
           threadId: 'thread-err',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -356,8 +356,8 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     const mockRouter = {
       async *routeExecution() {
-        yield { type: 'text', catId: 'codex', content: 'hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -379,15 +379,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't-768-ok',
         triggerMessage: {
           id: 'msg-768-ok',
           threadId: 't-768-ok',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -407,8 +407,8 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     const completions = [];
     const mockQueueProcessor = {
-      async onInvocationComplete(threadId, catId, status) {
-        completions.push({ threadId, catId, status });
+      async onInvocationComplete(threadId, agentId, status) {
+        completions.push({ threadId, agentId, status });
       },
     };
 
@@ -438,7 +438,7 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     const mockRouter = {
       async *routeExecution() {
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -459,15 +459,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't-queue-ok',
         triggerMessage: {
           id: 'msg-q1',
           threadId: 't-queue-ok',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -487,8 +487,8 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     const completions = [];
     const mockQueueProcessor = {
-      async onInvocationComplete(threadId, catId, status) {
-        completions.push({ threadId, catId, status });
+      async onInvocationComplete(threadId, agentId, status) {
+        completions.push({ threadId, agentId, status });
       },
     };
 
@@ -539,15 +539,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't-queue-err',
         triggerMessage: {
           id: 'msg-q2',
           threadId: 't-queue-err',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -567,8 +567,8 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     const completions = [];
     const mockQueueProcessor = {
-      async onInvocationComplete(threadId, catId, status) {
-        completions.push({ threadId, catId, status });
+      async onInvocationComplete(threadId, agentId, status) {
+        completions.push({ threadId, agentId, status });
       },
     };
 
@@ -600,11 +600,11 @@ describe('triggerA2AInvocation (fallback path)', () => {
     };
 
     const mockRouter = {
-      async *routeExecution(_userId, _content, _threadId, _messageId, _targetCats, _intent, opts) {
+      async *routeExecution(_userId, _content, _threadId, _messageId, _targetAgents, _intent, opts) {
         // Simulate some work before abort hits
         await new Promise((resolve) => setTimeout(resolve, 15));
         if (opts?.signal?.aborted) return;
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -625,15 +625,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't-queue-cancel',
         triggerMessage: {
           id: 'msg-q3',
           threadId: 't-queue-cancel',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -653,9 +653,9 @@ describe('triggerA2AInvocation (fallback path)', () => {
 
     let capturedOpts;
     const mockRouterCapture = {
-      async *routeExecution(_userId, _content, _threadId, _messageId, _targetCats, _intent, opts) {
+      async *routeExecution(_userId, _content, _threadId, _messageId, _targetAgents, _intent, opts) {
         capturedOpts = opts;
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -695,15 +695,15 @@ describe('triggerA2AInvocation (fallback path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 't-f222-provenance',
         triggerMessage: {
           id: 'msg-f222',
           threadId: 't-f222-provenance',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -725,7 +725,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
   test('enqueues targets to parent worklist when worklist exists', async () => {
     const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
     const { registerWorklist, unregisterWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const worklist = ['opus'];
@@ -742,15 +742,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
           log: mockLog,
         },
         {
-          targetCats: ['codex'],
-          content: '@缅因猫\nreview please',
+          targetAgents: ['codex'],
+          content: '@Code Reviewer\nreview please',
           userId: 'user-1',
           threadId: 't-enqueue',
           triggerMessage: {
             id: 'msg-1',
             threadId: 't-enqueue',
             userId: 'user-1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'test',
             mentions: [],
             timestamp: Date.now(),
@@ -769,7 +769,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
   test('deduplicates targets already in worklist', async () => {
     const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
     const { registerWorklist, unregisterWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const worklist = ['opus', 'codex'];
@@ -786,15 +786,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
           log: mockLog,
         },
         {
-          targetCats: ['codex'],
-          content: '@缅因猫\nagain',
+          targetAgents: ['codex'],
+          content: '@Code Reviewer\nagain',
           userId: 'user-1',
           threadId: 't-dedup',
           triggerMessage: {
             id: 'msg-2',
             threadId: 't-dedup',
             userId: 'user-1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'test',
             mentions: [],
             timestamp: Date.now(),
@@ -813,7 +813,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
   test('respects max depth limit', async () => {
     const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
     const { registerWorklist, unregisterWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const worklist = ['opus'];
@@ -826,15 +826,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
       const r1 = await enqueueA2ATargets(
         { router: {}, invocationRecordStore: {}, socketManager: {}, log: mockLog },
         {
-          targetCats: ['codex'],
-          content: '@缅因猫',
+          targetAgents: ['codex'],
+          content: '@Code Reviewer',
           userId: 'u1',
           threadId: 't-depth',
           triggerMessage: {
             id: 'm1',
             threadId: 't-depth',
             userId: 'u1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'test',
             mentions: [],
             timestamp: Date.now(),
@@ -847,15 +847,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
       const r2 = await enqueueA2ATargets(
         { router: {}, invocationRecordStore: {}, socketManager: {}, log: mockLog },
         {
-          targetCats: ['gemini'],
-          content: '@暹罗猫',
+          targetAgents: ['gemini'],
+          content: '@Frontend Designer',
           userId: 'u1',
           threadId: 't-depth',
           triggerMessage: {
             id: 'm2',
             threadId: 't-depth',
             userId: 'u1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'test',
             mentions: [],
             timestamp: Date.now(),
@@ -905,7 +905,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
 
     const mockRouter = {
       async *routeExecution() {
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -925,15 +925,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 'active-parent-thread',
         triggerMessage: {
           id: 'msg-p2',
           threadId: 'active-parent-thread',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -1005,15 +1005,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 'all-active-thread',
         triggerMessage: {
           id: 'msg-allactive',
           threadId: 'all-active-thread',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -1035,7 +1035,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
       registerWorklist,
       unregisterWorklist,
       hasWorklist: hasWL,
-    } = await import('../dist/domains/cats/services/agents/routing/WorklistRegistry.js');
+    } = await import('../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
 
     // Register then immediately unregister to set up the race
     // We need hasWorklist to return true but pushToWorklist to return not_found.
@@ -1081,7 +1081,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
     const mockRouter = {
       async *routeExecution() {
         routeCalled++;
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -1102,15 +1102,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
           log: mockLog,
         },
         {
-          targetCats: ['codex'],
-          content: '@缅因猫\nreview',
+          targetAgents: ['codex'],
+          content: '@Code Reviewer\nreview',
           userId: 'user-1',
           threadId,
           triggerMessage: {
             id: 'msg-nf',
             threadId,
             userId: 'user-1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'test',
             mentions: [],
             timestamp: Date.now(),
@@ -1163,7 +1163,7 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
     const mockRouter = {
       async *routeExecution() {
         routeCalled++;
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -1183,15 +1183,15 @@ describe('enqueueA2ATargets (F27 primary path)', () => {
         log: mockLog,
       },
       {
-        targetCats: ['codex'],
-        content: '@缅因猫\nreview',
+        targetAgents: ['codex'],
+        content: '@Code Reviewer\nreview',
         userId: 'user-1',
         threadId: 'no-worklist-thread',
         triggerMessage: {
           id: 'msg-fb',
           threadId: 'no-worklist-thread',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'test',
           mentions: [],
           timestamp: Date.now(),
@@ -1222,7 +1222,7 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
       countAgentEntriesForThread() {
         return 0;
       },
-      hasQueuedAgentForCat() {
+      hasQueuedAgentForAgent() {
         return false;
       },
       backfillMessageId() {},
@@ -1272,12 +1272,12 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         log: { info() {}, warn() {}, error() {} },
       },
       {
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         content: 'A2A handoff message',
         userId: 'system',
         threadId: 't1',
         triggerMessage: { id: 'msg-trigger', mentions: ['opus'], content: 'test' },
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
         parentInvocationId: 'inv-parent',
       },
     );
@@ -1285,9 +1285,9 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
     assert.equal(enqueueCalls.length, 1, 'should enqueue to InvocationQueue');
     assert.equal(enqueueCalls[0].source, 'agent');
     assert.equal(enqueueCalls[0].autoExecute, true);
-    assert.equal(enqueueCalls[0].callerCatId, 'codex');
+    assert.equal(enqueueCalls[0].callerAgentId, 'codex');
     assert.equal(enqueueCalls[0].a2aTriggerMessageId, 'msg-trigger');
-    assert.equal(enqueueCalls[0].targetCats[0], 'opus');
+    assert.equal(enqueueCalls[0].targetAgents[0], 'opus');
     assert.equal(tryAutoExecuteCalls.length, 1, 'should trigger tryAutoExecute');
     const queueUpdated = emitCalls.find((c) => c.event === 'queue_updated');
     assert.ok(queueUpdated, 'should emit queue_updated after enqueue');
@@ -1346,12 +1346,12 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         log: { info() {}, warn() {}, error() {} },
       },
       {
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         content: 'deep A2A',
         userId: 'system',
         threadId: 't1',
         triggerMessage: { id: 'msg-deep', mentions: ['opus'], content: 'test' },
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
       },
     );
 
@@ -1360,9 +1360,9 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
   });
 
   test('F-coalesce: merges into a queued agent entry instead of dispatching a duplicate', async () => {
-    // Contract change (F-coalesce): a repeated same-turn handoff to a cat that already has a QUEUED
+    // Contract change (F-coalesce): a repeated same-turn handoff to a agent that already has a QUEUED
     // agent entry is now MERGED into that entry (caller intent preserved) rather than skip-dropped
-    // (old behaviour lost the follow-up). A new (non-duplicate) cat still enqueues normally.
+    // (old behaviour lost the follow-up). A new (non-duplicate) agent still enqueues normally.
     const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
 
     const enqueueCalls = [];
@@ -1376,9 +1376,9 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         return 0;
       },
       // opus already has a queued agent entry → returned as in-flight for coalescing
-      findInFlightAgentEntry(_threadId, catId) {
-        return catId === 'opus'
-          ? { id: 'q-existing', userId: 'system', status: 'queued', source: 'agent', targetCats: ['opus'] }
+      findInFlightAgentEntry(_threadId, agentId) {
+        return agentId === 'opus'
+          ? { id: 'q-existing', userId: 'system', status: 'queued', source: 'agent', targetAgents: ['opus'] }
           : null;
       },
       coalesceContentIntoQueuedAgent(_threadId, _userId, entryId, content, messageId) {
@@ -1421,24 +1421,24 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         log: { info() {}, warn() {}, error() {} },
       },
       {
-        targetCats: ['opus', 'codex'],
+        targetAgents: ['opus', 'codex'],
         content: 'A2A handoff',
         userId: 'system',
         threadId: 't1',
         triggerMessage: { id: 'msg-dup', mentions: ['opus', 'codex'], content: 'test' },
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       },
     );
 
     // opus → coalesced into its queued entry (no new enqueue); codex → enqueued fresh
     assert.equal(coalesceCalls.length, 1, 'opus handoff should be coalesced into the queued entry');
     assert.equal(coalesceCalls[0].entryId, 'q-existing');
-    assert.equal(enqueueCalls.length, 1, 'only the non-duplicate cat creates a new entry');
-    assert.equal(enqueueCalls[0].targetCats[0], 'codex');
+    assert.equal(enqueueCalls.length, 1, 'only the non-duplicate agent creates a new entry');
+    assert.equal(enqueueCalls[0].targetAgents[0], 'codex');
     // Split semantics: codex is a NEW route (enqueued → body.routed); opus is a MERGE (coalesced,
     // NOT a new route). Conflating them would falsely report opus as "已路由" (gate regression).
     assert.deepEqual(result.enqueued, ['codex'], 'only the fresh dispatch is a new route');
-    assert.deepEqual(result.coalesced, ['opus'], 'the merged cat is reported as coalesced, not routed');
+    assert.deepEqual(result.coalesced, ['opus'], 'the merged agent is reported as coalesced, not routed');
   });
 
   test('depth limit enforced per-target — multi-target stops at limit (cloud P1)', async () => {
@@ -1455,7 +1455,7 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
       countAgentEntriesForThread() {
         return depth;
       },
-      hasQueuedAgentForCat() {
+      hasQueuedAgentForAgent() {
         return false;
       },
       backfillMessageId() {},
@@ -1494,18 +1494,18 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         log: { info() {}, warn() {}, error() {} },
       },
       {
-        targetCats: ['opus', 'codex'],
+        targetAgents: ['opus', 'codex'],
         content: 'multi-target near limit',
         userId: 'system',
         threadId: 't1',
         triggerMessage: { id: 'msg-overflow', mentions: ['opus', 'codex'], content: 'test' },
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       },
     );
 
     // depth starts at 9, first enqueue (opus) brings it to 10, second (codex) should be rejected
     assert.equal(enqueueCalls.length, 1, 'should enqueue only first target before hitting limit');
-    assert.equal(enqueueCalls[0].targetCats[0], 'opus');
+    assert.equal(enqueueCalls[0].targetAgents[0], 'opus');
     assert.deepEqual(result.enqueued, ['opus']);
   });
 
@@ -1520,7 +1520,7 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
       countAgentEntriesForThread() {
         return 0;
       },
-      hasQueuedAgentForCat() {
+      hasQueuedAgentForAgent() {
         return false;
       },
       backfillMessageId(threadId, userId, entryId, messageId) {
@@ -1562,12 +1562,12 @@ describe('enqueueA2ATargets F122B (InvocationQueue path)', () => {
         log: { info() {}, warn() {}, error() {} },
       },
       {
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         content: 'A2A handoff',
         userId: 'system',
         threadId: 't1',
         triggerMessage: { id: 'msg-trigger-123', mentions: ['opus'], content: 'test' },
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
       },
     );
 

@@ -29,7 +29,7 @@ async function createConfirmedIssue() {
   const issue = await frustrationIssueStore.create({
     threadId: testThreadId,
     userId: testUserId,
-    catId: 'opus',
+    agentId: 'opus',
     signalType: 'cancel_burst',
     signalDetail: { cancelCount: 4, windowMs: 60000 },
     context: {
@@ -43,10 +43,10 @@ describe('F235: Community Issue Draft Routes', () => {
   beforeEach(async () => {
     // Load stores
     const { InMemoryCommunityIssueDraftStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryCommunityIssueDraftStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueDraftStore.js'
     );
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const { communityIssueDraftRoutes } = await import('../../dist/routes/community-issue-draft-routes.js');
 
@@ -70,8 +70,8 @@ describe('F235: Community Issue Draft Routes', () => {
       frustrationIssueStore,
       publisher: mockPublisher,
       config: {
-        defaultRepo: 'clowder-ai/cat-cafe',
-        repoAllowlist: ['clowder-ai/cat-cafe'],
+        defaultRepo: 'baiyuxi930826/clowder-ai',
+        repoAllowlist: ['baiyuxi930826/clowder-ai'],
       },
     });
     await app.ready();
@@ -90,7 +90,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
 
       assert.equal(res.statusCode, 200);
@@ -107,7 +107,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
@@ -133,7 +133,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/community-issue-drafts/from-frustration-issue/fi_nonexistent',
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 404);
     });
@@ -144,7 +144,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': 'usr_other' },
+        headers: { 'x-agent-studio-user': 'usr_other' },
       });
       assert.equal(res.statusCode, 403);
     });
@@ -153,7 +153,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const issue = await frustrationIssueStore.create({
         threadId: testThreadId,
         userId: testUserId,
-        catId: 'opus',
+        agentId: 'opus',
         signalType: 'cancel_burst',
         signalDetail: { cancelCount: 4, windowMs: 60000 },
         context: { recentMessages: [] },
@@ -162,7 +162,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 400);
     });
@@ -174,7 +174,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const firstRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const firstDraft = JSON.parse(firstRes.body).draft;
 
@@ -182,7 +182,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 409);
       const body = JSON.parse(res.body);
@@ -202,14 +202,14 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
       const res = await app.inject({
         method: 'GET',
         url: `/api/community-issue-drafts/${draft.draftId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
 
       assert.equal(res.statusCode, 200);
@@ -221,7 +221,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'GET',
         url: '/api/community-issue-drafts/cid_nonexistent',
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 404);
     });
@@ -235,7 +235,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -243,7 +243,7 @@ describe('F235: Community Issue Draft Routes', () => {
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
         headers: {
-          'x-cat-cafe-user': testUserId,
+          'x-agent-studio-user': testUserId,
           'content-type': 'application/json',
         },
         body: JSON.stringify({}),
@@ -262,7 +262,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -270,7 +270,7 @@ describe('F235: Community Issue Draft Routes', () => {
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
         headers: {
-          'x-cat-cafe-user': testUserId,
+          'x-agent-studio-user': testUserId,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
@@ -290,7 +290,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -299,7 +299,7 @@ describe('F235: Community Issue Draft Routes', () => {
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
         headers: {
-          'x-cat-cafe-user': testUserId,
+          'x-agent-studio-user': testUserId,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
@@ -319,7 +319,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -328,24 +328,24 @@ describe('F235: Community Issue Draft Routes', () => {
       // Since our regex replaces then re-scans, a pattern like "thread_[redacted]_abc"
       // won't trigger. Instead, test the route-level guard by directly checking
       // that internal IDs in user edits are blocked from reaching GitHub.
-      // Use a catId= pattern that gets redacted — the point is the guard exists.
+      // Use a agentId= pattern that gets redacted — the point is the guard exists.
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
         headers: {
-          'x-cat-cafe-user': testUserId,
+          'x-agent-studio-user': testUserId,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
           title: 'Title',
-          bodyMarkdown: 'Bug with catId=gpt52 at /home/user/code',
+          bodyMarkdown: 'Bug with agentId=gpt52 at /home/user/code',
         }),
       });
 
       // Should still publish (patterns are redacted, not rejected)
       // But the published content must not contain the original patterns
       assert.equal(res.statusCode, 200);
-      assert.ok(!mockPublisherCalls[0].body.includes('catId=gpt52'), 'catId should be redacted');
+      assert.ok(!mockPublisherCalls[0].body.includes('agentId=gpt52'), 'agentId should be redacted');
       assert.ok(!mockPublisherCalls[0].body.includes('/home/user'), 'path should be redacted');
     });
 
@@ -354,7 +354,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -362,7 +362,7 @@ describe('F235: Community Issue Draft Routes', () => {
       await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
-        headers: { 'x-cat-cafe-user': testUserId, 'content-type': 'application/json' },
+        headers: { 'x-agent-studio-user': testUserId, 'content-type': 'application/json' },
         body: JSON.stringify({}),
       });
 
@@ -370,7 +370,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
-        headers: { 'x-cat-cafe-user': testUserId, 'content-type': 'application/json' },
+        headers: { 'x-agent-studio-user': testUserId, 'content-type': 'application/json' },
         body: JSON.stringify({}),
       });
       assert.equal(res.statusCode, 409);
@@ -385,14 +385,14 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/cancel`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
 
       assert.equal(res.statusCode, 200);
@@ -405,7 +405,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -413,7 +413,7 @@ describe('F235: Community Issue Draft Routes', () => {
       await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/publish`,
-        headers: { 'x-cat-cafe-user': testUserId, 'content-type': 'application/json' },
+        headers: { 'x-agent-studio-user': testUserId, 'content-type': 'application/json' },
         body: JSON.stringify({}),
       });
 
@@ -421,7 +421,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/${draft.draftId}/cancel`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       assert.equal(res.statusCode, 409);
     });
@@ -435,7 +435,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -464,7 +464,7 @@ describe('F235: Community Issue Draft Routes', () => {
       const createRes = await app.inject({
         method: 'POST',
         url: `/api/community-issue-drafts/from-frustration-issue/${issue.issueId}`,
-        headers: { 'x-cat-cafe-user': testUserId },
+        headers: { 'x-agent-studio-user': testUserId },
       });
       const { draft } = JSON.parse(createRes.body);
 
@@ -484,10 +484,10 @@ describe('F235: Community Issue Draft Routes', () => {
       // Use a slow publisher to simulate in-flight publish
       const { communityIssueDraftRoutes } = await import('../../dist/routes/community-issue-draft-routes.js');
       const { InMemoryCommunityIssueDraftStore } = await import(
-        '../../dist/domains/cats/services/stores/memory/InMemoryCommunityIssueDraftStore.js'
+        '../../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueDraftStore.js'
       );
       const { InMemoryFrustrationIssueStore } = await import(
-        '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+        '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
       );
 
       const slowDraftStore = new InMemoryCommunityIssueDraftStore();
@@ -511,7 +511,7 @@ describe('F235: Community Issue Draft Routes', () => {
         communityIssueDraftStore: slowDraftStore,
         frustrationIssueStore: slowFrustrationStore,
         publisher: slowPublisher,
-        config: { defaultRepo: 'clowder-ai/cat-cafe', repoAllowlist: ['clowder-ai/cat-cafe'] },
+        config: { defaultRepo: 'baiyuxi930826/clowder-ai', repoAllowlist: ['baiyuxi930826/clowder-ai'] },
       });
       await slowApp.ready();
 
@@ -520,7 +520,7 @@ describe('F235: Community Issue Draft Routes', () => {
         const issue = await slowFrustrationStore.create({
           threadId: testThreadId,
           userId: testUserId,
-          catId: 'opus',
+          agentId: 'opus',
           signalType: 'cancel_burst',
           signalDetail: { cancelCount: 4, windowMs: 60000 },
           context: { recentMessages: [] },
@@ -530,7 +530,7 @@ describe('F235: Community Issue Draft Routes', () => {
         const createRes = await slowApp.inject({
           method: 'POST',
           url: `/api/community-issue-drafts/from-frustration-issue/${confirmed.issueId}`,
-          headers: { 'x-cat-cafe-user': testUserId },
+          headers: { 'x-agent-studio-user': testUserId },
         });
         const { draft } = JSON.parse(createRes.body);
 
@@ -538,7 +538,7 @@ describe('F235: Community Issue Draft Routes', () => {
         const publishReq = slowApp.inject({
           method: 'POST',
           url: `/api/community-issue-drafts/${draft.draftId}/publish`,
-          headers: { 'x-cat-cafe-user': testUserId, 'content-type': 'application/json' },
+          headers: { 'x-agent-studio-user': testUserId, 'content-type': 'application/json' },
           body: JSON.stringify({}),
         });
 
@@ -549,7 +549,7 @@ describe('F235: Community Issue Draft Routes', () => {
         const cancelRes = await slowApp.inject({
           method: 'POST',
           url: `/api/community-issue-drafts/${draft.draftId}/cancel`,
-          headers: { 'x-cat-cafe-user': testUserId },
+          headers: { 'x-agent-studio-user': testUserId },
         });
         assert.equal(cancelRes.statusCode, 409);
         const cancelBody = JSON.parse(cancelRes.body);

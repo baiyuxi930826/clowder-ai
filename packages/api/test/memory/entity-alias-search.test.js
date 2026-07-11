@@ -370,11 +370,11 @@ describe('F209 entity alias search', () => {
     const now = '2026-05-22T00:00:00Z';
     const catalog = new LibraryCatalog();
     catalog.register({
-      id: 'project:cat-cafe-test',
+      id: 'project:agent-studio-test',
       kind: 'project',
-      name: 'cat-cafe-test',
-      displayName: 'Clowder AI Test',
-      root: '/tmp/cat-cafe-test',
+      name: 'agent-studio-test',
+      displayName: 'Baiyuxi Agent Studio Test',
+      root: '/tmp/agent-studio-test',
       sensitivity: 'internal',
       scannerLevel: 0,
       indexPolicy: { autoRebuild: false },
@@ -396,7 +396,7 @@ describe('F209 entity alias search', () => {
       updatedAt: now,
     });
     const stores = new Map([
-      ['project:cat-cafe-test', internalStore],
+      ['project:agent-studio-test', internalStore],
       ['world:private-family', privateStore],
     ]);
     const resolver = new KnowledgeResolver({ projectStore: internalStore, catalog, stores });

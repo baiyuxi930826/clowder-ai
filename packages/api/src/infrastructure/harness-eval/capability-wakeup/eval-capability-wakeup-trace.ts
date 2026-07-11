@@ -48,7 +48,7 @@ export function buildCapabilityTrace(input: CapabilityTraceInput): CapabilityTra
 
   for (const event of input.toolEvents) {
     if (event.threadId !== input.threadId) continue;
-    if (event.catId !== input.catId) continue;
+    if (event.agentId !== input.agentId) continue;
     if (!transcriptInvocationIds.has(event.invocationId)) continue;
     if (event.sessionId !== input.sessionId && event.sessionId !== event.invocationId) continue;
     const trace = ensureInvocation(byInvocation, event.invocationId, undefined, event.timestamp);
@@ -93,7 +93,7 @@ export function buildCapabilityTrace(input: CapabilityTraceInput): CapabilityTra
     kind: 'capability',
     sessionId: input.sessionId,
     threadId: input.threadId,
-    catId: input.catId,
+    agentId: input.agentId,
     ...(input.worktreeId ? { worktreeId: input.worktreeId } : {}),
     ...(input.family ? { family: input.family } : {}),
     invocations,
@@ -143,7 +143,7 @@ function filterTranscriptEvents(input: CapabilityTraceInput) {
   return [...input.transcriptEvents]
     .filter(
       (event) =>
-        event.threadId === input.threadId && event.catId === input.catId && event.sessionId === input.sessionId,
+        event.threadId === input.threadId && event.agentId === input.agentId && event.sessionId === input.sessionId,
     )
     .sort((a, b) => a.eventNo - b.eventNo);
 }

@@ -14,7 +14,7 @@ import { assertMemorySubmittedPacket } from './memory-submitted-packet-guard.js'
  *
  * Mirrors `eval-capability-wakeup-live-verdict.ts` shape:
  *   1. Validate verdictId slug
- *   2. Build snapshot.json + attribution.json from cat-submitted packet + resolved metrics
+ *   2. Build snapshot.json + attribution.json from agent-submitted packet + resolved metrics
  *   3. Write raw inputs (recall-metrics.json + library-health.json) outside bundle
  *      at `<repoRoot>/generated/memory/<verdictId>/` — referenced by provenance.json
  *      sha256; publisher MUST stage this dir via extraStagedPaths or auto-PR loses
@@ -22,9 +22,9 @@ import { assertMemorySubmittedPacket } from './memory-submitted-packet-guard.js'
  *   4. Resolve evidence bundle refs (snapshot + attribution names)
  *   5. Render verdict.md with packet + resolved refs
  *
- * 砚砚 R8 P1 (cw mirror): cat-submitted packet wins; generator only overrides
+ * 砚砚 R8 P1 (cw mirror): agent-submitted packet wins; generator only overrides
  * bundle refs in evidencePacket (snapshot/attribution names point to the bundle
- * we just wrote, not the cat's placeholders).
+ * we just wrote, not the agent's placeholders).
  */
 
 const SANITIZE_RULES_VERSION = 'f192-memory-recall-v1';
@@ -37,10 +37,10 @@ export interface GenerateMemoryLiveVerdictInput {
   recallMetrics: MemoryRecallMetrics;
   libraryHealth: MemoryLibraryHealth;
   windowDays: number;
-  filters: { catId?: string; toolName?: string };
+  filters: { agentId?: string; toolName?: string };
   generatedAt?: string;
   generatorCommit?: string;
-  /** Cat-submitted packet (cat owns verdict; generator only overrides bundle refs). */
+  /** Agent-submitted packet (agent owns verdict; generator only overrides bundle refs). */
   submittedPacket: VerdictHandoffPacket;
 }
 

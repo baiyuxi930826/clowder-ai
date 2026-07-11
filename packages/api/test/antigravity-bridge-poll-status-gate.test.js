@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, mock, test } from 'node:test';
-import { AntigravityBridge } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
+import { AntigravityBridge } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
 
 function tempStorePath() {
   return path.join(os.tmpdir(), `antigravity-sessions-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);

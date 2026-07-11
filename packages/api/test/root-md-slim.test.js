@@ -43,28 +43,28 @@ test('AGENTS.md ≤ 65 lines (AC-D2)', () => {
 // repo root GEMINI.md 被 Gemini CLI / AGY CLI 当 workspace context 读（Antigravity
 // IDE 的 Global Rules 读的是 home ~/.gemini/GEMINI.md，非本文件；IDE Workspace Rules
 // 读 .agents/rules）。它曾是 2026-02-28 的烁烁化石身份（Phase D 瘦身把它漏了），导致
-// AGY workspace 选任意猫都被灌成"烁烁"。退役为 provider-neutral 指针：身份由 runtime
+// AGY workspace 选任意智能体都被灌成"烁烁"。退役为 provider-neutral 指针：身份由 runtime
 // 注入，文件本身不是 identity 真相源。守护 ≤65 行 + 不复活化石身份 + 保留真相源指针。
 test('GEMINI.md ≤ 65 lines (F203 Phase H)', () => {
   const md = read('GEMINI.md');
   assert.ok(lineCount(md) <= MAX_LINES, `GEMINI.md must be ≤ ${MAX_LINES} lines, got ${lineCount(md)}`);
 });
 
-test('GEMINI.md is a provider-neutral pointer (no fossilized cat identity)', () => {
+test('GEMINI.md is a provider-neutral pointer (no fossilized agent identity)', () => {
   const md = read('GEMINI.md');
-  assert.ok(!md.includes('你是 **暹罗猫/烁烁'), 'GEMINI.md must not hardcode 烁烁 identity (provider-neutral)');
+  assert.ok(!md.includes('你是 **Frontend Designer/烁烁'), 'GEMINI.md must not hardcode 烁烁 identity (provider-neutral)');
   assert.ok(!md.includes('gpt-5.3-codex'), 'GEMINI.md must not carry stale model label (gpt-5.3-codex)');
 });
 
 test('GEMINI.md keeps pointer to truth sources + runtime-injection note', () => {
   const md = read('GEMINI.md');
-  assert.ok(md.includes('cat-config.json'), 'GEMINI.md must point to roster truth source (cat-config.json)');
+  assert.ok(md.includes('agent-config.json'), 'GEMINI.md must point to roster truth source (agent-config.json)');
   assert.ok(md.includes('runtime'), 'GEMINI.md must note identity is injected by runtime');
 });
 
 test('CLAUDE.md keeps harness-specific anchors L0 does NOT cover', () => {
   const md = read('CLAUDE.md');
-  // C4 terse 铁律 (harness 第一读 P0 安全) / C7 闭环 / C8 布偶猫专属 dev 规则
+  // C4 terse 铁律 (harness 第一读 P0 安全) / C7 闭环 / C8 Lead Architect专属 dev 规则
   for (const anchor of [
     'Redis production Redis (sacred)',
     '流程闭环检查点',
@@ -82,7 +82,7 @@ test('CLAUDE.md drops sections covered by L0 / rebuildable (ADR-030 §10.3)', ()
   assert.ok(!md.includes('### 排序行为'), 'CLAUDE.md must drop memory-detail (### 排序行为)');
   assert.ok(!md.includes('### Knowledge Feed'), 'CLAUDE.md must drop full Knowledge Feed section (W7 in L0)');
   assert.ok(
-    !md.includes('| 布偶猫 (Claude) | 宪宪 |'),
+    !md.includes('| Lead Architect (Claude) | 宪宪 |'),
     'CLAUDE.md must drop static teammate roster table (SystemPromptBuilder dynamic)',
   );
 });
@@ -95,7 +95,7 @@ test('CLAUDE.md keeps 1-line pointers to truth sources', () => {
 });
 
 // F188 harness-consistency compat: even slimmed, root md must keep the
-// 三入口 memory routing with FULL cat_cafe_* tool names (f188-harness-
+// 三入口 memory routing with FULL agent_studio_* tool names (f188-harness-
 // consistency.test.js FULL_REQUIRED_PHRASES). Lock it into Phase D's own
 // guard so future slimming can't silently re-break F188.
 test('root md keeps F188 三入口 full tool names (CLAUDE.md + AGENTS.md)', () => {
@@ -103,9 +103,9 @@ test('root md keeps F188 三入口 full tool names (CLAUDE.md + AGENTS.md)', () 
     const md = read(file);
     for (const phrase of [
       '三入口',
-      'cat_cafe_graph_resolve',
-      'cat_cafe_list_recent',
-      'cat_cafe_search_evidence',
+      'agent_studio_graph_resolve',
+      'agent_studio_list_recent',
+      'agent_studio_search_evidence',
       'memory-routing-partial',
     ]) {
       assert.ok(md.includes(phrase), `${file} must keep F188 phrase: "${phrase}"`);
@@ -113,7 +113,7 @@ test('root md keeps F188 三入口 full tool names (CLAUDE.md + AGENTS.md)', () 
   }
 });
 
-test('AGENTS.md keeps 缅因猫 harness anchors L0 does NOT cover', () => {
+test('AGENTS.md keeps Code Reviewer harness anchors L0 does NOT cover', () => {
   const md = read('AGENTS.md');
   for (const anchor of ['严重度定义', 'Codex 沙盒']) {
     assert.ok(md.includes(anchor), `AGENTS.md must keep reviewer/codex anchor: "${anchor}"`);
@@ -124,7 +124,7 @@ test('AGENTS.md drops sections covered by L0 / rebuildable', () => {
   const md = read('AGENTS.md');
   assert.ok(!md.includes('### 检索策略'), 'AGENTS.md must drop memory-detail section');
   assert.ok(!md.includes('### Knowledge Feed'), 'AGENTS.md must drop full Knowledge Feed section');
-  assert.ok(!md.includes('| 缅因猫 (Codex) | 砚砚 |'), 'AGENTS.md must drop static teammate roster table');
+  assert.ok(!md.includes('| Code Reviewer (Codex) | 砚砚 |'), 'AGENTS.md must drop static teammate roster table');
 });
 
 test('AGENTS.md keeps 1-line pointers to truth sources', () => {
@@ -136,12 +136,12 @@ test('AGENTS.md keeps 1-line pointers to truth sources', () => {
 
 // F203 Phase H — AGENTS.md AGY-safe 守护。
 // AGENTS.md 是 Codex harness 第一读，但 AGY CLI 把它当 workspace context 读（同
-// repo-root GEMINI.md 被 AGY 读）。若写死"你是缅因猫/砚砚"身份句，AGY 跑任意猫都被
+// repo-root GEMINI.md 被 AGY 读）。若写死"你是Code Reviewer/砚砚"身份句，AGY 跑任意智能体都被
 // 灌成砚砚。改法（保留 Codex harness，去身份污染）：去身份句 + runtime-identity 硬边界。
 test('AGENTS.md is Codex-harness-scoped, not AGY identity pollution (F203 Phase H)', () => {
   const md = read('AGENTS.md');
   // 不能写死 Codex 身份句（否则 AGY workspace context 读到 → 串砚砚身份）
-  assert.ok(!md.includes('你是 **缅因猫/砚砚'), 'AGENTS.md must not hardcode Codex identity (AGY-safe)');
+  assert.ok(!md.includes('你是 **Code Reviewer/砚砚'), 'AGENTS.md must not hardcode Codex identity (AGY-safe)');
   // 必须声明 runtime-identity 硬边界：非 @codex runtime 读到不采纳 Codex 身份
   assert.ok(md.includes('不要采纳 Codex 身份'), 'AGENTS.md must tell non-Codex runtimes not to adopt Codex identity');
   assert.ok(

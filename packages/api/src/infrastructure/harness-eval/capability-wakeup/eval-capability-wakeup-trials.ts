@@ -265,7 +265,7 @@ function makeTrial(
     capability: rule.capability,
     sessionId: trace.sessionId,
     threadId: trace.threadId,
-    catId: trace.catId,
+    agentId: trace.agentId,
     ...(trace.family ? { family: trace.family } : {}),
     window: {
       currentInvocationId: current.invocationId,

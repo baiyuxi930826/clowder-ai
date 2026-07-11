@@ -2,7 +2,7 @@
 .SYNOPSIS
   Install dependencies for Whisper ASR service on Windows.
 .DESCRIPTION
-  Creates ~/.cat-cafe/whisper-venv, installs faster-whisper (CTranslate2-based).
+  Creates ~/.agent-studio/whisper-venv, installs faster-whisper (CTranslate2-based).
   Detects NVIDIA GPU for CUDA acceleration.
   Keeps faster-whisper model aliases but downloads through snapshot_download.
 
@@ -21,7 +21,7 @@ Assert-Python310 -Bootstrap $BootstrapPython
 Assert-DiskSpace -RequiredGB 4
 Assert-Network
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "whisper-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "whisper-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 if (-not (Test-Path $VenvPython)) {

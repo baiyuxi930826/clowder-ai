@@ -14,14 +14,14 @@ import Fastify from 'fastify';
 function makeMockRouter(routeFn, routeExecutionFn) {
   return {
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: { intent: 'execute', explicit: false, promptTags: [] },
     }),
     route: routeFn ?? async function* () {},
     routeExecution:
       routeExecutionFn ??
       async function* () {
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     ackCollectedCursors: async () => {},
   };
@@ -128,8 +128,8 @@ describe('#768 messages.ts legacy path', () => {
     const { app } = await buildApp({
       socketManager: sm,
       router: makeMockRouter(async function* () {
-        yield { type: 'text', catId: 'codex', content: 'hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       }, undefined),
       invocationRecordStore: undefined,
     });
@@ -184,8 +184,8 @@ describe('#768 messages.ts main path', () => {
     const { app } = await buildApp({
       socketManager: sm,
       router: makeMockRouter(undefined, async function* () {
-        yield { type: 'text', catId: 'codex', content: 'hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       }),
       invocationRecordStore: makeMockInvocationRecordStore(),
     });

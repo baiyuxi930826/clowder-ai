@@ -2,7 +2,7 @@
  * F232 AC-A7 — useArtifactContent：文本类产物在 panel 内看正文的内容获取 hook。
  * 三条路径：uploads url 直接 fetch / repo 文件走 workspace API / 无源（含 repo 文件但无 worktreeId）→ error 降级。
  */
-import type { ThreadArtifactDTO } from '@cat-cafe/shared';
+import type { ThreadArtifactDTO } from '@agent-studio/shared';
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -68,7 +68,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
             name: 'x.md',
             url: '/uploads/x.md',
             createdAt: 1,
-            catId: null,
+            agentId: null,
             sourceMessageId: null,
           },
           worktreeId: null,
@@ -83,7 +83,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
     expect(last.content).toBe('# Hello');
     expect(last.isMarkdown).toBe(true);
     // 站内 uploads 走 apiFetch（credentials:'include'），不走裸 fetch——
-    // 否则 hosted 路径 cafe→api.clowder-ai.com 跨域无 cookie → Access/会话 401 → error fallback
+    // 否则 hosted 路径 studio→api.baiyuxi.local 跨域无 cookie → Access/会话 401 → error fallback
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/uploads/x.md');
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
             name: 'r.md',
             url: 'https://raw.example.com/r.md',
             createdAt: 1,
-            catId: null,
+            agentId: null,
             sourceMessageId: null,
           },
           worktreeId: null,
@@ -130,9 +130,9 @@ describe('F232 AC-A7 useArtifactContent', () => {
           artifact: {
             type: 'file',
             name: 'BACKLOG.md',
-            ref: 'docs/ROADMAP.md',
+            ref: 'docs/BACKLOG.md',
             createdAt: 1,
-            catId: null,
+            agentId: null,
             sourceMessageId: null,
           },
           worktreeId: 'wt1',
@@ -160,7 +160,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
             name: 'BACKLOG.md',
             ref: 'docs/ROADMAP.md',
             createdAt: 1,
-            catId: null,
+            agentId: null,
             sourceMessageId: null,
           },
           worktreeId: null,
@@ -188,7 +188,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
             name: 'a.ts',
             ref: 'src/missing.ts',
             createdAt: 1,
-            catId: null,
+            agentId: null,
             sourceMessageId: null,
           },
           worktreeId: 'wt1',

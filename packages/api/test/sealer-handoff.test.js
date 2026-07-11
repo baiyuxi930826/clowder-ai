@@ -22,10 +22,10 @@ describe('SessionSealer handoff digest integration', () => {
   });
 
   async function createFixtures(handoffConfig) {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
 
     const store = new SessionChainStore();
     const writer = new TranscriptWriter({ dataDir: tempDir });
@@ -41,7 +41,7 @@ describe('SessionSealer handoff digest integration', () => {
       },
     };
 
-    const sealer = new SessionSealer(store, writer, threadStore, reader, (_catId) => 180000, handoffConfig);
+    const sealer = new SessionSealer(store, writer, threadStore, reader, (_agentId) => 180000, handoffConfig);
 
     return { store, writer, reader, sealer };
   }
@@ -49,8 +49,8 @@ describe('SessionSealer handoff digest integration', () => {
   test('generates and writes handoff digest when bootstrapDepth=generative', async () => {
     let fetchCalled = false;
     const handoffConfig = {
-      getBootstrapDepth: (_catId) => 'generative',
-      resolveProfile: async (_threadId, _catId) => ({
+      getBootstrapDepth: (_agentId) => 'generative',
+      resolveProfile: async (_threadId, _agentId) => ({
         apiKey: 'sk-test',
         baseUrl: 'https://api.anthropic.com',
       }),
@@ -69,13 +69,13 @@ describe('SessionSealer handoff digest integration', () => {
     const record = store.create({
       cliSessionId: 'cli-1',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
 
     // Append some events so transcript flush writes files
     writer.appendEvent(
-      { sessionId: record.id, threadId: 'thread-1', catId: 'opus', cliSessionId: 'cli-1', seq: 0 },
+      { sessionId: record.id, threadId: 'thread-1', agentId: 'opus', cliSessionId: 'cli-1', seq: 0 },
       { type: 'text', content: 'Hello world' },
     );
 
@@ -95,7 +95,7 @@ describe('SessionSealer handoff digest integration', () => {
   test('skips handoff when bootstrapDepth=extractive', async () => {
     let fetchCalled = false;
     const handoffConfig = {
-      getBootstrapDepth: (_catId) => 'extractive',
+      getBootstrapDepth: (_agentId) => 'extractive',
       resolveProfile: async () => ({ apiKey: 'sk-test', baseUrl: 'https://api.anthropic.com' }),
       fetchFn: async () => {
         fetchCalled = true;
@@ -107,25 +107,25 @@ describe('SessionSealer handoff digest integration', () => {
     const record = store.create({
       cliSessionId: 'cli-1',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
 
     writer.appendEvent(
-      { sessionId: record.id, threadId: 'thread-1', catId: 'opus', cliSessionId: 'cli-1', seq: 0 },
+      { sessionId: record.id, threadId: 'thread-1', agentId: 'opus', cliSessionId: 'cli-1', seq: 0 },
       { type: 'text', content: 'Hello' },
     );
 
     await sealer.requestSeal({ sessionId: record.id, reason: 'threshold' });
     await sealer.finalize({ sessionId: record.id });
 
-    assert.equal(fetchCalled, false, 'should NOT call Haiku for extractive cat');
+    assert.equal(fetchCalled, false, 'should NOT call Haiku for extractive agent');
   });
 
   test('skips handoff when no API key available', async () => {
     let fetchCalled = false;
     const handoffConfig = {
-      getBootstrapDepth: (_catId) => 'generative',
+      getBootstrapDepth: (_agentId) => 'generative',
       resolveProfile: async () => null,
       fetchFn: async () => {
         fetchCalled = true;
@@ -137,12 +137,12 @@ describe('SessionSealer handoff digest integration', () => {
     const record = store.create({
       cliSessionId: 'cli-1',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
 
     writer.appendEvent(
-      { sessionId: record.id, threadId: 'thread-1', catId: 'opus', cliSessionId: 'cli-1', seq: 0 },
+      { sessionId: record.id, threadId: 'thread-1', agentId: 'opus', cliSessionId: 'cli-1', seq: 0 },
       { type: 'text', content: 'Hello' },
     );
 
@@ -154,7 +154,7 @@ describe('SessionSealer handoff digest integration', () => {
 
   test('handoff failure does not prevent session sealing', async () => {
     const handoffConfig = {
-      getBootstrapDepth: (_catId) => 'generative',
+      getBootstrapDepth: (_agentId) => 'generative',
       resolveProfile: async () => ({ apiKey: 'sk-test', baseUrl: 'https://api.anthropic.com' }),
       fetchFn: async () => {
         throw new Error('Network failure');
@@ -165,12 +165,12 @@ describe('SessionSealer handoff digest integration', () => {
     const record = store.create({
       cliSessionId: 'cli-1',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
 
     writer.appendEvent(
-      { sessionId: record.id, threadId: 'thread-1', catId: 'opus', cliSessionId: 'cli-1', seq: 0 },
+      { sessionId: record.id, threadId: 'thread-1', agentId: 'opus', cliSessionId: 'cli-1', seq: 0 },
       { type: 'text', content: 'Hello' },
     );
 

@@ -11,7 +11,7 @@
  * Fire-and-forget from dispatchInvestigateTriage — errors never propagate to HTTP.
  */
 
-import type { InvestigationAnchor, InvestigationReport } from '@cat-cafe/shared';
+import type { InvestigationAnchor, InvestigationReport } from '@agent-studio/shared';
 import { createModuleLogger } from '../../infrastructure/logger.js';
 import type { IConciergeInvestigationJobStore } from './ConciergeInvestigationJobStore.js';
 import { isJobExpired } from './ConciergeInvestigationJobStore.js';

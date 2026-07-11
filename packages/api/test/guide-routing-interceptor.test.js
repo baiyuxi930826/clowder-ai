@@ -18,7 +18,7 @@ describe('GuideRoutingInterceptor', async () => {
           offeredBy: 'opus',
         },
       },
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       message: '继续',
       userId: 'test-user',
       threadId: 'test-thread',
@@ -32,7 +32,7 @@ describe('GuideRoutingInterceptor', async () => {
   test('plain keyword-containing message does not auto-resolve a guide candidate', async () => {
     const ctx = await prepareGuideContext({
       thread: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       message: '请帮我添加成员',
       userId: 'test-user',
       threadId: 'test-thread',
@@ -43,7 +43,7 @@ describe('GuideRoutingInterceptor', async () => {
   test('/guide add-member no longer resolves via direct ID lookup', async () => {
     const ctx = await prepareGuideContext({
       thread: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       message: '/guide add-member',
       userId: 'test-user',
       threadId: 'test-thread',
@@ -54,7 +54,7 @@ describe('GuideRoutingInterceptor', async () => {
   test('引导 添加成员 no longer resolves via explicit natural-language command', async () => {
     const ctx = await prepareGuideContext({
       thread: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       message: '引导 添加成员',
       userId: 'test-user',
       threadId: 'test-thread',
@@ -65,7 +65,7 @@ describe('GuideRoutingInterceptor', async () => {
   test('bare /guide does not crash or match', async () => {
     const ctx = await prepareGuideContext({
       thread: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       message: '/guide',
       userId: 'test-user',
       threadId: 'test-thread',

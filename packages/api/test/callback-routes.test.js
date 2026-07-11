@@ -6,9 +6,10 @@
  */
 
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 // Mock SocketManager
 function createMockSocketManager() {
@@ -35,22 +36,23 @@ describe('Callback Routes', () => {
   let backlogStore;
   let featIndexProvider;
   let labelStore;
+  let getGitHubPermission;
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
     threadStore = new ThreadStore();
     taskStore = new TaskStore();
     backlogStore = new BacklogStore();
-    const { createLabelStore } = await import('../dist/domains/cats/services/stores/factories/LabelStoreFactory.js');
+    const { createLabelStore } = await import('../dist/domains/agents/services/stores/factories/LabelStoreFactory.js');
     labelStore = createLabelStore();
     socketManager = createMockSocketManager();
     evidenceStore = {
@@ -70,6 +72,7 @@ describe('Callback Routes', () => {
       transition: async () => {},
     };
     featIndexProvider = undefined;
+    getGitHubPermission = undefined;
   });
 
   async function createApp() {
@@ -100,6 +103,9 @@ describe('Callback Routes', () => {
     if (labelStore !== undefined) {
       options.labelStore = labelStore;
     }
+    if (getGitHubPermission !== undefined) {
+      options.getGitHubPermission = getGitHubPermission;
+    }
     await app.register(callbacksRoutes, options);
     return app;
   }
@@ -115,7 +121,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: 'Hello from cat!',
+        content: 'Hello from agent!',
       },
     });
 
@@ -126,13 +132,13 @@ describe('Callback Routes', () => {
     // Should broadcast via Socket.io
     const broadcasted = socketManager.getMessages();
     assert.equal(broadcasted.length, 1);
-    assert.equal(broadcasted[0].catId, 'opus');
-    assert.equal(broadcasted[0].content, 'Hello from cat!');
+    assert.equal(broadcasted[0].agentId, 'opus');
+    assert.equal(broadcasted[0].content, 'Hello from agent!');
 
     // Should store in MessageStore
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
-    assert.equal(recent[0].content, 'Hello from cat!');
+    assert.equal(recent[0].content, 'Hello from agent!');
   });
 
   test('POST post-message calls outboundHook.deliver when wired', async () => {
@@ -142,9 +148,9 @@ describe('Callback Routes', () => {
     let deliverCalled = false;
     let deliverArgs = null;
     const outboundHook = {
-      async deliver(threadId, content, catId, richBlocks, threadMeta, origin) {
+      async deliver(threadId, content, agentId, richBlocks, threadMeta, origin) {
         deliverCalled = true;
-        deliverArgs = { threadId, content, catId, richBlocks, threadMeta, origin };
+        deliverArgs = { threadId, content, agentId, richBlocks, threadMeta, origin };
       },
     };
 
@@ -174,7 +180,7 @@ describe('Callback Routes', () => {
     await new Promise((r) => setTimeout(r, 50));
     assert.ok(deliverCalled, 'outboundHook.deliver should have been called');
     assert.equal(deliverArgs.content, 'Outbound test message');
-    assert.equal(deliverArgs.catId, 'opus');
+    assert.equal(deliverArgs.agentId, 'opus');
     assert.equal(deliverArgs.richBlocks, undefined);
     assert.ok(deliverArgs.threadMeta, 'threadMeta should be passed to deliver');
     assert.ok(deliverArgs.threadMeta.threadShortId, 'threadMeta should have threadShortId');
@@ -202,7 +208,7 @@ describe('Callback Routes', () => {
 
   test('POST post-message returns 401 for expired token', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     // Use very short TTL
@@ -235,6 +241,80 @@ describe('Callback Routes', () => {
     });
 
     assert.equal(response.statusCode, 401);
+  });
+
+  test('GET github-permission returns 401 without credentials', async () => {
+    getGitHubPermission = async () => ({
+      repoFullName: 'owner/repo',
+      accessible: true,
+      viewerPermission: 'ADMIN',
+      source: 'test',
+    });
+    const app = await createApp();
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=owner/repo',
+    });
+
+    assert.equal(response.statusCode, 401);
+  });
+
+  test('GET github-permission validates owner/repo format before querying', async () => {
+    let called = false;
+    getGitHubPermission = async () => {
+      called = true;
+      return {
+        repoFullName: 'owner/repo',
+        accessible: true,
+        viewerPermission: 'ADMIN',
+        source: 'test',
+      };
+    };
+    const app = await createApp();
+    const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=not-a-repo',
+      headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
+    });
+
+    assert.equal(response.statusCode, 400);
+    assert.equal(called, false, 'invalid repoFullName must not invoke GitHub query');
+  });
+
+  test('GET github-permission returns sanitized configured GitHub permission', async () => {
+    const calls = [];
+    getGitHubPermission = async (repoFullName) => {
+      calls.push(repoFullName);
+      return {
+        repoFullName,
+        accessible: true,
+        viewerPermission: 'ADMIN',
+        login: 'baiyuxi930826',
+        url: `https://github.com/${repoFullName}`,
+        source: 'test',
+      };
+    };
+    const app = await createApp();
+    const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=owner/repo',
+      headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
+    });
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(calls, ['owner/repo']);
+    const body = JSON.parse(response.body);
+    assert.equal(body.status, 'ok');
+    assert.equal(body.repoFullName, 'owner/repo');
+    assert.equal(body.accessible, true);
+    assert.equal(body.viewerPermission, 'ADMIN');
+    assert.equal(body.login, 'baiyuxi930826');
+    assert.ok(!('token' in body), 'response must not expose token-like fields');
   });
 
   test('POST post-message deduplicates by clientMessageId (at-least-once safe)', async () => {
@@ -361,7 +441,7 @@ describe('Callback Routes', () => {
 
     const queued = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'same queued callback report',
       mentions: [],
       origin: 'callback',
@@ -398,7 +478,7 @@ describe('Callback Routes', () => {
 
     const freshDuplicate = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'same callback report behind stale tail',
       mentions: [],
       origin: 'callback',
@@ -414,7 +494,7 @@ describe('Callback Routes', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'old unrelated callback tail',
       mentions: [],
       origin: 'callback',
@@ -444,7 +524,7 @@ describe('Callback Routes', () => {
 
     const first = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'same callback payload after rich block consumption',
       mentions: [],
       origin: 'callback',
@@ -490,8 +570,8 @@ describe('Callback Routes', () => {
       payload: {
         threadId: threadB.id,
         content: 'cross-thread hello',
-        // F193 AC-A4: cross-post requires routing credentials (targetCats or line-start @)
-        targetCats: ['codex'],
+        // F193 AC-A4: cross-post requires routing credentials (targetAgents or line-start @)
+        targetAgents: ['codex'],
       },
     });
 
@@ -519,7 +599,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         threadId: threadB.id,
-        content: '@缅因猫\n\n请 review 这个改动',
+        content: '@Code Reviewer\n\n请 review 这个改动',
       },
     });
 
@@ -533,7 +613,7 @@ describe('Callback Routes', () => {
     assert.deepEqual(threadBMessages[0].mentions, ['codex']);
   });
 
-  test('POST post-message stores targetCats in extra and uses as mentions (F098-C1)', async () => {
+  test('POST post-message stores targetAgents in extra and uses as mentions (F098-C1)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -543,7 +623,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'Review 结果通知',
-        targetCats: ['codex', 'gpt52'],
+        targetAgents: ['codex', 'gpt52'],
       },
     });
 
@@ -551,13 +631,13 @@ describe('Callback Routes', () => {
 
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
-    // targetCats should be used as mentions
+    // targetAgents should be used as mentions
     assert.deepEqual(recent[0].mentions, ['codex', 'gpt52']);
-    // targetCats should be stored in extra for frontend direction rendering
-    assert.deepEqual(recent[0].extra?.targetCats, ['codex', 'gpt52']);
+    // targetAgents should be stored in extra for frontend direction rendering
+    assert.deepEqual(recent[0].extra?.targetAgents, ['codex', 'gpt52']);
   });
 
-  test('POST post-message broadcasts targetCats in real-time socket event (cloud P2)', async () => {
+  test('POST post-message broadcasts targetAgents in real-time socket event (cloud P2)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -567,20 +647,20 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'Direction test',
-        targetCats: ['codex', 'gpt52'],
+        targetAgents: ['codex', 'gpt52'],
       },
     });
 
     const broadcasted = socketManager.getMessages();
     assert.equal(broadcasted.length, 1);
     assert.deepEqual(
-      broadcasted[0].extra?.targetCats,
+      broadcasted[0].extra?.targetAgents,
       ['codex', 'gpt52'],
-      'real-time broadcast must include extra.targetCats for immediate direction pill rendering',
+      'real-time broadcast must include extra.targetAgents for immediate direction pill rendering',
     );
   });
 
-  test('POST post-message single content @mention ignores extra explicit targetCats (A2A fail-closed)', async () => {
+  test('POST post-message single content @mention ignores extra explicit targetAgents (A2A fail-closed)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -590,7 +670,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'FYI\n@codex',
-        targetCats: ['gpt52'],
+        targetAgents: ['gpt52'],
       },
     });
 
@@ -598,11 +678,11 @@ describe('Callback Routes', () => {
 
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
-    // Single content mention should win; extras from explicit targetCats are pruned.
+    // Single content mention should win; extras from explicit targetAgents are pruned.
     const mentions = recent[0].mentions;
     assert.ok(mentions.includes('codex'), 'content @mention should be included');
-    assert.equal(mentions.includes('gpt52'), false, 'extra explicit targetCats should be pruned');
-    assert.deepEqual(recent[0].extra?.targetCats, ['gpt52']);
+    assert.equal(mentions.includes('gpt52'), false, 'extra explicit targetAgents should be pruned');
+    assert.deepEqual(recent[0].extra?.targetAgents, ['gpt52']);
   });
 
   test('POST post-message keeps merged targets when content has multiple @mentions', async () => {
@@ -615,7 +695,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: '同步一下\n@codex\n@gpt52',
-        targetCats: ['gemini'],
+        targetAgents: ['gemini'],
       },
     });
 
@@ -625,7 +705,7 @@ describe('Callback Routes', () => {
     const mentions = recent[0].mentions;
     assert.ok(mentions.includes('codex'));
     assert.ok(mentions.includes('gpt52'));
-    assert.ok(mentions.includes('gemini'), 'multi-mention content should still merge explicit targetCats');
+    assert.ok(mentions.includes('gemini'), 'multi-mention content should still merge explicit targetAgents');
   });
 
   test('POST post-message rejects cross-thread send to another user thread', async () => {
@@ -649,21 +729,21 @@ describe('Callback Routes', () => {
 
   // ---- GET /api/callbacks/pending-mentions ----
 
-  test('GET pending-mentions returns mentions for the cat', async () => {
+  test('GET pending-mentions returns mentions for the agent', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     // Add some messages with mentions
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus help me',
       mentions: ['opus'],
       timestamp: Date.now(),
     });
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex review',
       mentions: ['codex'],
       timestamp: Date.now(),
@@ -704,14 +784,14 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Message 1',
       mentions: [],
       timestamp: 1,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Reply 1',
       mentions: [],
       timestamp: 2,
@@ -731,15 +811,15 @@ describe('Callback Routes', () => {
   });
 
   test('GET thread-context exposes HTTP image urls so external runtimes can fetch them (F211-REG3)', async () => {
-    // REG3 Layer B: external runtimes (Antigravity/Bengal) cannot read absolute filesystem
-    // imagePaths under cat-cafe-runtime/uploads (workspace-root boundary). An HTTP url served
+    // REG3 Layer B: external runtimes (Antigravity/Andy) cannot read absolute filesystem
+    // imagePaths under agent-studio-runtime/uploads (workspace-root boundary). An HTTP url served
     // by the API /uploads/ static route IS reachable, so the carrier can curl/fetch the bytes.
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'look at this diagram',
       contentBlocks: [
         { type: 'text', text: 'look at this diagram' },
@@ -769,7 +849,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 10; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `Message ${i}`,
         mentions: [],
         timestamp: i,
@@ -796,7 +876,7 @@ describe('Callback Routes', () => {
       messages.push(
         messageStore.append({
           userId: 'user-1',
-          catId: i % 2 === 0 ? null : 'opus',
+          agentId: i % 2 === 0 ? null : 'opus',
           content: `Window message ${i}`,
           mentions: [],
           timestamp: i + 1,
@@ -826,7 +906,7 @@ describe('Callback Routes', () => {
     const other = messageStore.append({
       userId: 'user-1',
       threadId: 'other-thread',
-      catId: null,
+      agentId: null,
       content: 'Other thread target',
       mentions: [],
       timestamp: 1,
@@ -841,27 +921,27 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 404);
   });
 
-  test('GET thread-context supports catId filter (cat + user)', async () => {
+  test('GET thread-context supports agentId filter (agent + user)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'human message',
       mentions: [],
       timestamp: 1,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'opus reply',
       mentions: [],
       timestamp: 2,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'codex reply',
       mentions: [],
       timestamp: 3,
@@ -869,7 +949,7 @@ describe('Callback Routes', () => {
 
     const catResponse = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/thread-context?catId=codex`,
+      url: `/api/callbacks/thread-context?agentId=codex`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
     assert.equal(catResponse.statusCode, 200);
@@ -879,7 +959,7 @@ describe('Callback Routes', () => {
 
     const userResponse = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/thread-context?catId=user`,
+      url: `/api/callbacks/thread-context?agentId=user`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
     assert.equal(userResponse.statusCode, 200);
@@ -894,21 +974,21 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Discuss Redis lock strategy',
       mentions: [],
       timestamp: 1,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'No database updates here',
       mentions: [],
       timestamp: 2,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'redis retry and timeout',
       mentions: [],
       timestamp: 3,
@@ -929,35 +1009,35 @@ describe('Callback Routes', () => {
     assert.equal(body.messages[1].content, 'Discuss Redis lock strategy');
   });
 
-  test('GET thread-context combines catId + keyword filters', async () => {
+  test('GET thread-context combines agentId + keyword filters', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'redis findings',
       mentions: [],
       timestamp: 1,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'other topic',
       mentions: [],
       timestamp: 2,
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
-      content: 'redis but different cat',
+      agentId: 'opus',
+      content: 'redis but different agent',
       mentions: [],
       timestamp: 3,
     });
 
     const response = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/thread-context?catId=codex&keyword=redis`,
+      url: `/api/callbacks/thread-context?agentId=codex&keyword=redis`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
     assert.equal(response.statusCode, 200);
@@ -966,19 +1046,19 @@ describe('Callback Routes', () => {
     assert.equal(body.messages[0].content, 'redis findings');
   });
 
-  test('GET thread-context rejects unknown catId filter', async () => {
+  test('GET thread-context rejects unknown agentId filter', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     const response = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/thread-context?catId=unknown-cat`,
+      url: `/api/callbacks/thread-context?agentId=unknown-agent`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
 
     assert.equal(response.statusCode, 400);
     const body = JSON.parse(response.body);
-    assert.match(body.error, /Unknown catId filter/);
+    assert.match(body.error, /Unknown agentId filter/);
   });
 
   // ---- Cross-user isolation (P1 regression) ----
@@ -990,7 +1070,7 @@ describe('Callback Routes', () => {
     // user-1's message
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'User 1 msg',
       mentions: [],
       timestamp: 1,
@@ -998,7 +1078,7 @@ describe('Callback Routes', () => {
     // user-2's message (should NOT be visible to user-1's invocation)
     messageStore.append({
       userId: 'user-2',
-      catId: null,
+      agentId: null,
       content: 'User 2 msg',
       mentions: [],
       timestamp: 2,
@@ -1022,7 +1102,7 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Check this screenshot',
       contentBlocks: [
         { type: 'text', text: 'Check this screenshot' },
@@ -1033,7 +1113,7 @@ describe('Callback Routes', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'I see the image',
       mentions: [],
       timestamp: 2,
@@ -1061,7 +1141,7 @@ describe('Callback Routes', () => {
       `imagePath should end with filename, got ${body.messages[0].imagePaths[0]}`,
     );
     assert.ok(
-      body.messages[0].imagePaths[0].startsWith('/'),
+      path.isAbsolute(body.messages[0].imagePaths[0]),
       `imagePath should be absolute, got ${body.messages[0].imagePaths[0]}`,
     );
     // Message without contentBlocks should not have the field
@@ -1079,7 +1159,7 @@ describe('Callback Routes', () => {
     // Messages in thread-A (own thread)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'thread-A msg',
       mentions: [],
       timestamp: 1,
@@ -1088,7 +1168,7 @@ describe('Callback Routes', () => {
     // Messages in thread-B (cross-thread target)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'thread-B msg 1',
       mentions: [],
       timestamp: 2,
@@ -1096,7 +1176,7 @@ describe('Callback Routes', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'thread-B msg 2',
       mentions: [],
       timestamp: 3,
@@ -1123,7 +1203,7 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'thread-A msg',
       mentions: [],
       timestamp: 1,
@@ -1131,7 +1211,7 @@ describe('Callback Routes', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'thread-B msg',
       mentions: [],
       timestamp: 2,
@@ -1158,7 +1238,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `thread-B msg ${i}`,
         mentions: [],
         timestamp: i + 1,
@@ -1267,7 +1347,7 @@ describe('Callback Routes', () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
-    await threadStore.create('user-1', 'Clowder AI Design');
+    await threadStore.create('user-1', 'Baiyuxi Agent Studio Design');
     await threadStore.create('user-1', 'Redis Debugging');
 
     const response = await app.inject({
@@ -1279,7 +1359,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
     assert.equal(body.threads.length, 1);
-    assert.equal(body.threads[0].title, 'Clowder AI Design');
+    assert.equal(body.threads[0].title, 'Baiyuxi Agent Studio Design');
   });
 
   test('GET list-threads validates query params', async () => {
@@ -1325,14 +1405,14 @@ describe('Callback Routes', () => {
       title: 'task-a1',
       why: 'a1',
       createdBy: 'user',
-      ownerCatId: 'codex',
+      ownerAgentId: 'codex',
     });
     const taskA2 = await taskStore.create({
       threadId: threadA.id,
       title: 'task-a2',
       why: 'a2',
       createdBy: 'user',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
     await taskStore.update(taskA2.id, { status: 'doing' });
     const taskB1 = await taskStore.create({
@@ -1340,7 +1420,7 @@ describe('Callback Routes', () => {
       title: 'task-b1',
       why: 'b1',
       createdBy: 'user',
-      ownerCatId: 'codex',
+      ownerAgentId: 'codex',
     });
     await taskStore.update(taskB1.id, { status: 'blocked' });
     await taskStore.create({
@@ -1348,7 +1428,7 @@ describe('Callback Routes', () => {
       title: 'task-other',
       why: 'other',
       createdBy: 'user',
-      ownerCatId: 'codex',
+      ownerAgentId: 'codex',
     });
 
     const allRes = await app.inject({
@@ -1362,7 +1442,7 @@ describe('Callback Routes', () => {
 
     const filteredRes = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/list-tasks?catId=codex&status=blocked`,
+      url: `/api/callbacks/list-tasks?agentId=codex&status=blocked`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
     assert.equal(filteredRes.statusCode, 200);
@@ -1561,7 +1641,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index returns owner-derived suggested cross-post action when feature has a thread', async () => {
     featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: '布偶猫' },
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
     ];
 
     const backlogF193 = await backlogStore.create({
@@ -1590,15 +1670,15 @@ describe('Callback Routes', () => {
       featId: 'F193',
       name: 'Cross Thread Comm',
       status: 'in-progress',
-      owner: '布偶猫',
-      ownerCatId: 'opus',
+      owner: 'Lead Architect',
+      ownerAgentId: 'opus',
       threadIds: [owningThread.id],
       suggestedAction: {
         type: 'cross_post',
         threadId: owningThread.id,
         featureId: 'F193',
-        ownerCatId: 'opus',
-        targetCats: ['opus'],
+        ownerAgentId: 'opus',
+        targetAgents: ['opus'],
         reason: 'F193 is owned by opus; dispatch findings to the owning thread.',
         source: 'feat_index',
       },
@@ -1607,7 +1687,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index suppresses suggested cross-post action for the current thread', async () => {
     featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: '布偶猫' },
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
     ];
 
     const backlogF193 = await backlogStore.create({
@@ -1636,14 +1716,14 @@ describe('Callback Routes', () => {
       featId: 'F193',
       name: 'Cross Thread Comm',
       status: 'in-progress',
-      owner: '布偶猫',
-      ownerCatId: 'opus',
+      owner: 'Lead Architect',
+      ownerAgentId: 'opus',
       threadIds: [currentThread.id],
     });
   });
 
   test('GET feat-index keeps owner-derived suggested action metadata when no feature thread is known', async () => {
-    featIndexProvider = async () => [{ featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: '布偶猫' }];
+    featIndexProvider = async () => [{ featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: 'Lead Architect' }];
 
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
@@ -1660,14 +1740,14 @@ describe('Callback Routes', () => {
       featId: 'F194',
       name: 'Owner Only Feature',
       status: 'spec',
-      owner: '布偶猫',
-      ownerCatId: 'opus',
+      owner: 'Lead Architect',
+      ownerAgentId: 'opus',
       threadIds: [],
       suggestedAction: {
         type: 'cross_post',
         featureId: 'F194',
-        ownerCatId: 'opus',
-        targetCats: ['opus'],
+        ownerAgentId: 'opus',
+        targetAgents: ['opus'],
         reason: 'F194 is owned by opus; find the feature thread before dispatching findings.',
         source: 'feat_index',
       },
@@ -1676,7 +1756,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index keeps single owner metadata when owner annotations contain separators', async () => {
     featIndexProvider = async () => [
-      { featId: 'F195', name: 'Annotated Owner Feature', status: 'spec', owner: '布偶猫 (Opus 4.6, leader)' },
+      { featId: 'F195', name: 'Annotated Owner Feature', status: 'spec', owner: 'Lead Architect (Opus 4.6, leader)' },
     ];
 
     const app = await createApp();
@@ -1694,14 +1774,14 @@ describe('Callback Routes', () => {
       featId: 'F195',
       name: 'Annotated Owner Feature',
       status: 'spec',
-      owner: '布偶猫 (Opus 4.6, leader)',
-      ownerCatId: 'opus',
+      owner: 'Lead Architect (Opus 4.6, leader)',
+      ownerAgentId: 'opus',
       threadIds: [],
       suggestedAction: {
         type: 'cross_post',
         featureId: 'F195',
-        ownerCatId: 'opus',
-        targetCats: ['opus'],
+        ownerAgentId: 'opus',
+        targetAgents: ['opus'],
         reason: 'F195 is owned by opus; find the feature thread before dispatching findings.',
         source: 'feat_index',
       },
@@ -1710,7 +1790,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index resolves slash-separated single owner aliases', async () => {
     featIndexProvider = async () => [
-      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: '缅因猫/砚砚' },
+      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Code Reviewer/砚砚' },
     ];
 
     const app = await createApp();
@@ -1728,23 +1808,23 @@ describe('Callback Routes', () => {
       featId: 'F191',
       name: 'Architecture Governance',
       status: 'done',
-      owner: '缅因猫/砚砚',
-      ownerCatId: 'codex',
+      owner: 'Code Reviewer/砚砚',
+      ownerAgentId: 'codex',
       threadIds: [],
       suggestedAction: {
         type: 'cross_post',
         featureId: 'F191',
-        ownerCatId: 'codex',
-        targetCats: ['codex'],
+        ownerAgentId: 'codex',
+        targetAgents: ['codex'],
         reason: 'F191 is owned by codex; find the feature thread before dispatching findings.',
         source: 'feat_index',
       },
     });
   });
 
-  test('GET feat-index does not route slash-separated different owners to one cat', async () => {
+  test('GET feat-index does not route slash-separated different owners to one agent', async () => {
     featIndexProvider = async () => [
-      { featId: 'F127', name: 'Slash Pair Feature', status: 'spec', owner: '布偶猫/缅因猫' },
+      { featId: 'F127', name: 'Slash Pair Feature', status: 'spec', owner: 'Lead Architect/Code Reviewer' },
     ];
 
     const app = await createApp();
@@ -1762,7 +1842,7 @@ describe('Callback Routes', () => {
       featId: 'F127',
       name: 'Slash Pair Feature',
       status: 'spec',
-      owner: '布偶猫/缅因猫',
+      owner: 'Lead Architect/Code Reviewer',
       threadIds: [],
     });
   });
@@ -1773,7 +1853,7 @@ describe('Callback Routes', () => {
         featId: 'F125',
         name: 'Alpha Test Channel',
         status: 'in-progress',
-        owner: '缅因猫(gpt52) + 布偶猫(opus)',
+        owner: 'Code Reviewer(gpt52) + Lead Architect(opus)',
       },
     ];
 
@@ -1803,7 +1883,7 @@ describe('Callback Routes', () => {
       featId: 'F125',
       name: 'Alpha Test Channel',
       status: 'in-progress',
-      owner: '缅因猫(gpt52) + 布偶猫(opus)',
+      owner: 'Code Reviewer(gpt52) + Lead Architect(opus)',
       threadIds: [owningThread.id],
       suggestedAction: {
         type: 'cross_post',
@@ -1817,7 +1897,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index skips owner-only suggested action for multi-owner features without a known thread', async () => {
     featIndexProvider = async () => [
-      { featId: 'F126', name: 'Owner Pair Feature', status: 'spec', owner: '布偶猫 + 缅因猫' },
+      { featId: 'F126', name: 'Owner Pair Feature', status: 'spec', owner: 'Lead Architect + Code Reviewer' },
     ];
 
     const app = await createApp();
@@ -1835,7 +1915,7 @@ describe('Callback Routes', () => {
       featId: 'F126',
       name: 'Owner Pair Feature',
       status: 'spec',
-      owner: '布偶猫 + 缅因猫',
+      owner: 'Lead Architect + Code Reviewer',
       threadIds: [],
     });
   });
@@ -1920,15 +2000,15 @@ describe('Callback Routes', () => {
 
   test('GET feat-index supports query fuzzy match over owner metadata', async () => {
     featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: '布偶猫' },
-      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: '缅因猫/砚砚' },
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
+      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Code Reviewer/砚砚' },
     ];
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
 
     const byOwner = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/feat-index?query=${encodeURIComponent('布偶猫')}`,
+      url: `/api/callbacks/feat-index?query=${encodeURIComponent('Lead Architect')}`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
 
@@ -1936,18 +2016,18 @@ describe('Callback Routes', () => {
     const byOwnerBody = JSON.parse(byOwner.body);
     assert.equal(byOwnerBody.items.length, 1);
     assert.equal(byOwnerBody.items[0].featId, 'F193');
-    assert.equal(byOwnerBody.items[0].ownerCatId, 'opus');
+    assert.equal(byOwnerBody.items[0].ownerAgentId, 'opus');
 
-    const byOwnerCatId = await app.inject({
+    const byOwnerAgentId = await app.inject({
       method: 'GET',
       url: `/api/callbacks/feat-index?query=opus`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
 
-    assert.equal(byOwnerCatId.statusCode, 200);
-    const byOwnerCatIdBody = JSON.parse(byOwnerCatId.body);
-    assert.equal(byOwnerCatIdBody.items.length, 1);
-    assert.equal(byOwnerCatIdBody.items[0].featId, 'F193');
+    assert.equal(byOwnerAgentId.statusCode, 200);
+    const byOwnerAgentIdBody = JSON.parse(byOwnerAgentId.body);
+    assert.equal(byOwnerAgentIdBody.items.length, 1);
+    assert.equal(byOwnerAgentIdBody.items[0].featId, 'F193');
   });
 
   test('GET feat-index validates limit max=100', async () => {
@@ -1983,7 +2063,7 @@ describe('Callback Routes', () => {
     // user-1 mentions opus
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus from user-1',
       mentions: ['opus'],
       timestamp: 1,
@@ -1991,7 +2071,7 @@ describe('Callback Routes', () => {
     // user-2 also mentions opus (should NOT be visible)
     messageStore.append({
       userId: 'user-2',
-      catId: null,
+      agentId: null,
       content: '@opus from user-2',
       mentions: ['opus'],
       timestamp: 2,
@@ -2017,7 +2097,7 @@ describe('Callback Routes', () => {
     // @opus in thread-A (should be visible)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-A',
       mentions: ['opus'],
       timestamp: 1,
@@ -2026,7 +2106,7 @@ describe('Callback Routes', () => {
     // @opus in thread-B (should NOT be visible — cross-thread leak)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-B',
       mentions: ['opus'],
       timestamp: 2,
@@ -2035,7 +2115,7 @@ describe('Callback Routes', () => {
     // @opus in thread-A again
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-A again',
       mentions: ['opus'],
       timestamp: 3,
@@ -2297,14 +2377,14 @@ describe('Callback Routes', () => {
     assert.equal(body.degradeReason, 'marker_queue_error');
   });
 
-  // --- Stale callback freshness guard (cloud Codex P1 + 缅因猫 R3) ---
+  // --- Stale callback freshness guard (cloud Codex P1 + Code Reviewer R3) ---
 
   test('POST post-message returns stale_ignored for superseded invocation', async () => {
     const app = await createApp();
 
     // Old invocation for opus on thread-1
     const old = await registry.create('user-1', 'opus', 'thread-1');
-    // New invocation supersedes — same thread+cat
+    // New invocation supersedes — same thread+agent
     await registry.create('user-1', 'opus', 'thread-1');
 
     // Old invocation's callback should be rejected (stale)
@@ -2486,7 +2566,7 @@ describe('Callback Routes', () => {
   test('#454: generate-document broadcast includes invocationId', async () => {
     const { tmpdir } = await import('node:os');
     const { rm } = await import('node:fs/promises');
-    const uploadDir = `${tmpdir()}/cat-cafe-test-uploads-454`;
+    const uploadDir = `${tmpdir()}/agent-studio-test-uploads-454`;
     process.env.UPLOAD_DIR = uploadDir;
     try {
       const app = await createApp();
@@ -2519,8 +2599,8 @@ describe('Callback Routes', () => {
 
   test('#573: callback POST broadcasts/persists with parentInvocationId (OUTER) when present, not invocationId (INNER)', async () => {
     // Setup: create invocation with parentInvocationId — simulates QueueProcessor → routeExecution
-    // → invokeSingleCat hierarchy where the cat-cafe queue-level (OUTER) invocation has spawned
-    // a per-cat (INNER) sub-invocation. callback fires from inside CLI with INNER credentials,
+    // → invokeSingleAgent hierarchy where the agent-studio queue-level (OUTER) invocation has spawned
+    // a per-agent (INNER) sub-invocation. callback fires from inside CLI with INNER credentials,
     // but broadcast/persist must use OUTER for cross-handler dedup with stream broadcasts.
     const app = await createApp();
     const outerParentInv = 'outer-parent-573';
@@ -2547,12 +2627,12 @@ describe('Callback Routes', () => {
       outerParentInv,
       'persisted record uses OUTER parentInvocationId, not INNER',
     );
-    assert.notEqual(stored.extra?.stream?.invocationId, innerInv, 'must NOT use the INNER per-cat invocation id');
+    assert.notEqual(stored.extra?.stream?.invocationId, innerInv, 'must NOT use the INNER per-agent invocation id');
   });
 
   test('POST post-message without cc_rich blocks stores content as-is (extra carries stream.invocationId only)', async () => {
     // #573: callback path now always sets extra.stream.invocationId so frontend's
-    // (catId, invocationId) dedup can correlate callback persistence with stream broadcasts
+    // (agentId, invocationId) dedup can correlate callback persistence with stream broadcasts
     // after F5/hydration. extra.rich must still be absent when no rich blocks were provided.
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', 'thread-rb3');
@@ -2605,7 +2685,7 @@ describe('Callback Routes', () => {
   // ---- Play mode pagination backfill (砚砚 R5 regression) ----
 
   test('GET thread-context play mode returns full limit even when stream messages dominate', async () => {
-    // Regression (砚砚 R5+R6): play mode filters other cats' origin:'stream'.
+    // Regression (砚砚 R5+R6): play mode filters other agents' origin:'stream'.
     // Real failure timing: visible messages are OLDER, hidden stream is NEWER.
     // Pagination must wade through all hidden stream to reach visible messages.
     const thread = threadStore.create('user-1', 'Play backfill test');
@@ -2619,7 +2699,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `user msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 2,
@@ -2627,7 +2707,7 @@ describe('Callback Routes', () => {
       });
       messageStore.append({
         userId: 'user-1',
-        catId: 'codex',
+        agentId: 'codex',
         content: `codex callback ${i}`,
         mentions: [],
         origin: 'callback',
@@ -2641,7 +2721,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 500; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: 'codex',
+        agentId: 'codex',
         content: `codex stream ${i}`,
         mentions: [],
         origin: 'stream',
@@ -2676,9 +2756,9 @@ describe('Callback Routes', () => {
 
   // ---- Legacy thread backward compatibility (cloud P1 regression) ----
 
-  test('GET thread-context play mode shows legacy untagged cat messages', async () => {
+  test('GET thread-context play mode shows legacy untagged agent messages', async () => {
     // Regression: origin field was added later. Legacy threads have no origin
-    // on cat messages. Play mode must NOT hide these — they are historical
+    // on agent messages. Play mode must NOT hide these — they are historical
     // callback speech, not stream thinking.
     const thread = threadStore.create('user-1', 'Legacy compat test');
     const tid = thread.id;
@@ -2691,7 +2771,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 3; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: 'codex',
+        agentId: 'codex',
         content: `legacy codex msg ${i}`,
         mentions: [],
         timestamp: 1000 + i,
@@ -2702,7 +2782,7 @@ describe('Callback Routes', () => {
     for (let i = 0; i < 2; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `user msg ${i}`,
         mentions: [],
         timestamp: 2000 + i,
@@ -2719,7 +2799,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
     // All 5 messages should be visible (3 legacy codex + 2 user)
-    assert.equal(body.messages.length, 5, 'legacy untagged cat messages must be visible in play mode');
+    assert.equal(body.messages.length, 5, 'legacy untagged agent messages must be visible in play mode');
     assert.equal(body.messages[0].content, 'legacy codex msg 0');
     assert.equal(body.messages[4].content, 'user msg 1');
   });
@@ -2737,7 +2817,7 @@ describe('Callback Routes', () => {
     // 2 legacy untagged from codex (visible)
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'legacy reply',
       mentions: [],
       timestamp: 1000,
@@ -2745,7 +2825,7 @@ describe('Callback Routes', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'legacy reply 2',
       mentions: [],
       timestamp: 1001,
@@ -2754,7 +2834,7 @@ describe('Callback Routes', () => {
     // 1 tagged stream from codex (hidden)
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'thinking output',
       mentions: [],
       origin: 'stream',
@@ -2764,7 +2844,7 @@ describe('Callback Routes', () => {
     // 1 tagged callback from codex (visible)
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'callback speech',
       mentions: [],
       origin: 'callback',
@@ -2774,7 +2854,7 @@ describe('Callback Routes', () => {
     // 1 user message (visible)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'user question',
       mentions: [],
       timestamp: 4000,
@@ -2808,7 +2888,7 @@ describe('Callback Routes', () => {
     // msg1: low relevance ("redis" matches 1/2 terms)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'redis connection pool',
       mentions: [],
       timestamp: 1000,
@@ -2817,7 +2897,7 @@ describe('Callback Routes', () => {
     // msg2: high relevance ("redis" + "lock" matches 2/2 terms)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'redis lock contention fix',
       mentions: [],
       timestamp: 2000,
@@ -2826,7 +2906,7 @@ describe('Callback Routes', () => {
     // msg3: no match
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'deploy pipeline ready',
       mentions: [],
       timestamp: 3000,
@@ -2855,7 +2935,7 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'hi',
       mentions: [],
       timestamp: 1,
@@ -2880,7 +2960,7 @@ describe('Callback Routes', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'msg-A',
       mentions: [],
       timestamp: 1,
@@ -2910,9 +2990,9 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 99,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
 
@@ -2920,13 +3000,13 @@ describe('Callback Routes', () => {
     const body = JSON.parse(response.body);
     assert.equal(body.status, 'ok');
     assert.equal(body.threadId, 'thread-pr', 'server must resolve threadId from invocation');
-    assert.equal(body.task.subjectKey, 'pr:zts212653/cat-cafe#99');
-    assert.equal(body.task.ownerCatId, 'opus');
+    assert.equal(body.task.subjectKey, 'pr:baiyuxi930826/agent-studio#99');
+    assert.equal(body.task.ownerAgentId, 'opus');
     assert.equal(body.task.threadId, 'thread-pr');
     assert.ok(body.task.createdAt > 0);
 
     // Verify stored in taskStore
-    const found = taskStore.getBySubject('pr:zts212653/cat-cafe#99');
+    const found = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#99');
     assert.ok(found, 'task must be stored');
     assert.equal(found.threadId, 'thread-pr');
   });
@@ -2940,7 +3020,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 101 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 101 },
     });
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
@@ -2954,7 +3034,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 102, intent: 'merge' },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 102, intent: 'merge' },
     });
     assert.equal(response.statusCode, 200);
     assert.equal(JSON.parse(response.body).task.automationState.intent, 'merge');
@@ -2969,14 +3049,14 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers,
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 103, intent: 'merge' },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 103, intent: 'merge' },
     });
     // 2) re-register WITHOUT intent — must not silently downgrade to review
     const response = await app.inject({
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers,
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 103 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 103 },
     });
     assert.equal(response.statusCode, 200);
     assert.equal(
@@ -2996,7 +3076,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 104,
         instructions: 'Old guidance',
       },
@@ -3007,7 +3087,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 104,
         instructions: '',
       },
@@ -3017,7 +3097,7 @@ describe('Callback Routes', () => {
     const body = JSON.parse(response.body);
     assert.equal(body.task.automationState.trackingInstructions, '');
 
-    const stored = taskStore.getBySubject('pr:zts212653/cat-cafe#104');
+    const stored = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#104');
     assert.equal(stored.automationState.trackingInstructions, '');
   });
 
@@ -3059,7 +3139,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: firstHeaders,
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 105 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     });
     assert.equal(first.statusCode, 200);
     assert.equal(JSON.parse(first.body).task.automationState.review.lastCommentCursor, 10);
@@ -3070,7 +3150,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: firstHeaders,
-      payload: { subjectKey: 'pr:zts212653/cat-cafe#105' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#105' },
     });
     assert.equal(unregister.statusCode, 200);
 
@@ -3082,15 +3162,15 @@ describe('Callback Routes', () => {
         'x-invocation-id': secondInvocation.invocationId,
         'x-callback-token': secondInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 105 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     });
     assert.equal(second.statusCode, 200);
     assert.deepEqual(boundaryCalls, [
-      { repoFullName: 'zts212653/cat-cafe', prNumber: 105 },
-      { repoFullName: 'zts212653/cat-cafe', prNumber: 105 },
+      { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
+      { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     ]);
 
-    const updated = taskStore.getBySubject('pr:zts212653/cat-cafe#105');
+    const updated = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#105');
     assert.equal(updated.threadId, 'thread-pr-new');
     assert.equal(updated.automationState.review.lastCommentCursor, 110);
     assert.equal(updated.automationState.review.lastDecisionCursor, 220);
@@ -3119,12 +3199,12 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/cat-cafe', prNumber: 106 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 106 },
     });
 
     assert.equal(response.statusCode, 503);
     assert.match(JSON.parse(response.body).error, /PR tracking boundary unavailable/);
-    assert.equal(taskStore.getBySubject('pr:zts212653/cat-cafe#106'), null);
+    assert.equal(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#106'), null);
   });
 
   test('POST register-pr-tracking rejects invalid credentials', async () => {
@@ -3135,19 +3215,19 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': 'bogus', 'x-callback-token': 'bogus' },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
 
     assert.equal(response.statusCode, 401);
   });
 
-  test('POST register-pr-tracking ignores payload catId, uses invocation identity', async () => {
+  test('POST register-pr-tracking ignores payload agentId, uses invocation identity', async () => {
     const app = await createApp();
 
-    // Invocation is opus, payload sends bogus catId — server must ignore payload
+    // Invocation is opus, payload sends bogus agentId — server must ignore payload
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
     const response = await app.inject({
@@ -3155,15 +3235,15 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
-        catId: 'nonexistent-cat', // bogus — should be ignored
+        agentId: 'nonexistent-agent', // bogus — should be ignored
       },
     });
 
-    assert.equal(response.statusCode, 200, 'payload catId is ignored, so bogus value must not cause 400');
+    assert.equal(response.statusCode, 200, 'payload agentId is ignored, so bogus value must not cause 400');
     const body = JSON.parse(response.body);
-    assert.equal(body.task.ownerCatId, 'opus', 'must use invocation catId, not payload');
+    assert.equal(body.task.ownerAgentId, 'opus', 'must use invocation agentId, not payload');
   });
 
   test('POST register-pr-tracking rejects overwrite from different user (P1-2 ownership)', async () => {
@@ -3176,9 +3256,9 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userA.invocationId, 'x-callback-token': userA.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
     assert.equal(regA.statusCode, 200);
@@ -3190,15 +3270,15 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userB.invocationId, 'x-callback-token': userB.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'codex',
+        agentId: 'codex',
       },
     });
     assert.equal(regB.statusCode, 409, 'must reject overwrite from different user');
 
     // Original entry should be unchanged
-    const entry = taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
     assert.equal(entry.userId, 'user-A', 'original owner must be preserved');
     assert.equal(entry.threadId, 'thread-A');
   });
@@ -3209,11 +3289,11 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/cat-cafe#406',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#406',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const attacker = await registry.create('user-attacker', 'codex', 'thread-attacker');
@@ -3222,7 +3302,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 406,
         instructions: 'reroute notifications',
       },
@@ -3231,9 +3311,9 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 409);
     assert.match(response.body, /already registered by another user/);
 
-    const entry = taskStore.getBySubject('pr:zts212653/cat-cafe#406');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#406');
     assert.equal(entry.threadId, 'thread-owner', 'legacy task must stay on its original thread');
-    assert.equal(entry.ownerCatId, 'opus', 'legacy task owner must not be overwritten');
+    assert.equal(entry.ownerAgentId, 'opus', 'legacy task owner must not be overwritten');
     assert.equal(entry.userId, undefined, 'failed takeover must not stamp attacker userId');
     assert.equal(
       entry.automationState?.trackingInstructions,
@@ -3252,10 +3332,10 @@ describe('Callback Routes', () => {
           return {
             id: 'task-user-a',
             kind: 'pr_tracking',
-            subjectKey: 'pr:zts212653/cat-cafe#77',
+            subjectKey: 'pr:baiyuxi930826/agent-studio#77',
             threadId: 'thread-A',
-            title: 'PR tracking: zts212653/cat-cafe#77',
-            ownerCatId: 'opus',
+            title: 'PR tracking: baiyuxi930826/agent-studio#77',
+            ownerAgentId: 'opus',
             status: 'todo',
             why: 'track pr',
             createdBy: 'opus',
@@ -3282,7 +3362,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userA.invocationId, 'x-callback-token': userA.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 77,
       },
     });
@@ -3294,7 +3374,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userB.invocationId, 'x-callback-token': userB.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 77,
       },
     });
@@ -3313,9 +3393,9 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': inv1.invocationId, 'x-callback-token': inv1.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
 
@@ -3326,14 +3406,14 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': inv2.invocationId, 'x-callback-token': inv2.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
     assert.equal(res.statusCode, 200);
 
-    const entry = taskStore.getBySubject('pr:zts212653/cat-cafe#42');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
     assert.equal(entry.threadId, 'thread-2', 'same user can update their own registration');
   });
 
@@ -3354,9 +3434,9 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
-        catId: 'opus',
+        agentId: 'opus',
       },
     });
 
@@ -3365,7 +3445,7 @@ describe('Callback Routes', () => {
     assert.ok(body.error.includes('not configured'));
   });
 
-  test('POST register-pr-tracking uses invocation catId, not payload catId (authority bug)', async () => {
+  test('POST register-pr-tracking uses invocation agentId, not payload agentId (authority bug)', async () => {
     const app = await createApp();
 
     // Invocation is for opencode, but payload says opus
@@ -3376,20 +3456,20 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 832,
-        catId: 'opus', // ← LLM passed wrong catId
+        agentId: 'opus', // ← LLM passed wrong agentId
       },
     });
 
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
 
-    // Server must use the authoritative catId from invocation record, not the payload
-    assert.equal(body.task.ownerCatId, 'opencode', 'must use invocation catId, not payload catId');
+    // Server must use the authoritative agentId from invocation record, not the payload
+    assert.equal(body.task.ownerAgentId, 'opencode', 'must use invocation agentId, not payload agentId');
 
-    const stored = taskStore.getBySubject('pr:zts212653/cat-cafe#832');
-    assert.equal(stored.ownerCatId, 'opencode', 'stored task must have authoritative catId');
+    const stored = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#832');
+    assert.equal(stored.ownerAgentId, 'opencode', 'stored task must have authoritative agentId');
   });
 
   test('POST register-issue-tracking seeds cursor from current issue comments', async () => {
@@ -3417,14 +3497,14 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 861,
         instructions: 'Watch for maintainer updates',
       },
     });
 
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(cursorCalls, [{ repoFullName: 'zts212653/cat-cafe', issueNumber: 861 }]);
+    assert.deepEqual(cursorCalls, [{ repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 861 }]);
 
     const body = JSON.parse(response.body);
     assert.equal(body.task.automationState.issue.lastCommentCursor, 1234);
@@ -3438,7 +3518,7 @@ describe('Callback Routes', () => {
     );
     assert.equal(body.task.automationState.trackingInstructions, 'Watch for maintainer updates');
 
-    const stored = taskStore.getBySubject('issue:zts212653/cat-cafe#861');
+    const stored = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#861');
     assert.equal(stored.automationState.issue.lastCommentCursor, 1234);
     assert.equal(
       stored.automationState.issue.lastDeliveredCursor,
@@ -3474,10 +3554,10 @@ describe('Callback Routes', () => {
         'x-invocation-id': firstInvocation.invocationId,
         'x-callback-token': firstInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/cat-cafe', issueNumber: 862 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 862 },
     });
 
-    const task = taskStore.getBySubject('issue:zts212653/cat-cafe#862');
+    const task = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#862');
     // Simulate active processing: cursor has advanced BEYOND the seed (9999 → 10001)
     // (cursors only move forward; using a value > seed ensures Math.max preserves it correctly)
     taskStore.patchAutomationState(task.id, { issue: { lastCommentCursor: 10001, lastNotifiedAt: 1000 } });
@@ -3491,7 +3571,7 @@ describe('Callback Routes', () => {
         'x-callback-token': secondInvocation.callbackToken,
       },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 862,
         instructions: 'Updated instructions',
       },
@@ -3500,7 +3580,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 200);
     assert.equal(cursorCalls, 1, 're-register must not refetch and overwrite an existing cursor');
 
-    const updated = taskStore.getBySubject('issue:zts212653/cat-cafe#862');
+    const updated = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#862');
     assert.equal(updated.threadId, 'thread-issue-2');
     assert.equal(updated.automationState.issue.lastCommentCursor, 10001);
     assert.equal(updated.automationState.issue.lastNotifiedAt, 1000);
@@ -3535,10 +3615,10 @@ describe('Callback Routes', () => {
         'x-invocation-id': firstInvocation.invocationId,
         'x-callback-token': firstInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/cat-cafe', issueNumber: 864 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 864 },
     });
 
-    const oldTask = taskStore.getBySubject('issue:zts212653/cat-cafe#864');
+    const oldTask = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#864');
     taskStore.update(oldTask.id, { status: 'done' });
 
     const secondInvocation = await registry.create('user-1', 'opus', 'thread-issue-new');
@@ -3549,13 +3629,13 @@ describe('Callback Routes', () => {
         'x-invocation-id': secondInvocation.invocationId,
         'x-callback-token': secondInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/cat-cafe', issueNumber: 864 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 864 },
     });
 
     assert.equal(response.statusCode, 200);
     assert.equal(cursorCalls.length, 2, 'reactivating done tracking must seed from the current cursor');
 
-    const updated = taskStore.getBySubject('issue:zts212653/cat-cafe#864');
+    const updated = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#864');
     assert.equal(updated.status, 'todo');
     assert.equal(updated.threadId, 'thread-issue-new');
     assert.equal(updated.automationState.issue.lastCommentCursor, 777);
@@ -3584,7 +3664,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 863,
         instructions: 'Old issue guidance',
       },
@@ -3595,7 +3675,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 863,
         instructions: '',
       },
@@ -3607,7 +3687,7 @@ describe('Callback Routes', () => {
     assert.equal(body.task.automationState.trackingInstructions, '');
     assert.equal(body.task.automationState.issue.lastCommentCursor, 456);
 
-    const stored = taskStore.getBySubject('issue:zts212653/cat-cafe#863');
+    const stored = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#863');
     assert.equal(stored.automationState.trackingInstructions, '');
     assert.equal(stored.automationState.issue.lastCommentCursor, 456);
   });
@@ -3630,11 +3710,11 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'issue_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'issue:zts212653/cat-cafe#865',
+      subjectKey: 'issue:baiyuxi930826/agent-studio#865',
       title: 'Legacy issue tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const attacker = await registry.create('user-attacker', 'codex', 'thread-attacker');
@@ -3643,7 +3723,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
       payload: {
-        repoFullName: 'zts212653/cat-cafe',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 865,
         instructions: 'reroute issue notifications',
       },
@@ -3652,9 +3732,9 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 409);
     assert.match(response.body, /already registered by another user/);
 
-    const entry = taskStore.getBySubject('issue:zts212653/cat-cafe#865');
+    const entry = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#865');
     assert.equal(entry.threadId, 'thread-owner', 'legacy task must stay on its original thread');
-    assert.equal(entry.ownerCatId, 'opus', 'legacy task owner must not be overwritten');
+    assert.equal(entry.ownerAgentId, 'opus', 'legacy task owner must not be overwritten');
     assert.equal(entry.userId, undefined, 'failed takeover must not stamp attacker userId');
     assert.equal(
       entry.automationState?.trackingInstructions,
@@ -3669,11 +3749,11 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/cat-cafe#404',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#404',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const attacker = await registry.create('user-attacker', 'codex', 'thread-attacker');
@@ -3681,11 +3761,11 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
-      payload: { subjectKey: 'pr:zts212653/cat-cafe#404' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#404' },
     });
 
     assert.equal(response.statusCode, 403);
-    assert.ok(taskStore.getBySubject('pr:zts212653/cat-cafe#404'), 'legacy task must remain registered');
+    assert.ok(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#404'), 'legacy task must remain registered');
   });
 
   test('POST unregister-tracking allows same-thread cleanup for legacy task without userId', async () => {
@@ -3694,11 +3774,11 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/cat-cafe#405',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#405',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const owner = await registry.create('user-owner', 'opus', 'thread-owner');
@@ -3706,11 +3786,11 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: { 'x-invocation-id': owner.invocationId, 'x-callback-token': owner.callbackToken },
-      payload: { subjectKey: 'pr:zts212653/cat-cafe#405' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#405' },
     });
 
     assert.equal(response.statusCode, 200);
-    assert.equal(taskStore.getBySubject('pr:zts212653/cat-cafe#405'), null);
+    assert.equal(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#405'), null);
   });
 
   // ---- F052: cross-thread identity isolation ----
@@ -3729,8 +3809,8 @@ describe('Callback Routes', () => {
       payload: {
         content: 'Hello from source thread',
         threadId: targetThread.id,
-        // F193 AC-A4: cross-post requires routing credentials (targetCats or line-start @)
-        targetCats: ['opus'],
+        // F193 AC-A4: cross-post requires routing credentials (targetAgents or line-start @)
+        targetAgents: ['opus'],
       },
     });
 

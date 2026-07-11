@@ -23,12 +23,12 @@ function cleanTmpDir(dirName) {
   }
 }
 
-import { getCatVoice } from '../dist/config/cat-voices.js';
+import { getAgentVoice } from '../dist/config/agent-voices.js';
 import {
   getVoiceBlockSynthesizer,
   initVoiceBlockSynthesizer,
   VoiceBlockSynthesizer,
-} from '../dist/domains/cats/services/tts/VoiceBlockSynthesizer.js';
+} from '../dist/domains/agents/services/tts/VoiceBlockSynthesizer.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -54,12 +54,12 @@ function makeMockRegistry({ synthesize } = {}) {
 }
 
 /**
- * Compute the cache filename the synthesizer would produce for `opus` cat
+ * Compute the cache filename the synthesizer would produce for `opus` agent
  * with the actual voice config and the given text.
  * Mirrors the hash logic in VoiceBlockSynthesizer.synthesizeToFile.
  */
 function expectedCacheFilename(text) {
-  const v = getCatVoice('opus');
+  const v = getAgentVoice('opus');
   const hashParts = ['mock', 'test', v.voice, v.langCode, String(v.speed ?? 1), 'wav', text];
   if (v.refAudio) hashParts.push(v.refAudio);
   if (v.refText) hashParts.push(v.refText);
@@ -244,8 +244,8 @@ describe('VoiceBlockSynthesizer.resolveVoiceBlocks — synthesis', () => {
     assert.equal(receivedArgs.format, 'wav');
     assert.ok(typeof receivedArgs.voice === 'string', 'voice passed to synthesize');
 
-    // F066: clone params should be passed through from getCatVoice('opus')
-    const opusVoice = getCatVoice('opus');
+    // F066: clone params should be passed through from getAgentVoice('opus')
+    const opusVoice = getAgentVoice('opus');
     if (opusVoice.refAudio) {
       assert.equal(receivedArgs.refAudio, opusVoice.refAudio, 'refAudio passed through');
     }
@@ -260,7 +260,7 @@ describe('VoiceBlockSynthesizer.resolveVoiceBlocks — synthesis', () => {
     }
   });
 
-  it('uses block.speaker override instead of catId for voice lookup (F085-P3)', async () => {
+  it('uses block.speaker override instead of agentId for voice lookup (F085-P3)', async () => {
     const receivedVoiceArgs = [];
     const registry = makeMockRegistry({
       synthesize: async (args) => {
@@ -288,9 +288,9 @@ describe('VoiceBlockSynthesizer.resolveVoiceBlocks — synthesis', () => {
     assert.equal(receivedVoiceArgs.length, 3, 'synthesis called three times');
 
     // Each call should use the speaker's voice config, not the message sender's
-    const opusVoice = getCatVoice('opus');
-    const codexVoice = getCatVoice('codex');
-    const geminiVoice = getCatVoice('gemini');
+    const opusVoice = getAgentVoice('opus');
+    const codexVoice = getAgentVoice('codex');
+    const geminiVoice = getAgentVoice('gemini');
 
     assert.equal(receivedVoiceArgs[0].voice, opusVoice.voice, 'first block uses opus voice');
     assert.equal(receivedVoiceArgs[1].voice, codexVoice.voice, 'second block uses codex voice');
@@ -303,7 +303,7 @@ describe('VoiceBlockSynthesizer.resolveVoiceBlocks — synthesis', () => {
     }
   });
 
-  it('falls back to catId when speaker is not set (backward compat)', async () => {
+  it('falls back to agentId when speaker is not set (backward compat)', async () => {
     let receivedVoice;
     const registry = makeMockRegistry({
       synthesize: async (args) => {
@@ -319,12 +319,12 @@ describe('VoiceBlockSynthesizer.resolveVoiceBlocks — synthesis', () => {
     const cacheDir = path.join(os.tmpdir(), 'vbs-test-no-speaker');
     const synthesizer = new VoiceBlockSynthesizer(registry, cacheDir);
 
-    // No speaker field — should use catId ('codex')
+    // No speaker field — should use agentId ('codex')
     const block = { id: 'a1', kind: 'audio', v: 1, text: 'No speaker field' };
     await synthesizer.resolveVoiceBlocks([block], 'codex');
 
-    const codexVoice = getCatVoice('codex');
-    assert.equal(receivedVoice, codexVoice.voice, 'uses catId voice when no speaker override');
+    const codexVoice = getAgentVoice('codex');
+    assert.equal(receivedVoice, codexVoice.voice, 'uses agentId voice when no speaker override');
   });
 
   it('trims whitespace from block text before synthesis', async () => {
@@ -788,7 +788,7 @@ describe('VoiceBlockSynthesizer — F066 Phase 4: real fetch error shape (cause 
 // ---------------------------------------------------------------------------
 
 describe('VoiceBlockSynthesizer — F066 Phase 4 AC-10: resynthesize', () => {
-  it('degraded card includes tts-resynthesize action with text and catId', async () => {
+  it('degraded card includes tts-resynthesize action with text and agentId', async () => {
     const registry = makeMockRegistry({
       synthesize: async () => {
         throw new Error('TTS unavailable');
@@ -807,7 +807,7 @@ describe('VoiceBlockSynthesizer — F066 Phase 4 AC-10: resynthesize', () => {
     assert.equal(result[0].actions[0].label, '重新合成', 'action label');
     assert.equal(result[0].actions[0].action, 'tts-resynthesize', 'action type');
     assert.equal(result[0].actions[0].payload.text, '需要重新合成的文本', 'payload has text');
-    assert.equal(result[0].actions[0].payload.catId, 'opus', 'payload has catId');
+    assert.equal(result[0].actions[0].payload.agentId, 'opus', 'payload has agentId');
   });
 
   it('degraded card uses speaker override in resynthesize action payload (F085-P3)', async () => {
@@ -824,7 +824,7 @@ describe('VoiceBlockSynthesizer — F066 Phase 4 AC-10: resynthesize', () => {
     const result = await synthesizer.resolveVoiceBlocks([block], 'opus');
 
     assert.equal(result[0].kind, 'card', 'degraded to card');
-    assert.equal(result[0].actions[0].payload.catId, 'gemini', 'uses speaker, not sender catId');
+    assert.equal(result[0].actions[0].payload.agentId, 'gemini', 'uses speaker, not sender agentId');
   });
 
   it('resynthesize() public method synthesizes audio successfully', async () => {

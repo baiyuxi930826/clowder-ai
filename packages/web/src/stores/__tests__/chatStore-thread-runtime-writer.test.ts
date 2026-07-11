@@ -31,9 +31,9 @@ function resetStore() {
     hasActiveInvocation: false,
     hasDraft: false,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     activeInvocations: {},
     currentGame: null,
     threadStates: {},
@@ -54,23 +54,23 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
     resetStore();
   });
 
-  describe('setThreadCatInvocation', () => {
+  describe('setThreadAgentInvocation', () => {
     it('active thread: writes flat AND mirrors to threadStates', () => {
-      useChatStore.getState().setThreadCatInvocation(ACTIVE_TID, 'opus', { invocationId: 'inv-1' });
+      useChatStore.getState().setThreadAgentInvocation(ACTIVE_TID, 'opus', { invocationId: 'inv-1' });
 
       const s = useChatStore.getState();
       // flat (existing behavior)
-      expect(s.catInvocations.opus?.invocationId).toBe('inv-1');
+      expect(s.agentInvocations.opus?.invocationId).toBe('inv-1');
       // mirror to threadStates (new invariant — RED until Phase A)
-      expect(s.threadStates[ACTIVE_TID]?.catInvocations?.opus?.invocationId).toBe('inv-1');
+      expect(s.threadStates[ACTIVE_TID]?.agentInvocations?.opus?.invocationId).toBe('inv-1');
     });
 
     it('background thread: writes threadStates and does NOT touch flat', () => {
-      useChatStore.getState().setThreadCatInvocation(BG_TID, 'opus', { invocationId: 'inv-bg' });
+      useChatStore.getState().setThreadAgentInvocation(BG_TID, 'opus', { invocationId: 'inv-bg' });
 
       const s = useChatStore.getState();
-      expect(s.threadStates[BG_TID]?.catInvocations?.opus?.invocationId).toBe('inv-bg');
-      expect(s.catInvocations.opus).toBeUndefined();
+      expect(s.threadStates[BG_TID]?.agentInvocations?.opus?.invocationId).toBe('inv-bg');
+      expect(s.agentInvocations.opus).toBeUndefined();
     });
   });
 
@@ -79,10 +79,10 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
       useChatStore.getState().addThreadActiveInvocation(ACTIVE_TID, 'inv-1', 'opus', 'execute');
 
       const s = useChatStore.getState();
-      expect(s.activeInvocations['inv-1']?.catId).toBe('opus');
+      expect(s.activeInvocations['inv-1']?.agentId).toBe('opus');
       expect(s.hasActiveInvocation).toBe(true);
       // mirror (RED)
-      expect(s.threadStates[ACTIVE_TID]?.activeInvocations?.['inv-1']?.catId).toBe('opus');
+      expect(s.threadStates[ACTIVE_TID]?.activeInvocations?.['inv-1']?.agentId).toBe('opus');
       expect(s.threadStates[ACTIVE_TID]?.hasActiveInvocation).toBe(true);
     });
   });
@@ -107,15 +107,15 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
     });
   });
 
-  describe('setThreadTargetCats', () => {
-    it('active thread: writes targetCats flat AND mirrors to threadStates', () => {
-      useChatStore.getState().setThreadTargetCats(ACTIVE_TID, ['opus', 'gpt52']);
+  describe('setThreadTargetAgents', () => {
+    it('active thread: writes targetAgents flat AND mirrors to threadStates', () => {
+      useChatStore.getState().setThreadTargetAgents(ACTIVE_TID, ['opus', 'gpt52']);
 
       const s = useChatStore.getState();
-      expect(s.targetCats).toContain('opus');
-      expect(s.targetCats).toContain('gpt52');
-      expect(s.threadStates[ACTIVE_TID]?.targetCats).toContain('opus');
-      expect(s.threadStates[ACTIVE_TID]?.targetCats).toContain('gpt52');
+      expect(s.targetAgents).toContain('opus');
+      expect(s.targetAgents).toContain('gpt52');
+      expect(s.threadStates[ACTIVE_TID]?.targetAgents).toContain('opus');
+      expect(s.threadStates[ACTIVE_TID]?.targetAgents).toContain('gpt52');
     });
   });
 
@@ -133,7 +133,7 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
 
   describe('hydrateThread (Phase C Task 5+6+7 — atomic hydration writer, 砚砚 P1)', () => {
     it('active thread: writes flat messages AND mirrors to threadStates', () => {
-      const msgs = [{ id: 'h1', type: 'assistant' as const, catId: 'opus', content: 'hydrated', timestamp: 1 }];
+      const msgs = [{ id: 'h1', type: 'assistant' as const, agentId: 'opus', content: 'hydrated', timestamp: 1 }];
       useChatStore.getState().hydrateThread(ACTIVE_TID, msgs, false);
 
       const s = useChatStore.getState();
@@ -152,12 +152,12 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
         messages: [{ id: 'active-msg', type: 'user', content: 'active', timestamp: 0 }],
         hasActiveInvocation: true,
         intentMode: 'execute',
-        targetCats: ['opus'],
-        catStatuses: { opus: 'streaming' },
-        catInvocations: { opus: { invocationId: 'active-inv', startedAt: 1 } },
-        activeInvocations: { 'active-inv': { catId: 'opus', mode: 'execute' } },
+        targetAgents: ['opus'],
+        agentStatuses: { opus: 'streaming' },
+        agentInvocations: { opus: { invocationId: 'active-inv', startedAt: 1 } },
+        activeInvocations: { 'active-inv': { agentId: 'opus', mode: 'execute' } },
       });
-      const bgMsgs = [{ id: 'bg-1', type: 'assistant' as const, catId: 'opus', content: 'bg', timestamp: 1 }];
+      const bgMsgs = [{ id: 'bg-1', type: 'assistant' as const, agentId: 'opus', content: 'bg', timestamp: 1 }];
 
       useChatStore.getState().hydrateThread(BG_TID, bgMsgs, false);
 
@@ -167,9 +167,9 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
       // Liveness must be DEFAULT (not active's liveness leaked via snapshotActive)
       expect(bgState?.hasActiveInvocation).toBe(false);
       expect(bgState?.intentMode).toBeNull();
-      expect(bgState?.targetCats).toEqual([]);
-      expect(bgState?.catStatuses).toEqual({});
-      expect(bgState?.catInvocations).toEqual({});
+      expect(bgState?.targetAgents).toEqual([]);
+      expect(bgState?.agentStatuses).toEqual({});
+      expect(bgState?.agentInvocations).toEqual({});
       expect(bgState?.activeInvocations).toEqual({});
     });
 
@@ -194,7 +194,7 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
           },
         },
       });
-      const newMsgs = [{ id: 'new-1', type: 'assistant' as const, catId: 'opus', content: 'hi', timestamp: 2 }];
+      const newMsgs = [{ id: 'new-1', type: 'assistant' as const, agentId: 'opus', content: 'hi', timestamp: 2 }];
 
       useChatStore.getState().hydrateThread(BG_TID, newMsgs, false);
 
@@ -208,7 +208,7 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
         messages: [{ id: 'active-msg', type: 'user', content: 'active', timestamp: 0 }],
         hasMore: true,
       });
-      const bgMsgs = [{ id: 'bg-1', type: 'assistant' as const, catId: 'opus', content: 'bg hydrated', timestamp: 1 }];
+      const bgMsgs = [{ id: 'bg-1', type: 'assistant' as const, agentId: 'opus', content: 'bg hydrated', timestamp: 1 }];
       useChatStore.getState().hydrateThread(BG_TID, bgMsgs, false);
 
       const s = useChatStore.getState();
@@ -226,20 +226,20 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
 
   describe('mirror enables ghost-free thread switch', () => {
     it('after writing to active, switching away preserves the same data without snapshotActive race', () => {
-      useChatStore.getState().setThreadCatInvocation(ACTIVE_TID, 'opus', { invocationId: 'inv-1' });
+      useChatStore.getState().setThreadAgentInvocation(ACTIVE_TID, 'opus', { invocationId: 'inv-1' });
       useChatStore.getState().addThreadActiveInvocation(ACTIVE_TID, 'inv-1', 'opus', 'execute');
       useChatStore.getState().setThreadLoading(ACTIVE_TID, true);
 
       // Mirror invariant means threadStates already has the truth — switching is a no-op for data fidelity
       const beforeSwitch = useChatStore.getState().threadStates[ACTIVE_TID];
-      expect(beforeSwitch?.catInvocations?.opus?.invocationId).toBe('inv-1');
+      expect(beforeSwitch?.agentInvocations?.opus?.invocationId).toBe('inv-1');
       expect(beforeSwitch?.activeInvocations?.['inv-1']).toBeDefined();
       expect(beforeSwitch?.isLoading).toBe(true);
 
       useChatStore.getState().setCurrentThread(BG_TID);
 
       const afterSwitch = useChatStore.getState().threadStates[ACTIVE_TID];
-      expect(afterSwitch?.catInvocations?.opus?.invocationId).toBe('inv-1');
+      expect(afterSwitch?.agentInvocations?.opus?.invocationId).toBe('inv-1');
       expect(afterSwitch?.activeInvocations?.['inv-1']).toBeDefined();
       expect(afterSwitch?.isLoading).toBe(true);
     });

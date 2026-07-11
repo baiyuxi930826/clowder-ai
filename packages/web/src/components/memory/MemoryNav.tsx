@@ -108,14 +108,14 @@ export function MemoryNav({ active, initialReferrerThread = null }: MemoryNavPro
             className={`inline-flex items-center px-5 py-2.5 text-sm font-semibold transition-colors ${
               isActive
                 ? 'border-b-2 border-[var(--console-button-emphasis)] text-[var(--console-button-emphasis)]'
-                : 'text-cafe-muted hover:text-cafe-secondary'
+                : 'text-studio-muted hover:text-studio-secondary'
             }`}
           >
             {item.label}
             {item.badge != null && item.badge > 0 && (
               <span
                 data-testid="health-badge"
-                className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--semantic-warning)] px-1 text-micro font-bold leading-none text-[var(--cafe-surface)]"
+                className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--semantic-warning)] px-1 text-micro font-bold leading-none text-[var(--studio-surface)]"
               >
                 {item.badge > 99 ? '99+' : item.badge}
               </span>

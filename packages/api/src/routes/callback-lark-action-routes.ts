@@ -2,13 +2,13 @@
  * F162 Phase B: Lark/Feishu enterprise action callback routes.
  *
  * Endpoint: POST /api/callbacks/lark-action
- * Cat calls this via Skill → callback route → LarkActionService (ADR-029 Decision 2).
+ * Agent calls this via Skill → callback route → LarkActionService (ADR-029 Decision 2).
  * Supports individual actions and the feishu golden chain showcase.
  */
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import {
   type CreateBaseOpts,
   type CreateCalendarEventOpts,

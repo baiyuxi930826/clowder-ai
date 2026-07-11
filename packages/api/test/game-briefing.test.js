@@ -4,7 +4,7 @@ import {
   buildFirstWakeBriefing,
   buildRebriefing,
   buildResumeCapsule,
-} from '../dist/domains/cats/services/game/briefing.js';
+} from '../dist/domains/agents/services/game/briefing.js';
 
 function makeRuntime(overrides = {}) {
   return {
@@ -39,12 +39,12 @@ function makeRuntime(overrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'spark', role: 'hunter', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'spark', role: 'hunter', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
       { seatId: 'P7', actorType: 'human', actorId: 'you', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'night_wolf',
@@ -67,14 +67,14 @@ describe('Briefing Capsule Builder', () => {
       const result = buildFirstWakeBriefing({
         gameRuntime: rt,
         seatId: 'P1',
-        teammates: [{ catId: 'codex', seatId: 'P2' }],
+        teammates: [{ agentId: 'codex', seatId: 'P2' }],
       });
 
       assert.ok(result.includes('狼人'), 'should contain role name 狼人');
       assert.ok(result.includes('座位 1'), 'should contain own seat number');
       assert.ok(result.includes('狼队友'), 'should contain teammate section');
       assert.ok(result.includes('座位2'), 'should contain teammate seat');
-      assert.ok(result.includes('codex'), 'should contain teammate catId');
+      assert.ok(result.includes('codex'), 'should contain teammate agentId');
     });
 
     it('seer briefing does NOT include teammates', () => {
@@ -100,15 +100,15 @@ describe('Briefing Capsule Builder', () => {
       assert.ok(!result.includes('狼队友'), 'should NOT contain teammate section');
     });
 
-    it('includes cat_cafe_submit_game_action tool usage with correct params', () => {
+    it('includes agent_studio_submit_game_action tool usage with correct params', () => {
       const rt = makeRuntime();
       const result = buildFirstWakeBriefing({
         gameRuntime: rt,
         seatId: 'P1',
-        teammates: [{ catId: 'codex', seatId: 'P2' }],
+        teammates: [{ agentId: 'codex', seatId: 'P2' }],
       });
 
-      assert.ok(result.includes('cat_cafe_submit_game_action'), 'should mention the tool');
+      assert.ok(result.includes('agent_studio_submit_game_action'), 'should mention the tool');
       assert.ok(result.includes('game-test-001'), 'should include gameId');
       assert.ok(result.includes('round: 1'), 'should include round');
       assert.ok(result.includes('night_wolf'), 'should include phase');
@@ -136,12 +136,12 @@ describe('Briefing Capsule Builder', () => {
         round: 2,
         currentPhase: 'day_discuss',
         seats: [
-          { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-          { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: false, properties: {} },
-          { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-          { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
-          { seatId: 'P5', actorType: 'cat', actorId: 'spark', role: 'hunter', alive: false, properties: {} },
-          { seatId: 'P6', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+          { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+          { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: false, properties: {} },
+          { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+          { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
+          { seatId: 'P5', actorType: 'agent', actorId: 'spark', role: 'hunter', alive: false, properties: {} },
+          { seatId: 'P6', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
           { seatId: 'P7', actorType: 'human', actorId: 'you', role: 'villager', alive: true, properties: {} },
         ],
         eventLog: [
@@ -177,7 +177,7 @@ describe('Briefing Capsule Builder', () => {
         seatId: 'P1',
       });
 
-      assert.ok(result.includes('cat_cafe_submit_game_action'), 'should include tool usage');
+      assert.ok(result.includes('agent_studio_submit_game_action'), 'should include tool usage');
       assert.ok(result.includes('action: "vote"'), 'should include vote action');
     });
   });
@@ -206,7 +206,7 @@ describe('Briefing Capsule Builder', () => {
       const result = buildRebriefing({
         gameRuntime: rt,
         seatId: 'P1',
-        teammates: [{ catId: 'codex', seatId: 'P2' }],
+        teammates: [{ agentId: 'codex', seatId: 'P2' }],
       });
 
       assert.ok(result.includes('狼人'), 'should contain wolf role');
@@ -276,7 +276,7 @@ describe('Briefing Capsule Builder', () => {
         },
         seats: [
           ...makeRuntime().seats.slice(0, 6),
-          { seatId: 'P7', actorType: 'cat', actorId: 'opencode', role: 'guard', alive: true, properties: {} },
+          { seatId: 'P7', actorType: 'agent', actorId: 'opencode', role: 'guard', alive: true, properties: {} },
         ],
       });
 
@@ -304,7 +304,7 @@ describe('Briefing Capsule Builder', () => {
         },
         seats: [
           ...makeRuntime().seats.slice(0, 6),
-          { seatId: 'P7', actorType: 'cat', actorId: 'opencode', role: 'guard', alive: true, properties: {} },
+          { seatId: 'P7', actorType: 'agent', actorId: 'opencode', role: 'guard', alive: true, properties: {} },
         ],
       });
 

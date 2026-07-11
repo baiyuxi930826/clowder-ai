@@ -2,10 +2,10 @@
  * F192 E-community AC-E14: Community Eval Domain schema + filesystem loader.
  *
  * Enables community projects to register custom eval domains via YAML without
- * forking Clowder AI core. Community domains use relaxed validation:
+ * forking Agent Studio core. Community domains use relaxed validation:
  * - domainId: any `eval:<lowercase-slug>` (not restricted to internal enum)
  * - sourceAdapter: must be `community-custom` (not internal adapter names)
- * - handoffTargetResolver: optional (community may not have Clowder AI feature threads)
+ * - handoffTargetResolver: optional (community may not have Agent Studio feature threads)
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -30,9 +30,9 @@ const communityEvalDomainEntrySchema = z.object({
   /** System thread ID for this domain's eval context. */
   systemThreadId: z.string().min(1),
 
-  /** Assigned evaluator cat. */
-  evalCat: z.object({
-    catId: z.string().min(1),
+  /** Assigned evaluator agent. */
+  evalAgent: z.object({
+    agentId: z.string().min(1),
     handle: z.string().min(1),
     model: z.string().min(1),
   }),
@@ -53,11 +53,11 @@ const communityEvalDomainEntrySchema = z.object({
   /** Legacy task IDs to sunset (typically empty for new community domains). */
   legacyScheduledTaskIds: z.array(z.string()).default([]),
 
-  /** Optional: community domains may not have Clowder AI feature thread targets. */
+  /** Optional: community domains may not have Agent Studio feature thread targets. */
   handoffTargetResolver: z
     .object({
       featureId: z.string().min(1),
-      ownerCatId: z.string().min(1),
+      ownerAgentId: z.string().min(1),
       threadLookup: z.literal('feature-thread'),
     })
     .optional(),

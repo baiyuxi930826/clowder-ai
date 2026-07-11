@@ -76,7 +76,7 @@ describe('F156 Phase B-1: Terminal WS Origin Security', () => {
   it('AC-B1a: rejects terminal session WS from evil origin', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/sessions/test/ws', {
       origin: 'https://evil.example',
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, false, 'Evil origin WS must not upgrade');
     assert.strictEqual(result.statusCode, 403, 'Should get 403 Forbidden');
@@ -85,7 +85,7 @@ describe('F156 Phase B-1: Terminal WS Origin Security', () => {
   it('AC-B1a: rejects agent-pane WS from evil origin', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/agent-panes/test-pane/ws?worktreeId=wt-1', {
       origin: 'https://evil.example',
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, false, 'Evil origin WS must not upgrade');
     assert.strictEqual(result.statusCode, 403, 'Should get 403 Forbidden');
@@ -94,7 +94,7 @@ describe('F156 Phase B-1: Terminal WS Origin Security', () => {
   it('AC-B1a: allows WS from localhost:3003', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/sessions/test/ws', {
       origin: 'http://localhost:3003',
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, true, 'Legitimate origin should upgrade');
     // D-1: handler closes 4001 (no session cookie) — proves Origin was accepted
@@ -104,14 +104,14 @@ describe('F156 Phase B-1: Terminal WS Origin Security', () => {
   it('AC-B1a: allows WS from 127.0.0.1 loopback', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/sessions/test/ws', {
       origin: 'http://127.0.0.1:5173',
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, true, 'Loopback origin should upgrade');
   });
 
   it('AC-B1a: allows WS with no origin (non-browser client)', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/sessions/test/ws', {
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, true, 'No-origin should upgrade');
   });
@@ -119,7 +119,7 @@ describe('F156 Phase B-1: Terminal WS Origin Security', () => {
   it('AC-B1a: rejects private network origin by default', async () => {
     const result = await attemptWsUpgrade(port, '/api/terminal/sessions/test/ws', {
       origin: 'http://192.168.1.200:8080',
-      'x-cat-cafe-user': 'default-user',
+      'x-agent-studio-user': 'default-user',
     });
     assert.strictEqual(result.upgraded, false, 'Private network should be rejected');
     assert.strictEqual(result.statusCode, 403);

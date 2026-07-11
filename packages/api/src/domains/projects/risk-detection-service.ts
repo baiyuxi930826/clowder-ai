@@ -1,4 +1,4 @@
-import type { IntentCard, RiskDetectionResult } from '@cat-cafe/shared';
+import type { IntentCard, RiskDetectionResult } from '@agent-studio/shared';
 
 const HOLLOW_VERBS = /\b(improve|optimize|enhance|support|manage|ensure|streamline|facilitate|leverage|utilize)\b/i;
 const SYSTEM_ACTORS = /^(the system|system|n\/a|none|tbd|)$/i;

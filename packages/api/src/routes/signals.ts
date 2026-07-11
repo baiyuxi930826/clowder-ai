@@ -1,4 +1,4 @@
-import { SignalArticleStatusSchema, type SignalTier } from '@cat-cafe/shared';
+import { SignalArticleStatusSchema, type SignalTier } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { loadSignalSources, resolveSignalPaths, saveSignalSources } from '../domains/signals/config/sources-loader.js';
@@ -96,7 +96,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/inbox', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = listInboxQuerySchema.safeParse(request.query);
@@ -118,7 +118,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/articles/:id', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const params = request.params as { id?: string };
@@ -138,7 +138,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/articles/by-url', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = articleByUrlQuerySchema.safeParse(request.query);
@@ -158,7 +158,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/search', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = searchQuerySchema.safeParse(request.query);
@@ -182,7 +182,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.patch('/api/signals/articles/:id', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const params = request.params as { id?: string };
@@ -208,7 +208,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.post('/api/signals/articles/:id/enrich', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const params = request.params as { id?: string };
@@ -228,7 +228,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/sources', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const config = await loadSignalSources(paths);
@@ -237,7 +237,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.patch('/api/signals/sources/:id', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const params = request.params as { id?: string };
@@ -294,7 +294,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.post('/api/signals/sources/:id/fetch', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const params = request.params as { id?: string };
@@ -331,7 +331,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.get('/api/signals/stats', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     return articleQuery.getStats();
@@ -339,7 +339,7 @@ export const signalsRoutes: FastifyPluginAsync<SignalsRoutesOptions> = async (ap
 
   app.post('/api/signals/backfill', async (request, reply) => {
     if (!requireIdentity(request, reply)) {
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const body = z.object({ source: z.string().min(1) }).safeParse(request.body);

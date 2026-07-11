@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
-import { A2AAgentService } from '../dist/domains/cats/services/agents/providers/A2AAgentService.js';
+import { createAgentId } from '@agent-studio/shared';
+import { A2AAgentService } from '../dist/domains/agents/services/agents/providers/A2AAgentService.js';
 import {
   extractTextFromParts,
   transformA2ATaskToMessages,
-} from '../dist/domains/cats/services/agents/providers/a2a-event-transform.js';
+} from '../dist/domains/agents/services/agents/providers/a2a-event-transform.js';
 
-const TEST_CAT_ID = createCatId('test-a2a');
+const TEST_CAT_ID = createAgentId('test-a2a');
 
 // ─── Event Transform Tests ───────────────────────────────────
 
@@ -106,7 +106,7 @@ function mockFetchRpcError(code, message) {
 describe('A2AAgentService', () => {
   it('yields session_init + text + done for completed task', async () => {
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: mockFetch({
         id: 'task-1',
@@ -128,7 +128,7 @@ describe('A2AAgentService', () => {
 
   it('yields error for HTTP failure', async () => {
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: mockFetchError(500, 'Internal Server Error'),
     });
@@ -144,7 +144,7 @@ describe('A2AAgentService', () => {
 
   it('yields error for JSON-RPC error', async () => {
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: mockFetchRpcError(-32600, 'Invalid request'),
     });
@@ -160,7 +160,7 @@ describe('A2AAgentService', () => {
 
   it('yields error for network failure', async () => {
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: async () => {
         throw new Error('ECONNREFUSED');
@@ -179,7 +179,7 @@ describe('A2AAgentService', () => {
   it('sends Authorization header when apiKey configured', async () => {
     let capturedHeaders;
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local', apiKey: 'test-key-123' },
       fetchFn: async (_url, init) => {
         capturedHeaders = init.headers;
@@ -199,7 +199,7 @@ describe('A2AAgentService', () => {
   it('sends correct JSON-RPC body', async () => {
     let capturedBody;
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: async (_url, init) => {
         capturedBody = JSON.parse(init.body);
@@ -222,7 +222,7 @@ describe('A2AAgentService', () => {
   it('respects caller abort signal for cancellation', async () => {
     const controller = new AbortController();
     const service = new A2AAgentService({
-      catId: TEST_CAT_ID,
+      agentId: TEST_CAT_ID,
       config: { url: 'http://mock.local' },
       fetchFn: async (_url, init) => {
         // Simulate slow response — abort before it completes

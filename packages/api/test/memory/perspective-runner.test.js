@@ -7,8 +7,8 @@ function basePlan(steps) {
     id: 'F209/f209-phase-d-orientation',
     title: 'F209 Phase D Orientation',
     featureIds: ['F209'],
-    ownerCatId: 'codex',
-    intent: 'Orient a fresh cat on F209 Phase D evidence.',
+    ownerAgentId: 'codex',
+    intent: 'Orient a fresh agent on F209 Phase D evidence.',
     steps,
     outputPolicy: {
       storesResults: false,
@@ -21,7 +21,7 @@ function basePlan(steps) {
 function evidenceItem(
   anchor,
   index,
-  drillDown = { tool: 'cat_cafe_read_file_slice', params: { path: `docs/${index}.md` }, hint: 'Read source' },
+  drillDown = { tool: 'agent_studio_read_file_slice', params: { path: `docs/${index}.md` }, hint: 'Read source' },
 ) {
   return {
     anchor,
@@ -65,8 +65,8 @@ describe('PerspectiveRunner', () => {
       },
     ]);
 
-    await runner.run(plan, { actorCatId: 'codex' });
-    await runner.run(plan, { actorCatId: 'codex' });
+    await runner.run(plan, { actorAgentId: 'codex' });
+    await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.equal(searchCalls, 2);
   });
@@ -110,11 +110,11 @@ describe('PerspectiveRunner', () => {
       },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.equal(run.planId, 'F209/f209-phase-d-orientation');
     assert.equal(run.runId, 'run-fixed');
-    assert.equal(run.actorCatId, 'codex');
+    assert.equal(run.actorAgentId, 'codex');
     assert.equal(run.startedAt, '2026-05-24T00:00:00.000Z');
     assert.equal(run.steps[0].id, 'search-f209');
     assert.equal(run.steps[0].hitCount, 2);
@@ -124,7 +124,7 @@ describe('PerspectiveRunner', () => {
     assert.equal(run.candidateAnchors.length, 2);
     assert.equal(run.candidateAnchors[0].anchor, 'doc:first');
     assert.equal(run.candidateAnchors[0].sourceStepId, 'search-f209');
-    assert.equal(run.candidateAnchors[0].drillDown.tool, 'cat_cafe_read_file_slice');
+    assert.equal(run.candidateAnchors[0].drillDown.tool, 'agent_studio_read_file_slice');
     assert.equal(run.openedAnchors.length, 1);
     assert.equal(run.openedAnchors[0].anchor, 'doc:first');
     assert.equal(run.openedAnchors[0].status, 'opened');
@@ -152,7 +152,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-three', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 3 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.deepEqual(opened, ['doc:1', 'doc:2', 'doc:3']);
     assert.equal(run.steps[1].openedCount, 3);
@@ -179,7 +179,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-after-graph', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 1 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.deepEqual(opened, []);
     assert.equal(run.openedAnchors.length, 0);
@@ -205,7 +205,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-graph', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 1 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.deepEqual(opened, ['doc:from-graph']);
     assert.equal(run.candidateAnchors.length, 1);
@@ -237,7 +237,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-graph-candidates', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 2 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.deepEqual(opened, [
       { anchor: 'doc:first', title: 'First graph hit', rank: 1 },
@@ -266,7 +266,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-unsupported', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 1 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.equal(run.runId, 'run-warning');
     assert.equal(run.steps[1].status, 'warning');
@@ -294,7 +294,7 @@ describe('PerspectiveRunner', () => {
       { id: 'open-returned-unsupported', type: 'open_anchor', source: 'previous_step', selector: 'top', maxOpen: 1 },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.equal(run.runId, 'run-returned-warning');
     assert.equal(run.steps[1].status, 'warning');
@@ -323,7 +323,7 @@ describe('PerspectiveRunner', () => {
       { id: 'resolve-failing', type: 'graph_resolve', anchor: 'F209' },
     ]);
 
-    const run = await runner.run(plan, { actorCatId: 'codex' });
+    const run = await runner.run(plan, { actorAgentId: 'codex' });
 
     assert.equal(run.runId, 'run-graph-warning');
     assert.equal(run.steps[0].status, 'ok');

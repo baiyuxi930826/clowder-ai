@@ -48,7 +48,7 @@ function makeTextFrame(opts = {}) {
     userid = 'user_001',
     chatid = '',
     msgid = 'msg_001',
-    content = 'Hello cat!',
+    content = 'Hello agent!',
   } = opts;
   return {
     headers: { req_id: reqId },
@@ -80,7 +80,7 @@ describe('WeComBotAdapter', () => {
       const result = makeAdapter().parseEvent(makeTextFrame());
       assert.ok(result);
       assert.equal(result.chatId, 'user_001');
-      assert.equal(result.text, 'Hello cat!');
+      assert.equal(result.text, 'Hello agent!');
       assert.equal(result.messageId, 'msg_001');
       assert.equal(result.senderId, 'user_001');
       assert.equal(result.chatType, 'p2p');
@@ -275,7 +275,7 @@ describe('WeComBotAdapter', () => {
       const frame = makeTextFrame({
         chattype: 'group',
         chatid: 'grp_002',
-        content: '@布偶猫 hello world',
+        content: '@Lead Architect hello world',
       });
       const result = makeAdapter().parseEvent(frame);
       assert.ok(result);
@@ -499,26 +499,26 @@ describe('WeComBotAdapter', () => {
         calls.push({ chatId, body });
       });
 
-      await adapter.sendReply('user_001', 'Hello from cat!');
+      await adapter.sendReply('user_001', 'Hello from agent!');
       assert.equal(calls.length, 1);
       assert.equal(calls[0].chatId, 'user_001');
       assert.equal(calls[0].body.msgtype, 'markdown');
-      assert.equal(calls[0].body.markdown.content, 'Hello from cat!');
+      assert.equal(calls[0].body.markdown.content, 'Hello from agent!');
     });
   });
 
   // ── AC-B2: sendRichMessage ──
   describe('sendRichMessage()', () => {
-    it('sends markdown with cat display name', async () => {
+    it('sends markdown with agent display name', async () => {
       const adapter = makeAdapter();
       const calls = [];
       adapter._injectSendMessage(async (chatId, body) => {
         calls.push({ chatId, body });
       });
 
-      await adapter.sendRichMessage('user_001', 'Rich text content', [], '布偶猫');
+      await adapter.sendRichMessage('user_001', 'Rich text content', [], 'Lead Architect');
       assert.equal(calls.length, 1);
-      assert.ok(calls[0].body.markdown.content.includes('布偶猫'));
+      assert.ok(calls[0].body.markdown.content.includes('Lead Architect'));
       assert.ok(calls[0].body.markdown.content.includes('Rich text content'));
     });
   });
@@ -533,13 +533,13 @@ describe('WeComBotAdapter', () => {
       });
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Hello world',
         origin: 'direct',
       };
       await adapter.sendFormattedReply('user_001', envelope);
       assert.equal(calls.length, 1);
-      assert.ok(calls[0].body.markdown.content.includes('🐱 布偶猫'));
+      assert.ok(calls[0].body.markdown.content.includes('▶ Lead Architect'));
       assert.ok(calls[0].body.markdown.content.includes('Hello world'));
     });
 
@@ -551,7 +551,7 @@ describe('WeComBotAdapter', () => {
       });
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Callback message',
         origin: 'callback',
       };
@@ -568,7 +568,7 @@ describe('WeComBotAdapter', () => {
       });
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         subtitle: 'Subtitle text',
         body: 'Body',
         origin: 'direct',
@@ -585,7 +585,7 @@ describe('WeComBotAdapter', () => {
       });
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         body: 'Body',
         footer: 'Footer text',
         origin: 'direct',

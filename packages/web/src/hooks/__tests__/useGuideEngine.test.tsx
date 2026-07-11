@@ -16,7 +16,7 @@ const FLOW: OrchestrationFlow = {
   name: 'Add Member',
   steps: [
     { id: 'step-1', target: 'hub.trigger', tips: 'Open hub', advance: 'click' },
-    { id: 'step-2', target: 'cats.add-member', tips: 'Add member', advance: 'click' },
+    { id: 'step-2', target: 'agents.add-member', tips: 'Add member', advance: 'click' },
   ],
 };
 
@@ -32,7 +32,7 @@ const FLOW_2: OrchestrationFlow = {
 const BOOTCAMP_FLOW: OrchestrationFlow = {
   id: 'bootcamp-add-teammate',
   name: 'Bootcamp Add Teammate',
-  steps: [{ id: 'step-1', target: 'cats.add-member', tips: 'Add teammate', advance: 'click' }],
+  steps: [{ id: 'step-1', target: 'agents.add-member', tips: 'Add teammate', advance: 'click' }],
 };
 
 function Harness() {

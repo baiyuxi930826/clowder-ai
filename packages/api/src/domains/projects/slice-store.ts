@@ -1,8 +1,8 @@
 /**
  * F076: SliceStore — in-memory store for Stage 4 slice planning
  */
-import type { CreateSliceInput, Slice, SliceType, UpdateSliceInput } from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+import type { CreateSliceInput, Slice, SliceType, UpdateSliceInput } from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export class SliceStore {
   private readonly slices = new Map<string, Slice>();

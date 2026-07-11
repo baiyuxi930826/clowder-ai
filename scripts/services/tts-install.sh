@@ -29,11 +29,11 @@ tts_install_arm64_warmup() {
 
   local warmup_voice="${TTS_WARMUP_VOICE:-zm_yunjian}"
   local warmup_dir
-  warmup_dir="$(mktemp -d "${TMPDIR:-/tmp}/cat-cafe-tts-warmup.XXXXXX")"
+  warmup_dir="$(mktemp -d "${TMPDIR:-/tmp}/agent-studio-tts-warmup.XXXXXX")"
   local hf_proxy_env=()
-  if [ -n "${_CATCAFE_HF_PROXY_FOR_DOWNLOAD:-}" ]; then
-    hf_proxy_env=(env "HTTP_PROXY=${_CATCAFE_HF_PROXY_FOR_DOWNLOAD}" "HTTPS_PROXY=${_CATCAFE_HF_PROXY_FOR_DOWNLOAD}")
-    echo "  Using HF proxy for TTS voice warmup: ${_CATCAFE_HF_PROXY_FOR_DOWNLOAD}"
+  if [ -n "${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD:-}" ]; then
+    hf_proxy_env=(env "HTTP_PROXY=${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD}" "HTTPS_PROXY=${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD}")
+    echo "  Using HF proxy for TTS voice warmup: ${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD}"
   fi
 
   echo "  Pre-warming TTS runtime assets: model=${TTS_MODEL} voice=${warmup_voice} ..."
@@ -76,7 +76,7 @@ tts_install_non_arm64_extras() {
       echo "  Installing piper-tts and downloading offline voice model: $voice ..."
       pip install --quiet piper-tts
 
-      local piper_dir="${CAT_CAFE_HOME}/piper-models"
+      local piper_dir="${AGENT_STUDIO_HOME}/piper-models"
       mkdir -p "$piper_dir"
 
       local base

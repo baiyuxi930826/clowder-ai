@@ -12,15 +12,15 @@ describe('external runtime session MCP tools', () => {
   beforeEach(() => {
     originalEnv = { ...process.env };
     originalFetch = globalThis.fetch;
-    tempDir = mkdtempSync(join(tmpdir(), 'cat-cafe-mcp-external-runtime-'));
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
-    process.env.CAT_CAFE_USER_ID = 'user-1';
-    process.env.CAT_CAFE_CAT_ID = 'antig-opus';
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-    delete process.env.CAT_CAFE_AGENT_KEY_FILE;
-    delete process.env.CAT_CAFE_AGENT_KEY_FILES;
+    tempDir = mkdtempSync(join(tmpdir(), 'agent-studio-mcp-external-runtime-'));
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_USER_ID = 'user-1';
+    process.env.AGENT_STUDIO_CAT_ID = 'antig-opus';
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_FILES;
   });
 
   afterEach(() => {
@@ -37,7 +37,7 @@ describe('external runtime session MCP tools', () => {
   test('register tool posts the callback route with the selected agent-key header', async () => {
     const keyFile = join(tempDir, 'antig-opus.key');
     writeFileSync(keyFile, 'secret-antig-opus\n', 'utf-8');
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
     let capturedUrl;
     let capturedOptions;
     globalThis.fetch = async (url, options) => {
@@ -56,10 +56,10 @@ describe('external runtime session MCP tools', () => {
       runtime: 'antigravity-desktop',
       runtimeSessionId: 'cascade-1',
       runtimeConversationId: 'conversation-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       model: 'claude-opus-4-6',
       startedAt: 1000,
-      agentKeyCatId: 'antig-opus',
+      agentKeyAgentId: 'antig-opus',
     });
 
     assert.equal(result.isError, undefined);
@@ -67,16 +67,16 @@ describe('external runtime session MCP tools', () => {
     assert.equal(capturedOptions.headers['x-agent-key-secret'], 'secret-antig-opus');
     const body = JSON.parse(capturedOptions.body);
     assert.equal(body.runtimeSessionId, 'cascade-1');
-    assert.equal(body.catId, 'antig-opus');
-    assert.equal(body.agentKeyCatId, undefined, 'sidecar selector must not be sent to the API body');
+    assert.equal(body.agentId, 'antig-opus');
+    assert.equal(body.agentKeyAgentId, undefined, 'sidecar selector must not be sent to the API body');
   });
 
   test('register tool uses agent-key auth even when invocation credentials are present', async () => {
     const keyFile = join(tempDir, 'antig-opus.key');
     writeFileSync(keyFile, 'secret-antig-opus\n', 'utf-8');
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
-    process.env.CAT_CAFE_INVOCATION_ID = 'inv-active';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'tok-active';
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'inv-active';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'tok-active';
     let capturedOptions;
     globalThis.fetch = async (_url, options) => {
       capturedOptions = options;
@@ -93,10 +93,10 @@ describe('external runtime session MCP tools', () => {
       runtime: 'antigravity-desktop',
       runtimeSessionId: 'cascade-1',
       runtimeConversationId: 'conversation-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       model: 'claude-opus-4-6',
       startedAt: 1000,
-      agentKeyCatId: 'antig-opus',
+      agentKeyAgentId: 'antig-opus',
     });
 
     assert.equal(result.isError, undefined);
@@ -105,8 +105,8 @@ describe('external runtime session MCP tools', () => {
     assert.equal(capturedOptions.headers['x-callback-token'], undefined);
   });
 
-  test('register tool fails closed when shared agent-key files need agentKeyCatId', async () => {
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': join(tempDir, 'missing.key') });
+  test('register tool fails closed when shared agent-key files need agentKeyAgentId', async () => {
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': join(tempDir, 'missing.key') });
     let fetchCalled = false;
     globalThis.fetch = async () => {
       fetchCalled = true;
@@ -117,14 +117,14 @@ describe('external runtime session MCP tools', () => {
     const result = await handleRegisterExternalRuntimeSession({
       runtime: 'antigravity-desktop',
       runtimeSessionId: 'cascade-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       model: 'claude-opus-4-6',
       startedAt: 1000,
     });
 
     assert.equal(result.isError, true);
     assert.equal(fetchCalled, false);
-    assert.match(result.content[0].text, /agentKeyCatId/);
+    assert.match(result.content[0].text, /agentKeyAgentId/);
   });
 
   test('list/read tools use user identity headers and no callback credentials', async () => {
@@ -141,7 +141,7 @@ describe('external runtime session MCP tools', () => {
               threadId: 'external-runtime:antigravity-desktop:user-1',
               runtimeSessionId: 'cascade-1',
               runtimeConversationId: 'conversation-1',
-              catId: 'antig-opus',
+              agentId: 'antig-opus',
               model: 'claude-opus-4-6',
               lastObservedAt: 2000,
               binding: { mode: 'orphan_anchor' },
@@ -157,7 +157,7 @@ describe('external runtime session MCP tools', () => {
     );
     const listResult = await handleListExternalRuntimeSessions({
       runtime: 'antigravity-desktop',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       limit: 10,
     });
     const readResult = await handleReadExternalRuntimeSession({ sessionId: 'session-1' });
@@ -166,9 +166,9 @@ describe('external runtime session MCP tools', () => {
     assert.equal(readResult.isError, undefined);
     assert.ok(calls[0].url.includes('/api/external-runtime-sessions?'));
     assert.ok(calls[0].url.includes('runtime=antigravity-desktop'));
-    assert.ok(calls[0].url.includes('catId=antig-opus'));
-    assert.equal(calls[0].headers['x-cat-cafe-user'], 'user-1');
-    assert.equal(calls[0].headers['x-cat-id'], 'antig-opus');
+    assert.ok(calls[0].url.includes('agentId=antig-opus'));
+    assert.equal(calls[0].headers['x-agent-studio-user'], 'user-1');
+    assert.equal(calls[0].headers['x-agent-id'], 'antig-opus');
     assert.equal(calls[0].headers['x-invocation-id'], undefined);
     assert.equal(calls[1].url, 'http://127.0.0.1:3004/api/external-runtime-sessions/session-1');
   });

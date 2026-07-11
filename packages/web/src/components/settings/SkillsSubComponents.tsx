@@ -156,7 +156,7 @@ export function SkillRow({
 }
 
 /**
- * F228: Per-mount-point toggles — replaces legacy per-cat toggles.
+ * F228: Per-mount-point toggles — replaces legacy per-agent toggles.
  *
  * Toggle state = config intent (mountPaths), NOT filesystem reality (mounts).
  * When a mount point is in mountPaths but not actually mounted (e.g. conflict),
@@ -291,11 +291,11 @@ export function SkillsScopeTabs({
             className={`inline-flex items-center px-5 py-2.5 text-sm font-semibold transition-colors ${
               active
                 ? 'border-b-2 border-[var(--console-button-emphasis)] text-[var(--console-button-emphasis)]'
-                : 'text-cafe-muted hover:text-cafe-secondary'
+                : 'text-studio-muted hover:text-studio-secondary'
             }`}
           >
             {tab.label}
-            <span className={`ml-1 text-xs ${active ? 'opacity-80' : 'text-cafe-muted'}`}>{tab.count}</span>
+            <span className={`ml-1 text-xs ${active ? 'opacity-80' : 'text-studio-muted'}`}>{tab.count}</span>
           </button>
         );
       })}
@@ -305,13 +305,13 @@ export function SkillsScopeTabs({
 
 export function SkillsFilterToolbar({
   categories,
-  activeCategory,
+  activeAgentegory,
   onCategoryChange,
   query,
   onQueryChange,
 }: {
   categories: string[];
-  activeCategory: string;
+  activeAgentegory: string;
   onCategoryChange: (c: string) => void;
   query: string;
   onQueryChange: (q: string) => void;
@@ -319,7 +319,7 @@ export function SkillsFilterToolbar({
   const categoryTabs = categories.map((c) => ({ key: c, label: c }));
   return (
     <SettingsToolbar>
-      <SettingsFilterTabs tabs={categoryTabs} activeKey={activeCategory} onTabChange={onCategoryChange} />
+      <SettingsFilterTabs tabs={categoryTabs} activeKey={activeAgentegory} onTabChange={onCategoryChange} />
       <SettingsSearchInput
         icon={<HubIcon name="search" className="h-3.5 w-3.5" />}
         value={query}

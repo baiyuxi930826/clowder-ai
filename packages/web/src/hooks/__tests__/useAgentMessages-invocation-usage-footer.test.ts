@@ -30,9 +30,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -54,9 +54,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -131,10 +131,10 @@ describe('F230 footer-parity: invocation_usage → setMessageMetadata (active pa
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'sonnet',
+          agentId: 'sonnet',
           usage: { inputTokens: 0, outputTokens: 1042, cacheReadTokens: 55932 },
           model: 'claude-sonnet-4-6',
           provider: 'claude_interactive_pty',
@@ -176,10 +176,10 @@ describe('F230 footer-parity: invocation_usage → setMessageMetadata (active pa
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'opus',
+          agentId: 'opus',
           usage: { inputTokens: 100, outputTokens: 50 },
           // no model, no provider
         }),

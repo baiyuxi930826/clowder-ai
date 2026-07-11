@@ -14,12 +14,12 @@ let detectTextFrustration, FRUSTRATION_KEYWORDS, TEXT_FRUSTRATION_THRESHOLD;
 let shouldTrigger, resetDedup;
 
 beforeEach(async () => {
-  const keywords = await import('../../dist/domains/cats/services/frustration/text-frustration-keywords.js');
+  const keywords = await import('../../dist/domains/agents/services/frustration/text-frustration-keywords.js');
   detectTextFrustration = keywords.detectTextFrustration;
   FRUSTRATION_KEYWORDS = keywords.FRUSTRATION_KEYWORDS;
   TEXT_FRUSTRATION_THRESHOLD = keywords.TEXT_FRUSTRATION_THRESHOLD;
 
-  const detector = await import('../../dist/domains/cats/services/frustration/FrustrationDetector.js');
+  const detector = await import('../../dist/domains/agents/services/frustration/FrustrationDetector.js');
   shouldTrigger = detector.shouldTrigger;
   resetDedup = detector.resetDedup;
   resetDedup();
@@ -131,7 +131,7 @@ describe('F222 Phase B: buildFrustrationIssueCard — text_frustration', () => {
   let buildFrustrationIssueCard;
 
   beforeEach(async () => {
-    const cardBuilder = await import('../../dist/domains/cats/services/frustration/frustration-card-builder.js');
+    const cardBuilder = await import('../../dist/domains/agents/services/frustration/frustration-card-builder.js');
     buildFrustrationIssueCard = cardBuilder.buildFrustrationIssueCard;
   });
 
@@ -141,7 +141,7 @@ describe('F222 Phase B: buildFrustrationIssueCard — text_frustration', () => {
       status: 'draft',
       threadId: 't1',
       userId: 'u1',
-      catId: 'cat-test',
+      agentId: 'agent-test',
       signalType: 'text_frustration',
       signalDetail: { matchedKeywords: ['不对', '错了'], matchCount: 2 },
       context: { recentMessages: [] },

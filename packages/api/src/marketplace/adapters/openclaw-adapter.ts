@@ -4,7 +4,7 @@ import type {
   MarketplaceArtifactKind,
   MarketplaceSearchQuery,
   MarketplaceSearchResult,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 
 export interface OpenClawCatalogEntry {
   id: string;
@@ -34,7 +34,7 @@ export class OpenClawMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async search(query: MarketplaceSearchQuery): Promise<MarketplaceSearchResult[]> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const q = query.query.toLowerCase();
     return catalog
       .filter(
@@ -45,7 +45,7 @@ export class OpenClawMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async buildInstallPlan(artifactId: string): Promise<InstallPlan> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const entry = catalog.find((e) => e.id === artifactId);
     if (!entry) throw new Error(`OpenClaw artifact "${artifactId}" not found`);
 
@@ -76,7 +76,7 @@ export class OpenClawMarketplaceAdapter implements MarketplaceAdapter {
     };
   }
 
-  private async getCatalog(): Promise<OpenClawCatalogEntry[]> {
+  private async getAgentalog(): Promise<OpenClawCatalogEntry[]> {
     if (!this.cachedCatalog) {
       this.cachedCatalog = await this.catalogLoader();
     }

@@ -8,9 +8,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { InvocationTracker } from '../dist/domains/cats/services/agents/invocation/InvocationTracker.js';
-import { InvocationRecordStore } from '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { InvocationTracker } from '../dist/domains/agents/services/agents/invocation/InvocationTracker.js';
+import { InvocationRecordStore } from '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { invocationsRoutes } from '../dist/routes/invocations.js';
 
 function createMockSocketManager() {
@@ -29,10 +29,10 @@ function createTrackingRouter(options = {}) {
   return {
     routeExecution: async function* (_userId, _msg, _threadId, _userMsgId, _cats, _intent, _opts) {
       if (shouldThrow) throw new Error('Boom');
-      yield { type: 'text', catId: 'opus', content: 'ok', timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'ok', timestamp: Date.now() };
     },
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute', explicit: false, promptTags: [] },
     }),
     async ackCollectedCursors(userId, threadId, boundaries) {
@@ -52,8 +52,8 @@ async function setupScenario(router, status = 'failed') {
 
   const storedMsg = messageStore.append({
     userId: 'user-1',
-    catId: null,
-    content: '@布偶猫 cursor test',
+    agentId: null,
+    content: '@Lead Architect cursor test',
     mentions: ['opus'],
     timestamp: Date.now(),
     threadId: 'thread-c',
@@ -62,7 +62,7 @@ async function setupScenario(router, status = 'failed') {
   const createResult = invocationRecordStore.create({
     threadId: 'thread-c',
     userId: 'user-1',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     idempotencyKey: `key-cursor-${Date.now()}`,
   });
@@ -137,10 +137,10 @@ describe('ADR-008 S3: cursor deferred ack', () => {
     const captureRouter = {
       routeExecution: async function* (_u, _m, _t, _mid, _cats, _intent, opts) {
         capturedOpts = opts;
-        yield { type: 'text', catId: 'opus', content: 'cap', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'cap', timestamp: Date.now() };
       },
       resolveTargetsAndIntent: async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute', explicit: false, promptTags: [] },
       }),
       async ackCollectedCursors() {},

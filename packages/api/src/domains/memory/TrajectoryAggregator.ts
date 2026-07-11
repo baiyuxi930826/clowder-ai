@@ -9,7 +9,7 @@ const FILE_TOOLS_MODIFY = new Set(['Edit', 'Write']);
 interface MinimalEvent {
   invocationId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   toolName: string;
   timestamp: number;
   summary: Record<string, unknown>;
@@ -25,7 +25,7 @@ export class TrajectoryAggregator {
     );
     this.insertTrajectory = db.prepare(`
       INSERT OR IGNORE INTO task_trajectories
-        (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+        (trajectory_id, invocation_id, thread_id, agent_id, task_context,
          search_event_ids_json, files_read_json, files_modified_json,
          output_verified, output_verified_signals_json,
          total_token_cost, duration, created_at, updated_at)
@@ -33,7 +33,7 @@ export class TrajectoryAggregator {
     `);
   }
 
-  aggregate(invocationId: string, threadId: string, catId: string, events: MinimalEvent[]): TaskTrajectory | null {
+  aggregate(invocationId: string, threadId: string, agentId: string, events: MinimalEvent[]): TaskTrajectory | null {
     const recallRows = this.queryRecallEvents.all(invocationId) as Array<{
       recall_id: string;
       query: string;
@@ -53,7 +53,7 @@ export class TrajectoryAggregator {
     const seenModified = new Set<string>();
 
     for (const e of events) {
-      // F200 HW-4 根因②c: Codex shell-reads (sed/nl/cat/rg) are logged as
+      // F200 HW-4 根因②c: Codex shell-reads (sed/nl/agent/rg) are logged as
       // command_execution — reuse the same parser as RecallEventCorrelator
       // (single source of truth) so trajectory filesRead matches consumption.
       if (e.toolName === 'command_execution') {
@@ -87,7 +87,7 @@ export class TrajectoryAggregator {
       trajectoryId: randomUUID(),
       invocationId,
       threadId,
-      catId,
+      agentId,
       taskContext,
       searchEventIds,
       filesRead,
@@ -106,7 +106,7 @@ export class TrajectoryAggregator {
       trajectory.trajectoryId,
       trajectory.invocationId,
       trajectory.threadId,
-      trajectory.catId,
+      trajectory.agentId,
       trajectory.taskContext,
       JSON.stringify(trajectory.searchEventIds),
       JSON.stringify(trajectory.filesRead),

@@ -8,7 +8,7 @@ created: 2026-05-03
 
 # F186: 图书馆记忆架构（多域知识联邦）
 
-> **Status**: done | **Completed**: 2026-05-06 | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Completed**: 2026-05-06 | **Owner**: Ethan | **Priority**: P1
 
 ## Why
 
@@ -31,7 +31,7 @@ operator experience（2026-05-03）："你们得朝着图书馆发展……不�
 
 ### Architecture Diagrams
 
-面向外部读者的三张架构图（猫咖手绘风格 + 文字图例）：
+面向外部读者的三张架构图（智能体工作台手绘风格 + 文字图例）：
 
 #### 图 1：联邦全景图
 
@@ -40,10 +40,10 @@ operator experience（2026-05-03）："你们得朝着图书馆发展……不�
 | 图元 | 含义 |
 |------|------|
 | **LibraryCatalog**（顶部柜台） | Collection 注册表，只存元数据和路由策略，不存知识正文 |
-| **project:cat-cafe** / **global:methods**（蓝框书架） | `sensitivity: internal`，默认参与 `dimension=library` 搜索 |
+| **project:agent-studio** / **global:methods**（蓝框书架） | `sensitivity: internal`，默认参与 `dimension=library` 搜索 |
 | **world:lexander** / **domain:finance**（橙框带锁书架） | `sensitivity: private`，默认不参与 `dimension=library`，需 caller 显式 include |
 | 书架下方小抽屉 | Compiled index（`evidence.sqlite` 等），可从 truth source 重建 |
-| **LibraryResolver**（底部跑腿猫） | 联邦检索：接收 `search_evidence(query)` → fan-out 到各 Collection → RRF 聚合 → 按 collection 分组返回 |
+| **LibraryResolver**（底部跑腿智能体） | 联邦检索：接收 `search_evidence(query)` → fan-out 到各 Collection → RRF 聚合 → 按 collection 分组返回 |
 | 书架间虚线 | 安全隔离边界：Collection 之间知识不自动互通 |
 
 #### 图 2：检索流程图
@@ -78,23 +78,23 @@ F186 有两类用户，UX 不能共用一个"搜索页面"糊过去。
 
 **Persona A: operator / Library Owner（馆长）**
 
-operator不直接搜索，通过猫猫对话获取知识。operator的面是**治理驾驶舱**：
+operator不直接搜索，通过智能体对话获取知识。operator的面是**治理驾驶舱**：
 
 | 面 | 说明 |
 |------|------|
 | **Collection Catalog** | Hub 面板：所有 Collection 卡片 + 健康状态灯 + index freshness + 知识条目数 |
 | **Binding Wizard** | 对话式发起（"帮我绑定 lexander"）→ dry-run report 确认卡 → operator一键确认 |
-| **Review Queue** | Knowledge Feed 跨域版：猫猫发现的知识候选 → 选目标 Collection → owner review → materialize |
-| **Recall Audit** | 可选：看猫猫搜了什么、命中了哪些 Collection、哪些 private 被 skipped |
+| **Review Queue** | Knowledge Feed 跨域版：智能体发现的知识候选 → 选目标 Collection → owner review → materialize |
+| **Recall Audit** | 可选：看智能体搜了什么、命中了哪些 Collection、哪些 private 被 skipped |
 
-**Persona B: 猫猫 / Reader + Producer（馆员 + 读者）**
+**Persona B: 智能体 / Reader + Producer（馆员 + 读者）**
 
-猫猫通过 `search_evidence` CLI/API 透明使用图书馆，不逛 UI：
+智能体通过 `search_evidence` CLI/API 透明使用图书馆，不逛 UI：
 
 | 面 | 说明 |
 |------|------|
 | **Grouped Result** | 搜索结果按 collection 分组，每条标注 `collectionId / sensitivity / authority / reviewStatus`。private 被跳过时显示 skipped reason |
-| **Candidate Production** | 猫猫产出知识默认是 candidate，标记 `generalizable: true` → Knowledge Feed → owner review → 不自动写 truth source |
+| **Candidate Production** | 智能体产出知识默认是 candidate，标记 `generalizable: true` → Knowledge Feed → owner review → 不自动写 truth source |
 | **Drill-down** | 提供 "expand raw anchor / drill down" 快路径，跨域 anchor 可追溯到来源 Collection |
 
 **Default Recall Policy**
@@ -102,12 +102,12 @@ operator不直接搜索，通过猫猫对话获取知识。operator的面是**�
 默认 `dimension` 不是 `library`。保持 `project + global`（兼容现有 `dimension: "all"` 语义）。`dimension=library` 只在以下情况触发：
 1. operator明确要求跨域搜索
 2. 当前 thread/workspace 绑定了外部 Collection
-3. 猫猫显式指定 `collections: [...]`
-4. 当前 project recall 低置信度且猫决定扩搜
+3. 智能体显式指定 `collections: [...]`
+4. 当前 project recall 低置信度且智能体决定扩搜
 
 **Human-Browsable Layer（人类可浏览层）— GBrain 亮点学习**
 
-GBrain 拆解发现的核心 UX 差距：我们的 `evidence.sqlite` 对猫友好，但**对operator是黑盒**（拆解原话："人类可浏览层偏弱"）。GBrain 的三个"给人看"亮点：
+GBrain 拆解发现的核心 UX 差距：我们的 `evidence.sqlite` 对智能体友好，但**对operator是黑盒**（拆解原话："人类可浏览层偏弱"）。GBrain 的三个"给人看"亮点：
 
 | GBrain 亮点 | 我们怎么学 | 落在哪 |
 |-------------|-----------|--------|
@@ -121,7 +121,7 @@ GBrain 拆解发现的核心 UX 差距：我们的 `evidence.sqlite` 对猫友�
 
 ### Phase A: Collection Manifest + LibraryResolver 契约 ✅
 
-定义 Collection schema 和 manifest 格式。将现有 `IKnowledgeResolver` 泛化为支持 Collection 的联邦检索实现。至少注册 2 个 Collection：`project:cat-cafe`（现有 evidence.sqlite）+ `global:methods`（跨项目方法论）。
+定义 Collection schema 和 manifest 格式。将现有 `IKnowledgeResolver` 泛化为支持 Collection 的联邦检索实现。至少注册 2 个 Collection：`project:agent-studio`（现有 evidence.sqlite）+ `global:methods`（跨项目方法论）。
 
 关键设计：
 - LibraryCatalog 只存 collection 元数据（manifest + policy + roots），不存知识正文
@@ -149,7 +149,7 @@ Kind/Tag 推断策略（KD-12）：
 实现 Collection 绑定的安全管线：
 - Secret gate 必须在 chunk/embed 前：`bind dry-run → file inventory → secret scan → policy decision → chunk → embed → index`
 - Sensitivity gate：`private`/`restricted` Collection 默认不参与 `dimension=library`
-- Prompt injection 边界：Collection 内容不能改变猫的系统规则/工具权限/路由规则
+- Prompt injection 边界：Collection 内容不能改变智能体的系统规则/工具权限/路由规则
 - dry-run report：文件数、排除数、secret findings 计数、authority 命中统计
 
 ### Phase D: 非代码 Collection 试点 ✅
@@ -180,12 +180,12 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 ### Phase A（Collection Manifest + LibraryResolver 契约） ✅
 - [x] AC-A1: Collection manifest schema 定义完成，包含 id/name/kind/root/scanner/sensitivity/index_policy 等字段；外部 Collection 默认 `sensitivity: private`
 - [x] AC-A2: `IKnowledgeResolver` 泛化实现完成，支持跨 Collection 聚合；不新增平行 caller-facing resolver
-- [x] AC-A3: `project:cat-cafe` 和 `global:methods` 两个 Collection 注册成功
+- [x] AC-A3: `project:agent-studio` 和 `global:methods` 两个 Collection 注册成功
 - [x] AC-A4: `search_evidence` API 支持 `dimension: "library" | "collection"` + `collections?: string[]`，且不破坏既有 `scope: "docs" | "threads" | "sessions" | "all"`
 - [x] AC-A5: 跨域结果按 collection 分组标注，包含 collectionId/sensitivity/itemAuthority/reviewStatus
 - [x] AC-A6: F186 字段与 F102/F152/F163 归一：`scope`/`dimension`/`provenance`/`authority` 语义无冲突，有类型测试或契约测试覆盖
 - [x] AC-A7: `CollectionOverview` / `CollectionHealth` read-model 契约定义完成；输出标记 `derived`、`indexable: false`、`sourceAnchors: [...]`，Phase A 只含确定性统计（manifest stats / index freshness / pending review count），不含 LLM 摘要
-- [x] AC-A8: Memory Hub Catalog 骨架页上线，展示 `project:cat-cafe` 和 `global:methods` 的 Overview Lens + Health Card（数据来自 AC-A7 read-model）
+- [x] AC-A8: Memory Hub Catalog 骨架页上线，展示 `project:agent-studio` 和 `global:methods` 的 Overview Lens + Health Card（数据来自 AC-A7 read-model）
 - [x] AC-A9: Private recall redaction boundary — private Collection 命中时，query + snippet + tool_result 在**所有持久化层**（thread/session transcript、IndexBuilder threads scope 索引、evidence passages、Overview Lens read-model）redacted 为 metadata-only（`collectionId + hit_count + sensitivity`，不含正文）；RecallFeed UI 仅 owner-visible（折叠 + 展开需确认）。覆盖路径：`useRecallEvents` → `RecallFeed` UI 展示层 + `IndexBuilder` transcript → FTS/vector 索引层 + `session digest` 摘要层。**Phase A scope: query-time redaction via `redactForTranscript()` in KnowledgeResolver; Phase C scope: persistence-layer redaction in IndexBuilder/session digest/RecallFeed**
 - [x] AC-A10: Knowledge Feed approve 支持显式选择 target Collection；candidate 默认 target = 产出源 Collection；跨 Collection promote（如 `world:lexander` → `global:methods`）需 visibility-widening 二次确认 + re-scan secret。Marker schema 扩展：新增 `sourceCollectionId` / `sourceSensitivity` / `targetCollectionId` / `promoteReviewStatus` / `secretScanFingerprint` 字段，approve API 的 `targetPath` 按 `targetCollectionId` 路由（不再 hardcode 本项目 `docs/`）
 - [x] AC-A11: Collection lifecycle CRUD API 形态定义 — unbind（compiled index 默认归档到 `<dataDir>/library/.internal-archive/`，不立即删除）/ rename（历史 recall log 中 `collectionId` 引用保留旧 ID 别名映射）/ visibility change：**widening**（private→internal/public：re-scan secret + owner confirm）/ **narrowing**（internal→private：purge cached snippets + replay captures + overview projections 中该 Collection 的正文残留）
@@ -198,7 +198,7 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 ### Phase C（安全契约 + 绑定 dry-run）✅
 - [x] AC-C1: Secret scan 在 chunk/embed 之前执行，检测到 secret 时默认阻止入库
 - [x] AC-C2: `private` Collection 默认不参与 `dimension=library` 搜索
-- [x] AC-C3: 外部 Collection 内容不能注入猫的 system prompt
+- [x] AC-C3: 外部 Collection 内容不能注入智能体的 system prompt
 - [x] AC-C4: dry-run report 输出文件数/排除数/secret findings/authority 命中统计
 
 ### Phase D（非代码 Collection 试点）✅
@@ -240,7 +240,7 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 
 - **Evolved from**: F102（记忆系统 evidence.sqlite — 单域 → 多域联邦）
 - **Related**: F152（Expedition Memory — 外部项目记忆冷启动，图书馆是其上层架构）
-- **Related**: F093（Cats & U 世界引擎 — world.sqlite 是 Collection 试点候选）
+- **Related**: F093（Agents & U 世界引擎 — world.sqlite 是 Collection 试点候选）
 - **Related**: F169（Agent Memory Reflex — Memory Lens / Typed Graph 在 Phase F 对接）
 
 ## Risk
@@ -262,19 +262,19 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 | KD-4 | 跨域结果多字段返回，不拉平成单一 score | 避免高权威 ADR 在金融查询乱杀 / 金融笔记误污染项目决策 | 2026-05-03 |
 | KD-5 | Secret gate 在 chunk/embed 前执行 | embedding 吃进 secret 后删 markdown 也不能证明向量无残留 | 2026-05-03 |
 | KD-6 | 记忆是数据不是指令 — Collection 内容不能改变系统规则 | 防 prompt injection，外部 AGENTS.md/System Instructions 只作为 evidence | 2026-05-03 |
-| KD-7 | 外部 Collection 的 compiled index 必须落在 Cat Café 管理目录，不写回外部 root | 恢复隔离 + 不污染用户目录 + 安全审计可追踪 + 卸载 Collection 可清理；路径模板 `<dataDir>/library/<collectionId>/index.sqlite` | 2026-05-03 |
+| KD-7 | 外部 Collection 的 compiled index 必须落在 Agent Studio 管理目录，不写回外部 root | 恢复隔离 + 不污染用户目录 + 安全审计可追踪 + 卸载 Collection 可清理；路径模板 `<dataDir>/library/<collectionId>/index.sqlite` | 2026-05-03 |
 | KD-8 | Collection ID 格式固定为 `<kind>:<name>`，`kind` 初始枚举 `project | world | domain | research | global` | LibraryResolver 路由 key、index 路径、安全策略 dispatch 都依赖稳定命名空间 | 2026-05-03 |
 | KD-9 | F186 不重载既有 `scope`，collection 联邦维度使用 `dimension` + `collections` | 避免和现有 `scope: docs/threads/sessions/all` 冲突；`dimension: all` 保留为 project+global 兼容 alias，不等于全图书馆 | 2026-05-03 |
 | KD-10 | 新审核成熟度字段命名为 `reviewStatus`，不得复用 `provenanceTier` | 复用 F152 `provenance.tier` 表示来源类型，复用 F163 `authority` 表示知识权威，避免三套概念互相污染 | 2026-05-03 |
-| KD-11 | Phase A/B 初始 scanner allowlist 只包含 `cat-cafe-docs` / `global-methods` / `markdown-vault` | 先归一现有 F102/F152 管线；PageIndex-tree、json-store、sqlite-events 留作未来插件，不进入 MVP | 2026-05-03 |
+| KD-11 | Phase A/B 初始 scanner allowlist 只包含 `agent-studio-docs` / `global-methods` / `markdown-vault` | 先归一现有 F102/F152 管线；PageIndex-tree、json-store、sqlite-events 留作未来插件，不进入 MVP | 2026-05-03 |
 | KD-12 | Kind/Tag 推断策略三级：①目录名→kind（默认，零配置）②frontmatter `doc_kind`→kind（StructuredScanner L1）③用户 kindMap 自定义映射。Tag 从 WikiLinks `[[...]]` 提取。无信号时 kind=`uncategorized` | lexander 试点验证：349 篇全标 `research` 不合理，实际按目录已自然分了 11 类（RAG/角色卡/code 等）。目录名是用户已有的最强分类信号，比猜内容靠谱 | 2026-05-04 |
 
 ## Review Gate
 
-- Phase A: 跨猫 review（架构级，影响全局检索管线）
-- Phase B: Maine Coon (GPT-5.5) R3 + 云端 Codex review
-- Phase C: Maine Coon (GPT-5.5) R4 + 云端 Codex R7 — SecretScanner patterns, fail-closed purge, authorityCeiling propagation, statSync hardening
-- Phase D: Maine Coon (GPT-5.5) R3 + 云端 Codex review — localhost guard, manifest validation, transactional persistence
-- Phase E: Maine Coon (GPT-5.5) R3 + 云端 Codex R2 — replay limit forwarding (cloud P1), payload shape guards (R1+R2 legacy/empty captures)
-- Phase F: Maine Coon (GPT-5.5) R3 + 云端 Codex — inferCollectionId fallback (P1-1), RecallPersistenceRedactor wiring (P1-2), opaque anchor redaction (P1-3), deprecation warning routing (P2), center leak fix (R2-P1), edge dedup regression (R2-P2)
-- Owner catalog fix: Maine Coon (GPT-5.5) R2 + 云端 Codex R2 — guardian P1 (private catalog visibility), codex P1 (localhost guard on GET endpoints)
+- Phase A: 跨智能体 review（架构级，影响全局检索管线）
+- Phase B: Owen (GPT-5.5) R3 + 云端 Codex review
+- Phase C: Owen (GPT-5.5) R4 + 云端 Codex R7 — SecretScanner patterns, fail-closed purge, authorityCeiling propagation, statSync hardening
+- Phase D: Owen (GPT-5.5) R3 + 云端 Codex review — localhost guard, manifest validation, transactional persistence
+- Phase E: Owen (GPT-5.5) R3 + 云端 Codex R2 — replay limit forwarding (cloud P1), payload shape guards (R1+R2 legacy/empty captures)
+- Phase F: Owen (GPT-5.5) R3 + 云端 Codex — inferCollectionId fallback (P1-1), RecallPersistenceRedactor wiring (P1-2), opaque anchor redaction (P1-3), deprecation warning routing (P2), center leak fix (R2-P1), edge dedup regression (R2-P2)
+- Owner catalog fix: Owen (GPT-5.5) R2 + 云端 Codex R2 — guardian P1 (private catalog visibility), codex P1 (localhost guard on GET endpoints)

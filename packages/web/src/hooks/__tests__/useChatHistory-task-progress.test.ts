@@ -41,9 +41,9 @@ describe('useChatHistory task-progress hydration', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -67,7 +67,7 @@ describe('useChatHistory task-progress hydration', () => {
     apiFetchMock.mockReset();
   });
 
-  it('does not restore completed snapshots into targetCats', async () => {
+  it('does not restore completed snapshots into targetAgents', async () => {
     apiFetchMock.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/api/messages')) {
         return Promise.resolve(new Response(JSON.stringify({ messages: [], hasMore: false }), { status: 200 }));
@@ -104,11 +104,11 @@ describe('useChatHistory task-progress hydration', () => {
     });
 
     const state = useChatStore.getState();
-    expect(state.catInvocations.codex?.taskProgress?.snapshotStatus).toBe('completed');
-    expect(state.targetCats).toEqual([]);
+    expect(state.agentInvocations.codex?.taskProgress?.snapshotStatus).toBe('completed');
+    expect(state.targetAgents).toEqual([]);
   });
 
-  it('restores running snapshots into targetCats even when all tasks are completed', async () => {
+  it('restores running snapshots into targetAgents even when all tasks are completed', async () => {
     apiFetchMock.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/api/messages')) {
         return Promise.resolve(new Response(JSON.stringify({ messages: [], hasMore: false }), { status: 200 }));
@@ -141,7 +141,7 @@ describe('useChatHistory task-progress hydration', () => {
             JSON.stringify({
               queue: [],
               paused: false,
-              activeInvocations: [{ catId: 'codex', startedAt: Date.now() }],
+              activeInvocations: [{ agentId: 'codex', startedAt: Date.now() }],
             }),
             { status: 200 },
           ),
@@ -157,7 +157,7 @@ describe('useChatHistory task-progress hydration', () => {
     });
 
     const state = useChatStore.getState();
-    expect(state.catInvocations.codex?.taskProgress?.snapshotStatus).toBe('running');
-    expect(state.targetCats).toEqual(['codex']);
+    expect(state.agentInvocations.codex?.taskProgress?.snapshotStatus).toBe('running');
+    expect(state.targetAgents).toEqual(['codex']);
   });
 });

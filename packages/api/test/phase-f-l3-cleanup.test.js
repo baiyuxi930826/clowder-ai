@@ -6,7 +6,7 @@
  *
  * AC-F2 lives in mcp-server/test/phase-f-headers-only-auth.test.js — cloud
  * Codex P2 (PR #1388): API tests must not depend on mcp-server/dist
- * (clean-workspace `pnpm --filter @cat-cafe/api test` would module-not-found).
+ * (clean-workspace `pnpm --filter @agent-studio/api test` would module-not-found).
  */
 
 import assert from 'node:assert/strict';
@@ -15,12 +15,12 @@ import { beforeEach, describe, test } from 'node:test';
 describe('F174 Phase F: L3 Authority cleanup (AC-F1)', () => {
   test('AC-F1: deriveScheduleActor ignores body.createdBy when no callbackAuth', async () => {
     const { deriveScheduleActorForTest } = await import('../dist/routes/schedule.js');
-    const actor = deriveScheduleActorForTest({ headers: {}, callbackAuth: undefined }, { createdBy: 'spoofed-cat-id' });
-    assert.notEqual(actor.createdBy, 'spoofed-cat-id', 'body.createdBy must be ignored');
+    const actor = deriveScheduleActorForTest({ headers: {}, callbackAuth: undefined }, { createdBy: 'spoofed-agent-id' });
+    assert.notEqual(actor.createdBy, 'spoofed-agent-id', 'body.createdBy must be ignored');
     assert.equal(actor.createdBy, 'user', 'browser-initiated schedules use literal user');
   });
 
-  test('AC-F1: deriveScheduleActor uses callbackAuth.catId when present (verified path)', async () => {
+  test('AC-F1: deriveScheduleActor uses callbackAuth.agentId when present (verified path)', async () => {
     const { deriveScheduleActorForTest } = await import('../dist/routes/schedule.js');
     const actor = deriveScheduleActorForTest(
       {
@@ -28,7 +28,7 @@ describe('F174 Phase F: L3 Authority cleanup (AC-F1)', () => {
         callbackAuth: {
           invocationId: 'inv-1',
           callbackToken: 'tok-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
           threadId: 'thread-1',
           clientMessageIds: new Set(),
@@ -36,9 +36,9 @@ describe('F174 Phase F: L3 Authority cleanup (AC-F1)', () => {
           expiresAt: Date.now() + 60_000,
         },
       },
-      { createdBy: 'spoofed-cat-id' },
+      { createdBy: 'spoofed-agent-id' },
     );
-    assert.equal(actor.createdBy, 'opus', 'verified callbackAuth.catId wins');
+    assert.equal(actor.createdBy, 'opus', 'verified callbackAuth.agentId wins');
     assert.equal(actor.triggerUserId, 'user-1');
   });
 });

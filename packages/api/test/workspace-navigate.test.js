@@ -3,7 +3,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
-import { EventAuditLog } from '../dist/domains/cats/services/orchestration/EventAuditLog.js';
+import { EventAuditLog } from '../dist/domains/agents/services/orchestration/EventAuditLog.js';
 import { registerWorktrees } from '../dist/domains/workspace/workspace-security.js';
 import { workspaceRoutes } from '../dist/routes/workspace.js';
 
@@ -16,7 +16,7 @@ describe('POST /api/workspace/navigate (F131)', () => {
 
   before(async () => {
     registerWorktrees([{ id: 'test-wt', root: repoRoot, branch: 'main', head: 'abc123' }]);
-    const auditLog = new EventAuditLog({ auditDir: '/tmp/cat-cafe-workspace-navigate-audit-test' });
+    const auditLog = new EventAuditLog({ auditDir: '/tmp/agent-studio-workspace-navigate-audit-test' });
     auditLog.append = async (input) => {
       appendedAuditEvents.push(input);
       return {
@@ -100,7 +100,7 @@ describe('POST /api/workspace/navigate (F131)', () => {
       path: 'package.json',
       action: 'reveal',
       line: undefined,
-      catId: undefined,
+      agentId: undefined,
     });
   });
 
@@ -140,7 +140,7 @@ describe('POST /api/workspace/navigate (F131)', () => {
     const fallbackAuditEvents = [];
     const fallbackWorktreeId = 'fallback-wt';
     registerWorktrees([{ id: fallbackWorktreeId, root: repoRoot, branch: 'main', head: 'abc123' }]);
-    const auditLog = new EventAuditLog({ auditDir: '/tmp/cat-cafe-workspace-navigate-fallback-audit-test' });
+    const auditLog = new EventAuditLog({ auditDir: '/tmp/agent-studio-workspace-navigate-fallback-audit-test' });
     auditLog.append = async (input) => {
       fallbackAuditEvents.push(input);
       return {
@@ -202,14 +202,14 @@ describe('POST /api/workspace/navigate (F131)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/workspace/navigate',
-      payload: { worktreeId: 'test-wt', path: 'package.json', threadId: 'thread-abc', catId: 'gpt52' },
+      payload: { worktreeId: 'test-wt', path: 'package.json', threadId: 'thread-abc', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(emittedEvents[0].data.threadId, 'thread-abc');
     assert.equal(emittedEvents[1].data.threadId, 'thread-abc');
     assert.equal(appendedAuditEvents.length, 1);
     assert.equal(appendedAuditEvents[0].threadId, 'thread-abc');
-    assert.equal(appendedAuditEvents[0].data.catId, 'gpt52');
+    assert.equal(appendedAuditEvents[0].data.agentId, 'gpt52');
   });
 
   it('records audit events for knowledge-feed navigation', async () => {
@@ -218,7 +218,7 @@ describe('POST /api/workspace/navigate (F131)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/workspace/navigate',
-      payload: { worktreeId: 'test-wt', action: 'knowledge-feed', threadId: 'thread-knowledge', catId: 'gpt52' },
+      payload: { worktreeId: 'test-wt', action: 'knowledge-feed', threadId: 'thread-knowledge', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -235,7 +235,7 @@ describe('POST /api/workspace/navigate (F131)', () => {
       path: '',
       action: 'knowledge-feed',
       line: undefined,
-      catId: 'gpt52',
+      agentId: 'gpt52',
     });
   });
 

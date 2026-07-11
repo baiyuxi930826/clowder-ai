@@ -1,10 +1,10 @@
-import type { CatId, ReportingMode } from '@cat-cafe/shared';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { QueueProcessor } from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import { parseIntent } from '../domains/cats/services/context/IntentParser.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import { primaryMentionHandleForCatId } from '../utils/cat-mention-handle.js';
+import type { AgentId, ReportingMode } from '@agent-studio/shared';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { QueueProcessor } from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import { parseIntent } from '../domains/agents/services/context/IntentParser.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import { primaryMentionHandleForAgentId } from '../utils/agent-mention-handle.js';
 import { enrichWithParentThreadHeader } from './proposal-enrich-header.js';
 
 export { enrichWithParentThreadHeader } from './proposal-enrich-header.js';
@@ -35,11 +35,11 @@ export interface AppendApprovedInitialMessageInput extends ProposalInitialMessag
    *     enriched. enriched content carries server-injected text (parent
    *     title, chain protocol) that can trip both `#tag` and `@-mention`
    *     parsers, causing serial proposals to flip to parallel
-   *     (round-2 P2) and parent-title `@cat` mentions to silently wake +
+   *     (round-2 P2) and parent-title `@agent` mentions to silently wake +
    *     persist into participants (round-3 P2).
    *   - The reporter handle for explicit `#ideate` parallel mode must be
-   *     derived from the router's resolved catId via
-   *     primaryMentionHandleForCatId — NOT from a raw `@<token>` regex
+   *     derived from the router's resolved agentId via
+   *     primaryMentionHandleForAgentId — NOT from a raw `@<token>` regex
    *     (round-7/8 補锅匠 trap: every handle shape — CJK, dotted,
    *     hyphenated — wanted a new charclass). Plan-based ownership in
    *     dispatch is the only place that has both pieces.
@@ -52,25 +52,25 @@ export interface AppendApprovedInitialMessageInput extends ProposalInitialMessag
   /**
    * Proposed chain participants in user-intended order.
    *
-   * Default behaviour: dispatch wakes ONLY `preferredCats[0]` (the chain
-   * starter); subsequent cats are driven by the cat-side @-mention chain in
+   * Default behaviour: dispatch wakes ONLY `preferredAgents[0]` (the chain
+   * starter); subsequent agents are driven by the agent-side @-mention chain in
    * their own replies — "他们自己决定下一个要把谁叫出来" (owner spec
    * 2026-05-27).
    *
    * Explicit-intent overrides (read from raw initialMessage, NOT enriched):
-   *   - `#ideate` tag → wake all `preferredCats` (or `resolved.targetCats` if
-   *     `preferredCats` empty) in parallel; chain protocol injection is
-   *     suppressed by `enrichWithParentThreadHeader` so cats are not told to
+   *   - `#ideate` tag → wake all `preferredAgents` (or `resolved.targetAgents` if
+   *     `preferredAgents` empty) in parallel; chain protocol injection is
+   *     suppressed by `enrichWithParentThreadHeader` so agents are not told to
    *     hand off serially while they were woken parallel (砚砚 round-5 P1).
-   *   - `#execute` tag with `preferredCats=[]` and multiple `resolved.targetCats`
+   *   - `#execute` tag with `preferredAgents=[]` and multiple `resolved.targetAgents`
    *     → preserve all router-resolved targets (砚砚 round-5 P2: silently
    *     collapsing to the first target would discard explicit user intent).
    */
-  preferredCats?: readonly CatId[];
+  preferredAgents?: readonly AgentId[];
   /** F128 Phase AA (AC-AA1): reporting mode (undefined → enrich default final-only, supersedes AC-Y6 none). */
   reportingMode?: ReportingMode;
-  /** Phase AA (AC-AA4): the cat that proposed this thread — seed message author. */
-  sourceCatId?: CatId | null;
+  /** Phase AA (AC-AA4): the agent that proposed this thread — seed message author. */
+  sourceAgentId?: AgentId | null;
   /** Phase AA (AC-AA5): invocation id from the proposal — for crossPost metadata. */
   sourceInvocationId?: string | null;
   messageStore: IMessageStore;
@@ -88,9 +88,9 @@ export async function appendApprovedInitialMessage({
   rawInitialMessage,
   sourceThreadId,
   sourceThreadTitle,
-  preferredCats,
+  preferredAgents,
   reportingMode,
-  sourceCatId,
+  sourceAgentId,
   sourceInvocationId,
   messageStore,
   router,
@@ -104,23 +104,23 @@ export async function appendApprovedInitialMessage({
       ...(sourceInvocationId ? { sourceInvocationId } : {}),
     },
   };
-  // Phase AA (AC-AA6): resolve source cat handle for routing credentials
-  const sourceCatHandle = sourceCatId ? (primaryMentionHandleForCatId(sourceCatId) ?? `@${sourceCatId}`) : null;
+  // Phase AA (AC-AA6): resolve source agent handle for routing credentials
+  const sourceAgentHandle = sourceAgentId ? (primaryMentionHandleForAgentId(sourceAgentId) ?? `@${sourceAgentId}`) : null;
   if (!router || !invocationQueue || !queueProcessor) {
     const enrichedFallback = enrichWithParentThreadHeader(
       rawInitialMessage,
       sourceThreadId,
       sourceThreadTitle,
-      preferredCats,
+      preferredAgents,
       rawInitialMessage,
       null,
-      primaryMentionHandleForCatId,
+      primaryMentionHandleForAgentId,
       reportingMode,
-      sourceCatHandle,
+      sourceAgentHandle,
     );
     const stored = await messageStore.append({
       userId,
-      catId: sourceCatId ?? null, // AC-AA4: source cat is the message author
+      agentId: sourceAgentId ?? null, // AC-AA4: source agent is the message author
       content: enrichedFallback,
       mentions: [],
       timestamp: Date.now(),
@@ -136,63 +136,63 @@ export async function appendApprovedInitialMessage({
   // Router resolve + parseIntent BOTH read raw (round-2/3 P2 — server-injected
   // header text must NOT leak into the @-mention persist boundary).
   const resolved = await router.resolveTargetsAndIntent(rawInitialMessage, threadId, { persist: true });
-  const parsed = parseIntent(rawInitialMessage, preferredCats?.length ?? resolved.targetCats.length);
+  const parsed = parseIntent(rawInitialMessage, preferredAgents?.length ?? resolved.targetAgents.length);
 
   // F128 dispatch model — "他们自己决定下一个要把谁叫出来" (owner-defined, 2026-05-27):
   //
-  // Default behaviour: wake ONLY the first cat. Subsequent turns are driven by
-  // cat-side @-mentions in the chain (the first cat reads initialMessage,
-  // sees the order/rules, and @s the next cat; that cat does the same).
-  // Dispatch does NOT pre-fire all proposedCats — that would scramble
+  // Default behaviour: wake ONLY the first agent. Subsequent turns are driven by
+  // agent-side @-mentions in the chain (the first agent reads initialMessage,
+  // sees the order/rules, and @s the next agent; that agent does the same).
+  // Dispatch does NOT pre-fire all proposedAgents — that would scramble
   // ordering and force a parallel race where the user wants a chain (接龙
   // / 轮转 / 讨论).
   //
-  // First-cat preference:
-  //   1. preferredCats[0] — the card's first picked member is the narrative
+  // First-agent preference:
+  //   1. preferredAgents[0] — the card's first picked member is the narrative
   //      intent ("you chose them, in this order, the first one starts").
-  //   2. router-resolved first mention — fallback when preferredCats is empty
+  //   2. router-resolved first mention — fallback when preferredAgents is empty
   //      but the message text @-mentions someone.
   //
   // Explicit #ideate escape hatch: if the user really wants parallel
   // ideation (everyone replies independently at once), they tag #ideate in
   // the initialMessage. That brings back the legacy "wake all" behaviour.
   //
-  // 砚砚 round-5 P2 escape hatch: explicit #execute + no preferredCats +
-  // raw text @-mentions multiple cats means the user is asking for serial
-  // multi-cat execution (the F088 router contract for #execute outside
+  // 砚砚 round-5 P2 escape hatch: explicit #execute + no preferredAgents +
+  // raw text @-mentions multiple agents means the user is asking for serial
+  // multi-agent execution (the F088 router contract for #execute outside
   // F128). Silently collapsing to the first target would discard explicit
-  // user intent. preferredCats non-empty still wins (card order is ground
-  // truth — first-cat chain starter), but preferredCats=[] + explicit
+  // user intent. preferredAgents non-empty still wins (card order is ground
+  // truth — first-agent chain starter), but preferredAgents=[] + explicit
   // #execute should preserve all router-resolved targets.
-  let targetCats: readonly CatId[];
+  let targetAgents: readonly AgentId[];
   let intentName: string;
   if (parsed.explicit && parsed.intent === 'ideate') {
-    targetCats = preferredCats && preferredCats.length > 0 ? preferredCats : resolved.targetCats;
+    targetAgents = preferredAgents && preferredAgents.length > 0 ? preferredAgents : resolved.targetAgents;
     intentName = 'ideate';
   } else if (
     parsed.explicit &&
     parsed.intent === 'execute' &&
-    (!preferredCats || preferredCats.length === 0) &&
-    resolved.targetCats.length > 0
+    (!preferredAgents || preferredAgents.length === 0) &&
+    resolved.targetAgents.length > 0
   ) {
-    targetCats = resolved.targetCats;
+    targetAgents = resolved.targetAgents;
     intentName = 'execute';
   } else {
-    const firstCandidate = preferredCats?.[0] ?? resolved.targetCats[0];
-    targetCats = firstCandidate ? [firstCandidate] : [];
+    const firstCandidate = preferredAgents?.[0] ?? resolved.targetAgents[0];
+    targetAgents = firstCandidate ? [firstCandidate] : [];
     intentName = 'execute';
   }
 
   // Round-9 plan-based reporter resolution: compute canonical reporter
-  // handle from the router-resolved catId (not raw token regex). This
-  // closes the round-7/8 補锅匠 trap — primaryMentionHandleForCatId
-  // returns the catRegistry-configured primary handle regardless of how
+  // handle from the router-resolved agentId (not raw token regex). This
+  // closes the round-7/8 補锅匠 trap — primaryMentionHandleForAgentId
+  // returns the agentRegistry-configured primary handle regardless of how
   // the user wrote the raw mention (CJK / dotted / hyphenated all work).
   let parallelReporterHandle: string | null = null;
   if (parsed.explicit && parsed.intent === 'ideate') {
-    const reporterCatId = preferredCats?.[0] ?? resolved.targetCats[0];
-    if (reporterCatId) {
-      parallelReporterHandle = primaryMentionHandleForCatId(reporterCatId) ?? `@${reporterCatId}`;
+    const reporterAgentId = preferredAgents?.[0] ?? resolved.targetAgents[0];
+    if (reporterAgentId) {
+      parallelReporterHandle = primaryMentionHandleForAgentId(reporterAgentId) ?? `@${reporterAgentId}`;
     }
   }
 
@@ -203,18 +203,18 @@ export async function appendApprovedInitialMessage({
     rawInitialMessage,
     sourceThreadId,
     sourceThreadTitle,
-    preferredCats,
+    preferredAgents,
     rawInitialMessage,
     parallelReporterHandle,
-    primaryMentionHandleForCatId,
+    primaryMentionHandleForAgentId,
     reportingMode,
-    sourceCatHandle, // Phase AA (AC-AA6): routing credentials
+    sourceAgentHandle, // Phase AA (AC-AA6): routing credentials
   );
 
-  if (targetCats.length === 0) {
+  if (targetAgents.length === 0) {
     const stored = await messageStore.append({
       userId,
-      catId: sourceCatId ?? null, // AC-AA4
+      agentId: sourceAgentId ?? null, // AC-AA4
       content,
       mentions: [],
       timestamp: Date.now(),
@@ -223,7 +223,7 @@ export async function appendApprovedInitialMessage({
     });
     return {
       messageId: stored.id,
-      warning: 'initialMessage dispatch skipped: no target cats resolved',
+      warning: 'initialMessage dispatch skipped: no target agents resolved',
     };
   }
 
@@ -233,16 +233,16 @@ export async function appendApprovedInitialMessage({
     idempotencyKey: `proposal-initial:${proposalId}`,
     content,
     source: 'user',
-    targetCats: targetCats as CatId[],
+    targetAgents: targetAgents as AgentId[],
     intent: intentName,
   });
 
   if (enqueueResult.outcome === 'full' || !enqueueResult.entry) {
     const stored = await messageStore.append({
       userId,
-      catId: sourceCatId ?? null, // AC-AA4
+      agentId: sourceAgentId ?? null, // AC-AA4
       content,
-      mentions: [...targetCats],
+      mentions: [...targetAgents],
       timestamp: Date.now(),
       threadId,
       extra: crossPostExtra, // AC-AA5
@@ -258,9 +258,9 @@ export async function appendApprovedInitialMessage({
     try {
       const stored = await messageStore.append({
         userId,
-        catId: sourceCatId ?? null, // AC-AA4
+        agentId: sourceAgentId ?? null, // AC-AA4
         content,
-        mentions: [...targetCats],
+        mentions: [...targetAgents],
         timestamp: Date.now(),
         threadId,
         idempotencyKey: `proposal-initial:${proposalId}`,

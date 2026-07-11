@@ -23,7 +23,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   async function setup() {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     // Store irrelevant for 400-path tests — resolver is never invoked.
     app = Fastify();
     await app.register(libraryRoutes, {
@@ -62,7 +62,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('attaches suggested cross-post action for real thread-* ids encoded as evidence anchors', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -86,7 +86,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 
@@ -106,7 +106,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('normalizes synthetic thread anchors before suggesting cross-post action', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -130,7 +130,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 
@@ -145,7 +145,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('suppresses same-thread suggestions after normalizing synthetic thread anchors', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -169,7 +169,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 
@@ -184,7 +184,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('normalizes evidence_docs thread anchors before suggesting cross-post action', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -208,7 +208,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 
@@ -223,7 +223,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('suppresses same-thread suggestions after normalizing evidence_docs thread anchors', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -247,7 +247,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 
@@ -262,7 +262,7 @@ describe('GET /api/library/recent — scope validation', () => {
   });
 
   it('does not attach suggested cross-post action for non-thread items with thread-like anchors', async () => {
-    const manifests = [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }];
+    const manifests = [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }];
     const store = {
       getDb() {
         return {
@@ -286,7 +286,7 @@ describe('GET /api/library/recent — scope validation', () => {
     app = Fastify();
     await app.register(libraryRoutes, {
       catalog: { list: () => manifests, get: (id) => manifests.find((m) => m.id === id) },
-      stores: new Map([['project:cat-cafe', store]]),
+      stores: new Map([['project:agent-studio', store]]),
     });
     await app.ready();
 

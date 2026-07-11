@@ -27,19 +27,19 @@ describe('POST /api/reflect', () => {
 
   it('returns reflection from reflection service', async () => {
     const app = await setup({
-      reflect: async () => 'Phase 4 introduced per-cat budgets to replace the global 32k limit.',
+      reflect: async () => 'Phase 4 introduced per-agent budgets to replace the global 32k limit.',
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/reflect',
-      payload: { query: 'Why do we have per-cat budgets?' },
+      payload: { query: 'Why do we have per-agent budgets?' },
     });
 
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.degraded, false);
-    assert.ok(body.reflection.includes('per-cat budgets'));
+    assert.ok(body.reflection.includes('per-agent budgets'));
     assert.equal(body.dispositionMode, 'off');
   });
 

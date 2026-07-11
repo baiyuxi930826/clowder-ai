@@ -7,7 +7,7 @@ const GRAPH_RESPONSE = {
   nodes: [
     {
       anchor: 'a1',
-      collectionId: 'project:cafe',
+      collectionId: 'project:studio',
       sensitivity: 'internal',
       kind: 'spec',
       title: 'Memory Arch',
@@ -90,7 +90,7 @@ describe('CollectionGraph query resolution', () => {
             anchor: 'F301',
             title: 'Agent Harness Design',
             kind: 'discussion',
-            collectionId: 'project:cat-cafe',
+            collectionId: 'project:agent-studio',
             source: 'docs/discussions/harness.md',
             matchReason: 'title',
             snippet: 'Agent Harness Design',
@@ -117,7 +117,7 @@ describe('CollectionGraph query resolution', () => {
     expect(candidates?.textContent).toContain('F301');
     expect(candidates?.textContent).toContain('Agent Harness Design');
     expect(candidates?.textContent).toContain('discussion');
-    expect(candidates?.textContent).toContain('project:cat-cafe');
+    expect(candidates?.textContent).toContain('project:agent-studio');
     expect(candidates?.textContent).toContain('title');
     expect(candidates?.textContent).toContain('4 条关系');
     expect(container.querySelector('[data-testid="graph-svg"]')).toBeNull();
@@ -136,7 +136,7 @@ describe('CollectionGraph query resolution', () => {
               anchor: 'F301',
               title: 'Agent Harness Design',
               kind: 'discussion',
-              collectionId: 'project:cat-cafe',
+              collectionId: 'project:agent-studio',
               matchReason: 'title',
               snippet: 'Agent Harness Design',
             },
@@ -166,7 +166,7 @@ describe('CollectionGraph query resolution', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
 
-    expect(fetch).toHaveBeenLastCalledWith('/api/library/graph?anchor=F301&depth=1&collection=project%3Acat-cafe');
+    expect(fetch).toHaveBeenLastCalledWith('/api/library/graph?anchor=F301&depth=1&collection=project%3Aagent-studio');
     expect(container.querySelector('[data-testid="graph-svg"]')).toBeTruthy();
   });
 
@@ -183,7 +183,7 @@ describe('CollectionGraph query resolution', () => {
               anchor: 'F301',
               title: 'Project Harness',
               kind: 'discussion',
-              collectionId: 'project:cat-cafe',
+              collectionId: 'project:agent-studio',
               matchReason: 'title',
             },
             {
@@ -250,7 +250,7 @@ describe('CollectionGraph query resolution', () => {
               anchor: 'F301',
               title: 'Project Harness',
               kind: 'discussion',
-              collectionId: 'project:cat-cafe',
+              collectionId: 'project:agent-studio',
               matchReason: 'title',
             },
             {
@@ -332,7 +332,7 @@ describe('CollectionGraph query resolution', () => {
       nodes: [
         {
           anchor: 'F999',
-          collectionId: 'project:cafe',
+          collectionId: 'project:studio',
           sensitivity: 'internal',
           kind: 'feature',
           title: 'Lonely Feature',

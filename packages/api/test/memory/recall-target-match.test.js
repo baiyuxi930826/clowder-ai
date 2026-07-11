@@ -12,7 +12,7 @@ describe('targetMatch — PG-2 dispatch', () => {
   it('Read matches doc targetRef by sourcePath substring', () => {
     const ref = { kind: 'doc', sourcePath: 'docs/features/F102-memory-adapter-refactor.md' };
     assert.ok(
-      targetMatch('Read', { file_path: '/full/path/cat-cafe/docs/features/F102-memory-adapter-refactor.md' }, ref),
+      targetMatch('Read', { file_path: '/full/path/agent-studio/docs/features/F102-memory-adapter-refactor.md' }, ref),
     );
   });
 
@@ -79,12 +79,12 @@ describe('targetMatch — PG-2 dispatch', () => {
   // P1-1 fix: anchor fallback when sourcePath is empty (real-world deriveResultSummary output)
   it('Read matches doc targetRef by anchor fallback when sourcePath is empty', () => {
     const ref = { kind: 'doc', sourcePath: '', anchor: 'F102' };
-    assert.ok(targetMatch('Read', { file_path: '/path/cat-cafe/docs/features/F102-memory-adapter.md' }, ref));
+    assert.ok(targetMatch('Read', { file_path: '/path/agent-studio/docs/features/F102-memory-adapter.md' }, ref));
   });
 
   it('Read anchor fallback does not match unrelated file', () => {
     const ref = { kind: 'doc', sourcePath: '', anchor: 'F102' };
-    assert.ok(!targetMatch('Read', { file_path: '/path/cat-cafe/docs/features/F200-recall.md' }, ref));
+    assert.ok(!targetMatch('Read', { file_path: '/path/agent-studio/docs/features/F200-recall.md' }, ref));
   });
 
   it('Grep matches doc targetRef by anchor fallback when sourcePath is empty', () => {

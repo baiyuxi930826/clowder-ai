@@ -52,25 +52,25 @@ function setup() {
 
 describe('ball-custody-events — buildHandedEvent', () => {
   it('构造 ball.handed（§F sourceEventId + KD-1 subjectKey + payload）', () => {
-    const e = buildHandedEvent({ fromCatId: 'opus', toCatId: 'codex', threadId: 'thr1', messageId: 'msg1', at: 1000 });
+    const e = buildHandedEvent({ fromAgentId: 'opus', toAgentId: 'codex', threadId: 'thr1', messageId: 'msg1', at: 1000 });
     assert.strictEqual(e.kind, 'ball.handed');
     assert.strictEqual(e.subjectKey, 'ball:thread:thr1');
     assert.strictEqual(e.classification, 'state-changing');
     assert.strictEqual(e.at, 1000);
-    assert.deepStrictEqual(e.payload, { fromCatId: 'opus', toCatId: 'codex' });
+    assert.deepStrictEqual(e.payload, { fromAgentId: 'opus', toAgentId: 'codex' });
   });
 
-  it('sourceEventId 含 toCatId（细化 §F：一条消息 @ 多猫不撞键）', () => {
-    const a = buildHandedEvent({ toCatId: 'catA', threadId: 'thr1', messageId: 'msg1', at: 1000 });
-    const b = buildHandedEvent({ toCatId: 'catB', threadId: 'thr1', messageId: 'msg1', at: 1000 });
+  it('sourceEventId 含 toAgentId（细化 §F：一条消息 @ 多智能体不撞键）', () => {
+    const a = buildHandedEvent({ toAgentId: 'catA', threadId: 'thr1', messageId: 'msg1', at: 1000 });
+    const b = buildHandedEvent({ toAgentId: 'catB', threadId: 'thr1', messageId: 'msg1', at: 1000 });
     assert.strictEqual(a.sourceEventId, 'route:msg1:catA');
     assert.notStrictEqual(a.sourceEventId, b.sourceEventId);
   });
 
-  it('fromCatId 可选（用户首传 / 无前手）', () => {
-    const e = buildHandedEvent({ toCatId: 'codex', threadId: 'thr1', messageId: 'msg1', at: 1000 });
-    assert.strictEqual(e.payload.fromCatId, undefined);
-    assert.strictEqual(e.payload.toCatId, 'codex');
+  it('fromAgentId 可选（用户首传 / 无前手）', () => {
+    const e = buildHandedEvent({ toAgentId: 'codex', threadId: 'thr1', messageId: 'msg1', at: 1000 });
+    assert.strictEqual(e.payload.fromAgentId, undefined);
+    assert.strictEqual(e.payload.toAgentId, 'codex');
   });
 });
 
@@ -95,7 +95,7 @@ describe('ball-custody-events — buildVoidPassEvent', () => {
 describe('BallCustodyIngest.record — append + appended:true guard → apply', () => {
   it('新事件 → append + apply（projection 落地 active + holder）', async () => {
     const { store, ingest } = setup();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
     const p = await store.get('ball:thread:thr1');
     assert.strictEqual(p.state, 'active');
     assert.strictEqual(p.holder, 'opus');
@@ -103,7 +103,7 @@ describe('BallCustodyIngest.record — append + appended:true guard → apply', 
 
   it('重复事件（同 sourceEventId）→ appended:false → 不二次 apply（appliedEventCount 不漂移）', async () => {
     const { store, ingest } = setup();
-    const e = buildHandedEvent({ toCatId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 });
+    const e = buildHandedEvent({ toAgentId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 });
     await ingest.record(e);
     await ingest.record(e);
     const p = await store.get('ball:thread:thr1');
@@ -112,7 +112,7 @@ describe('BallCustodyIngest.record — append + appended:true guard → apply', 
 
   it('void_pass → projection.state=void（active 球转虚空）', async () => {
     const { store, ingest } = setup();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
     await ingest.record(buildVoidPassEvent({ threadId: 'thr1', messageId: 'm2', at: 200 }));
     const p = await store.get('ball:thread:thr1');
     assert.strictEqual(p.state, 'void');
@@ -120,9 +120,9 @@ describe('BallCustodyIngest.record — append + appended:true guard → apply', 
 
   it('handed 串行换 holder（opus→codex）', async () => {
     const { store, ingest } = setup();
-    await ingest.record(buildHandedEvent({ toCatId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
+    await ingest.record(buildHandedEvent({ toAgentId: 'opus', threadId: 'thr1', messageId: 'm1', at: 100 }));
     await ingest.record(
-      buildHandedEvent({ fromCatId: 'opus', toCatId: 'codex', threadId: 'thr1', messageId: 'm2', at: 200 }),
+      buildHandedEvent({ fromAgentId: 'opus', toAgentId: 'codex', threadId: 'thr1', messageId: 'm2', at: 200 }),
     );
     const p = await store.get('ball:thread:thr1');
     assert.strictEqual(p.state, 'active');
@@ -158,7 +158,7 @@ describe('BallCustodyIngest.record — per-subject 串行化（云端 P1-2: 并�
     const ingest = new BallCustodyIngest(log, new BallCustodyProjector(log, store));
     const N = 20;
     const events = Array.from({ length: N }, (_, i) =>
-      buildHandedEvent({ toCatId: `cat${i}`, threadId: 'thr1', messageId: `m${i}`, at: 100 + i }),
+      buildHandedEvent({ toAgentId: `agent${i}`, threadId: 'thr1', messageId: `m${i}`, at: 100 + i }),
     );
     await Promise.all(events.map((e) => ingest.record(e)));
     const p = await store.get('ball:thread:thr1');
@@ -170,8 +170,8 @@ describe('BallCustodyIngest.record — per-subject 串行化（云端 P1-2: 并�
     const store = racyStore();
     const ingest = new BallCustodyIngest(log, new BallCustodyProjector(log, store));
     await Promise.all([
-      ingest.record(buildHandedEvent({ toCatId: 'a', threadId: 'tA', messageId: 'mA', at: 100 })),
-      ingest.record(buildHandedEvent({ toCatId: 'b', threadId: 'tB', messageId: 'mB', at: 100 })),
+      ingest.record(buildHandedEvent({ toAgentId: 'a', threadId: 'tA', messageId: 'mA', at: 100 })),
+      ingest.record(buildHandedEvent({ toAgentId: 'b', threadId: 'tB', messageId: 'mB', at: 100 })),
     ]);
     assert.strictEqual((await store.get('ball:thread:tA')).holder, 'a');
     assert.strictEqual((await store.get('ball:thread:tB')).holder, 'b');

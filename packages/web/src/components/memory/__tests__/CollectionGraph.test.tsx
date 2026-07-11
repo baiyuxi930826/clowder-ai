@@ -7,7 +7,7 @@ const GRAPH_RESPONSE = {
   nodes: [
     {
       anchor: 'a1',
-      collectionId: 'project:cafe',
+      collectionId: 'project:studio',
       sensitivity: 'internal',
       kind: 'spec',
       title: 'Memory Arch',
@@ -23,7 +23,7 @@ const GRAPH_RESPONSE = {
     },
     {
       anchor: 'a3',
-      collectionId: 'project:cafe',
+      collectionId: 'project:studio',
       sensitivity: 'internal',
       kind: 'decision',
       title: 'ADR-033',
@@ -118,7 +118,7 @@ describe('CollectionGraph force-directed', () => {
       nodes: [
         {
           anchor: 'F186',
-          collectionId: 'project:cafe',
+          collectionId: 'project:studio',
           sensitivity: 'internal',
           kind: 'feature',
           title: 'F186: 图书馆记忆架构（多域知识联邦）',
@@ -200,7 +200,7 @@ describe('CollectionGraph force-directed', () => {
     const graph = {
       nodes: Array.from({ length: 74 }, (_, i) => ({
         anchor: `node-${i}`,
-        collectionId: 'project:cafe',
+        collectionId: 'project:studio',
         sensitivity: 'internal',
         kind: 'spec',
         title: `Node ${i}`,
@@ -234,7 +234,7 @@ describe('CollectionGraph force-directed', () => {
     const graph = {
       nodes: Array.from({ length: 74 }, (_, i) => ({
         anchor: `node-${i}`,
-        collectionId: 'project:cafe',
+        collectionId: 'project:studio',
         sensitivity: 'internal',
         kind: 'spec',
         title: `Node ${i}`,
@@ -347,7 +347,7 @@ describe('CollectionGraph force-directed', () => {
     const tooltip = container.querySelector('[data-testid="graph-tooltip"]');
     expect(tooltip).toBeTruthy();
     expect(tooltip?.textContent).toContain('Memory Arch');
-    expect(tooltip?.textContent).toContain('project:cafe');
+    expect(tooltip?.textContent).toContain('project:studio');
     expect(tooltip?.textContent).toContain('internal');
     expect(tooltip?.className).not.toContain('right-[340px]');
     expect(tooltip?.className).toContain('inset-x-4');

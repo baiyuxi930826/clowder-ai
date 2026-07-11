@@ -12,9 +12,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -36,15 +36,15 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     origin?: 'stream' | 'callback';
     extra?: { stream?: { invocationId?: string; turnInvocationId?: string } };
     timestamp: number;
   }>,
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -53,9 +53,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -107,9 +107,9 @@ describe('useAgentMessages placeholder recovery', () => {
     root = createRoot(container);
     captured = undefined;
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.activeInvocations = {};
     mockAddMessage.mockClear();
     mockAppendToMessage.mockClear();
@@ -125,7 +125,7 @@ describe('useAgentMessages placeholder recovery', () => {
     });
     container.remove();
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
   });
 
   it('reuses an existing streaming bubble when thinking arrives after active refs were lost', () => {
@@ -133,7 +133,7 @@ describe('useAgentMessages placeholder recovery', () => {
       {
         id: 'msg-live-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'partial reply',
         isStreaming: true,
         timestamp: Date.now(),
@@ -147,7 +147,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'thinking', text: 'still thinking' }),
       });
     });
@@ -161,7 +161,7 @@ describe('useAgentMessages placeholder recovery', () => {
       {
         id: 'msg-live-2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'partial reply',
         isStreaming: true,
         timestamp: Date.now(),
@@ -175,7 +175,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({
           type: 'rich_block',
           block: { id: 'rb-1', kind: 'card', v: 1, title: 'hello', body: 'world' },
@@ -188,7 +188,7 @@ describe('useAgentMessages placeholder recovery', () => {
   });
 
   it('seeds a new stream bubble with invocationId when tool_use carries msg.invocationId explicitly', () => {
-    // F173 hotfix: bubble creation uses ONLY explicit msg.invocationId (no catInvocations /
+    // F173 hotfix: bubble creation uses ONLY explicit msg.invocationId (no agentInvocations /
     // activeInvocations fallback). Tool events that carry invocationId bind directly.
 
     act(() => {
@@ -198,7 +198,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-active-1',
         toolName: 'command_execution',
         toolInput: { command: 'git status' },
@@ -208,7 +208,7 @@ describe('useAgentMessages placeholder recovery', () => {
     expect(mockAddMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-active-1' } },
       }),
@@ -226,14 +226,14 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         toolName: 'command_execution',
         toolInput: { command: 'git status' },
       });
     });
 
     const created = mockAddMessage.mock.calls.find(
-      ([m]) => m.type === 'assistant' && m.catId === 'opus' && m.origin === 'stream',
+      ([m]) => m.type === 'assistant' && m.agentId === 'opus' && m.origin === 'stream',
     )?.[0];
     expect(created).toBeTruthy();
     expect(created?.extra?.stream?.invocationId).toBeUndefined();
@@ -244,7 +244,7 @@ describe('useAgentMessages placeholder recovery', () => {
       {
         id: 'msg-callback-post',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'post_msg speech should stay separate',
         isStreaming: false,
         origin: 'callback',
@@ -260,7 +260,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-parent',
         turnInvocationId: 'turn-active',
         toolName: 'command_execution',
@@ -275,14 +275,14 @@ describe('useAgentMessages placeholder recovery', () => {
     const callbackBubble = storeState.messages.find((m) => m.id === 'msg-callback-post');
     expect(streamBubble).toMatchObject({
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       origin: 'stream',
       isStreaming: true,
       extra: { stream: { invocationId: 'inv-parent', turnInvocationId: 'turn-active' } },
     });
     expect(callbackBubble).toMatchObject({
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       origin: 'callback',
       content: 'post_msg speech should stay separate',
       isStreaming: false,
@@ -300,7 +300,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-active-1',
         toolName: 'command_execution',
         toolInput: { command: 'git status' },
@@ -309,9 +309,9 @@ describe('useAgentMessages placeholder recovery', () => {
 
     const debugApi = (
       window as typeof window & {
-        __catCafeDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
+        __agentStudioDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
       }
-    ).__catCafeDebug;
+    ).__agentStudioDebug;
     const dump = JSON.parse(debugApi!.dumpBubbleTimeline!({ rawThreadId: true })) as {
       events: Array<Record<string, unknown>>;
     };
@@ -322,7 +322,7 @@ describe('useAgentMessages placeholder recovery', () => {
         threadId: 'thread-1',
         action: 'create',
         reason: 'active_late_bind',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-active-1',
         origin: 'stream',
       }),
@@ -331,7 +331,7 @@ describe('useAgentMessages placeholder recovery', () => {
   });
 
   it('recovers when replace hydration swaps the local stream id to a persisted server id mid-stream', () => {
-    storeState.catInvocations = { opus: { invocationId: 'inv-live-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-live-1' } };
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -340,7 +340,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'hello',
         origin: 'stream',
       });
@@ -349,8 +349,8 @@ describe('useAgentMessages placeholder recovery', () => {
     // F183 B1.2.3: new stream bubble may go via reducer + replaceMessages instead of addMessage
     const localBubble =
       mockAddMessage.mock.calls.at(-1)?.[0] ??
-      (mockReplaceMessages.mock.calls.at(-1)?.[0] as Array<{ id?: string; catId?: string }> | undefined)?.find?.(
-        (m) => m.catId === 'opus',
+      (mockReplaceMessages.mock.calls.at(-1)?.[0] as Array<{ id?: string; agentId?: string }> | undefined)?.find?.(
+        (m) => m.agentId === 'opus',
       );
     expect(localBubble?.id).toBeTruthy();
 
@@ -359,7 +359,7 @@ describe('useAgentMessages placeholder recovery', () => {
       {
         id: 'msg-server-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'hello',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-live-1' } },
@@ -373,7 +373,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: ' world',
         origin: 'stream',
       });
@@ -391,23 +391,23 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: '收到，我来处理',
         origin: 'stream',
         replyTo: 'msg-parent-1',
-        replyPreview: { senderCatId: 'opus', content: '@缅因猫 帮忙看一下' },
+        replyPreview: { senderAgentId: 'opus', content: '@Owen（验证与审查） 帮忙看一下' },
       });
     });
 
     // F183 B1.2.3 wire-up: new stream bubble 走 reducer + replaceMessages，
     // replyTo/replyPreview 走 mockPatchMessage 单独 patch。检查最终状态而非 API。
     const newBubble =
-      storeState.messages.find((m) => m.catId === 'codex' && m.origin === 'stream') ??
-      mockAddMessage.mock.calls.map((c) => c[0]).find((m) => m.catId === 'codex' && m.origin === 'stream');
-    expect(newBubble).toMatchObject({ type: 'assistant', catId: 'codex', origin: 'stream' });
+      storeState.messages.find((m) => m.agentId === 'codex' && m.origin === 'stream') ??
+      mockAddMessage.mock.calls.map((c) => c[0]).find((m) => m.agentId === 'codex' && m.origin === 'stream');
+    expect(newBubble).toMatchObject({ type: 'assistant', agentId: 'codex', origin: 'stream' });
     // replyTo/replyPreview should be set via either addMessage payload or follow-up patchMessage
     const patchedReply = mockPatchMessage.mock.calls.find(
-      (c) => c[1]?.replyTo === 'msg-parent-1' && c[1]?.replyPreview?.senderCatId === 'opus',
+      (c) => c[1]?.replyTo === 'msg-parent-1' && c[1]?.replyPreview?.senderAgentId === 'opus',
     );
     expect(
       newBubble?.replyTo === 'msg-parent-1' || !!patchedReply,
@@ -420,7 +420,7 @@ describe('useAgentMessages placeholder recovery', () => {
       {
         id: 'msg-live-rewrite',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '第一段。第二段。',
         isStreaming: true,
         origin: 'stream',
@@ -435,7 +435,7 @@ describe('useAgentMessages placeholder recovery', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: '第一段。插入一句。第二段。',
         textMode: 'replace',
         origin: 'stream',

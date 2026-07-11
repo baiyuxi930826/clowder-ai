@@ -7,12 +7,12 @@ import { publishVerdictInputSchema } from '../dist/tools/publish-verdict-tool.js
  * F192 Phase H 收尾 PR-2 (砚砚 R1 P1 PR-2 review) — MCP schema regression test.
  *
  * Without this test, schema can quietly regress to a2a-only and capability-wakeup
- * cats see Zod rejection at MCP layer before reaching API route. This is exactly
+ * agents see Zod rejection at MCP layer before reaching API route. This is exactly
  * the blocker砚砚 caught in R1 review of PR-2 (initial state before fix).
  *
  * Tests sourceRefs discriminated union accepts both shapes + rejects clearly invalid ones.
  */
-describe('cat_cafe_publish_verdict MCP schema (砚砚 R1 Q3: discriminated union)', () => {
+describe('agent_studio_publish_verdict MCP schema (砚砚 R1 Q3: discriminated union)', () => {
   // Build a Zod schema object matching the tool's input shape
   const schema = z.object(publishVerdictInputSchema);
   const validPacket = {
@@ -142,15 +142,15 @@ describe('cat_cafe_publish_verdict MCP schema (砚砚 R1 Q3: discriminated union
     assert.ok(result.success, `expected accept, got: ${JSON.stringify(result)}`);
   });
 
-  it('accepts memory-recall-snapshot with optional catId + toolName filters', () => {
+  it('accepts memory-recall-snapshot with optional agentId + toolName filters', () => {
     const result = schema.safeParse({
       domainId: 'eval:memory',
       packet: { ...validPacket, domainId: 'eval:memory' },
       sourceRefs: {
         kind: 'memory-recall-snapshot',
         windowDays: 7,
-        catId: 'opus-47',
-        toolName: 'cat_cafe_search_evidence',
+        agentId: 'opus-47',
+        toolName: 'agent_studio_search_evidence',
       },
     });
     assert.ok(result.success, `expected accept, got: ${JSON.stringify(result)}`);
@@ -192,17 +192,17 @@ describe('cat_cafe_publish_verdict MCP schema (砚砚 R1 Q3: discriminated union
     assert.ok(!result.success, 'windowDays must be integer (recall API parseInt)');
   });
 
-  it('rejects memory-recall-snapshot with newline in catId (markdown injection guard)', () => {
+  it('rejects memory-recall-snapshot with newline in agentId (markdown injection guard)', () => {
     const result = schema.safeParse({
       domainId: 'eval:memory',
       packet: { ...validPacket, domainId: 'eval:memory' },
       sourceRefs: {
         kind: 'memory-recall-snapshot',
         windowDays: 30,
-        catId: 'opus-47\n- forged: bullet',
+        agentId: 'opus-47\n- forged: bullet',
       },
     });
-    assert.ok(!result.success, 'newline in catId should fail Zod refine');
+    assert.ok(!result.success, 'newline in agentId should fail Zod refine');
   });
 
   it('rejects cw selector with windowStartMs as non-number', () => {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import type { EventConfidence, EventTrigger } from '@cat-cafe/shared';
+import type { EventConfidence, EventTrigger } from '@agent-studio/shared';
 import Database from 'better-sqlite3';
 import type { TaskOutcomeSnapshotSourceRefs } from '../publish-verdict/types.js';
 import type { StoredEpisode, StoredSignal } from './task-outcome-store.js';
@@ -10,7 +10,7 @@ interface EventMemoryRow {
   eventId: string;
   type: string;
   trigger: EventTrigger;
-  cat: string;
+  agent: string;
   threadId: string;
   messageId: string;
   timestamp: number;
@@ -23,7 +23,7 @@ export interface ResolvedTaskOutcomeWindow {
   eventMemoryDbPath: string | null;
   windowStartMs: number;
   windowEndMs: number;
-  evidenceCatId?: string;
+  evidenceAgentId?: string;
   episodes: StoredEpisode[];
   signals: StoredSignal[];
   eventRows: EventMemoryRow[];
@@ -93,7 +93,7 @@ export function resolveTaskOutcomeSourceWindow(
       linkedEventIds,
       sourceRefs.windowStartMs,
       sourceRefs.windowEndMs,
-      sourceRefs.evidenceCatId,
+      sourceRefs.evidenceAgentId,
     );
   }
 
@@ -102,7 +102,7 @@ export function resolveTaskOutcomeSourceWindow(
     eventMemoryDbPath,
     windowStartMs: sourceRefs.windowStartMs,
     windowEndMs: sourceRefs.windowEndMs,
-    ...(sourceRefs.evidenceCatId ? { evidenceCatId: sourceRefs.evidenceCatId } : {}),
+    ...(sourceRefs.evidenceAgentId ? { evidenceAgentId: sourceRefs.evidenceAgentId } : {}),
     episodes,
     signals,
     eventRows,
@@ -146,16 +146,16 @@ function readLinkedEventMemoryWindow(
   linkedEventIds: string[],
   windowStartMs: number,
   windowEndMs: number,
-  evidenceCatId?: string,
+  evidenceAgentId?: string,
 ): EventMemoryRow[] {
   const db = new Database(dbPath, { readonly: true, fileMustExist: true });
   const clauses = ['ownerUserId = ?', 'timestamp >= ?', 'timestamp < ?'];
   const params: Array<number | string> = [ownerUserId, windowStartMs, windowEndMs];
   clauses.push(`eventId IN (${linkedEventIds.map(() => '?').join(', ')})`);
   params.push(...linkedEventIds);
-  if (evidenceCatId) {
-    clauses.push('cat = ?');
-    params.push(evidenceCatId);
+  if (evidenceAgentId) {
+    clauses.push('agent = ?');
+    params.push(evidenceAgentId);
   }
   return (
     db
@@ -165,7 +165,7 @@ function readLinkedEventMemoryWindow(
     eventId: row.eventId as string,
     type: row.type as string,
     trigger: row.trigger_type as EventTrigger,
-    cat: row.cat as string,
+    agent: row.agent as string,
     threadId: row.threadId as string,
     messageId: row.messageId as string,
     timestamp: row.timestamp as number,

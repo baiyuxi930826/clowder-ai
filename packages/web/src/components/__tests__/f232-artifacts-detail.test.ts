@@ -14,9 +14,9 @@ vi.mock('@/utils/api-client', () => ({ API_URL: 'http://test.local', apiFetch: v
 vi.mock('@/hooks/useThreadArtifacts', () => ({
   useThreadArtifacts: () => ({ artifacts: mockState.artifacts, loading: false, error: null }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    getCatById: (id: string) => (id === 'opus-48' ? { nickname: '宪宪' } : undefined),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    getAgentById: (id: string) => (id === 'opus-48' ? { nickname: '宪宪' } : undefined),
   }),
 }));
 
@@ -54,10 +54,10 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
       {
         type: 'pr',
         name: 'PR #2247',
-        catId: 'opus-48',
+        agentId: 'opus-48',
         createdAt: Date.now(),
         sourceMessageId: null,
-        ref: 'zts212653/cat-cafe#2247',
+        ref: 'baiyuxi930826/clowder-ai#2247',
       },
     ];
     const { container } = renderPanel();
@@ -76,7 +76,7 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
     const back = [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '返回');
     expect(back, '详情视图应有返回按钮').toBeTruthy();
     const gh = [...container.querySelectorAll('a')].find((a) => a.getAttribute('href')?.includes('github.com'));
-    expect(gh?.getAttribute('href')).toBe('https://github.com/zts212653/clowder-ai/pull/2247');
+    expect(gh?.getAttribute('href')).toBe('https://github.com/baiyuxi930826/clowder-ai/pull/2247');
 
     // 返回 → 回列表
     act(() => {
@@ -85,13 +85,13 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
     expect(container.querySelector('input'), '返回后回到列表（搜索框再现）').toBeTruthy();
   });
 
-  it('AC-A5: 列表项显示猫昵称 + 相对时间（不是原始 catId）', () => {
+  it('AC-A5: 列表项显示智能体昵称 + 相对时间（不是原始 agentId）', () => {
     mockState.artifacts = [
-      { type: 'pr', name: 'PR #1', catId: 'opus-48', createdAt: Date.now(), sourceMessageId: null, ref: 'o/r#1' },
+      { type: 'pr', name: 'PR #1', agentId: 'opus-48', createdAt: Date.now(), sourceMessageId: null, ref: 'o/r#1' },
     ];
     const { container } = renderPanel();
     expect(container.textContent).toContain('宪宪'); // 昵称映射
-    expect(container.textContent).not.toContain('opus-48'); // 不显示原始 catId
+    expect(container.textContent).not.toContain('opus-48'); // 不显示原始 agentId
     expect(container.textContent).toContain('刚刚'); // 相对时间
   });
 
@@ -100,7 +100,7 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
       {
         type: 'image',
         name: 'arch.png',
-        catId: 'opus-48',
+        agentId: 'opus-48',
         createdAt: Date.now(),
         sourceMessageId: null,
         url: '/uploads/arch.png',
@@ -118,7 +118,7 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
 
   it('P1-2: 切 thread 后清空选中详情（不串 thread）', () => {
     mockState.artifacts = [
-      { type: 'pr', name: 'PR #A', catId: 'opus-48', createdAt: Date.now(), sourceMessageId: null, ref: 'o/r#1' },
+      { type: 'pr', name: 'PR #A', agentId: 'opus-48', createdAt: Date.now(), sourceMessageId: null, ref: 'o/r#1' },
     ];
     const { container, root } = renderPanel();
     // 打开详情

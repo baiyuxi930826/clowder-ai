@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 const { formatContextBriefing, buildBriefingMessage } = await import(
-  '../dist/domains/cats/services/agents/routing/format-briefing.js'
+  '../dist/domains/agents/services/agents/routing/format-briefing.js'
 );
 
 describe('F148 Phase E: formatContextBriefing (AC-E3 + AC-E4)', () => {
@@ -99,7 +99,7 @@ describe('F148 Phase E: buildBriefingMessage (AC-E1)', () => {
   test('returns AppendMessageInput with origin=briefing', () => {
     const msg = buildBriefingMessage(baseCoverageMap, 'thread-1');
     assert.equal(msg.origin, 'briefing', 'must have origin=briefing');
-    assert.equal(msg.catId, null, 'briefing is system-generated, catId=null');
+    assert.equal(msg.agentId, null, 'briefing is system-generated, agentId=null');
     assert.equal(msg.userId, 'system', 'userId should be system');
     assert.equal(msg.threadId, 'thread-1');
     assert.ok(msg.content.includes('真相源'), 'content is the navigation summary');
@@ -321,8 +321,8 @@ describe('F148 Phase F: Briefing card navigation context (AC-F5)', () => {
   test('AC-F5: bodyMarkdown includes active tasks when provided', () => {
     const msg = buildBriefingMessage(baseCoverageMap, 'thread-1', {
       activeTasks: [
-        { id: 't1', title: 'Fix Redis bug', status: 'in-progress', ownerCatId: 'opus' },
-        { id: 't2', title: 'Deploy v2', status: 'todo', ownerCatId: null },
+        { id: 't1', title: 'Fix Redis bug', status: 'in-progress', ownerAgentId: 'opus' },
+        { id: 't2', title: 'Deploy v2', status: 'todo', ownerAgentId: null },
       ],
     });
     const card = msg.extra.rich.blocks[0];

@@ -4,16 +4,16 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ (codex P2 3264135134).
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 
-VENV_DIR="${CAT_CAFE_HOME}/audio-capture-venv"
-VENV_DIR_LEGACY="${HOME}/.cat-cafe/audio-capture-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/audio-capture-venv"
+VENV_DIR_LEGACY="${HOME}/.agent-studio/audio-capture-venv"
 
 removed=0
 if [ -d "$VENV_DIR" ]; then

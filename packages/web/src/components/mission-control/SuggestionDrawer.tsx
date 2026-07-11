@@ -1,9 +1,9 @@
 'use client';
 
-import type { BacklogItem, MissionHubSelfClaimScope, ThreadPhase } from '@cat-cafe/shared';
+import type { BacklogItem, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
 import { SuggestionDecisionPanel } from './SuggestionDecisionPanel';
 import { SuggestionOpenForm } from './SuggestionOpenForm';
 
@@ -16,7 +16,7 @@ interface SuggestionDrawerProps {
   onChangePhase: (phase: ThreadPhase) => void;
   onSuggest: (payload: {
     itemId: string;
-    catId: string;
+    agentId: string;
     why: string;
     plan: string;
     requestedPhase: ThreadPhase;
@@ -25,14 +25,14 @@ interface SuggestionDrawerProps {
   onReject: (payload: { itemId: string; note?: string }) => Promise<void>;
   onSelfClaim: (payload: {
     itemId: string;
-    catId: string;
+    agentId: string;
     why: string;
     plan: string;
     requestedPhase: ThreadPhase;
   }) => Promise<void>;
-  onAcquireLease: (payload: { itemId: string; catId: string; ttlMs?: number }) => Promise<void>;
-  onHeartbeatLease: (payload: { itemId: string; catId: string; ttlMs?: number }) => Promise<void>;
-  onReleaseLease: (payload: { itemId: string; catId?: string }) => Promise<void>;
+  onAcquireLease: (payload: { itemId: string; agentId: string; ttlMs?: number }) => Promise<void>;
+  onHeartbeatLease: (payload: { itemId: string; agentId: string; ttlMs?: number }) => Promise<void>;
+  onReleaseLease: (payload: { itemId: string; agentId?: string }) => Promise<void>;
   onReclaimLease: (payload: { itemId: string }) => Promise<void>;
 }
 
@@ -52,17 +52,17 @@ export function SuggestionDrawer({
   onReleaseLease,
   onReclaimLease,
 }: SuggestionDrawerProps) {
-  const { cats } = useCatData();
-  const catOptions = useMemo(
+  const { agents } = useAgentData();
+  const agentOptions = useMemo(
     () =>
-      cats.map((cat) => ({
-        id: cat.id,
-        label: !cat.variantLabel && cat.nickname ? `${formatCatName(cat)}（${cat.nickname}）` : formatCatName(cat),
+      agents.map((agent) => ({
+        id: agent.id,
+        label: !agent.variantLabel && agent.nickname ? `${formatAgentName(agent)}（${agent.nickname}）` : formatAgentName(agent),
       })),
-    [cats],
+    [agents],
   );
 
-  const [catId, setCatId] = useState('');
+  const [agentId, setAgentId] = useState('');
   const [why, setWhy] = useState('');
   const [plan, setPlan] = useState('');
   const [rejectNote, setRejectNote] = useState('');
@@ -73,14 +73,14 @@ export function SuggestionDrawer({
   const itemId = item?.id;
 
   useEffect(() => {
-    if (catOptions.length === 0) {
-      if (catId) setCatId('');
+    if (agentOptions.length === 0) {
+      if (agentId) setAgentId('');
       return;
     }
-    if (!catId || !catOptions.some((option) => option.id === catId)) {
-      setCatId(catOptions[0].id);
+    if (!agentId || !agentOptions.some((option) => option.id === agentId)) {
+      setAgentId(agentOptions[0].id);
     }
-  }, [catOptions, catId]);
+  }, [agentOptions, agentId]);
 
   useEffect(() => {
     if (!itemId || itemStatus !== 'dispatched' || leaseState !== 'active' || !leaseExpiresAt) {
@@ -99,14 +99,14 @@ export function SuggestionDrawer({
   const statusLabel = useMemo(() => {
     if (!item) return '未选择任务';
     if (item.status === 'open') return '待建议领取';
-    if (item.status === 'suggested') return '等待co-creator决策';
+    if (item.status === 'suggested') return '等待 Baiyuxi 决策';
     if (item.status === 'dispatched') return '已派发';
     return '已批准';
   }, [item]);
 
-  const currentSelfClaimScope: MissionHubSelfClaimScope = selfClaimScopes[catId] ?? 'disabled';
+  const currentSelfClaimScope: MissionHubSelfClaimScope = selfClaimScopes[agentId] ?? 'disabled';
   const canSelfClaim = currentSelfClaimScope !== 'disabled';
-  const leaseOwnerCatId = item?.lease?.ownerCatId ?? item?.suggestion?.catId ?? catId;
+  const leaseOwnerAgentId = item?.lease?.ownerAgentId ?? item?.suggestion?.agentId ?? agentId;
   const leaseExpiresAtMs = item?.lease?.expiresAt ?? 0;
   const leaseIsActive = item?.lease?.state === 'active' && leaseExpiresAtMs > leaseClock;
   const leaseExpired = item?.lease?.state === 'active' && leaseExpiresAtMs <= leaseClock;
@@ -114,30 +114,30 @@ export function SuggestionDrawer({
   if (!item) {
     return (
       <aside className="rounded-2xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-        <h2 className="mb-2 text-sm font-semibold text-cafe">Suggestion Detail</h2>
-        <p className="text-xs text-cafe-secondary">点击左侧卡片查看详情并执行建议领取/批准流程。</p>
+        <h2 className="mb-2 text-sm font-semibold text-studio">Suggestion Detail</h2>
+        <p className="text-xs text-studio-secondary">点击左侧卡片查看详情并执行建议领取/批准流程。</p>
       </aside>
     );
   }
 
   return (
     <aside className="rounded-2xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-      <h2 className="text-sm font-semibold text-cafe">Suggestion Detail</h2>
-      <p className="mt-1 text-xs text-cafe-secondary">状态：{statusLabel}</p>
-      <h3 className="mt-3 text-sm font-semibold text-cafe">{item.title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-cafe-secondary">{item.summary}</p>
+      <h2 className="text-sm font-semibold text-studio">Suggestion Detail</h2>
+      <p className="mt-1 text-xs text-studio-secondary">状态：{statusLabel}</p>
+      <h3 className="mt-3 text-sm font-semibold text-studio">{item.title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-studio-secondary">{item.summary}</p>
 
       {item.status === 'open' && (
         <div className="mt-4 space-y-2">
           <SuggestionOpenForm
             itemId={item.id}
-            catOptions={catOptions}
-            catId={catId}
+            agentOptions={agentOptions}
+            agentId={agentId}
             why={why}
             plan={plan}
             selectedPhase={selectedPhase}
             submitting={submitting}
-            onCatIdChange={setCatId}
+            onAgentIdChange={setAgentId}
             onWhyChange={setWhy}
             onPlanChange={setPlan}
             onSubmit={async (payload) => {
@@ -146,15 +146,15 @@ export function SuggestionDrawer({
               setPlan('');
             }}
           />
-          <div className="rounded-lg bg-[var(--console-shell-bg)] p-2 text-xs text-cafe-secondary">
+          <div className="rounded-lg bg-[var(--console-shell-bg)] p-2 text-xs text-studio-secondary">
             <p>
               Self-claim policy：<span className="font-semibold">{currentSelfClaimScope}</span>
             </p>
             {currentSelfClaimScope === 'once' && (
-              <p className="mt-1 text-xs text-cafe-secondary">once：每只猫只允许一次非幂等自领。</p>
+              <p className="mt-1 text-xs text-studio-secondary">once：每个角色只允许一次非幂等自领。</p>
             )}
             {currentSelfClaimScope === 'thread' && (
-              <p className="mt-1 text-xs text-cafe-secondary">thread：同一只猫同一时间只允许一个 active lease 线程。</p>
+              <p className="mt-1 text-xs text-studio-secondary">thread：同一个角色同一时间只允许一个 active lease 线程。</p>
             )}
             {selfClaimPolicyBlocker === 'once' && (
               <p className="mt-1 text-xs text-[var(--mc-status-risk)]" data-testid="mc-self-claim-blocker-once">
@@ -163,29 +163,29 @@ export function SuggestionDrawer({
             )}
             {selfClaimPolicyBlocker === 'thread' && (
               <p className="mt-1 text-xs text-[var(--mc-status-risk)]" data-testid="mc-self-claim-blocker-thread">
-                当前阻断原因：该猫已有 active lease 线程。
+                当前阻断原因：该角色已有 active lease 线程。
               </p>
             )}
             {canSelfClaim ? (
               <button
                 type="button"
-                disabled={submitting || !catId || !why.trim() || !plan.trim()}
+                disabled={submitting || !agentId || !why.trim() || !plan.trim()}
                 onClick={() =>
                   void onSelfClaim({
                     itemId: item.id,
-                    catId,
+                    agentId,
                     why: why.trim(),
                     plan: plan.trim(),
                     requestedPhase: selectedPhase,
                   })
                 }
-                className="mt-2 w-full rounded-lg bg-[var(--console-shell-bg)] px-3 py-2 text-xs font-semibold text-cafe hover:bg-[var(--console-hover-bg)] disabled:opacity-40"
+                className="mt-2 w-full rounded-lg bg-[var(--console-shell-bg)] px-3 py-2 text-xs font-semibold text-studio hover:bg-[var(--console-hover-bg)] disabled:opacity-40"
                 data-testid="mc-self-claim-submit"
               >
                 直接自领并派发
               </button>
             ) : (
-              <p className="mt-1 text-xs text-cafe-secondary">当前策略为 disabled：请走「建议 + 批准」流程。</p>
+              <p className="mt-1 text-xs text-studio-secondary">当前策略为 disabled：请走「建议 + 批准」流程。</p>
             )}
           </div>
         </div>
@@ -211,7 +211,7 @@ export function SuggestionDrawer({
           {item.lease && (
             <div className="mt-2 rounded-lg bg-[var(--mc-status-dispatched-bg)] px-2 py-1.5 text-xs text-[var(--mc-status-dispatched-text)]">
               <p>Lease：{item.lease.state}</p>
-              <p>Owner：{item.lease.ownerCatId}</p>
+              <p>Owner：{item.lease.ownerAgentId}</p>
               <p>ExpiresAt：{new Date(item.lease.expiresAt).toLocaleString()}</p>
             </div>
           )}
@@ -219,8 +219,8 @@ export function SuggestionDrawer({
             {!leaseIsActive && !leaseExpired && (
               <button
                 type="button"
-                disabled={submitting || !leaseOwnerCatId}
-                onClick={() => void onAcquireLease({ itemId: item.id, catId: leaseOwnerCatId, ttlMs: 60_000 })}
+                disabled={submitting || !leaseOwnerAgentId}
+                onClick={() => void onAcquireLease({ itemId: item.id, agentId: leaseOwnerAgentId, ttlMs: 60_000 })}
                 className="rounded border border-[var(--mc-status-dispatched-dot)] px-2 py-1 text-xs font-semibold text-[var(--mc-status-dispatched-text)] disabled:opacity-40"
                 data-testid="mc-lease-acquire"
               >
@@ -231,8 +231,8 @@ export function SuggestionDrawer({
               <>
                 <button
                   type="button"
-                  disabled={submitting || !leaseOwnerCatId}
-                  onClick={() => void onHeartbeatLease({ itemId: item.id, catId: leaseOwnerCatId, ttlMs: 60_000 })}
+                  disabled={submitting || !leaseOwnerAgentId}
+                  onClick={() => void onHeartbeatLease({ itemId: item.id, agentId: leaseOwnerAgentId, ttlMs: 60_000 })}
                   className="rounded border border-[var(--mc-status-dispatched-dot)] px-2 py-1 text-xs font-semibold text-[var(--mc-status-dispatched-text)] disabled:opacity-40"
                   data-testid="mc-lease-heartbeat"
                 >
@@ -240,9 +240,9 @@ export function SuggestionDrawer({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || !leaseOwnerCatId}
-                  onClick={() => void onReleaseLease({ itemId: item.id, catId: leaseOwnerCatId })}
-                  className="rounded bg-[var(--console-shell-bg)] px-2 py-1 text-xs font-semibold text-cafe-secondary disabled:opacity-40"
+                  disabled={submitting || !leaseOwnerAgentId}
+                  onClick={() => void onReleaseLease({ itemId: item.id, agentId: leaseOwnerAgentId })}
+                  className="rounded bg-[var(--console-shell-bg)] px-2 py-1 text-xs font-semibold text-studio-secondary disabled:opacity-40"
                   data-testid="mc-lease-release"
                 >
                   释放 Lease
@@ -264,7 +264,7 @@ export function SuggestionDrawer({
           {item.dispatchedThreadId && (
             <Link
               href={`/thread/${item.dispatchedThreadId}`}
-              className="mt-2 inline-flex rounded bg-[var(--cafe-text)] px-2 py-1 text-xs font-semibold text-[var(--cafe-surface)]"
+              className="mt-2 inline-flex rounded bg-[var(--studio-text)] px-2 py-1 text-xs font-semibold text-[var(--studio-surface)]"
               data-testid="mc-open-thread-link"
             >
               打开执行 Thread

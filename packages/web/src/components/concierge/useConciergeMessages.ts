@@ -20,14 +20,14 @@ export type ConciergeMessage = {
   content: string;
   isUser: boolean;
   timestamp: number;
-  /** Rich blocks from duty cat responses (cards with concierge_teleport/peek/relay/go actions). */
+  /** Rich blocks from duty agent responses (cards with concierge_teleport/peek/relay/go actions). */
   richBlocks?: RichBlock[];
 };
 
 type ApiMessage = {
   id: string;
   type: string;
-  catId?: string | null;
+  agentId?: string | null;
   content: string;
   timestamp: number;
   // R8 P1 fix: streaming partial replies arrive with isDraft=true — must not count as real reply
@@ -94,7 +94,7 @@ export function useConciergeMessages(threadId: string | null) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }, []);
 
-  // Re-fetch to confirm message IDs + pick up cat responses
+  // Re-fetch to confirm message IDs + pick up agent responses
   const refresh = useCallback(() => {
     if (threadIdRef.current) void loadMessages(threadIdRef.current);
   }, [loadMessages]);

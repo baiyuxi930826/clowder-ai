@@ -5,13 +5,13 @@ const FALLBACK_COLOR = '#9CA3AF';
 export interface SessionColors {
   badgeBg: string;
   badgeText: string;
-  /** Per-cat tinted card shadow — gives each cat visual identity on session cards. */
+  /** Per-agent tinted card shadow — gives each agent visual identity on session cards. */
   cardShadow: string;
 }
 
-/** Derive badge background from the cat's single color.
+/** Derive badge background from the agent's single color.
  * Uses a lightened/softened variant so the badge is legible in both modes.
- * F056: each cat has one color; secondary was removed in the OKLCH migration. */
+ * F056: each agent has one color; secondary was removed in the OKLCH migration. */
 function badgeBackground(hex: string): string {
   try {
     const { l, c, h } = hexToOklch(hex);
@@ -42,7 +42,7 @@ function contrastingText(hex: string): string {
   }
 }
 
-/** Derive session chain badge/shadow colors from the cat's single primary color.
+/** Derive session chain badge/shadow colors from the agent's single primary color.
  * F056: secondary was removed — all derivation from one hue. */
 const HEX_RE = /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 

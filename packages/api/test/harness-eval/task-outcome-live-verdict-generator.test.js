@@ -15,7 +15,7 @@ const domain = {
   domainId: 'eval:task-outcome',
   displayName: 'Task Outcome Eval',
   systemThreadId: 'thread_eval_task_outcome',
-  evalCat: { catId: 'opus-47', handle: '@opus-47', model: 'claude-opus-4-7' },
+  evalAgent: { agentId: 'opus-47', handle: '@opus-47', model: 'claude-opus-4-7' },
   frequency: 'daily',
   sourceAdapter: 'task-outcome-eval',
   threadPolicy: {
@@ -24,7 +24,7 @@ const domain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: [],
-  handoffTargetResolver: { featureId: 'F192', ownerCatId: 'opus', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F192', ownerAgentId: 'opus', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
 };
 
@@ -36,8 +36,8 @@ function seedRegistry(harnessFeedbackRoot) {
     `domainId: eval:task-outcome
 displayName: Task Outcome Eval
 systemThreadId: thread_eval_task_outcome
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus-47"
   model: claude-opus-4-7
 frequency: daily
@@ -52,7 +52,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F192
-  ownerCatId: opus
+  ownerAgentId: opus
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -72,7 +72,7 @@ async function seedWindow(
   await eventStore.initialize();
 
   const completed = store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId: 'thread-1',
     participants: ['gpt52'],
   });
@@ -91,7 +91,7 @@ async function seedWindow(
       type: 'proposal_reject',
       proposalId: 'prop-1',
       proposalType: 'thread',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       threadId: 'thread-1',
       timestamp: new Date(baseMs + 2_000).toISOString(),
     },
@@ -99,7 +99,7 @@ async function seedWindow(
   store.updateTerminalState(completed.episodeId, 'completed');
 
   const inProgress = store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId: 'thread-2',
     participants: ['gpt52'],
   });
@@ -107,7 +107,7 @@ async function seedWindow(
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-2',
       messageId: 'msg-1',
       timestamp: baseMs + 5_000,
@@ -126,7 +126,7 @@ async function seedWindow(
       word: '绕路了',
       timestamp: new Date(baseMs + 3_000).toISOString(),
       threadId: 'thread-2',
-      catId: 'gpt52',
+      agentId: 'gpt52',
     },
   });
   store.appendSignal(inProgress.episodeId, {
@@ -142,7 +142,7 @@ async function seedWindow(
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-2',
       messageId: 'msg-future',
       timestamp: baseMs + 8_000,
@@ -161,7 +161,7 @@ async function seedWindow(
       word: '以后才发生',
       timestamp: new Date(baseMs + 65_000).toISOString(),
       threadId: 'thread-2',
-      catId: 'gpt52',
+      agentId: 'gpt52',
     },
   });
   const taskOutcomeDb = new Database(taskOutcomeDbPath);
@@ -172,7 +172,7 @@ async function seedWindow(
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-unrelated',
       messageId: 'msg-2',
       timestamp: baseMs + 6_000,
@@ -187,7 +187,7 @@ async function seedWindow(
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-2',
       messageId: 'msg-3',
       timestamp: baseMs + 7_000,
@@ -234,7 +234,7 @@ function buildPacket(overrides = {}) {
     verdict: 'keep_observe',
     ownerAsk: {
       targetFeatureId: 'F192',
-      targetOwnerCatId: 'opus',
+      targetOwnerAgentId: 'opus',
       requestedAction: 'observe',
     },
     acceptanceReevalPlan: {

@@ -97,9 +97,9 @@ describe('anthropic-proxy upstream timeout (AC-C4)', () => {
     hungPort = hungServer.address().port;
 
     tmpDir = mkdtempSync(join(tmpdir(), 'proxy-timeout-'));
-    const catCafeDir = join(tmpDir, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
-    const upstreamsPath = join(catCafeDir, 'proxy-upstreams.json');
+    const agentStudioDir = join(tmpDir, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
+    const upstreamsPath = join(agentStudioDir, 'proxy-upstreams.json');
     writeFileSync(upstreamsPath, JSON.stringify({ 'hung-upstream': `http://127.0.0.1:${hungPort}` }));
 
     const proxy = await startProxy(upstreamsPath, 1000);
@@ -153,9 +153,9 @@ describe('anthropic-proxy does NOT truncate slow streaming (P1 review fix)', () 
     slowPort = slowServer.address().port;
 
     tmpDir = mkdtempSync(join(tmpdir(), 'proxy-slow-'));
-    const catCafeDir = join(tmpDir, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
-    const upstreamsPath = join(catCafeDir, 'proxy-upstreams.json');
+    const agentStudioDir = join(tmpDir, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
+    const upstreamsPath = join(agentStudioDir, 'proxy-upstreams.json');
     writeFileSync(upstreamsPath, JSON.stringify({ 'slow-upstream': `http://127.0.0.1:${slowPort}` }));
 
     // Connect timeout = 1s, but stream should NOT be cut at 1s
@@ -205,9 +205,9 @@ describe('anthropic-proxy Phase E upstream hardening', () => {
     const upstreamPort = upstream.address().port;
 
     const tmpDir = mkdtempSync(join(tmpdir(), 'proxy-network-retry-'));
-    const catCafeDir = join(tmpDir, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
-    const upstreamsPath = join(catCafeDir, 'proxy-upstreams.json');
+    const agentStudioDir = join(tmpDir, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
+    const upstreamsPath = join(agentStudioDir, 'proxy-upstreams.json');
     writeFileSync(upstreamsPath, JSON.stringify({ sponsor: `http://127.0.0.1:${upstreamPort}` }));
 
     const proxy = await startProxy(upstreamsPath, 500, { ANTHROPIC_PROXY_MAX_RETRIES: '1' });
@@ -234,9 +234,9 @@ describe('anthropic-proxy Phase E upstream hardening', () => {
   it('includes causeCode for terminal network failures', async () => {
     const upstreamPort = await getFreePort();
     const tmpDir = mkdtempSync(join(tmpdir(), 'proxy-cause-code-'));
-    const catCafeDir = join(tmpDir, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
-    const upstreamsPath = join(catCafeDir, 'proxy-upstreams.json');
+    const agentStudioDir = join(tmpDir, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
+    const upstreamsPath = join(agentStudioDir, 'proxy-upstreams.json');
     writeFileSync(upstreamsPath, JSON.stringify({ sponsor: `http://127.0.0.1:${upstreamPort}` }));
 
     const proxy = await startProxy(upstreamsPath, 500, { ANTHROPIC_PROXY_MAX_RETRIES: '0' });
@@ -279,9 +279,9 @@ describe('anthropic-proxy Phase E upstream hardening', () => {
     const upstreamPort = upstream.address().port;
 
     const tmpDir = mkdtempSync(join(tmpdir(), 'proxy-content-length-'));
-    const catCafeDir = join(tmpDir, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
-    const upstreamsPath = join(catCafeDir, 'proxy-upstreams.json');
+    const agentStudioDir = join(tmpDir, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
+    const upstreamsPath = join(agentStudioDir, 'proxy-upstreams.json');
     writeFileSync(upstreamsPath, JSON.stringify({ sponsor: `http://127.0.0.1:${upstreamPort}` }));
 
     const proxy = await startProxy(upstreamsPath, 1000, { ANTHROPIC_PROXY_MAX_RETRIES: '0' });

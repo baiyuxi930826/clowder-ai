@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { generateAndDeliverBriefing } = await import(
-  '../dist/domains/cats/services/duty-briefing/generateAndDeliverBriefing.js'
+  '../dist/domains/agents/services/duty-briefing/generateAndDeliverBriefing.js'
 );
 const { MemoryBriefingConfigStore } = await import(
-  '../dist/domains/cats/services/duty-briefing/BriefingConfigStore.js'
+  '../dist/domains/agents/services/duty-briefing/BriefingConfigStore.js'
 );
 
 const NOW = 1_700_000_000_000;

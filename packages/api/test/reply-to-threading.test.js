@@ -10,12 +10,12 @@ describe('replyTo threading', () => {
   // ── StoredMessage persistence ──
 
   test('append() persists replyTo field', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
 
     const parent = store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Original message',
       mentions: [],
       timestamp: 1000,
@@ -24,7 +24,7 @@ describe('replyTo threading', () => {
 
     const reply = store.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Reply to original',
       mentions: [],
       timestamp: 2000,
@@ -38,12 +38,12 @@ describe('replyTo threading', () => {
   });
 
   test('append() without replyTo leaves field undefined', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
 
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'No reply',
       mentions: [],
       timestamp: 1000,
@@ -53,12 +53,12 @@ describe('replyTo threading', () => {
   });
 
   test('getByThread returns messages with replyTo intact', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = new MessageStore();
 
     const parent = store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Parent',
       mentions: [],
       timestamp: 1000,
@@ -67,7 +67,7 @@ describe('replyTo threading', () => {
 
     store.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Child',
       mentions: [],
       timestamp: 2000,
@@ -84,13 +84,13 @@ describe('replyTo threading', () => {
 
   test('hydrateReplyPreview returns sender + truncated content for existing parent', async () => {
     const { MessageStore, hydrateReplyPreview } = await import(
-      '../dist/domains/cats/services/stores/ports/MessageStore.js'
+      '../dist/domains/agents/services/stores/ports/MessageStore.js'
     );
     const store = new MessageStore();
 
     const parent = store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '这是一条很长的消息，需要被截断到八十个字符以内来显示预览内容，确保在引用气泡中不会太长影响阅读体验',
       mentions: [],
       timestamp: 1000,
@@ -99,20 +99,20 @@ describe('replyTo threading', () => {
 
     const preview = await hydrateReplyPreview(store, parent.id);
     assert.ok(preview);
-    assert.equal(preview.senderCatId, 'opus');
+    assert.equal(preview.senderAgentId, 'opus');
     assert.ok(preview.content.length <= 80);
     assert.equal(preview.deleted, undefined);
   });
 
   test('hydrateReplyPreview returns deleted preview for soft-deleted parent', async () => {
     const { MessageStore, hydrateReplyPreview } = await import(
-      '../dist/domains/cats/services/stores/ports/MessageStore.js'
+      '../dist/domains/agents/services/stores/ports/MessageStore.js'
     );
     const store = new MessageStore();
 
     const parent = store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Will be deleted',
       mentions: [],
       timestamp: 1000,
@@ -129,7 +129,7 @@ describe('replyTo threading', () => {
 
   test('hydrateReplyPreview returns null for nonexistent parent', async () => {
     const { MessageStore, hydrateReplyPreview } = await import(
-      '../dist/domains/cats/services/stores/ports/MessageStore.js'
+      '../dist/domains/agents/services/stores/ports/MessageStore.js'
     );
     const store = new MessageStore();
 
@@ -137,15 +137,15 @@ describe('replyTo threading', () => {
     assert.equal(preview, null);
   });
 
-  test('hydrateReplyPreview returns null senderCatId for user messages', async () => {
+  test('hydrateReplyPreview returns null senderAgentId for user messages', async () => {
     const { MessageStore, hydrateReplyPreview } = await import(
-      '../dist/domains/cats/services/stores/ports/MessageStore.js'
+      '../dist/domains/agents/services/stores/ports/MessageStore.js'
     );
     const store = new MessageStore();
 
     const parent = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'User message',
       mentions: [],
       timestamp: 1000,
@@ -154,7 +154,7 @@ describe('replyTo threading', () => {
 
     const preview = await hydrateReplyPreview(store, parent.id);
     assert.ok(preview);
-    assert.equal(preview.senderCatId, null);
+    assert.equal(preview.senderAgentId, null);
     assert.equal(preview.content, 'User message');
   });
 });

@@ -1,7 +1,7 @@
 /**
  * ConciergeReplyValidator tests (F229 KD-17)
  *
- * Scans duty cat reply text for [跳过去 R{n}] and [原地看 R{n}] markers.
+ * Scans duty agent reply text for [跳过去 R{n}] and [原地看 R{n}] markers.
  * Looks up HandleMap → validates anchor → returns CardBlock actions to inject.
  * Fail-closed: unknown handle → no action (no error).
  */
@@ -137,7 +137,7 @@ describe('extractConciergeActions', () => {
   it('skips teleport for non-thread anchor types (fail-closed)', async () => {
     const store = new MemoryConciergeHandleMapStore();
     await store.setHandles('thread_c', [
-      { label: 'R1', anchor: { threadId: 'feature:F229', title: 'F229 前台猫', type: 'feature' } },
+      { label: 'R1', anchor: { threadId: 'feature:F229', title: 'F229 前台智能体', type: 'feature' } },
       { label: 'R2', anchor: { threadId: 'docs/decisions/ADR-030.md', title: 'ADR-030', type: 'doc' } },
     ]);
 
@@ -158,8 +158,8 @@ describe('extractConciergeActions', () => {
   });
 });
 
-// KD-19 (P1-B): AC-A3 robustness must not depend on duty cat marker compliance.
-// gemini-class cats ignore [跳过去 Rn] markers → without fallback, no actions → AC-A3 fails.
+// KD-19 (P1-B): AC-A3 robustness must not depend on duty agent marker compliance.
+// gemini-class agents ignore [跳过去 Rn] markers → without fallback, no actions → AC-A3 fails.
 // buildConciergeActions: marker-first (honor sonnet-class curation), else surface ALL thread handles.
 describe('buildConciergeActions (KD-19 fallback)', () => {
   let buildConciergeActions;
@@ -172,7 +172,7 @@ describe('buildConciergeActions (KD-19 fallback)', () => {
     MemoryConciergeHandleMapStore = storeMod.MemoryConciergeHandleMapStore;
   });
 
-  it('honors curated marker actions when duty cat used markers', async () => {
+  it('honors curated marker actions when duty agent used markers', async () => {
     const store = new MemoryConciergeHandleMapStore();
     await store.setHandles('t', [
       { label: 'R1', anchor: { threadId: 'th1', messageId: 'm1', title: 'A', type: 'thread' } },
@@ -246,14 +246,14 @@ describe('extractTriagePlanActions (Phase B)', () => {
       triagePlanStore: store || new MemoryConciergeTriagePlanStore(),
       userId: 'test-user',
       sourceMessageId: 'msg-src-1',
-      targetCatsResolverDeps: {
+      targetAgentsResolverDeps: {
         messageStore: { getByThread: async () => [] },
         threadStore: { getParticipants: async () => participants },
       },
     };
   }
 
-  it('extracts relay triage plan from an R-handle target and resolves targetCats', async () => {
+  it('extracts relay triage plan from an R-handle target and resolves targetAgents', async () => {
     const triageStore = new MemoryConciergeTriagePlanStore();
     const handleMapStore = new MemoryConciergeHandleMapStore();
     await handleMapStore.setHandles('thread_c', [
@@ -288,7 +288,7 @@ describe('extractTriagePlanActions (Phase B)', () => {
     assert.equal(plan.originalText, '帮我问砚砚 bug 修了没');
     assert.equal(plan.target.threadId, 'thread_abc');
     assert.equal(plan.target.threadTitle, '砚砚的 thread');
-    assert.deepStrictEqual(plan.target.targetCats, ['codex']);
+    assert.deepStrictEqual(plan.target.targetAgents, ['codex']);
   });
 
   it('extracts go triage plan from an R-handle target', async () => {
@@ -379,7 +379,7 @@ describe('extractTriagePlanActions (Phase B)', () => {
     assert.deepStrictEqual(await triageStore.listByUser('test-user'), []);
   });
 
-  it('P1: relay target with ambiguous cats creates user-selectable confirm actions', async () => {
+  it('P1: relay target with ambiguous agents creates user-selectable confirm actions', async () => {
     const triageStore = new MemoryConciergeTriagePlanStore();
     const handleMapStore = new MemoryConciergeHandleMapStore();
     await handleMapStore.setHandles('thread_c', [
@@ -400,18 +400,18 @@ describe('extractTriagePlanActions (Phase B)', () => {
     );
     assert.equal(actions.length, 3); // one confirm per candidate + cancel
     assert.equal(actions[0].action, 'concierge_triage_confirm');
-    assert.deepStrictEqual(actions[0].payload.targetCats, ['codex']);
+    assert.deepStrictEqual(actions[0].payload.targetAgents, ['codex']);
     assert.ok(actions[0].label.includes('@codex'));
     assert.equal(actions[1].action, 'concierge_triage_confirm');
-    assert.deepStrictEqual(actions[1].payload.targetCats, ['opus']);
+    assert.deepStrictEqual(actions[1].payload.targetAgents, ['opus']);
     assert.ok(actions[1].label.includes('@opus'));
     assert.equal(actions[2].action, 'concierge_triage_cancel');
 
     const plans = await triageStore.listByUser('test-user');
     assert.equal(plans.length, 1);
     assert.equal(plans[0].intent, 'relay');
-    assert.deepStrictEqual(plans[0].target.candidateCats, ['codex', 'opus']);
-    assert.equal(plans[0].target.targetCats, undefined);
+    assert.deepStrictEqual(plans[0].target.candidateAgents, ['codex', 'opus']);
+    assert.equal(plans[0].target.targetAgents, undefined);
   });
 
   it('P1: extracts triage plan ids from confirm/cancel actions for assistant-message linking', () => {

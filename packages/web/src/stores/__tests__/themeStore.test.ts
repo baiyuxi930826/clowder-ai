@@ -4,7 +4,7 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: vi.fn(() => Promise.resolve({ ok: false })),
 }));
 
-const LS_KEY = 'cat-cafe:themes';
+const LS_KEY = 'agent-studio:themes';
 
 describe('themeStore migrations', () => {
   beforeEach(() => {
@@ -88,10 +88,10 @@ describe('themeStore migrations', () => {
               codeBgL: 0.2,
               codeTextL: 0.92,
             },
-            catTextH: 5,
-            catTextC: 0.025,
-            catTextLightL: 0.15,
-            catTextDarkL: 0.88,
+            agentTextH: 5,
+            agentTextC: 0.025,
+            agentTextLightL: 0.15,
+            agentTextDarkL: 0.88,
           },
         },
       }),

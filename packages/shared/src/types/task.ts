@@ -1,14 +1,14 @@
 /**
  * Task Types (毛线球)
- * 猫猫任务系统 — 让每只猫追踪自己负责的事项
+ * 智能体任务系统 — 让每个智能体追踪自己负责的事项
  *
  * #320: Unified model — PR tracking merged into Task system.
- * kind=work: human/cat collaboration tasks (original)
+ * kind=work: human/agent collaboration tasks (original)
  * kind=pr_tracking: automated PR monitoring tasks (merged from PrTrackingStore)
  */
 
 import type { DispatchGateState } from './cross-thread-affordance.js';
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 // Re-export affordance types so existing consumers don't break
 export type {
@@ -22,7 +22,7 @@ export type TaskStatus = 'todo' | 'doing' | 'blocked' | 'done';
 
 /**
  * Task kind discriminator (#320, F202-2D).
- * - work: manual tasks created by cats/humans
+ * - work: manual tasks created by agents/humans
  * - pr_tracking: automated PR tasks (review-feedback, cicd-check, conflict-check)
  * - issue_tracking: automated GitHub issue comment tracking (F202 Phase 2D)
  */
@@ -62,9 +62,9 @@ export interface ReviewAutomationState {
 }
 
 /**
- * F140: what the cat is currently waiting on for this tracked PR — the wake intent, NOT the repo
+ * F140: what the agent is currently waiting on for this tracked PR — the wake intent, NOT the repo
  * type (a private PR can be 'merge'; an open-source PR can be 'review'). Decides whether a CI-pass
- * is noise (review-wait) or an action signal (merge-wait). Cats re-register to flip it.
+ * is noise (review-wait) or an action signal (merge-wait). Agents re-register to flip it.
  *   - review (default): waiting on review feedback → CI-pass stays silent (thread message only).
  *   - merge: waiting on CI-green to merge (own approved PR / outbound PR / owner-merge of another's
  *     PR) → CI-pass wakes (→ merge-gate).
@@ -111,10 +111,10 @@ export interface TaskItem {
    */
   readonly subjectKey: string | null;
   readonly title: string;
-  readonly ownerCatId: CatId | null;
+  readonly ownerAgentId: AgentId | null;
   readonly status: TaskStatus;
   readonly why: string;
-  readonly createdBy: CatId | 'user' | 'system';
+  readonly createdBy: AgentId | 'user' | 'system';
   readonly createdAt: number;
   readonly updatedAt: number;
   /** PR tracking automation state (#320 KD-14). Only present for kind=pr_tracking. */
@@ -139,14 +139,14 @@ export interface TaskItem {
 export type CreateTaskInput = Pick<TaskItem, 'threadId' | 'title' | 'why' | 'createdBy'> & {
   kind?: TaskKind;
   subjectKey?: string | null;
-  ownerCatId?: CatId | null;
+  ownerAgentId?: AgentId | null;
   automationState?: AutomationState;
   userId?: string;
   sourceMessageId?: string;
   sourceSummaryId?: string;
   // F193 Phase E (dispatch gate)
   relatedFeatureId?: string;
-  /** Cat's current feature context — used to determine if detected F-IDs are "external" */
+  /** Agent's current feature context — used to determine if detected F-IDs are "external" */
   currentFeatureId?: string;
   /** Auto-extracted F-IDs (computed by MCP handler, passed through to store) */
   detectedFeatureIds?: string[];
@@ -156,7 +156,7 @@ export type CreateTaskInput = Pick<TaskItem, 'threadId' | 'title' | 'why' | 'cre
 /** Mutable partial for updates — strips readonly from TaskItem fields */
 export type UpdateTaskInput = {
   title?: string;
-  ownerCatId?: CatId | null;
+  ownerAgentId?: AgentId | null;
   status?: TaskStatus;
   why?: string;
   automationState?: AutomationState;

@@ -65,7 +65,7 @@ describe('BallCustody Projector+Store (Redis 端到端)', { skip: redisIsolation
     RedisBallCustodyProjectionStore = (await import('../dist/domains/ball-custody/BallCustodyProjectionStore.js'))
       .RedisBallCustodyProjectionStore;
     BallCustodyProjector = (await import('../dist/domains/ball-custody/BallCustodyProjector.js')).BallCustodyProjector;
-    createRedisClient = (await import('@cat-cafe/shared/utils')).createRedisClient;
+    createRedisClient = (await import('@agent-studio/shared/utils')).createRedisClient;
     redis = createRedisClient(REDIS_URL);
     await redis.ping();
     connected = true;
@@ -123,7 +123,7 @@ describe('BallCustody Projector+Store (Redis 端到端)', { skip: redisIsolation
   describe('rebuild 幂等（INV-2 真实 Redis）', () => {
     it('apply 序列 → rebuild(replay) 逐字段相同', async () => {
       const events = [
-        ev('ball.handed', { payload: { toCatId: 'opus' }, at: 100 }),
+        ev('ball.handed', { payload: { toAgentId: 'opus' }, at: 100 }),
         ev('task.blocked', { at: 200 }),
         ev('ball.wake_sent', { at: 300 }),
         ev('task.unblocked', { at: 400 }),

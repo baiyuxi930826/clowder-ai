@@ -2,13 +2,13 @@
  * Thread 1 regression: cancel route orphan-record cleanup
  *
  * Bug (docs/bug-report/2026-05-29-invocation-stale-active-recovery §3.2):
- *   POST /api/threads/:threadId/cancel/:catId returns 404 when
+ *   POST /api/threads/:threadId/cancel/:agentId returns 404 when
  *   invocationTracker.has() is false — even if there's a running InvocationRecord.
  *   Orphan invocations (slot already cleared) can never be canceled → record
  *   stays 'running' → getThreadLiveInvocations detects it as zombie forever.
  *
  * Fix: when tracker has no slot, also check invocationRecordStore for a
- * running record scoped to this (threadId, userId, catId). If found, mark it
+ * running record scoped to this (threadId, userId, agentId). If found, mark it
  * canceled and return { ok: true, cancelled: true } instead of 404.
  *
  * RED → GREEN after fix in packages/api/src/routes/queue.ts
@@ -19,7 +19,7 @@ import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
 const { queueRoutes } = await import('../dist/routes/queue.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 const THREAD_ID = 'thread-cancel-orphan';
 const USER_ID = 'user-1';
@@ -32,7 +32,7 @@ function makeTracker({ hasSlot = false } = {}) {
     getUserId: () => USER_ID,
     cancel: (tid, cid, uid, reason) => {
       canceled.push({ tid, cid, uid, reason });
-      return { cancelled: true, catIds: [cid] };
+      return { cancelled: true, agentIds: [cid] };
     },
     getActiveSlots: () => [],
     canceled,
@@ -135,7 +135,7 @@ describe('cancel route: no slot, no record → 404', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_ID}`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 404);
@@ -151,7 +151,7 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
       id: 'inv-orphan-001',
       threadId: THREAD_ID,
       userId: USER_ID,
-      targetCats: [CAT_ID],
+      targetAgents: [CAT_ID],
       status: 'running',
       idempotencyKey: 'idem-1',
       intent: 'execute',
@@ -171,7 +171,7 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_ID}`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     // Expect 200 (not 404) — orphan record was found and canceled
@@ -198,13 +198,13 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     );
   });
 
-  it('does NOT cancel records for a different catId', async () => {
+  it('does NOT cancel records for a different agentId', async () => {
     // Running record for 'codex', but cancel request is for 'opus'
     const runningRecord = {
-      id: 'inv-other-cat',
+      id: 'inv-other-agent',
       threadId: THREAD_ID,
       userId: USER_ID,
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       status: 'running',
       idempotencyKey: 'idem-2',
       intent: 'execute',
@@ -222,7 +222,7 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_ID}`, // cancel 'opus' not 'codex'
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     // Should 404 — no running record for 'opus'
@@ -236,7 +236,7 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
       id: 'inv-orphan-p2',
       threadId: THREAD_ID,
       userId: USER_ID,
-      targetCats: [CAT_ID],
+      targetAgents: [CAT_ID],
       status: 'running',
       idempotencyKey: 'idem-p2',
       intent: 'execute',
@@ -254,7 +254,7 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_ID}`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 200);
@@ -268,15 +268,15 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     assert.ok(cancelBroadcast, 'Broadcast should target the correct thread');
   });
 
-  it('releases + broadcasts ALL targetCats when canceling an all-orphan multi-cat record (P2: codex 第4轮 a5e8eea2)', async () => {
-    // Multi-cat orphan record [opus, codex], all tracker slots gone. Canceling opus marks the whole
+  it('releases + broadcasts ALL targetAgents when canceling an all-orphan multi-agent record (P2: codex 第4轮 a5e8eea2)', async () => {
+    // Multi-agent orphan record [opus, codex], all tracker slots gone. Canceling opus marks the whole
     // record canceled — so release must fire for codex too, else codex stays stuck in the client +
     // its processingSlot leaks (and force-reset can't rediscover it: record is no longer running).
     const runningRecord = {
       id: 'inv-multicat-orphan',
       threadId: THREAD_ID,
       userId: USER_ID,
-      targetCats: [CAT_ID, 'codex'],
+      targetAgents: [CAT_ID, 'codex'],
       status: 'running',
       idempotencyKey: 'idem-multicat',
       intent: 'execute',
@@ -295,13 +295,13 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/cancel/${CAT_ID}`, // cancel opus
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 200, `Expected 200, got ${res.statusCode}: ${res.body}`);
     // releaseSlot must fire for BOTH opus and codex — the whole record was canceled.
     const released = queueProcessor.actions.filter((a) => a.op === 'releaseSlot').map((a) => a.cid);
-    assert.ok(released.includes(CAT_ID), 'requested cat (opus) slot must be released');
-    assert.ok(released.includes('codex'), 'sibling cat (codex) slot must ALSO be released when whole record canceled');
+    assert.ok(released.includes(CAT_ID), 'requested agent (opus) slot must be released');
+    assert.ok(released.includes('codex'), 'sibling agent (codex) slot must ALSO be released when whole record canceled');
   });
 });

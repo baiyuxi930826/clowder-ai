@@ -31,7 +31,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
     // Verify default is empty string
     db.prepare(
       `INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -78,7 +78,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
     // Simulate "old" recall_events with empty thread_id (pre-backfill state)
     db.prepare(
       `INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp, thread_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -103,7 +103,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
 
     db.prepare(
       `INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp, thread_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -129,7 +129,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
     // Seed task_trajectories with known thread_id for one invocation
     db.prepare(
       `INSERT INTO task_trajectories
-        (trajectory_id, invocation_id, thread_id, cat_id, created_at, updated_at)
+        (trajectory_id, invocation_id, thread_id, agent_id, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?)`,
     ).run('traj-1', 'inv-with-traj', 'thread-abc-123', 'opus', Date.now(), Date.now());
 
@@ -169,7 +169,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
     // Row already has a thread_id — should NOT be overwritten
     db.prepare(
       `INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp, thread_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -195,7 +195,7 @@ describe('V25 migration — F102 recall_events thread_id', () => {
     // Trajectory points to different thread
     db.prepare(
       `INSERT INTO task_trajectories
-        (trajectory_id, invocation_id, thread_id, cat_id, created_at, updated_at)
+        (trajectory_id, invocation_id, thread_id, agent_id, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?)`,
     ).run('traj-2', 'inv-existing', 'thread-different', 'opus', Date.now(), Date.now());
 

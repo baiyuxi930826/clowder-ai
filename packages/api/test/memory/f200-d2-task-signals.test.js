@@ -279,7 +279,7 @@ function mockMessageStore(messages) {
         id: m.id,
         threadId,
         userId: m.userId ?? null,
-        catId: m.catId ?? null,
+        agentId: m.agentId ?? null,
         content: m.text,
         source: m.source ?? null,
         timestamp: Date.now(),

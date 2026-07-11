@@ -1,21 +1,21 @@
 /**
  * Usage Routes — F051 daily consumption
- * GET /api/usage/daily — 按日 × 猫聚合 token 消耗报表
+ * GET /api/usage/daily — 按日 × 智能体聚合 token 消耗报表
  *
- * Auth: requires X-Cat-Cafe-User identity header.
+ * Auth: requires X-Agent-Studio-User identity header.
  * Data is scoped to the requesting user's invocations.
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import { aggregateUsageByDay, type DailyUsageReport } from '../domains/cats/services/usage-aggregator.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import { aggregateUsageByDay, type DailyUsageReport } from '../domains/agents/services/usage-aggregator.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 
 export interface UsageRoutesOptions {
   invocationRecordStore: IInvocationRecordStore;
 }
 
-/** Simple in-memory response cache with TTL, keyed by userId+days+catId */
+/** Simple in-memory response cache with TTL, keyed by userId+days+agentId */
 interface CacheEntry {
   key: string;
   report: DailyUsageReport;
@@ -33,7 +33,7 @@ export function clearUsageCache(): void {
 
 export const usageRoutes: FastifyPluginAsync<UsageRoutesOptions> = async (app, opts) => {
   app.get<{
-    Querystring: { days?: string; catId?: string; refresh?: string };
+    Querystring: { days?: string; agentId?: string; refresh?: string };
   }>('/api/usage/daily', async (request, reply) => {
     const store = opts.invocationRecordStore;
 
@@ -46,14 +46,14 @@ export const usageRoutes: FastifyPluginAsync<UsageRoutesOptions> = async (app, o
     // Header-only auth: no query param fallback, no default-user fallback
     const userId = resolveHeaderUserId(request);
     if (!userId) {
-      return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+      return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
     }
 
     const daysParam = request.query.days;
     const days = daysParam ? Math.min(Math.max(1, parseInt(daysParam, 10) || 7), 7) : 7;
-    const catId = request.query.catId || undefined;
+    const agentId = request.query.agentId || undefined;
     const forceRefresh = request.query.refresh === '1';
-    const cacheKey = `${userId}:${days}:${catId ?? ''}`;
+    const cacheKey = `${userId}:${days}:${agentId ?? ''}`;
 
     // Return cached response if valid (unless force refresh)
     const cached = cacheMap.get(cacheKey);
@@ -64,7 +64,7 @@ export const usageRoutes: FastifyPluginAsync<UsageRoutesOptions> = async (app, o
     const allRecords = await store.scanAll();
     // Filter to requesting user's invocations only
     const userRecords = allRecords.filter((r) => r.userId === userId);
-    const report = aggregateUsageByDay(userRecords, { days, catId });
+    const report = aggregateUsageByDay(userRecords, { days, agentId });
 
     // Evict oldest if cache is full
     if (cacheMap.size >= MAX_CACHE_ENTRIES) {

@@ -9,7 +9,7 @@ source: clowder-ai#645 docs/design/console-design-system.md
 
 # Console Design System
 
-> Cat Cafe Console 的视觉语言规范。所有前端组件必须遵循本文档。
+> Agent Studio Console 的视觉语言规范。所有前端组件必须遵循本文档。
 > 参考系：macOS System Settings + Linear + Vercel Dashboard
 
 ## 1. 设计原则
@@ -82,9 +82,9 @@ source: clowder-ai#645 docs/design/console-design-system.md
 | 药丸 | `--console-pill-bg` | `bg-[var(--console-pill-bg)]` | 标签、徽章 |
 
 **禁用列表**：
-- `bg-white` — 用 `bg-cafe-surface` 或 `bg-[var(--console-card-bg)]`
+- `bg-white` — 用 `bg-studio-surface` 或 `bg-[var(--console-card-bg)]`
 - `bg-gray-*` — 用对应的 console token
-- `bg-cafe-surface-elevated` 作为卡片背景 — 用 `--console-card-bg`（它已经基于 elevated 混合）
+- `bg-studio-surface-elevated` 作为卡片背景 — 用 `--console-card-bg`（它已经基于 elevated 混合）
 
 ### 2.2 边框
 
@@ -95,7 +95,7 @@ source: clowder-ai#645 docs/design/console-design-system.md
 | 强分隔（罕见） | `--console-border-strong` | `border border-[var(--console-border-strong)]` |
 
 **禁用列表**：
-- `border-cafe` / `border-cafe-subtle` 在新世界组件中 — 用 console token
+- `border-studio` / `border-studio-subtle` 在新世界组件中 — 用 console token
 - `border` 不带颜色指定 — 必须显式指定 console token
 - 卡片四周加边框 — 改用背景色 + 圆角
 
@@ -103,10 +103,10 @@ source: clowder-ai#645 docs/design/console-design-system.md
 
 | 层级 | Token | Tailwind |
 |------|-------|----------|
-| 主文字 | `--cafe-text` | `text-cafe` |
-| 次要文字 | `--cafe-text-secondary` | `text-cafe-secondary` |
-| 弱化文字 | `--cafe-text-muted` | `text-cafe-muted` |
-| 强调色文字 | `--cafe-accent` | `text-cafe-accent` |
+| 主文字 | `--studio-text` | `text-studio` |
+| 次要文字 | `--studio-text-secondary` | `text-studio-secondary` |
+| 弱化文字 | `--studio-text-muted` | `text-studio-muted` |
+| 强调色文字 | `--studio-accent` | `text-studio-accent` |
 
 ### 2.4 阴影
 
@@ -142,13 +142,13 @@ source: clowder-ai#645 docs/design/console-design-system.md
 ```
 ┌──────────────┐  ← console-card-bg, rounded-xl, NO border
 │  数值  12     │
-│  标签  在线    │  ← text-cafe-secondary
+│  标签  在线    │  ← text-studio-secondary
 └──────────────┘
 ```
 
 - 纯背景色填充，**无边框**
 - 数值：`text-xl font-semibold`
-- 标签：`text-sm text-cafe-secondary`
+- 标签：`text-sm text-studio-secondary`
 
 ### 3.3 列表行（Signal/Memory/Thread 列表）
 
@@ -187,7 +187,7 @@ source: clowder-ai#645 docs/design/console-design-system.md
 | 次要 | `console-button-secondary` | 辅助操作 |
 | 幽灵 | `console-button-ghost` | 工具栏、紧凑操作 |
 
-- 主按钮：`bg-cafe-accent text-cafe-accent-foreground rounded-lg px-4 py-2`
+- 主按钮：`bg-studio-accent text-studio-accent-foreground rounded-lg px-4 py-2`
 - 次按钮：`bg-[var(--console-card-bg)] border border-[var(--console-border-soft)] rounded-lg px-4 py-2`
 - 幽灵：`hover:bg-[var(--console-hover-bg)] rounded-lg px-3 py-1.5`
 
@@ -199,12 +199,12 @@ source: clowder-ai#645 docs/design/console-design-system.md
 
 ### 3.7 对话气泡
 
-- 用户消息：右对齐，`bg-cafe-accent text-white`，圆角 `[12,12,4,12]`
-- 猫猫回复：左对齐，`bg-[var(--console-card-bg)]`，圆角 `[12,12,12,4]`
-- 猫猫头像：28px 圆形，左侧 bottom-aligned
+- 用户消息：右对齐，`bg-studio-accent text-white`，圆角 `[12,12,4,12]`
+- 智能体回复：左对齐，`bg-[var(--console-card-bg)]`，圆角 `[12,12,12,4]`
+- 智能体头像：28px 圆形，左侧 bottom-aligned
 - 气泡最大宽度 70%
-- 时间戳 `text-[10px]`，用户消息 `rgba(255,255,255,0.7)`，猫猫消息 `text-cafe-muted`
-- Chat 工具入口（下载、语音、发送等）放在底部输入区工具组；Thread Header 只保留 thread 标题和当前猫/上下文切换。
+- 时间戳 `text-[10px]`，用户消息 `rgba(255,255,255,0.7)`，智能体消息 `text-studio-muted`
+- Chat 工具入口（下载、语音、发送等）放在底部输入区工具组；Thread Header 只保留 thread 标题和当前智能体/上下文切换。
 - 右侧 Inspector 是一个 L2 槽位，不堆叠独立白卡；状态、统计、健康信息使用 soft chips / rows 直接排布。
 
 ### 3.8 连接器卡片（纵向列表）
@@ -244,14 +244,14 @@ source: clowder-ai#645 docs/design/console-design-system.md
 - 每项一行：输入框 + 🗑 删除图标
 - Key-Value 对：两个等宽输入框并排 + 🗑 删除
 - 添加按钮：`console-card-soft-bg` + 满宽 + "+ 添加xxx" 居中
-- 删除图标：`text-cafe-muted`，hover 变 `text-error`
+- 删除图标：`text-studio-muted`，hover 变 `text-error`
 
 ### 3.12 空状态
 
 - 居中图标 + 标题 + 描述
-- 图标：`text-cafe-muted`，32px
-- 标题：`text-lg font-medium text-cafe`
-- 描述：`text-sm text-cafe-secondary`
+- 图标：`text-studio-muted`，32px
+- 标题：`text-lg font-medium text-studio`
+- 描述：`text-sm text-studio-secondary`
 - 可选操作按钮：次要按钮样式
 
 ### 3.13 系统通知（对话内嵌）
@@ -262,8 +262,8 @@ source: clowder-ai#645 docs/design/console-design-system.md
 
 | Tone | 场景 | 标签色 | 图标色 | 边框色 | 背景色 |
 |------|------|-------|-------|-------|-------|
-| info | 功能提示、状态变更 | `--notice-info-label` | `--notice-info-icon` | `--notice-info-border` | `cafe-surface 90%` |
-| warning | 降级、配额接近 | `--notice-warning-label` | `--notice-warning-icon` | `--notice-warning-border` | `cafe-surface 90%` |
+| info | 功能提示、状态变更 | `--notice-info-label` | `--notice-info-icon` | `--notice-info-border` | `studio-surface 90%` |
+| warning | 降级、配额接近 | `--notice-warning-label` | `--notice-warning-icon` | `--notice-warning-border` | `studio-surface 90%` |
 | error | 失败、中断 | `--notice-error-label` | `--notice-error-icon` | `--notice-error-border` | `--notice-error-surface 90%` |
 
 **布局结构：**
@@ -275,7 +275,7 @@ source: clowder-ai#645 docs/design/console-design-system.md
 ```
 
 - 居中对齐 `flex justify-center`，`max-w-[85%]`
-- 标签行：来源名 `notice-label` 色 + 时间 `text-cafe-muted`
+- 标签行：来源名 `notice-label` 色 + 时间 `text-studio-muted`
 - 主体：`rounded-2xl` + `border notice-border` + `bg notice-surface 90%`
 - 图标 + 正文水平排列，图标 `4.5×4.5`
 - 入场动画：slide-up + fade-in（respects `prefers-reduced-motion`）
@@ -452,7 +452,7 @@ MCP 弹窗不是普通 4 字段编辑框，必须按服务类型呈现对应配�
 | 用 `bg-white` / `bg-gray-100` | 用 console token |
 | Feature ID 出现在 UI 上（如 "F127"） | 用用户可理解的功能名 |
 | 同一页面混用框线卡片和无框线卡片 | 全部统一为无框线 |
-| `border-cafe` / `border-cafe-subtle` 在新组件中使用 | 用 `border-[var(--console-border-soft)]` |
+| `border-studio` / `border-studio-subtle` 在新组件中使用 | 用 `border-[var(--console-border-soft)]` |
 | 术语不一致（混用"会话"/"对话"/"thread"指代同一概念） | 按 §6 术语表：thread="对话"，session="会话"，不混用 |
 
 ---
@@ -462,7 +462,7 @@ MCP 弹窗不是普通 4 字段编辑框，必须按服务类型呈现对应配�
 | 内部术语 | 用户面展示 | 说明 |
 |---------|----------|------|
 | thread | 对话 | 持久化的对话上下文，用户日常交互的主单元 |
-| session | 会话 | 猫的一次唤醒周期，技术概念，用户面少用 |
+| session | 会话 | 智能体的一次唤醒周期，技术概念，用户面少用 |
 | signal | 信号 | — |
 | memory / knowledge | 记忆 | — |
 | mission / task hub | Mission Hub / 任务 | 任务管理一级入口 |
@@ -471,7 +471,7 @@ MCP 弹窗不是普通 4 字段编辑框，必须按服务类型呈现对应配�
 | worktree | 工作区 | — |
 | MCP | MCP 服务 | — |
 | skill | 技能 | — |
-| cat / agent | 猫猫 / 助手 | — |
+| agent / agent | 智能体 / 助手 | — |
 
 ---
 
@@ -479,7 +479,7 @@ MCP 弹窗不是普通 4 字段编辑框，必须按服务类型呈现对应配�
 
 每次提交前端代码前对照：
 
-- [ ] 没有新增 `border-cafe` / `border-cafe-subtle`（用 console token）
+- [ ] 没有新增 `border-studio` / `border-studio-subtle`（用 console token）
 - [ ] Chat 保留 Thread Sidebar；Mission Hub / Signal / Memory / Settings 不显示 Thread Sidebar
 - [ ] 非 Chat L1 页面遵循 Inset Paper：Rail(L1) → 页面基底(L2) → 内容纸张(L3)，不得直接 Rail → L3
 - [ ] Chat 下载、语音等工具入口在 Chat workspace 内可见，不依赖全局 Top Bar

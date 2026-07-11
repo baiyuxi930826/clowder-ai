@@ -19,12 +19,12 @@ function metadataFor(sessionId, overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: `cascade-${sessionId}`,
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
-    surface: 'cat-cafe-dispatch',
+    surface: 'agent-studio-dispatch',
     identityHistory: [
       {
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'session_init',
@@ -52,11 +52,11 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisRuntimeSessionStore');
 
-    const storeModule = await import('../dist/domains/cats/services/runtime-session/RedisRuntimeSessionStore.js');
+    const storeModule = await import('../dist/domains/agents/services/runtime-session/RedisRuntimeSessionStore.js');
     RedisRuntimeSessionStore = storeModule.RedisRuntimeSessionStore;
-    const keysModule = await import('../dist/domains/cats/services/stores/redis-keys/runtime-session-keys.js');
+    const keysModule = await import('../dist/domains/agents/services/stores/redis-keys/runtime-session-keys.js');
     RuntimeSessionKeys = keysModule.RuntimeSessionKeys;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -105,7 +105,7 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
     assert.equal(staleRaw, null, 'stale runtime tuple index must be removed');
   });
 
-  it('active thread/cat lookup returns the newest active metadata only', async () => {
+  it('active thread/agent lookup returns the newest active metadata only', async () => {
     await store.upsert(
       metadataFor('session-older', {
         runtimeSessionId: 'cascade-older',
@@ -119,9 +119,9 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
       }),
     );
     await store.upsert(
-      metadataFor('session-other-cat', {
-        runtimeSessionId: 'cascade-other-cat',
-        catId: 'opus-47',
+      metadataFor('session-other-agent', {
+        runtimeSessionId: 'cascade-other-agent',
+        agentId: 'opus-47',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 4000 },
       }),
     );
@@ -132,25 +132,25 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
       }),
     );
 
-    const active = await store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus');
+    const active = await store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus');
 
     assert.equal(active.sessionId, 'session-newer');
     assert.equal(active.runtimeSessionId, 'cascade-newer');
     assert.equal(
-      (await store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'opus-47')).sessionId,
-      'session-other-cat',
+      (await store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'opus-47')).sessionId,
+      'session-other-agent',
     );
-    assert.equal(await store.getActiveByThreadCat('antigravity-desktop', 'missing-thread', 'antig-opus'), null);
+    assert.equal(await store.getActiveByThreadAgent('antigravity-desktop', 'missing-thread', 'antig-opus'), null);
 
-    const activeRaw = await redis.get(RuntimeSessionKeys.byThreadCat('antigravity-desktop', 'thread-1', 'antig-opus'));
+    const activeRaw = await redis.get(RuntimeSessionKeys.byThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus'));
     assert.equal(activeRaw, 'session-newer', 'active binding index should point at newest active metadata');
   });
 
-  it('active thread/cat index is removed when lifecycle leaves active', async () => {
+  it('active thread/agent index is removed when lifecycle leaves active', async () => {
     await store.upsert(metadataFor('session-1', { runtimeSessionId: 'cascade-1' }));
 
     assert.equal(
-      (await store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus')).sessionId,
+      (await store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus')).sessionId,
       'session-1',
     );
 
@@ -160,17 +160,17 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
       lastObservedAt: 3000,
     });
 
-    assert.equal(await store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus'), null);
+    assert.equal(await store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus'), null);
     assert.equal(
-      await redis.get(RuntimeSessionKeys.byThreadCat('antigravity-desktop', 'thread-1', 'antig-opus')),
+      await redis.get(RuntimeSessionKeys.byThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus')),
       null,
     );
     assert.deepEqual(
       (
         await store.listRecent({
           runtime: 'antigravity-desktop',
-          surface: 'cat-cafe-dispatch',
-          catId: 'antig-opus',
+          surface: 'agent-studio-dispatch',
+          agentId: 'antig-opus',
         })
       ).map((entry) => entry.sessionId),
       ['session-1'],
@@ -208,7 +208,7 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
     assert.deepEqual(await redis.zrange(RuntimeSessionKeys.byLifecycleState('active'), 0, -1), []);
   });
 
-  it('listRecent filters by runtime, surface, and cat newest first', async () => {
+  it('listRecent filters by runtime, surface, and agent newest first', async () => {
     await store.upsert(
       metadataFor('session-old-ide', {
         runtimeSessionId: 'cascade-old-ide',
@@ -226,14 +226,14 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
     await store.upsert(
       metadataFor('session-dispatch', {
         runtimeSessionId: 'cascade-dispatch',
-        surface: 'cat-cafe-dispatch',
+        surface: 'agent-studio-dispatch',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 4000 },
       }),
     );
     await store.upsert(
-      metadataFor('session-other-cat', {
-        runtimeSessionId: 'cascade-other-cat',
-        catId: 'antigravity',
+      metadataFor('session-other-agent', {
+        runtimeSessionId: 'cascade-other-agent',
+        agentId: 'antigravity',
         surface: 'ide-direct',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 5000 },
       }),
@@ -244,7 +244,7 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
         await store.listRecent({
           runtime: 'antigravity-desktop',
           surface: 'ide-direct',
-          catId: 'antig-opus',
+          agentId: 'antig-opus',
           limit: 10,
         })
       ).map((entry) => entry.sessionId),
@@ -258,7 +258,7 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
           limit: 1,
         })
       ).map((entry) => entry.sessionId),
-      ['session-other-cat'],
+      ['session-other-agent'],
     );
     assert.deepEqual(
       (

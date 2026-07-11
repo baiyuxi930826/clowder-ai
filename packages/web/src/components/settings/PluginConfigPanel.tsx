@@ -1,6 +1,6 @@
 'use client';
 
-import type { PluginInfo } from '@cat-cafe/shared';
+import type { PluginInfo } from '@agent-studio/shared';
 import { useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 import { ExternalLinkIcon, StepBadge } from '../HubConfigIcons';
@@ -129,7 +129,7 @@ export function PluginConfigPanel({ plugin, onUpdated }: Props) {
               <StepBadge num={idx + 1} />
               <span
                 className="font-medium"
-                style={{ fontSize: 'var(--console-font-compact)', lineHeight: '20px', color: 'var(--cafe-text)' }}
+                style={{ fontSize: 'var(--console-font-compact)', lineHeight: '20px', color: 'var(--studio-text)' }}
               >
                 {step}
               </span>
@@ -159,7 +159,7 @@ export function PluginConfigPanel({ plugin, onUpdated }: Props) {
               <StepBadge num={plugin.setupSteps!.length + 1} />
               <span
                 className="font-medium"
-                style={{ fontSize: 'var(--console-font-compact)', lineHeight: '20px', color: 'var(--cafe-text)' }}
+                style={{ fontSize: 'var(--console-font-compact)', lineHeight: '20px', color: 'var(--studio-text)' }}
               >
                 填写应用凭证
               </span>
@@ -171,7 +171,7 @@ export function PluginConfigPanel({ plugin, onUpdated }: Props) {
                 <label
                   htmlFor={`plugin-${f.envName}`}
                   className="mb-1 block font-medium"
-                  style={{ fontSize: 'var(--console-font-xs)', color: 'var(--cafe-text-secondary)' }}
+                  style={{ fontSize: 'var(--console-font-xs)', color: 'var(--studio-text-secondary)' }}
                 >
                   {f.label}
                 </label>
@@ -199,7 +199,7 @@ export function PluginConfigPanel({ plugin, onUpdated }: Props) {
             <span
               key={i}
               className={`rounded-[13px] px-2.5 py-0.5 text-label font-medium ${
-                r.enabled ? 'bg-conn-emerald-bg text-conn-emerald-text' : 'bg-cafe-surface-sunken text-cafe-muted'
+                r.enabled ? 'bg-conn-emerald-bg text-conn-emerald-text' : 'bg-studio-surface-sunken text-studio-muted'
               }`}
             >
               {r.name ?? r.type}

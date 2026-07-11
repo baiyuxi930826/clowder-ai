@@ -66,12 +66,12 @@ function buildFakeDeps(callLog, responseText = VALID_PODCAST_JSON) {
   return {
     messageStore: {
       append(msg) {
-        callLog.push({ op: 'append', threadId: msg.threadId, catId: msg.catId });
+        callLog.push({ op: 'append', threadId: msg.threadId, agentId: msg.agentId });
         return { id: 'msg-001', ...msg };
       },
     },
     router: {
-      async *routeExecution(_userId, _message, threadId, userMessageId, _targetCats, _intent, options) {
+      async *routeExecution(_userId, _message, threadId, userMessageId, _targetAgents, _intent, options) {
         callLog.push({
           op: 'routeExecution',
           threadId,
@@ -168,7 +168,7 @@ describe('F091 Phase 6: generateScriptViaThread — real production function', (
       'update', // ②b backfill userMessageId
       'tracker.start', // ③ start tracker
       'update', // ④a status → running
-      'routeExecution', // ④b invoke cat
+      'routeExecution', // ④b invoke agent
       'update', // ④c status → succeeded
       'tracker.complete', // ⑤ cleanup
     ]);

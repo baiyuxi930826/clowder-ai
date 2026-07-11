@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { AgentRouter } from '../domains/cats/services/agents/routing/AgentRouter.js';
-import type { InvocationTracker } from '../domains/cats/services/index.js';
-import type { AnyMessageStore } from '../domains/cats/services/stores/factories/MessageStoreFactory.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { AgentRouter } from '../domains/agents/services/agents/routing/AgentRouter.js';
+import type { InvocationTracker } from '../domains/agents/services/index.js';
+import type { AnyMessageStore } from '../domains/agents/services/stores/factories/MessageStoreFactory.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveSignalPaths } from '../domains/signals/config/sources-loader.js';
 import { SignalArticleQueryService } from '../domains/signals/services/article-query-service.js';
 import {

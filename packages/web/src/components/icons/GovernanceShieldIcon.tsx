@@ -1,4 +1,4 @@
-/** Governance shield icon — shield with paw print inside */
+/** Governance shield icon — shield with review nodes inside. */
 export function GovernanceShieldIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -12,10 +12,11 @@ export function GovernanceShieldIcon({ className = 'w-5 h-5' }: { className?: st
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      {/* Paw print inside shield */}
-      <ellipse cx="10" cy="10.5" rx="1.3" ry="1.6" />
-      <ellipse cx="14" cy="10.5" rx="1.3" ry="1.6" />
-      <path d="M12 14c1.8 0 3.2 1.2 3.2 2.5 0 .8-.8 1.5-3.2 1.5s-3.2-.7-3.2-1.5C8.8 15.2 10.2 14 12 14z" />
+      {/* Review nodes inside shield */}
+      <circle cx="9" cy="11" r="1.4" />
+      <circle cx="15" cy="11" r="1.4" />
+      <circle cx="12" cy="16" r="1.4" />
+      <path d="M10.3 11h3.4M9.9 12.2l1.4 2.6M14.1 12.2l-1.4 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   );
 }

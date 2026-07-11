@@ -1,5 +1,5 @@
 /**
- * clowder-ai#340 — Account startup hook (fail-fast contract)
+ * baiyuxi-agent-studio#340 — Account startup hook (fail-fast contract)
  *
  * Triggers migration, verifies accounts + credentials are readable,
  * and enforces LL-043: legacy source present + no accounts = hard error.

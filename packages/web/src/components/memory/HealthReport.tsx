@@ -107,9 +107,9 @@ const AUTHORITY_COLORS: Record<string, string> = {
 function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="flex-1 rounded-xl bg-[var(--console-card-bg)] p-4">
-      <div className="text-xs text-cafe-secondary">{label}</div>
-      <div className="mt-1 text-base font-bold text-cafe-black">{value}</div>
-      <div className="mt-0.5 text-micro text-cafe-muted">{sub}</div>
+      <div className="text-xs text-studio-secondary">{label}</div>
+      <div className="mt-1 text-base font-bold text-studio-black">{value}</div>
+      <div className="mt-0.5 text-micro text-studio-muted">{sub}</div>
     </div>
   );
 }
@@ -156,8 +156,8 @@ function DonutRing({ byAuthority, total }: { byAuthority: Record<string, number>
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: AUTHORITY_COLORS[level] }}
             />
-            <span className="text-cafe-secondary">{AUTHORITY_LABELS[level] ?? level}</span>
-            <span className="font-medium text-cafe-black">{byAuthority[level] ?? 0}</span>
+            <span className="text-studio-secondary">{AUTHORITY_LABELS[level] ?? level}</span>
+            <span className="font-medium text-studio-black">{byAuthority[level] ?? 0}</span>
           </div>
         ))}
       </div>
@@ -172,11 +172,11 @@ function KindBarChart({ byKind }: { byKind: Record<string, number> }) {
 
   return (
     <div className="rounded-xl bg-[var(--console-card-bg)] p-5">
-      <h3 className="mb-3 text-sm font-semibold text-cafe-black">知识分布</h3>
+      <h3 className="mb-3 text-sm font-semibold text-studio-black">知识分布</h3>
       <div className="flex flex-col gap-2">
         {entries.map(([kind, count]) => (
           <div key={kind} className="flex items-center gap-3">
-            <span className="w-20 text-right text-xs text-cafe-secondary">{kind}</span>
+            <span className="w-20 text-right text-xs text-studio-secondary">{kind}</span>
             <div className="flex-1">
               {/* Beige neutral bar — uses chart-8 (chartreuse-yellow deeper) for low-key viz */}
               <div
@@ -184,7 +184,7 @@ function KindBarChart({ byKind }: { byKind: Record<string, number> }) {
                 style={{ width: `${computeBarWidth(count, max)}%` }}
               />
             </div>
-            <span className="w-16 text-xs font-medium text-cafe-black">{count}</span>
+            <span className="w-16 text-xs font-medium text-studio-black">{count}</span>
           </div>
         ))}
       </div>
@@ -243,7 +243,7 @@ export function HealthReport() {
   if (!report) {
     return (
       <div data-testid="health-report" className="p-4">
-        <p className="text-sm text-cafe-secondary">加载中...</p>
+        <p className="text-sm text-studio-secondary">加载中...</p>
       </div>
     );
   }
@@ -279,11 +279,11 @@ export function HealthReport() {
       <LibraryHealthSection report={report} />
 
       <div className="flex items-center justify-between">
-        <span className="text-micro text-cafe-muted">生成于 {new Date(report.generatedAt).toLocaleString()}</span>
+        <span className="text-micro text-studio-muted">生成于 {new Date(report.generatedAt).toLocaleString()}</span>
         <div className="flex items-center gap-2">
           <a
             href="/settings?ops=observability&obs=eval"
-            className="rounded-lg border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary transition-colors hover:text-cafe"
+            className="rounded-lg border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary transition-colors hover:text-studio"
             data-testid="eval-hub-backlink"
           >
             Eval Hub
@@ -291,7 +291,7 @@ export function HealthReport() {
           <button
             type="button"
             onClick={fetchReport}
-            className="rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover"
+            className="rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover"
           >
             刷新
           </button>

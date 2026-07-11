@@ -6,10 +6,10 @@ canonical_features: [F057, F095, F187]
 code_anchors:
   - packages/api/src/routes/labels.ts
   - packages/api/src/routes/threads.ts
-  - packages/api/src/domains/cats/services/stores/ports/ThreadStore.ts
-  - packages/api/src/domains/cats/services/stores/redis/RedisLabelStore.ts
-  - packages/api/src/domains/cats/services/stores/redis-keys/label-keys.ts
-  - packages/api/src/domains/cats/services/stores/factories/LabelStoreFactory.ts
+  - packages/api/src/domains/agents/services/stores/ports/ThreadStore.ts
+  - packages/api/src/domains/agents/services/stores/redis/RedisLabelStore.ts
+  - packages/api/src/domains/agents/services/stores/redis-keys/label-keys.ts
+  - packages/api/src/domains/agents/services/stores/factories/LabelStoreFactory.ts
   - packages/web/src/stores/label-store.ts
   - packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx
   - packages/web/src/components/ThreadSidebar/LabelFilterBar.tsx
@@ -23,7 +23,7 @@ static_scan_hints: [ThreadLabel, ILabelStore, LabelStore, labels, pin, favorite,
 cited_by:
   - {feature: F187, date: 2026-05-07, delta: new cell}
   - {feature: F191, date: 2026-05-07, delta: trial result}
-  - {feature: F193, date: 2026-06-03, delta: "Phase E extends feat_index with owner catId and feature-thread suggested cross-post actions"}
+  - {feature: F193, date: 2026-06-03, delta: "Phase E extends feat_index with owner agentId and feature-thread suggested cross-post actions"}
 ---
 
 # Thread Navigation / Metadata
@@ -50,7 +50,7 @@ This cell is about how a user finds, groups, and revisits threads. It is not the
 
 ## Do NOT Unify With
 
-- Do not fold thread labels or sidebar filters into `identity-session`. User organization metadata does not decide cat identity, connector ownership, or bubble identity.
+- Do not fold thread labels or sidebar filters into `identity-session`. User organization metadata does not decide agent identity, connector ownership, or bubble identity.
 - Do not push thread labels into `bubble-pipeline`. Labels classify the whole thread; bubbles own per-message rendering and identity.
 - Do not treat connector thread binding as a user label. External chat/thread mapping belongs to `transport` / `identity-connector`.
 - Do not use `memory` as the label source of truth. Evidence and summaries can inform classification, but labels are user-facing thread metadata.

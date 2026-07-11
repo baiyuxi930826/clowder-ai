@@ -1,11 +1,11 @@
 /**
  * Tool Usage Routes — F150 (#339)
- * GET /api/usage/tools — 按天×猫聚合 tool/skill/MCP 调用次数。
+ * GET /api/usage/tools — 按天×智能体聚合 tool/skill/MCP 调用次数。
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import type { ToolCategory } from '../domains/cats/services/tool-usage/classify.js';
-import type { ToolUsageCounter, ToolUsageReport } from '../domains/cats/services/tool-usage/ToolUsageCounter.js';
+import type { ToolCategory } from '../domains/agents/services/tool-usage/classify.js';
+import type { ToolUsageCounter, ToolUsageReport } from '../domains/agents/services/tool-usage/ToolUsageCounter.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 
 export interface ToolUsageRoutesOptions {
@@ -32,12 +32,12 @@ const VALID_CATEGORIES = new Set<string>(['native', 'mcp', 'skill', 'all']);
 
 export const toolUsageRoutes: FastifyPluginAsync<ToolUsageRoutesOptions> = async (app, opts) => {
   app.get<{
-    Querystring: { days?: string; catId?: string; category?: string; refresh?: string };
+    Querystring: { days?: string; agentId?: string; category?: string; refresh?: string };
   }>('/api/usage/tools', async (request, reply) => {
     // Auth: require identity header (consistent with /api/usage/daily)
     const userId = resolveHeaderUserId(request);
     if (!userId) {
-      return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+      return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
     }
 
     const counter = opts.toolUsageCounter;
@@ -46,7 +46,7 @@ export const toolUsageRoutes: FastifyPluginAsync<ToolUsageRoutesOptions> = async
     // days=0 means "all-time" (Redis + archive); otherwise clamp to 1–90
     const rawDays = daysParam ? parseInt(daysParam, 10) : 7;
     const days = rawDays === 0 ? 0 : Math.min(Math.max(1, rawDays || 7), 90);
-    const catId = request.query.catId || undefined;
+    const agentId = request.query.agentId || undefined;
     const categoryParam = request.query.category || 'all';
     const forceRefresh = request.query.refresh === '1';
 
@@ -57,7 +57,7 @@ export const toolUsageRoutes: FastifyPluginAsync<ToolUsageRoutesOptions> = async
     }
 
     const category: ToolCategory | undefined = categoryParam === 'all' ? undefined : (categoryParam as ToolCategory);
-    const cacheKey = `tools:${days}:${catId ?? ''}:${categoryParam}`;
+    const cacheKey = `tools:${days}:${agentId ?? ''}:${categoryParam}`;
 
     if (!forceRefresh) {
       const cached = cacheMap.get(cacheKey);
@@ -66,7 +66,7 @@ export const toolUsageRoutes: FastifyPluginAsync<ToolUsageRoutesOptions> = async
       }
     }
 
-    const report = await counter.aggregate(days, { catId, category });
+    const report = await counter.aggregate(days, { agentId, category });
 
     if (cacheMap.size >= MAX_CACHE_ENTRIES) {
       const oldestKey = cacheMap.keys().next().value as string;

@@ -8,7 +8,7 @@ import { PassThrough } from 'node:stream';
 import { afterEach, describe, it, mock } from 'node:test';
 
 const { AcpClient, AcpProtocolError } = await import(
-  '../../dist/domains/cats/services/agents/providers/acp/AcpClient.js'
+  '../../dist/domains/agents/services/agents/providers/acp/AcpClient.js'
 );
 
 /** Create a minimal mock child process */

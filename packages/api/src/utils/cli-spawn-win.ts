@@ -8,7 +8,7 @@
 
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, win32 } from 'node:path';
+import { dirname, isAbsolute, join, win32 } from 'node:path';
 
 /**
  * Cache for resolved shim scripts to avoid repeated filesystem lookups.
@@ -142,6 +142,14 @@ export function parseShimFile(cmdPath: string): string | null {
     if (!envValue) continue;
     const raw = match[2].replace(/\\/g, '/').replace(/\s+%\*.*$/, '');
     candidates.push(join(envValue, raw));
+  }
+
+  // Absolute launcher shims: some Store/portable installs create a .cmd file
+  // such as `"E:\codex\codex.exe" %*`. These are not npm shims, but still
+  // safely resolve to a real native entrypoint and avoid shell quoting.
+  for (const match of shimContent.matchAll(/"([^"\r\n]+)"/g)) {
+    const raw = match[1].trim();
+    if (isAbsolute(raw) || /^[A-Za-z]:[\\/]/.test(raw)) candidates.push(raw);
   }
 
   for (const scriptPath of candidates) {

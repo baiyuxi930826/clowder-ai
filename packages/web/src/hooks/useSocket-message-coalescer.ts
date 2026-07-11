@@ -1,5 +1,5 @@
 /**
- * createAgentMessageCoalescer — clowder-ai#789
+ * createAgentMessageCoalescer — baiyuxi-agent-studio#789
  *
  * Coalesces synchronous bursts of agent_message socket events into a single
  * microtask flush to prevent "Maximum update depth exceeded" under high-frequency

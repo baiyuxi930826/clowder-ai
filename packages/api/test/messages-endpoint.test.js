@@ -11,9 +11,9 @@ describe('GET /api/messages', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -41,14 +41,14 @@ describe('GET /api/messages', () => {
   it('returns messages with correct format', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'hello',
       mentions: ['opus'],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hi there',
       mentions: [],
       timestamp: 2000,
@@ -60,19 +60,19 @@ describe('GET /api/messages', () => {
 
     // User message
     assert.equal(body.messages[0].type, 'user');
-    assert.equal(body.messages[0].catId, null);
+    assert.equal(body.messages[0].agentId, null);
     assert.equal(body.messages[0].content, 'hello');
 
     // Assistant message
     assert.equal(body.messages[1].type, 'assistant');
-    assert.equal(body.messages[1].catId, 'opus');
+    assert.equal(body.messages[1].agentId, 'opus');
     assert.equal(body.messages[1].content, 'hi there');
   });
 
   it('preserves explicit post flag with stream identity in history response', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'standalone post',
       mentions: [],
       timestamp: 2000,
@@ -97,7 +97,7 @@ describe('GET /api/messages', () => {
   it('maps canonical system messages to type=system', async () => {
     messageStore.append({
       userId: 'system',
-      catId: 'system',
+      agentId: 'system',
       content: '🐺 狼人请睁眼',
       mentions: [],
       timestamp: 1000,
@@ -108,13 +108,13 @@ describe('GET /api/messages', () => {
 
     assert.equal(body.messages.length, 1);
     assert.equal(body.messages[0].type, 'system');
-    assert.equal(body.messages[0].catId, 'system');
+    assert.equal(body.messages[0].agentId, 'system');
   });
 
-  it('returns persisted system error messages with catId=null as type=system', async () => {
+  it('returns persisted system error messages with agentId=null as type=system', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'ping gemini',
       mentions: ['gemini'],
       timestamp: 1000,
@@ -122,7 +122,7 @@ describe('GET /api/messages', () => {
     });
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'Error: stream_idle_stall: Gemini stopped responding',
       mentions: [],
       timestamp: 2000,
@@ -134,14 +134,14 @@ describe('GET /api/messages', () => {
 
     assert.equal(body.messages.length, 2);
     assert.equal(body.messages[1].type, 'system');
-    assert.equal(body.messages[1].catId, null);
+    assert.equal(body.messages[1].agentId, null);
     assert.match(body.messages[1].content, /^Error: stream_idle_stall/);
   });
 
   it('keeps persisted source-backed notices on the connector path even when userId=system', async () => {
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: '想交接给 @codex？把它单独放到新起一行开头，才能触发交接。',
       mentions: [],
       timestamp: 2500,
@@ -162,7 +162,7 @@ describe('GET /api/messages', () => {
 
     assert.equal(body.messages.length, 1);
     assert.equal(body.messages[0].type, 'connector');
-    assert.equal(body.messages[0].catId, null);
+    assert.equal(body.messages[0].agentId, null);
     assert.equal(body.messages[0].source.connector, 'inline-mention-hint');
     assert.equal(body.messages[0].source.meta.presentation, 'system_notice');
   });
@@ -170,14 +170,14 @@ describe('GET /api/messages', () => {
   it('maps a2a_routing system messages to type=system with extra.systemKind', async () => {
     messageStore.append({
       userId: 'system',
-      catId: null,
-      content: '布偶猫 → 缅因猫',
+      agentId: null,
+      content: 'Lead Architect → Code Reviewer',
       mentions: [],
       timestamp: 3000,
       threadId: 'thread-routing',
       extra: {
         systemKind: 'a2a_routing',
-        a2aRouting: { fromCatId: 'codex', targetCatId: 'opus-47', invocationId: 'inv-routing' },
+        a2aRouting: { fromAgentId: 'codex', targetAgentId: 'opus-47', invocationId: 'inv-routing' },
       },
     });
 
@@ -189,12 +189,12 @@ describe('GET /api/messages', () => {
 
     assert.equal(body.messages.length, 1);
     assert.equal(body.messages[0].type, 'system');
-    assert.equal(body.messages[0].catId, null);
-    assert.equal(body.messages[0].content, '布偶猫 → 缅因猫');
+    assert.equal(body.messages[0].agentId, null);
+    assert.equal(body.messages[0].content, 'Lead Architect → Code Reviewer');
     assert.equal(body.messages[0].extra.systemKind, 'a2a_routing');
     assert.deepEqual(body.messages[0].extra.a2aRouting, {
-      fromCatId: 'codex',
-      targetCatId: 'opus-47',
+      fromAgentId: 'codex',
+      targetAgentId: 'opus-47',
       invocationId: 'inv-routing',
     });
   });
@@ -203,7 +203,7 @@ describe('GET /api/messages', () => {
     for (let i = 0; i < 10; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `msg ${i}`,
         mentions: [],
         timestamp: 1000 + i,
@@ -223,7 +223,7 @@ describe('GET /api/messages', () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 100,
@@ -247,7 +247,7 @@ describe('GET /api/messages', () => {
     for (let i = 0; i < 6; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 100,
@@ -300,7 +300,7 @@ describe('GET /api/messages', () => {
     for (let i = 0; i < 4; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `burst ${i}`,
         mentions: [],
         timestamp: 5000, // all same timestamp
@@ -332,10 +332,10 @@ describe('GET /api/messages', () => {
     assert.equal(new Set(allIds).size, 4, 'All 4 messages should be unique across pages');
   });
 
-  it('returns toolEvents when message has them (缅因猫 R2 P1-2)', async () => {
+  it('returns toolEvents when message has them (Code Reviewer R2 P1-2)', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'I read the file',
       mentions: [],
       timestamp: 3000,
@@ -360,7 +360,7 @@ describe('GET /api/messages', () => {
   it('omits toolEvents when message has none', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'just text',
       mentions: [],
       timestamp: 4000,
@@ -375,7 +375,7 @@ describe('GET /api/messages', () => {
   it('preserves stream invocation identity for persisted assistant messages', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'persisted stream bubble',
       mentions: [],
       timestamp: 4500,
@@ -396,14 +396,14 @@ describe('GET /api/messages', () => {
   it('filters by userId', async () => {
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'alice msg',
       mentions: [],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'bob',
-      catId: null,
+      agentId: null,
       content: 'bob msg',
       mentions: [],
       timestamp: 2000,
@@ -412,7 +412,7 @@ describe('GET /api/messages', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.messages.length, 1);
@@ -424,7 +424,7 @@ describe('GET /api/messages', () => {
   it('maps message with source field to type=connector', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'GitHub Review 通知',
       mentions: ['opus'],
       timestamp: 9000,
@@ -452,7 +452,7 @@ describe('GET /api/messages', () => {
   it('includes source.meta in API response (F098-C: needed for direction parsing)', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'review notification',
       mentions: ['opus'],
       timestamp: 9002,
@@ -481,7 +481,7 @@ describe('GET /api/messages', () => {
   it('serializes deliveredAt when present (F098-D P3 regression)', async () => {
     const stored = messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'queued message',
       mentions: [],
       timestamp: 5000,
@@ -498,7 +498,7 @@ describe('GET /api/messages', () => {
   it('omits deliveredAt when not set (F098-D P3 regression)', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'immediate message',
       mentions: [],
       timestamp: 6000,
@@ -510,31 +510,31 @@ describe('GET /api/messages', () => {
     assert.equal(msg.deliveredAt, undefined, 'deliveredAt must be absent when not set');
   });
 
-  it('serializes extra.targetCats when present (F098-C1 regression)', async () => {
+  it('serializes extra.targetAgents when present (F098-C1 regression)', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'review done',
       mentions: ['codex'],
       origin: 'callback',
       timestamp: 7000,
-      extra: { targetCats: ['codex', 'gpt52'] },
+      extra: { targetAgents: ['codex', 'gpt52'] },
     });
 
     const res = await app.inject({ method: 'GET', url: '/api/messages' });
     const body = JSON.parse(res.body);
     const msg = body.messages[0];
     assert.deepStrictEqual(
-      msg.extra?.targetCats,
+      msg.extra?.targetAgents,
       ['codex', 'gpt52'],
-      'extra.targetCats must be serialized for frontend direction rendering',
+      'extra.targetAgents must be serialized for frontend direction rendering',
     );
   });
 
-  it('message without source and without catId is type=user', async () => {
+  it('message without source and without agentId is type=user', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'normal user message',
       mentions: [],
       timestamp: 9001,
@@ -547,18 +547,18 @@ describe('GET /api/messages', () => {
   });
 });
 
-// Auto-summary disabled (clowder-ai#343): summaries no longer merged into GET timeline.
+// Auto-summary disabled (baiyuxi-agent-studio#343): summaries no longer merged into GET timeline.
 // SummaryStore still persisted for memory infrastructure / future Thread Recap.
-describe('GET /api/messages — summary NOT in timeline (clowder-ai#343)', () => {
+describe('GET /api/messages — summary NOT in timeline (baiyuxi-agent-studio#343)', () => {
   let app;
   let messageStore;
   let summaryStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -581,14 +581,14 @@ describe('GET /api/messages — summary NOT in timeline (clowder-ai#343)', () =>
   it('summaries exist in store but do NOT appear in timeline', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'hello',
       mentions: [],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hi there',
       mentions: [],
       timestamp: 2000,
@@ -618,10 +618,10 @@ describe('GET /api/messages summary + pagination contract', () => {
   let summaryStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -641,12 +641,12 @@ describe('GET /api/messages summary + pagination contract', () => {
     if (app) await app.close();
   });
 
-  // Auto-summary disabled (clowder-ai#343): summaries no longer merged into timeline
-  it('timeline does NOT inject summaries (clowder-ai#343)', async () => {
+  // Auto-summary disabled (baiyuxi-agent-studio#343): summaries no longer merged into timeline
+  it('timeline does NOT inject summaries (baiyuxi-agent-studio#343)', async () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 100,
@@ -675,11 +675,11 @@ describe('GET /api/messages summary + pagination contract', () => {
 
 describe('POST /api/messages orphan rejection (#21)', () => {
   it('returns 400 when threadId does not exist', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     const app = Fastify();
@@ -710,11 +710,11 @@ describe('POST /api/messages orphan rejection (#21)', () => {
 
 describe('POST /api/messages rejects soft-deleted thread (Phase D P1)', () => {
   it('returns 400 THREAD_NOT_FOUND when threadId is soft-deleted', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     const threadStore = new ThreadStore();
@@ -749,11 +749,11 @@ describe('POST /api/messages rejects soft-deleted thread (Phase D P1)', () => {
 
 describe('POST /api/messages delete-guard protection', () => {
   it('returns 409 and does not persist message when thread is being deleted', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     const threadId = 'thread-delete-guard';
@@ -823,9 +823,9 @@ describe('GET /api/messages internal message filtering', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -846,14 +846,14 @@ describe('GET /api/messages internal message filtering', () => {
   it('filters context_briefing messages from API response', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'user msg',
       mentions: [],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'briefing nav',
       mentions: [],
       timestamp: 2000,
@@ -862,8 +862,8 @@ describe('GET /api/messages internal message filtering', () => {
     });
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
-      content: 'cat reply',
+      agentId: 'opus',
+      content: 'agent reply',
       mentions: [],
       timestamp: 3000,
     });
@@ -872,20 +872,20 @@ describe('GET /api/messages internal message filtering', () => {
     const body = JSON.parse(res.body);
     assert.equal(body.messages.length, 2);
     assert.equal(body.messages[0].content, 'user msg');
-    assert.equal(body.messages[1].content, 'cat reply');
+    assert.equal(body.messages[1].content, 'agent reply');
   });
 
   it('filters routing-guard-failure connector messages from API response', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'user msg',
       mentions: [],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'route guard failed',
       mentions: [],
       timestamp: 2000,
@@ -901,7 +901,7 @@ describe('GET /api/messages internal message filtering', () => {
   it('preserves F233 duty briefing (origin=briefing without systemKind)', async () => {
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'duty briefing',
       mentions: [],
       timestamp: 1000,
@@ -924,7 +924,7 @@ describe('GET /api/messages internal message filtering', () => {
     messageStore.append({
       threadId,
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'oldest visible',
       mentions: [],
       timestamp: 100,
@@ -935,7 +935,7 @@ describe('GET /api/messages internal message filtering', () => {
       messageStore.append({
         threadId,
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: `briefing-${i}`,
         mentions: [],
         timestamp: 200 + i,
@@ -948,7 +948,7 @@ describe('GET /api/messages internal message filtering', () => {
     messageStore.append({
       threadId,
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'newest visible',
       mentions: [],
       timestamp: 300,
@@ -982,7 +982,7 @@ describe('GET /api/messages internal message filtering', () => {
     messageStore.append({
       threadId,
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'buried visible',
       mentions: [],
       timestamp: 100,
@@ -993,7 +993,7 @@ describe('GET /api/messages internal message filtering', () => {
       messageStore.append({
         threadId,
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: `briefing-${i}`,
         mentions: [],
         timestamp: 200 + i,
@@ -1022,7 +1022,7 @@ describe('GET /api/messages internal message filtering', () => {
     messageStore.append({
       threadId,
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'only visible',
       mentions: [],
       timestamp: 100,
@@ -1033,7 +1033,7 @@ describe('GET /api/messages internal message filtering', () => {
       messageStore.append({
         threadId,
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: `briefing-${i}`,
         mentions: [],
         timestamp: 200 + i,

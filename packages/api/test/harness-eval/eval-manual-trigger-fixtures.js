@@ -26,7 +26,7 @@ export function setupHarnessFeedback() {
     domainId,
     displayName,
     threadId,
-    catId,
+    agentId,
     model,
     frequency,
     sourceAdapter,
@@ -34,9 +34,9 @@ export function setupHarnessFeedback() {
   }) => `domainId: ${domainId}
 displayName: ${displayName}
 systemThreadId: ${threadId}
-evalCat:
-  catId: ${catId}
-  handle: '@${catId}'
+evalAgent:
+  agentId: ${agentId}
+  handle: '@${agentId}'
   model: ${model}
 frequency: ${frequency}
 sourceAdapter: ${sourceAdapter}
@@ -50,7 +50,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: ${featureId}
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 24
@@ -64,7 +64,7 @@ fixtures: []
       domainId: 'eval:a2a',
       displayName: 'A2A Harness Eval',
       threadId: 'thread_eval_a2a',
-      catId: 'codex',
+      agentId: 'codex',
       model: 'gpt-5.5',
       frequency: 'daily',
       sourceAdapter: 'f167-runtime-eval',
@@ -77,7 +77,7 @@ fixtures: []
       domainId: 'eval:memory',
       displayName: 'Memory Harness Eval',
       threadId: 'thread_eval_memory',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       model: 'claude-opus-4-7',
       frequency: 'daily',
       sourceAdapter: 'f200-f188-memory-eval',
@@ -90,7 +90,7 @@ fixtures: []
       domainId: 'eval:sop',
       displayName: 'SOP Harness Eval',
       threadId: 'thread_eval_sop',
-      catId: 'codex',
+      agentId: 'codex',
       model: 'gpt-5.5',
       frequency: 'weekly',
       sourceAdapter: 'sop-trace-eval',
@@ -103,7 +103,7 @@ fixtures: []
       domainId: 'eval:capability-wakeup',
       displayName: 'Capability Wakeup Eval',
       threadId: 'thread_eval_capability_wakeup',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       model: 'claude-opus-4-7',
       frequency: 'weekly',
       sourceAdapter: 'capability-wakeup-eval',
@@ -116,7 +116,7 @@ fixtures: []
       domainId: 'eval:task-outcome',
       displayName: 'Task Outcome Eval',
       threadId: 'thread_eval_task_outcome',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       model: 'claude-opus-4-7',
       frequency: 'daily',
       sourceAdapter: 'task-outcome-eval',

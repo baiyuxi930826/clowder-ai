@@ -3,25 +3,25 @@
  * 有 Redis → 测全量；无 Redis → skip
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-// gemini35 lives in the runtime catalog overlay (not cat-template.json).
-// Register it for tests so resolveDefaultDutyCatProfileId() finds the expected default.
-if (!catRegistry.has('gemini35')) {
-  catRegistry.register('gemini35', {
+// gemini35 lives in the runtime catalog overlay (not agent-template.json).
+// Register it for tests so resolveDefaultDutyAgentProfileId() finds the expected default.
+if (!agentRegistry.has('gemini35')) {
+  agentRegistry.register('gemini35', {
     id: 'gemini35',
-    name: '暹罗猫 Gemini 3.5 Flash',
-    displayName: '暹罗猫',
+    name: 'Frontend Designer Gemini 3.5 Flash',
+    displayName: 'Frontend Designer',
     avatar: '/avatars/gemini25.png',
     color: { primary: '#2563EB', secondary: '#DBEAFE' },
     mentionPatterns: ['@gemini35'],
     clientId: 'google',
     defaultModel: 'Gemini 3.5 Flash (High)',
     mcpSupport: true,
-    roleDescription: '暹罗猫 Gemini 3.5 Flash',
+    roleDescription: 'Frontend Designer Gemini 3.5 Flash',
     personality: '创意灵感丰富',
   });
 }
@@ -47,7 +47,7 @@ describe('RedisConciergeConfigStore', { skip: redisIsolationSkipReason(REDIS_URL
     const storeModule = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     RedisConciergeConfigStore = storeModule.RedisConciergeConfigStore;
 
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -77,22 +77,22 @@ describe('RedisConciergeConfigStore', { skip: redisIsolationSkipReason(REDIS_URL
   it('get returns defaults when no config stored', async () => {
     const config = await store.get('user-1');
     assert.equal(config.enabled, true);
-    assert.equal(config.skin, 'ragdoll-v1');
-    assert.equal(config.displayName, '猫猫球');
+    assert.equal(config.skin, 'studio-mark-v1');
+    assert.equal(config.displayName, '任务球');
     assert.equal(config.personaTone, '温暖、简短、不啰嗦');
     assert.equal(config.proactivePolicy, 'quiet-badge');
     assert.equal(config.muted, false);
-    // dutyCatProfileId default: 'gemini35' (暹罗猫 Gemini 3.5 Flash) if in roster, else first available
-    assert.ok(typeof config.dutyCatProfileId === 'string' && config.dutyCatProfileId.length > 0);
+    // dutyAgentProfileId default: 'gemini35' (Frontend Designer Gemini 3.5 Flash) if in roster, else first available
+    assert.ok(typeof config.dutyAgentProfileId === 'string' && config.dutyAgentProfileId.length > 0);
   });
 
   it('put persists config and get returns it (round-trip)', async () => {
     const input = {
       enabled: false,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'KittyDesk',
       personaTone: '简洁',
-      dutyCatProfileId: 'gpt52',
+      dutyAgentProfileId: 'gpt52',
       proactivePolicy: 'ambient',
       muted: true,
     };
@@ -100,7 +100,7 @@ describe('RedisConciergeConfigStore', { skip: redisIsolationSkipReason(REDIS_URL
     const retrieved = await store.get('user-2');
     assert.equal(retrieved.enabled, false);
     assert.equal(retrieved.displayName, 'KittyDesk');
-    assert.equal(retrieved.dutyCatProfileId, 'gpt52');
+    assert.equal(retrieved.dutyAgentProfileId, 'gpt52');
     assert.equal(retrieved.proactivePolicy, 'ambient');
     assert.equal(retrieved.muted, true);
   });
@@ -108,35 +108,35 @@ describe('RedisConciergeConfigStore', { skip: redisIsolationSkipReason(REDIS_URL
   it('put is idempotent — second put overwrites first', async () => {
     await store.put('user-3', {
       enabled: true,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'First',
       personaTone: 'test',
-      dutyCatProfileId: 'sonnet',
+      dutyAgentProfileId: 'sonnet',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
     await store.put('user-3', {
       enabled: false,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'Second',
       personaTone: 'test2',
-      dutyCatProfileId: 'codex',
+      dutyAgentProfileId: 'codex',
       proactivePolicy: 'ambient',
       muted: true,
     });
     const config = await store.get('user-3');
     assert.equal(config.displayName, 'Second');
-    assert.equal(config.dutyCatProfileId, 'codex');
+    assert.equal(config.dutyAgentProfileId, 'codex');
     assert.equal(config.enabled, false);
   });
 
   it('config is stored with TTL=0 (persistent, no expiry)', async () => {
     await store.put('user-4', {
       enabled: true,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'NeverExpire',
       personaTone: 'test',
-      dutyCatProfileId: 'sonnet',
+      dutyAgentProfileId: 'sonnet',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
@@ -152,19 +152,19 @@ describe('RedisConciergeConfigStore', { skip: redisIsolationSkipReason(REDIS_URL
   it('different users have independent configs', async () => {
     await store.put('user-a', {
       enabled: true,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'Alice',
       personaTone: 'warm',
-      dutyCatProfileId: 'gemini35',
+      dutyAgentProfileId: 'gemini35',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
     await store.put('user-b', {
       enabled: false,
-      skin: 'ragdoll-v1',
+      skin: 'studio-mark-v1',
       displayName: 'Bob',
       personaTone: 'brief',
-      dutyCatProfileId: 'sonnet',
+      dutyAgentProfileId: 'sonnet',
       proactivePolicy: 'ambient',
       muted: true,
     });

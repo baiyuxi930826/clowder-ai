@@ -9,10 +9,10 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CatCafeConfig } from '@cat-cafe/shared';
+import type { AgentStudioConfig } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
-import { getRoster, loadCatConfig, toAllCatConfigs } from '../config/cat-config-loader.js';
-import { compileL0ViaSubprocess } from '../domains/cats/services/agents/providers/l0-compiler.js';
+import { getRoster, loadAgentConfig, toAllAgentConfigs } from '../config/agent-config-loader.js';
+import { compileL0ViaSubprocess } from '../domains/agents/services/agents/providers/l0-compiler.js';
 import { getDefaultRootsForPlatform, isPathUnderRoots, validateProjectPath } from '../utils/project-path.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
@@ -85,13 +85,13 @@ async function readRuleFile(
 
 /**
  * F203 Phase F — L0 system prompt visibility (read-only viewer in Console
- * 「规则与 SOP」). Returns the L0 template + per-cat compiled L0 + paths users
+ * 「规则与 SOP」). Returns the L0 template + per-agent compiled L0 + paths users
  * follow to customize. Read-only by Design Gate (co-creator 2026-05-16 confirm
- * "先做可见"; AC-F5 编辑器 DEFER). compileL0 + availableCats injectable for
- * unit tests; route handler passes the real subprocess + cat-catalog.
+ * "先做可见"; AC-F5 编辑器 DEFER). compileL0 + availableAgents injectable for
+ * unit tests; route handler passes the real subprocess + agent-catalog.
  */
-export interface L0CompiledForCat {
-  catId: string;
+export interface L0CompiledForAgent {
+  agentId: string;
   displayName: string;
   compiled: string;
   error: string | null;
@@ -100,13 +100,13 @@ export interface L0CompiledForCat {
 
 export interface L0PromptsBlock {
   template: RuleFileResponse;
-  compiledByCat: L0CompiledForCat[];
+  compiledByAgent: L0CompiledForAgent[];
   customization: { templatePath: string; compileScript: string; verifyCommand: string };
 }
 
 export interface ReadL0PromptsOptions {
-  availableCats: Array<{ catId: string; displayName: string }>;
-  compileL0: (opts: { catId: string; cwd: string }) => Promise<string>;
+  availableAgents: Array<{ agentId: string; displayName: string }>;
+  compileL0: (opts: { agentId: string; cwd: string }) => Promise<string>;
 }
 
 const L0_TEMPLATE_RELPATH = 'assets/system-prompts/system-prompt-l0.md';
@@ -117,25 +117,25 @@ export async function readL0Prompts(root: string, opts: ReadL0PromptsOptions): P
   const template = await readRuleFile(
     root,
     L0_TEMPLATE_RELPATH,
-    CONSUMPTION.actualPrompt('Template is compiled per cat and injected into the native system role.', [
+    CONSUMPTION.actualPrompt('Template is compiled per agent and injected into the native system role.', [
       'compile-system-prompt-l0.mjs',
       'ClaudeBgCarrierService',
       'CodexAgentService',
     ]),
   );
-  const compiledConsumption = CONSUMPTION.actualPrompt('Per-cat compiled L0 actually passed to the model.', [
+  const compiledConsumption = CONSUMPTION.actualPrompt('Per-agent compiled L0 actually passed to the model.', [
     'compile-system-prompt-l0.mjs',
     'ClaudeBgCarrierService',
     'CodexAgentService',
   ]);
-  const compiledByCat: L0CompiledForCat[] = await Promise.all(
-    opts.availableCats.map(async ({ catId, displayName }) => {
+  const compiledByAgent: L0CompiledForAgent[] = await Promise.all(
+    opts.availableAgents.map(async ({ agentId, displayName }) => {
       try {
-        const compiled = await opts.compileL0({ catId, cwd: root });
-        return { catId, displayName, compiled, error: null, consumption: compiledConsumption };
+        const compiled = await opts.compileL0({ agentId, cwd: root });
+        return { agentId, displayName, compiled, error: null, consumption: compiledConsumption };
       } catch (e) {
         return {
-          catId,
+          agentId,
           displayName,
           compiled: '',
           error: e instanceof Error ? e.message : String(e),
@@ -146,7 +146,7 @@ export async function readL0Prompts(root: string, opts: ReadL0PromptsOptions): P
   );
   return {
     template,
-    compiledByCat,
+    compiledByAgent,
     customization: {
       templatePath: L0_TEMPLATE_RELPATH,
       compileScript: L0_COMPILE_SCRIPT_RELPATH,
@@ -156,25 +156,25 @@ export async function readL0Prompts(root: string, opts: ReadL0PromptsOptions): P
 }
 
 /**
- * Resolve enabled cats from the runtime loader's merged template+catalog
- * source (no-arg `loadCatConfig()` per KD-13 / SystemPromptBuilder pattern).
+ * Resolve enabled agents from the runtime loader's merged template+catalog
+ * source (no-arg `loadAgentConfig()` per KD-13 / SystemPromptBuilder pattern).
  * Hardcoding the catalog file silently returned [] on bootstrap-empty —
  * cloud P1 R1 on PR #1717. The bare try/catch then swallowed real config
- * errors (malformed template / schema regression) → silent 0 cats masked
+ * errors (malformed template / schema regression) → silent 0 agents masked
  * operator-actionable bugs — cloud P2 R2. The no-arg loader handles the
  * one expected "catalog absent" case internally (template defaults), so
  * any error from it is a real configuration failure that MUST propagate.
  * `loaderFn` is injectable for tests.
  */
-export function loadAvailableCatsForL0(
-  loaderFn: () => CatCafeConfig = loadCatConfig,
-): Array<{ catId: string; displayName: string }> {
+export function loadAvailableAgentsForL0(
+  loaderFn: () => AgentStudioConfig = loadAgentConfig,
+): Array<{ agentId: string; displayName: string }> {
   const config = loaderFn();
-  const allCats = toAllCatConfigs(config);
+  const allAgents = toAllAgentConfigs(config);
   const roster = getRoster(config);
-  return Object.entries(allCats)
-    .filter(([catId]) => roster[catId]?.available !== false)
-    .map(([catId, c]) => ({ catId, displayName: c.displayName ?? catId }));
+  return Object.entries(allAgents)
+    .filter(([agentId]) => roster[agentId]?.available !== false)
+    .map(([agentId, c]) => ({ agentId, displayName: c.displayName ?? agentId }));
 }
 
 export interface RulesPayload {
@@ -199,7 +199,7 @@ export async function readRulesPayload(root: string, opts: ReadL0PromptsOptions)
 
 const SHARED_RULE_FILES: Array<{ path: string; consumption: PromptConsumptionInfo }> = [
   {
-    path: 'cat-cafe-skills/refs/shared-rules.md',
+    path: 'agent-studio-skills/refs/shared-rules.md',
     consumption: CONSUMPTION.actualPrompt('shared-rules.md → governance L0 compiler → native/fallback prompt paths.', [
       'compile-system-prompt-l0.mjs',
       'SystemPromptBuilder',
@@ -247,7 +247,7 @@ async function findSkillPath(root: string, name: string, projectPath?: string): 
   const validatedProject = projectPath ? await validateProjectPath(projectPath) : null;
   const projectRoot = validatedProject && isLegacySkillProjectPath(validatedProject) ? validatedProject : root;
   const candidateDirs = [
-    join(root, 'cat-cafe-skills'),
+    join(root, 'agent-studio-skills'),
     join(projectRoot, '.claude', 'skills'),
     join(home, '.claude', 'skills'),
     join(projectRoot, '.codex', 'skills'),
@@ -271,8 +271,8 @@ export const rulesRoutes: FastifyPluginAsync = async (app) => {
       return { error: 'Authentication required' };
     }
     const root = findProjectRoot();
-    const availableCats = loadAvailableCatsForL0();
-    return readRulesPayload(root, { availableCats, compileL0: compileL0ViaSubprocess });
+    const availableAgents = loadAvailableAgentsForL0();
+    return readRulesPayload(root, { availableAgents, compileL0: compileL0ViaSubprocess });
   });
 
   app.get<{ Params: { name: string }; Querystring: { projectPath?: string } }>(

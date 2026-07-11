@@ -1,4 +1,4 @@
-import type { SignalArticleStatus, StudyMeta } from '@cat-cafe/shared';
+import type { SignalArticleStatus, StudyMeta } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { getThreadHref } from '@/components/ThreadSidebar/thread-navigation';
@@ -221,7 +221,7 @@ export function SignalArticleDetail({
 
   if (isLoading) {
     return (
-      <aside className="rounded-xl bg-[var(--console-card-bg)] p-6 text-sm text-cafe-secondary shadow-sm">
+      <aside className="rounded-xl bg-[var(--console-card-bg)] p-6 text-sm text-studio-secondary shadow-sm">
         正在加载文章详情...
       </aside>
     );
@@ -229,7 +229,7 @@ export function SignalArticleDetail({
 
   if (!article) {
     return (
-      <aside className="rounded-xl border border-dashed border-[var(--console-border-soft)] bg-[var(--console-card-bg)] p-6 text-sm text-cafe-secondary">
+      <aside className="rounded-xl border border-dashed border-[var(--console-border-soft)] bg-[var(--console-card-bg)] p-6 text-sm text-studio-secondary">
         选择一篇文章查看详情。
       </aside>
     );
@@ -239,12 +239,12 @@ export function SignalArticleDetail({
     <aside className="rounded-xl bg-[var(--console-card-bg)] p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
         <SignalTierBadge tier={article.tier} />
-        <span className="rounded bg-[var(--console-field-bg)] px-2 py-0.5 text-xs font-medium text-cafe-secondary">
+        <span className="rounded bg-[var(--console-field-bg)] px-2 py-0.5 text-xs font-medium text-studio-secondary">
           {article.status}
         </span>
       </div>
-      <h2 className="mt-2 text-lg font-semibold text-cafe-black">{article.title}</h2>
-      <p className="mt-1 text-xs text-cafe-secondary">
+      <h2 className="mt-2 text-lg font-semibold text-studio-black">{article.title}</h2>
+      <p className="mt-1 text-xs text-studio-secondary">
         {article.source} · {formatDate(article.fetchedAt)}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -252,7 +252,7 @@ export function SignalArticleDetail({
           href={article.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)]"
         >
           打开原文 ↗
         </a>
@@ -267,8 +267,8 @@ export function SignalArticleDetail({
       </div>
       {article.summary && (
         <section className="mt-4 rounded-lg bg-[var(--console-field-bg)] p-3">
-          <h3 className="text-xs font-semibold text-cafe-black">AI 摘要</h3>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-cafe-black">{article.summary}</p>
+          <h3 className="text-xs font-semibold text-studio-black">AI 摘要</h3>
+          <p className="mt-1 whitespace-pre-wrap text-sm text-studio-black">{article.summary}</p>
         </section>
       )}
       <StudyFoldArea
@@ -286,7 +286,7 @@ export function SignalArticleDetail({
       />
       <section className="mt-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-cafe-secondary">正文</h3>
+          <h3 className="text-xs font-semibold text-studio-secondary">正文</h3>
           <div className="flex items-center gap-2">
             {enrichError && <span className="text-xs text-conn-red-text">{enrichError}</span>}
             <button
@@ -300,16 +300,16 @@ export function SignalArticleDetail({
           </div>
         </div>
         <div
-          className={`mt-1 overflow-y-auto rounded-lg bg-[var(--console-field-bg)] p-3 text-sm text-cafe-black ${expandContent ? '' : 'max-h-[300px]'}`}
+          className={`mt-1 overflow-y-auto rounded-lg bg-[var(--console-field-bg)] p-3 text-sm text-studio-black ${expandContent ? '' : 'max-h-[300px]'}`}
         >
           <MarkdownContent content={enrichedContent || article.content || '（无正文）'} />
         </div>
       </section>
       <section className="mt-4">
-        <h3 className="text-xs font-semibold text-cafe-secondary">标签</h3>
+        <h3 className="text-xs font-semibold text-studio-secondary">标签</h3>
         <div className="mt-2 flex flex-wrap gap-2">
           {article.tags.length === 0 ? (
-            <span className="text-xs text-cafe-secondary">暂无标签</span>
+            <span className="text-xs text-studio-secondary">暂无标签</span>
           ) : (
             article.tags.map((tag) => (
               <span
@@ -352,7 +352,7 @@ export function SignalArticleDetail({
           <button
             type="button"
             onClick={() => setNoteOpen((prev) => !prev)}
-            className="flex items-center gap-1 text-xs font-semibold text-cafe-secondary"
+            className="flex items-center gap-1 text-xs font-semibold text-studio-secondary"
           >
             <span>{noteOpen ? '▾' : '▸'}</span>
             <span>备注{article.note ? ' ✎' : ''}</span>
@@ -382,14 +382,14 @@ export function SignalArticleDetail({
         <button
           type="button"
           onClick={() => void onStatusChange(article.id, 'inbox')}
-          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)]"
         >
           设为 Inbox
         </button>
         <button
           type="button"
           onClick={() => void onStatusChange(article.id, 'read')}
-          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+          className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)]"
         >
           标记已读
         </button>
@@ -414,7 +414,7 @@ export function SignalArticleDetail({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+                className="rounded-md border border-[var(--console-border-soft)] px-3 py-1.5 text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)]"
               >
                 取消
               </button>

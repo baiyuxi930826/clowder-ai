@@ -16,7 +16,7 @@ function createNotificationsConfig(overrides = {}) {
           secure: false,
         },
         to: 'owner@example.com',
-        from: 'Clowder AI Signals <noreply@example.com>',
+        from: 'Baiyuxi Agent Studio Signals <noreply@example.com>',
       },
       in_app: {
         enabled: true,

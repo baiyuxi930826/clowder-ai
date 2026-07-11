@@ -21,10 +21,10 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
   describe('handlePermissionCancel', () => {
     it('records a cancel and auto-creates episode if none exists', () => {
       const result = handlePermissionCancel(store, {
-        toolName: 'cat_cafe_hold_ball',
+        toolName: 'agent_studio_hold_ball',
         paramsSummary: 'reason: "waiting"',
         reason: 'wrong_direction',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
         sessionId: 'session_1',
       });
@@ -36,7 +36,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
       const signals = store.getSignals(result.episodeId);
       assert.equal(signals.length, 1);
       assert.equal(signals[0].record.type, 'permission_cancel');
-      assert.equal(signals[0].record.toolName, 'cat_cafe_hold_ball');
+      assert.equal(signals[0].record.toolName, 'agent_studio_hold_ball');
     });
 
     it('appends cancel to existing active episode', () => {
@@ -47,8 +47,8 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
       });
 
       const result = handlePermissionCancel(store, {
-        toolName: 'cat_cafe_post_message',
-        catId: 'opus',
+        toolName: 'agent_studio_post_message',
+        agentId: 'opus',
         threadId: 'thread_abc',
       });
       assert.equal(result.episodeId, ep.episodeId);
@@ -58,7 +58,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
     it('defaults reason to skip', () => {
       const result = handlePermissionCancel(store, {
         toolName: 'edit_file',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
       });
       const signals = store.getSignals(result.episodeId);
@@ -70,7 +70,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
     it('records a magic word signal', () => {
       const result = handleMagicWord(store, {
         word: '脚手架',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
       });
       assert.ok(result.episodeId);
@@ -126,7 +126,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
       assert.ok(needing.some((e) => e.episodeId === ep.episodeId));
     });
 
-    it('does NOT auto-close on revert (negative signal only, cat may redo work)', () => {
+    it('does NOT auto-close on revert (negative signal only, agent may redo work)', () => {
       const ep = store.createEpisode({
         trigger: 'user_ask',
         threadId: 'thread_abc',
@@ -195,7 +195,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
       handlePermissionCancel(store, {
         toolName: 'hold_ball',
         reason: 'should_not_do',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
       });
       handleA1WorldTruth(store, {
@@ -273,7 +273,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
 
   describe('handleGetEpisode magic_word_ref projection (F227 归一)', () => {
     it('projects a stored magic_word_ref back to a magic_word a2 entry (F192 contract)', () => {
-      const ep = store.createEpisode({ trigger: 'cat_initiated', threadId: 'thread_x', participants: ['opus'] });
+      const ep = store.createEpisode({ trigger: 'agent_initiated', threadId: 'thread_x', participants: ['opus'] });
       // F227 writer appends a lightweight ref pointing at the Event Memory truth source
       store.appendSignal(ep.episodeId, {
         category: 'a2',
@@ -283,23 +283,23 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
           word: '脚手架',
           timestamp: '2026-06-06T00:00:00.000Z',
           threadId: 'thread_x',
-          catId: 'opus',
+          agentId: 'opus',
         },
       });
       const assembled = handleGetEpisode(store, ep.episodeId);
       assert.equal(assembled.signals.a2InteractionDecisions.length, 1);
       const projected = assembled.signals.a2InteractionDecisions[0];
-      // contract: read-side still sees type:'magic_word' with word/timestamp/threadId/catId
+      // contract: read-side still sees type:'magic_word' with word/timestamp/threadId/agentId
       assert.equal(projected.type, 'magic_word');
       assert.equal(projected.word, '脚手架');
       assert.equal(projected.threadId, 'thread_x');
-      assert.equal(projected.catId, 'opus');
+      assert.equal(projected.agentId, 'opus');
       // eventId preserved as the detail pointer into Event Memory
       assert.equal(projected.eventId, 'evt_1');
     });
 
     it('leaves a legacy inline magic_word signal untouched (backward-compat union projection)', () => {
-      const ep = store.createEpisode({ trigger: 'cat_initiated', threadId: 'thread_y', participants: ['codex'] });
+      const ep = store.createEpisode({ trigger: 'agent_initiated', threadId: 'thread_y', participants: ['codex'] });
       store.appendSignal(ep.episodeId, {
         category: 'a2',
         record: {
@@ -307,7 +307,7 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
           word: '绕路了',
           timestamp: '2026-06-06T00:00:00.000Z',
           threadId: 'thread_y',
-          catId: 'codex',
+          agentId: 'codex',
         },
       });
       const assembled = handleGetEpisode(store, ep.episodeId);
@@ -316,15 +316,15 @@ describe('Task Outcome API Handlers (F192 Phase G)', () => {
     });
 
     it('leaves permission_cancel a2 signals untouched', () => {
-      const ep = store.createEpisode({ trigger: 'cat_initiated', threadId: 'thread_z', participants: ['opus'] });
+      const ep = store.createEpisode({ trigger: 'agent_initiated', threadId: 'thread_z', participants: ['opus'] });
       store.appendSignal(ep.episodeId, {
         category: 'a2',
         record: {
           type: 'permission_cancel',
-          toolName: 'cat_cafe_hold_ball',
+          toolName: 'agent_studio_hold_ball',
           reason: 'skip',
           timestamp: '2026-06-06T00:00:00.000Z',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread_z',
         },
       });

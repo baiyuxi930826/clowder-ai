@@ -1,6 +1,6 @@
 import type { PortValidationOptions, PortValidationResult } from './types.js';
 
-/** Clowder AI 自身服务端口 — 硬编码保底 */
+/** Agent Studio 自身服务端口 — 硬编码保底 */
 export const DEFAULT_EXCLUDED_PORTS = [
   3001,
   3002, // Hub frontend + API (internal defaults)
@@ -19,7 +19,7 @@ export const DEFAULT_EXCLUDED_PORTS = [
 ];
 
 /**
- * Collect Clowder AI service ports from runtime environment variables.
+ * Collect Agent Studio service ports from runtime environment variables.
  * These are merged with the hardcoded fallback list for defense in depth.
  */
 export function collectRuntimePorts(): number[] {
@@ -70,7 +70,7 @@ export function validatePort(rawPort: number | string, opts: PortValidationOptio
   }
 
   if (excludedPorts.includes(port)) {
-    return { allowed: false, reason: `Port ${port} is excluded (Clowder AI service port)` };
+    return { allowed: false, reason: `Port ${port} is excluded (Agent Studio service port)` };
   }
 
   return { allowed: true };

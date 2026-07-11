@@ -1,13 +1,28 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const packageRoot = resolve(__dirname, '..');
 const packageJsonPath = resolve(__dirname, '../package.json');
 const runPublicTestsPath = resolve(__dirname, '../scripts/run-public-tests.sh');
+const runPublicTestsRelPath = 'scripts/run-public-tests.sh';
 const resolverPath = resolve(__dirname, '../scripts/resolve-public-test-files.mjs');
+
+function hasOwnerExecuteBit(path) {
+  const mode = statSync(path).mode;
+  if ((mode & 0o100) !== 0) return true;
+  if (process.platform !== 'win32') return false;
+
+  const indexEntry = execFileSync('git', ['ls-files', '-s', '--', runPublicTestsRelPath], {
+    cwd: packageRoot,
+    encoding: 'utf8',
+  });
+  return /^100755\b/.test(indexEntry);
+}
 
 test('test:public delegates to run-public-tests.sh, never inline grep -v', () => {
   const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
@@ -23,9 +38,7 @@ test('test:public delegates to run-public-tests.sh, never inline grep -v', () =>
 
 test('run-public-tests.sh exists, is executable, and routes through the resolver with strict shell flags', () => {
   assert.ok(existsSync(runPublicTestsPath), 'run-public-tests.sh must exist');
-  const mode = statSync(runPublicTestsPath).mode;
-  // owner execute bit
-  assert.ok((mode & 0o100) !== 0, 'run-public-tests.sh must be owner-executable');
+  assert.ok(hasOwnerExecuteBit(runPublicTestsPath), 'run-public-tests.sh must be owner-executable');
 
   const source = readFileSync(runPublicTestsPath, 'utf8');
   assert.match(source, /set -euo pipefail/, 'strict shell flags required for fail-propagation');

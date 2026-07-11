@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { runEnvironmentCheck } from '../domains/cats/services/bootcamp/env-check.js';
-import { DEFAULT_THREAD_ID, type IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { runEnvironmentCheck } from '../domains/agents/services/bootcamp/env-check.js';
+import { DEFAULT_THREAD_ID, type IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 interface BootcampRoutesOptions {

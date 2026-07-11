@@ -52,9 +52,9 @@ describe('useChatHistory thread switch ordering', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -115,7 +115,7 @@ describe('useChatHistory thread switch ordering', () => {
             {
               id: '0000001710000000-000001-abcd1234',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'old real msg',
               timestamp: Date.now() - 60_000,
             },
@@ -127,10 +127,10 @@ describe('useChatHistory thread switch ordering', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
 
           unreadCount: 1,
@@ -167,7 +167,7 @@ describe('useChatHistory thread switch ordering', () => {
             {
               id: '0000001710000000-000001-abcd1234',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'cached msg',
               timestamp: Date.now(),
             },
@@ -178,10 +178,10 @@ describe('useChatHistory thread switch ordering', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
 
           unreadCount: 0,
@@ -219,7 +219,7 @@ describe('useChatHistory thread switch ordering', () => {
             {
               id: 'stream-e-1',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'partial stream bubble',
               origin: 'stream',
               timestamp: now - 2_000,
@@ -228,7 +228,7 @@ describe('useChatHistory thread switch ordering', () => {
             {
               id: 'callback-e-1',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'final callback bubble',
               origin: 'callback',
               timestamp: now - 1_000,
@@ -241,10 +241,10 @@ describe('useChatHistory thread switch ordering', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
 
           unreadCount: 0,
@@ -276,17 +276,17 @@ describe('useChatHistory thread switch ordering', () => {
       currentThreadId: 'thread-b',
       threadStates: {
         'thread-b': {
-          messages: [{ id: 'b1', type: 'assistant', catId: 'opus', content: 'cached', timestamp: Date.now() }],
+          messages: [{ id: 'b1', type: 'assistant', agentId: 'opus', content: 'cached', timestamp: Date.now() }],
           isLoading: true,
           isLoadingHistory: false,
           hasMore: true,
           hasActiveInvocation: true,
           activeInvocations: {},
           intentMode: 'execute',
-          targetCats: ['opus'],
-          catStatuses: { opus: 'streaming' },
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: ['opus'],
+          agentStatuses: { opus: 'streaming' },
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
 
           unreadCount: 0,
@@ -329,7 +329,7 @@ describe('useChatHistory thread switch ordering', () => {
       if (typeof url === 'string' && url.includes('/queue')) {
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ catId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
             { status: 200 },
           ),
         );
@@ -352,7 +352,7 @@ describe('useChatHistory thread switch ordering', () => {
             {
               id: 'race-msg-1',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'cached stale processing bubble',
               timestamp: now - 10_000,
             },
@@ -363,10 +363,10 @@ describe('useChatHistory thread switch ordering', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 0,
           hasUserMention: false,
@@ -392,8 +392,8 @@ describe('useChatHistory thread switch ordering', () => {
 
     const backgroundStateAfterQueueHydration = useChatStore.getState().threadStates['thread-race'];
     expect(backgroundStateAfterQueueHydration?.hasActiveInvocation).toBe(true);
-    expect(backgroundStateAfterQueueHydration?.targetCats).toEqual(['opus']);
-    expect(backgroundStateAfterQueueHydration?.catStatuses).toEqual({ opus: 'streaming' });
+    expect(backgroundStateAfterQueueHydration?.targetAgents).toEqual(['opus']);
+    expect(backgroundStateAfterQueueHydration?.agentStatuses).toEqual({ opus: 'streaming' });
 
     act(() => {
       useChatStore.getState().setCurrentThread('thread-race');
@@ -402,8 +402,8 @@ describe('useChatHistory thread switch ordering', () => {
     const stateAfterThreadSwitch = useChatStore.getState();
     expect(stateAfterThreadSwitch.currentThreadId).toBe('thread-race');
     expect(stateAfterThreadSwitch.hasActiveInvocation).toBe(true);
-    expect(stateAfterThreadSwitch.targetCats).toEqual(['opus']);
-    expect(stateAfterThreadSwitch.catStatuses).toEqual({ opus: 'streaming' });
+    expect(stateAfterThreadSwitch.targetAgents).toEqual(['opus']);
+    expect(stateAfterThreadSwitch.agentStatuses).toEqual({ opus: 'streaming' });
 
     resolveMessages!(new Response(JSON.stringify({ messages: [], hasMore: false }), { status: 200 }));
     await act(async () => {
@@ -428,7 +428,7 @@ describe('useChatHistory thread switch ordering', () => {
             threadId: 'thread-a',
             subjectKey: null,
             title: 'Task A',
-            ownerCatId: null,
+            ownerAgentId: null,
             status: 'todo',
             why: 'seed',
             createdBy: 'user',
@@ -446,7 +446,7 @@ describe('useChatHistory thread switch ordering', () => {
             threadId: 'thread-b',
             subjectKey: null,
             title: 'Task B',
-            ownerCatId: null,
+            ownerAgentId: null,
             status: 'doing',
             why: 'seed',
             createdBy: 'user',
@@ -517,7 +517,7 @@ describe('useChatHistory thread switch ordering', () => {
               threadId: 'thread-a',
               subjectKey: null,
               title: 'Task A2',
-              ownerCatId: null,
+              ownerAgentId: null,
               status: 'done',
               why: 'updated',
               createdBy: 'user',

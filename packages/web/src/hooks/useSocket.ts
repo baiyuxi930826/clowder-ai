@@ -25,7 +25,7 @@ import { handleVoiceChunk, handleVoiceStreamEnd, handleVoiceStreamStart } from '
 
 interface AgentMessage {
   type: string;
-  catId: string;
+  agentId: string;
   threadId?: string;
   content?: string;
   sessionId?: string;
@@ -39,7 +39,7 @@ interface AgentMessage {
   /** F121: ID of the message this message is replying to */
   replyTo?: string;
   /** F121: Hydrated preview of the replied-to message */
-  replyPreview?: { senderCatId: string | null; content: string; deleted?: true };
+  replyPreview?: { senderAgentId: string | null; content: string; deleted?: true };
   /** F108: Invocation ID — distinguishes messages from concurrent invocations */
   invocationId?: string;
   /**
@@ -82,7 +82,7 @@ interface SocketIoEngineLike {
   on: (event: string, listener: (...args: unknown[]) => void) => void;
 }
 
-type DebugWebSocket = WebSocket & { __catCafeCloseLoggerAttached?: boolean };
+type DebugWebSocket = WebSocket & { __agentStudioCloseLoggerAttached?: boolean };
 
 export interface SocketCallbacks {
   onMessage: (msg: AgentMessage) => void;
@@ -92,9 +92,9 @@ export interface SocketCallbacks {
     participants?: string[];
     bootcampState?: Record<string, unknown>;
   }) => void;
-  onIntentMode?: (data: { threadId: string; mode: string; targetCats: string[] }) => void;
-  /** F118 D2: Earliest signal that cats are being spawned (before intent_mode) */
-  onSpawnStarted?: (data: { threadId: string; targetCats: string[]; invocationId: string }) => void;
+  onIntentMode?: (data: { threadId: string; mode: string; targetAgents: string[] }) => void;
+  /** F118 D2: Earliest signal that agents are being spawned (before intent_mode) */
+  onSpawnStarted?: (data: { threadId: string; targetAgents: string[]; invocationId: string }) => void;
   onTaskCreated?: (task: Record<string, unknown>) => void;
   onTaskUpdated?: (task: Record<string, unknown>) => void;
   onHeartbeat?: (data: { threadId: string; timestamp: number }) => void;
@@ -103,7 +103,7 @@ export interface SocketCallbacks {
   onThreadBranched?: (data: { sourceThreadId: string; newThreadId: string; fromMessageId: string }) => void;
   onAuthorizationRequest?: (data: {
     requestId: string;
-    catId: string;
+    agentId: string;
     threadId: string;
     action: string;
     reason: string;
@@ -169,13 +169,13 @@ function getLiveQueueHydrateEpoch(threadId: string): number {
 function hasStaleActiveThreadPresentation(state: ReturnType<typeof useChatStore.getState>, threadId: string): boolean {
   if (state.currentThreadId !== threadId) return false;
   if (state.messages.some((msg) => msg.type === 'assistant' && msg.isStreaming)) return true;
-  if (state.intentMode === 'execute' && state.targetCats.length > 0) return true;
-  return Object.values(state.catStatuses ?? {}).some((status) =>
+  if (state.intentMode === 'execute' && state.targetAgents.length > 0) return true;
+  return Object.values(state.agentStatuses ?? {}).some((status) =>
     ['spawning', 'pending', 'streaming', 'alive_but_silent', 'suspected_stall'].includes(status),
   );
 }
 
-function finalizeStreamingBubblesAbsentFromServerSlots(threadId: string, activeCats: Set<string>): boolean {
+function finalizeStreamingBubblesAbsentFromServerSlots(threadId: string, activeAgents: Set<string>): boolean {
   const store = useChatStore.getState();
   const isActiveThread = store.currentThreadId === threadId;
   const messagesToCheck = isActiveThread ? store.messages : store.getThreadState(threadId).messages;
@@ -183,7 +183,7 @@ function finalizeStreamingBubblesAbsentFromServerSlots(threadId: string, activeC
 
   for (const msg of messagesToCheck) {
     if (msg.type !== 'assistant' || msg.isStreaming !== true) continue;
-    if (msg.catId && activeCats.has(msg.catId)) continue;
+    if (msg.agentId && activeAgents.has(msg.agentId)) continue;
     store.setThreadMessageStreaming(threadId, msg.id, false);
     finalizedAny = true;
   }
@@ -211,7 +211,7 @@ export async function reconcileThreadWithServer(
     if (shouldAbort()) return;
     if (!res.ok) return;
     const data = (await res.json()) as {
-      activeInvocations?: Array<{ catId: string; startedAt: number }>;
+      activeInvocations?: Array<{ agentId: string; startedAt: number }>;
     };
     if (shouldAbort()) return;
     const store = useChatStore.getState();
@@ -224,18 +224,18 @@ export async function reconcileThreadWithServer(
       // cleanup works correctly when the response finishes.
       // F173 PR-C Task 10: thread-scoped writers throughout — flat is mirror, no
       // active vs background branch needed.
-      const serverActiveCats = serverSlots.map((s) => s.catId);
+      const serverActiveAgents = serverSlots.map((s) => s.agentId);
       store.clearThreadActiveInvocation(threadId);
-      store.replaceThreadTargetCats(threadId, serverActiveCats);
+      store.replaceThreadTargetAgents(threadId, serverActiveAgents);
       for (const slot of serverSlots) {
-        store.updateThreadCatStatus(threadId, slot.catId, 'streaming');
-        const syntheticId = `hydrated-${threadId}-${slot.catId}`;
-        store.addThreadActiveInvocation(threadId, syntheticId, slot.catId, 'execute', slot.startedAt);
+        store.updateThreadAgentStatus(threadId, slot.agentId, 'streaming');
+        const syntheticId = `hydrated-${threadId}-${slot.agentId}`;
+        store.addThreadActiveInvocation(threadId, syntheticId, slot.agentId, 'execute', slot.startedAt);
       }
-      finalizeStreamingBubblesAbsentFromServerSlots(threadId, new Set(serverActiveCats));
+      finalizeStreamingBubblesAbsentFromServerSlots(threadId, new Set(serverActiveAgents));
       console.log(`[ws] ${source} reconciliation: re-hydrated active slots from server`, {
         threadId,
-        cats: serverActiveCats,
+        agents: serverActiveAgents,
       });
       return;
     }
@@ -253,7 +253,7 @@ export async function reconcileThreadWithServer(
     store.clearThreadActiveInvocation(threadId);
     store.setThreadLoading(threadId, false);
     store.setThreadIntentMode(threadId, null);
-    store.clearThreadCatStatuses(threadId);
+    store.clearThreadAgentStatuses(threadId);
     const messagesToCheck = isActiveThread ? store.messages : ts.messages;
     for (const msg of messagesToCheck) {
       if (msg.type === 'assistant' && msg.isStreaming) {
@@ -278,8 +278,8 @@ export async function reconcileThreadWithServer(
  * After socket reconnect, bidirectionally reconcile invocation state with server.
  * Socket disconnect can lose done(isFinal) events (UI stuck in "replying") or
  * cause local state to drift from server truth. Fetches the queue endpoint and:
- * - Server has active cats → re-hydrate local slots to match (fixes ID mismatches)
- * - Server has no active cats → clear stale local invocation state
+ * - Server has active agents → re-hydrate local slots to match (fixes ID mismatches)
+ * - Server has no active agents → clear stale local invocation state
  */
 function reconcileInvocationStateOnReconnect(activeThreadId: string | null): void {
   const generation = ++reconcileGeneration;
@@ -314,7 +314,7 @@ function reconcileInvocationStateOnReconnect(activeThreadId: string | null): voi
  * Watchdog for two failure modes of the done/intent_mode pipeline on a live socket:
  *  Direction 1 — done(isFinal) dropped: hasActiveInvocation=true but the slot went quiet.
  *  Direction 2 — intent_mode dropped: server has a live slot but UI shows idle (no cancel button).
- *  Direction 3 — local stream/cat-status UI lingered after server already finished.
+ *  Direction 3 — local stream/agent-status UI lingered after server already finished.
  *
  * Active-thread truth lives in flat state (`state.hasActiveInvocation`, `state.activeInvocations`,
  * `state.messages`), not in `state.threadStates[currentThreadId]` — `setCurrentThread` only saves
@@ -390,7 +390,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
 
   // F183 follow-up (R2/R4/R5 reconnect-window catch-up): distinguish initial
   // connect vs reconnect. Phase C gap detection only fires on next live event;
-  // if the cat finished broadcasting during a disconnect window and no further
+  // if the agent finished broadcasting during a disconnect window and no further
   // event arrives, the gap stays undetected → user must F5/switch thread to
   // see the missing bubble. On every RECONNECT (not initial), proactively
   // bump per-thread catch-up version so useChatHistory's existing subscription
@@ -406,7 +406,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  // clowder-ai#789: coalesce synchronous agent_message bursts into one microtask flush.
+  // baiyuxi-agent-studio#789: coalesce synchronous agent_message bursts into one microtask flush.
   // callbacksRef.current is always live (updated above on every render), so the closure
   // never goes stale. One coalescer per socket mount — reset only when the component unmounts.
   const agentMessageCoalescerRef = useRef<AgentMessageCoalescer | null>(null);
@@ -460,8 +460,8 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       const transport = engine?.transport;
       if (!transport || transport.name !== 'websocket' || !transport.ws) return;
       const ws = transport.ws as DebugWebSocket;
-      if (ws.__catCafeCloseLoggerAttached) return;
-      ws.__catCafeCloseLoggerAttached = true;
+      if (ws.__agentStudioCloseLoggerAttached) return;
+      ws.__agentStudioCloseLoggerAttached = true;
       ws.addEventListener('close', (event) => {
         console.warn('[ws] Native close', {
           code: event.code,
@@ -561,7 +561,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       // store.currentThreadId is the only source of truth. routeThread (URL ref)
       // is removed because it caused the reverse-race ghost bubbles: when store
       // had switched to B but URL ref was still A, events for B were mis-routed
-      // to background, creating bg-{ts}-{cat}-{seq} ghost bubbles whose
+      // to background, creating bg-{ts}-{agent}-{seq} ghost bubbles whose
       // invocationId came from stale thread-state — never matched on F5 hydration.
       recordInvocationEvent({
         event: msg.type === 'done' ? 'done' : 'agent_message',
@@ -573,7 +573,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       // F173 Phase E (KD-1 handler unification): single dispatch.
       // useAgentMessages.handleAgentMessage 现在自己路由 active vs background，并管 bg refs。
       // useSocket 只做 socket-event-level 概念（recordInvocationEvent + 转发 callback）。
-      // clowder-ai#789: buffer into microtask coalescer — prevents React "Maximum update
+      // baiyuxi-agent-studio#789: buffer into microtask coalescer — prevents React "Maximum update
       // depth exceeded" when 200+ events arrive synchronously in one macrotask.
       agentMessageCoalescerRef.current?.push(msg);
     });
@@ -600,7 +600,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
     });
 
     // F128: proposal status changed (approved/rejected/etc) — broadcast to interested cards.
-    // ProposalCard listens via CustomEvent('cat-cafe:proposal-updated'); we don't push into a
+    // ProposalCard listens via CustomEvent('agent-studio:proposal-updated'); we don't push into a
     // global store because proposal state is card-local and only mounted cards need to react.
     socket.on(
       'proposal_updated',
@@ -611,19 +611,19 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
         reportingMode?: 'none' | 'final-only' | 'state-transitions' | 'blocking-ack';
       }) => {
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('cat-cafe:proposal-updated', { detail: proposal }));
+          window.dispatchEvent(new CustomEvent('agent-studio:proposal-updated', { detail: proposal }));
         }
       },
     );
     socket.on('proposal_created', (proposal: { proposalId: string; status: string }) => {
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('cat-cafe:proposal-created', { detail: proposal }));
+        window.dispatchEvent(new CustomEvent('agent-studio:proposal-created', { detail: proposal }));
       }
     });
 
     socket.on(
       'intent_mode',
-      (data: { threadId: string; mode: string; targetCats: string[]; invocationId?: string }) => {
+      (data: { threadId: string; mode: string; targetAgents: string[]; invocationId?: string }) => {
         const storeThread = useChatStore.getState().currentThreadId;
         recordInvocationEvent({
           event: 'intent_mode',
@@ -636,22 +636,22 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
 
         if (isActiveThread) {
           callbacksRef.current.onIntentMode?.(data);
-          // F108: Register invocation slot for ALL targetCats (not just the first)
+          // F108: Register invocation slot for ALL targetAgents (not just the first)
           if (data.invocationId) {
-            const cats = data.targetCats ?? [];
-            for (let i = 0; i < cats.length; i++) {
-              const invId = i === 0 ? data.invocationId : `${data.invocationId}-${cats[i]}`;
-              // #963 fix: preempt stale slot for same cat before registering.
+            const agents = data.targetAgents ?? [];
+            for (let i = 0; i < agents.length; i++) {
+              const invId = i === 0 ? data.invocationId : `${data.invocationId}-${agents[i]}`;
+              // #963 fix: preempt stale slot for same agent before registering.
               // Side-dispatch callbacks send their own intent_mode, orphaning the
-              // parent's slot (parentInvId-catId). Remove it to match backend
+              // parent's slot (parentInvId-agentId). Remove it to match backend
               // tracker.start() preemption behavior.
               const cur = useChatStore.getState().activeInvocations;
               for (const [key, info] of Object.entries(cur)) {
-                if (info.catId === cats[i] && key !== invId) {
+                if (info.agentId === agents[i] && key !== invId) {
                   useChatStore.getState().removeActiveInvocation(key);
                 }
               }
-              useChatStore.getState().addActiveInvocation(invId, cats[i]!, data.mode);
+              useChatStore.getState().addActiveInvocation(invId, agents[i]!, data.mode);
             }
           }
           return;
@@ -661,31 +661,31 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
         if (data.threadId) {
           const store = useChatStore.getState();
           store.setThreadLoading(data.threadId, true);
-          // F108: slot-aware — register ALL targetCats (not just the first)
+          // F108: slot-aware — register ALL targetAgents (not just the first)
           if (data.invocationId) {
-            const cats = data.targetCats ?? [];
-            for (let i = 0; i < cats.length; i++) {
-              const invId = i === 0 ? data.invocationId : `${data.invocationId}-${cats[i]}`;
+            const agents = data.targetAgents ?? [];
+            for (let i = 0; i < agents.length; i++) {
+              const invId = i === 0 ? data.invocationId : `${data.invocationId}-${agents[i]}`;
               // #963 fix: preempt stale slot (same as active-thread path above)
               const threadState = store.getThreadState(data.threadId);
               for (const [key, info] of Object.entries(threadState.activeInvocations)) {
-                if (info.catId === cats[i] && key !== invId) {
+                if (info.agentId === agents[i] && key !== invId) {
                   store.removeThreadActiveInvocation(data.threadId, key);
                 }
               }
-              store.addThreadActiveInvocation(data.threadId, invId, cats[i]!, data.mode);
+              store.addThreadActiveInvocation(data.threadId, invId, agents[i]!, data.mode);
             }
           } else {
             store.setThreadHasActiveInvocation(data.threadId, true);
           }
           store.setThreadIntentMode(data.threadId, data.mode as 'execute' | 'ideate');
-          store.setThreadTargetCats(data.threadId, data.targetCats ?? []);
+          store.setThreadTargetAgents(data.threadId, data.targetAgents ?? []);
         }
       },
     );
 
-    // F118 D2: spawn_started — earliest per-cat spawning signal (fires before intent_mode).
-    socket.on('spawn_started', (data: { threadId: string; targetCats: string[]; invocationId: string }) => {
+    // F118 D2: spawn_started — earliest per-agent spawning signal (fires before intent_mode).
+    socket.on('spawn_started', (data: { threadId: string; targetAgents: string[]; invocationId: string }) => {
       const storeThread = useChatStore.getState().currentThreadId;
 
       // F173 KD-4 — single-pointer routing (store as truth source). See agent_message comment.
@@ -693,10 +693,10 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
 
       if (isActiveThread) {
         callbacksRef.current.onSpawnStarted?.(data);
-        // Set per-cat spawning status for ThinkingIndicator
-        const cats = data.targetCats ?? [];
-        for (const catId of cats) {
-          useChatStore.getState().setCatStatus(catId, 'spawning');
+        // Set per-agent spawning status for ThinkingIndicator
+        const agents = data.targetAgents ?? [];
+        for (const agentId of agents) {
+          useChatStore.getState().setAgentStatus(agentId, 'spawning');
         }
         return;
       }
@@ -706,7 +706,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
         const store = useChatStore.getState();
         store.setThreadLoading(data.threadId, true);
         store.setThreadHasActiveInvocation(data.threadId, true);
-        store.setThreadTargetCats(data.threadId, data.targetCats ?? []);
+        store.setThreadTargetAgents(data.threadId, data.targetAgents ?? []);
       }
     });
 
@@ -718,7 +718,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       callbacksRef.current.onTaskUpdated?.(task);
     });
 
-    // thread_summary listener removed (clowder-ai#343): summaries no longer injected into chat flow.
+    // thread_summary listener removed (baiyuxi-agent-studio#343): summaries no longer injected into chat flow.
 
     socket.on('heartbeat', (data: { threadId: string; timestamp: number }) => {
       callbacksRef.current.onHeartbeat?.(data);
@@ -765,7 +765,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       // Queue processor started executing an entry: restore the coarse "active"
       // marker immediately, then hydrate current-thread slot truth from /queue.
       // This covers the gap where processing resumes before intent_mode lands:
-      // without slot hydration, the top single-cat cancel can stay hidden even
+      // without slot hydration, the top single-agent cancel can stay hidden even
       // though the server is already executing this thread.
       if (data.action === 'processing') {
         store.setThreadHasActiveInvocation(data.threadId, true);
@@ -825,7 +825,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
         messages?: Array<{
           id: string;
           content: string;
-          catId: string | null;
+          agentId: string | null;
           timestamp: number;
           mentions: readonly string[];
           userId: string;
@@ -833,7 +833,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
           extra?: Record<string, unknown>;
           origin?: 'stream' | 'callback' | 'briefing';
           replyTo?: string;
-          replyPreview?: { senderCatId: string | null; content: string; deleted?: boolean; kind?: string };
+          replyPreview?: { senderAgentId: string | null; content: string; deleted?: boolean; kind?: string };
           mentionsUser?: boolean;
         }>;
       }) => {
@@ -1144,8 +1144,8 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
     });
   }, [threadId, storeThreadId]);
 
-  const cancelInvocation = useCallback((tid: string, catId?: string) => {
-    socketRef.current?.emit('cancel_invocation', catId ? { threadId: tid, catId } : { threadId: tid });
+  const cancelInvocation = useCallback((tid: string, agentId?: string) => {
+    socketRef.current?.emit('cancel_invocation', agentId ? { threadId: tid, agentId } : { threadId: tid });
   }, []);
 
   return { socketRef, joinRoom, leaveRoom, syncRooms, cancelInvocation, socketConnected };

@@ -15,11 +15,11 @@ export async function createProposalTestContext({
   queueProcessorOverride,
 } = {}) {
   const { InvocationRegistry } = await import(
-    '../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+    '../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
   );
-  const { ThreadStore } = await import('../../dist/domains/cats/services/stores/ports/ThreadStore.js');
-  const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
-  const { InMemoryProposalStore } = await import('../../dist/domains/cats/services/stores/ports/ProposalStore.js');
+  const { ThreadStore } = await import('../../dist/domains/agents/services/stores/ports/ThreadStore.js');
+  const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
+  const { InMemoryProposalStore } = await import('../../dist/domains/agents/services/stores/ports/ProposalStore.js');
   const { callbacksRoutes, proposalRoutes } = await import('../../dist/routes/index.js');
 
   const registry = new InvocationRegistry();
@@ -62,8 +62,8 @@ export async function createProposalTestContext({
     ...(queueProcessorOverride ? { queueProcessor: queueProcessorOverride } : {}),
   });
 
-  async function propose({ userId, catId = 'opus', threadId, body = {} }) {
-    const { invocationId, callbackToken } = await registry.create(userId, catId, threadId);
+  async function propose({ userId, agentId = 'opus', threadId, body = {} }) {
+    const { invocationId, callbackToken } = await registry.create(userId, agentId, threadId);
     return app.inject({
       method: 'POST',
       url: '/api/callbacks/propose-thread',
@@ -76,7 +76,7 @@ export async function createProposalTestContext({
     return app.inject({
       method: 'POST',
       url: `/api/proposals/${proposalId}/approve`,
-      headers: { 'x-cat-cafe-user': userId, 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': userId, 'content-type': 'application/json' },
       payload: body,
     });
   }
@@ -85,7 +85,7 @@ export async function createProposalTestContext({
     return app.inject({
       method: 'POST',
       url: `/api/proposals/${proposalId}/reject`,
-      headers: { 'x-cat-cafe-user': userId, 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': userId, 'content-type': 'application/json' },
       payload: body,
     });
   }

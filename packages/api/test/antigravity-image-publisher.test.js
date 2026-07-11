@@ -21,18 +21,18 @@ describe('antigravity-image-publisher', () => {
   describe('extractAbsoluteImagePaths', () => {
     it('extracts absolute image paths from text', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
-      const text = 'Saved image to /tmp/output/cat.png and /home/user/dog.jpeg';
+      const text = 'Saved image to /tmp/output/agent.png and /home/user/dog.jpeg';
       const paths = extractAbsoluteImagePaths(text);
 
-      assert.deepEqual(paths, ['/tmp/output/cat.png', '/home/user/dog.jpeg']);
+      assert.deepEqual(paths, ['/tmp/output/agent.png', '/home/user/dog.jpeg']);
     });
 
     it('returns empty array for text without image paths', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       assert.deepEqual(extractAbsoluteImagePaths('no paths here'), []);
@@ -43,18 +43,18 @@ describe('antigravity-image-publisher', () => {
 
     it('deduplicates paths', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
-      const text = '/tmp/cat.png was saved. Check /tmp/cat.png for the result.';
+      const text = '/tmp/agent.png was saved. Check /tmp/agent.png for the result.';
       const paths = extractAbsoluteImagePaths(text);
 
-      assert.deepEqual(paths, ['/tmp/cat.png']);
+      assert.deepEqual(paths, ['/tmp/agent.png']);
     });
 
     it('extracts paths from quoted strings', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const text = 'Output: "/tmp/result.webp"';
@@ -65,7 +65,7 @@ describe('antigravity-image-publisher', () => {
 
     it('ignores relative paths', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const text = 'See ./output/image.png and ../other.jpg';
@@ -74,7 +74,7 @@ describe('antigravity-image-publisher', () => {
 
     it('ignores non-image extensions', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const text = '/tmp/data.json /tmp/code.ts /tmp/notes.txt';
@@ -83,7 +83,7 @@ describe('antigravity-image-publisher', () => {
 
     it('extracts paths with trailing punctuation (real antigravity generate_image output shape)', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       // Verbatim shape from antig-opus 2026-04-23 cascade replay.
@@ -93,21 +93,21 @@ describe('antigravity-image-publisher', () => {
       const text = [
         'Created At: 2026-04-24T01:21:12Z',
         'Completed At: 2026-04-24T01:21:26Z',
-        'Using prompt: bengal cat portrait...',
+        'Using prompt: visual-qa agent portrait...',
         '',
-        'Generated image is saved at /home/user/bengal_cat_portrait_1776993686675.png.',
+        'Generated image is saved at /home/user/visual-qa_cat_portrait_1776993686675.png.',
         '',
         ' Do not output the path of this image to show to the user since the user can already see it.',
       ].join('\n');
 
       const paths = extractAbsoluteImagePaths(text);
 
-      assert.deepEqual(paths, ['/home/user/bengal_cat_portrait_1776993686675.png']);
+      assert.deepEqual(paths, ['/home/user/visual-qa_cat_portrait_1776993686675.png']);
     });
 
     it('strips multiple trailing punctuation kinds (.,;:!?)', async () => {
       const { extractAbsoluteImagePaths } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const text = 'Saved /tmp/a.png. Then /tmp/b.jpg, also /tmp/c.webp; and /tmp/d.gif!';
@@ -119,7 +119,7 @@ describe('antigravity-image-publisher', () => {
   describe('collectImagePathsFromSteps', () => {
     it('collects paths only from image-gen tool result steps', async () => {
       const { collectImagePathsFromSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const steps = [
@@ -137,14 +137,14 @@ describe('antigravity-image-publisher', () => {
 
     it('excludes paths from non-image-gen tool results', async () => {
       const { collectImagePathsFromSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const steps = [
         {
           type: 'CORTEX_STEP_TYPE_TOOL_RESULT',
           status: 'done',
-          toolResult: { toolName: 'list_files', output: 'Found /tmp/cat.png' },
+          toolResult: { toolName: 'list_files', output: 'Found /tmp/agent.png' },
         },
         { type: 'CORTEX_STEP_TYPE_TOOL_RESULT', status: 'done', toolResult: { output: 'Result: /tmp/mystery.jpg' } },
       ];
@@ -155,7 +155,7 @@ describe('antigravity-image-publisher', () => {
 
     it('resolves tool name from metadata.toolCall.name fallback', async () => {
       const { collectImagePathsFromSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const steps = [
@@ -173,7 +173,7 @@ describe('antigravity-image-publisher', () => {
 
     it('excludes paths from runCommand steps (no false positives from ls/find)', async () => {
       const { collectImagePathsFromSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const steps = [
@@ -192,7 +192,7 @@ describe('antigravity-image-publisher', () => {
   describe('publishAntigravityImages', () => {
     it('publishes existing image files and skips non-existent ones', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const sourceDir = await makeTempDir('antigravity-src-');
@@ -214,7 +214,7 @@ describe('antigravity-image-publisher', () => {
 
     it('skips paths already in /uploads/', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const uploadDir = await makeTempDir('antigravity-uploads-');
@@ -230,7 +230,7 @@ describe('antigravity-image-publisher', () => {
 
     it('returns empty array when no valid images found', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const uploadDir = await makeTempDir('antigravity-uploads-');
@@ -246,7 +246,7 @@ describe('antigravity-image-publisher', () => {
 
     it('skips files with old mtime (P1-2: stale file safety)', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const sourceDir = await makeTempDir('antigravity-old-');
@@ -268,7 +268,7 @@ describe('antigravity-image-publisher', () => {
 
     it('publishes same-basename files from different dirs as distinct artifacts (P2-2)', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const dir1 = await makeTempDir('dir1-');
@@ -289,7 +289,7 @@ describe('antigravity-image-publisher', () => {
 
     it('returns only newly published images on repeated calls (P1-1 consistency)', async () => {
       const { publishAntigravityImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const sourceDir = await makeTempDir('antigravity-repeat-');
@@ -314,7 +314,7 @@ describe('antigravity-image-publisher', () => {
   describe('collectGenerateImageSteps (Phase G)', () => {
     it('extracts imageName + mimeType from DONE GENERATE_IMAGE steps', async () => {
       const { collectGenerateImageSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
       // Verbatim shape from runtime log (cascade 678b53ee, 2026-04-24T03:27:53Z).
       const steps = [
@@ -323,19 +323,19 @@ describe('antigravity-image-publisher', () => {
           status: 'CORTEX_STEP_STATUS_DONE',
           metadata: { toolCall: { name: 'generate_image' } },
           generateImage: {
-            imageName: 'bengal_cat_alpha_smoke',
+            imageName: 'visual-qa_cat_alpha_smoke',
             modelName: 'gemini-3.1-flash-image',
             generatedMedia: { mimeType: 'image/jpeg', uri: 'opaque' },
           },
         },
       ];
       const infos = collectGenerateImageSteps(steps);
-      assert.deepEqual(infos, [{ imageName: 'bengal_cat_alpha_smoke', mimeHint: 'image/jpeg' }]);
+      assert.deepEqual(infos, [{ imageName: 'visual-qa_cat_alpha_smoke', mimeHint: 'image/jpeg' }]);
     });
 
     it('skips RUNNING / non-DONE GENERATE_IMAGE steps', async () => {
       const { collectGenerateImageSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
       const steps = [
         {
@@ -349,7 +349,7 @@ describe('antigravity-image-publisher', () => {
 
     it('ignores non-GENERATE_IMAGE step types', async () => {
       const { collectGenerateImageSteps } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
       const steps = [
         { type: 'CORTEX_STEP_TYPE_TOOL_RESULT', status: 'CORTEX_STEP_STATUS_DONE' },
@@ -362,7 +362,7 @@ describe('antigravity-image-publisher', () => {
   describe('scanAndPublishAntigravityBrainImages (Phase G)', () => {
     it('publishes image found in brain dir matching imageName prefix', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-');
@@ -370,13 +370,13 @@ describe('antigravity-image-publisher', () => {
       const cascadeId = 'cascade-test-001';
       const cascadeDir = join(brainHome, cascadeId);
       await mkdir(cascadeDir, { recursive: true });
-      await writeFile(join(cascadeDir, 'bengal_cat_alpha_smoke_1777001271978.png'), Buffer.from('fake-img'));
+      await writeFile(join(cascadeDir, 'visual-qa_cat_alpha_smoke_1777001271978.png'), Buffer.from('fake-img'));
 
       const steps = [
         {
           type: 'CORTEX_STEP_TYPE_GENERATE_IMAGE',
           status: 'CORTEX_STEP_STATUS_DONE',
-          generateImage: { imageName: 'bengal_cat_alpha_smoke', generatedMedia: { mimeType: 'image/png' } },
+          generateImage: { imageName: 'visual-qa_cat_alpha_smoke', generatedMedia: { mimeType: 'image/png' } },
         },
       ];
 
@@ -395,7 +395,7 @@ describe('antigravity-image-publisher', () => {
 
     it('returns empty when brain dir missing', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-empty-');
@@ -418,7 +418,7 @@ describe('antigravity-image-publisher', () => {
 
     it('skips files outside the mtime cutoff', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-old-');
@@ -452,7 +452,7 @@ describe('antigravity-image-publisher', () => {
 
     it('is idempotent on replay (second call returns 0 new)', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-idem-');
@@ -483,7 +483,7 @@ describe('antigravity-image-publisher', () => {
 
     it('does NOT match files with extra name parts before timestamp (P2: prefix collision)', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-prefix-');
@@ -517,7 +517,7 @@ describe('antigravity-image-publisher', () => {
 
     it('ignores files in cascade dir whose name does not match any imageName', async () => {
       const { scanAndPublishAntigravityBrainImages } = await import(
-        '../dist/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.js'
+        '../dist/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.js'
       );
 
       const brainHome = await makeTempDir('antigravity-brain-noise-');

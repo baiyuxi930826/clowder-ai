@@ -2,7 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCoCreatorConfigCacheForTest, useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
-import { getMentionRe, getMentionToCat, resetMentionDataForTest } from '@/lib/mention-highlight';
+import { getMentionRe, getMentionToAgent, resetMentionDataForTest } from '@/lib/mention-highlight';
 import { apiFetch } from '@/utils/api-client';
 
 vi.mock('@/utils/api-client', () => ({
@@ -119,7 +119,7 @@ describe('useCoCreatorConfig', () => {
     });
 
     expect(container.textContent).toBe('Lang');
-    expect(getMentionToCat().lang).toBe('__co-creator__');
+    expect(getMentionToAgent().lang).toBe('__co-creator__');
     const re = getMentionRe();
     re.lastIndex = 0;
     expect(re.exec('请 @lang 看一下')).not.toBeNull();

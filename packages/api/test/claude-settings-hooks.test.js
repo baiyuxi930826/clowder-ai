@@ -4,7 +4,7 @@
 // 原因（2026-03-14）：
 //   co-creator在 2026-03-12 明确关闭了 subagent model guard hook
 //   （~/.claude/hooks/check-subagent-model.sh 首行 exit 0）。
-//   理由："方向正确更重要，不缺猫粮（4×Max plan），省猫粮的 hook 变成了降智税。"
+//   理由："方向正确更重要，不缺智能体粮（4×Max plan），省智能体粮的 hook 变成了降智税。"
 //   参见 feedback_workflow_preferences.md "Subagent 不指定 model" 条目。
 //
 //   项目级也不需要这个 hook——opus 都懒成这样了，haiku/sonnet 指导他干活更惨。

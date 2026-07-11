@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-import { GameEngine } from '../dist/domains/cats/services/game/GameEngine.js';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
+import { GameEngine } from '../dist/domains/agents/services/game/GameEngine.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
 
 /** Minimal test definition */
 function createTestDefinition() {
@@ -48,8 +48,8 @@ function createTestRuntime() {
     gameType: 'test-game',
     definition,
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'sonnet', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'sonnet', role: 'seer', alive: true, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'night_wolf',
@@ -298,7 +298,7 @@ describe('GameViewBuilder', () => {
   it('wolf player sees faction mates roles', () => {
     const runtime = createTestRuntime();
     // Add a second wolf for testing
-    runtime.seats.push({ seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} });
+    runtime.seats.push({ seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} });
 
     const view = GameViewBuilder.buildView(runtime, 'P1');
     // P1 (wolf) should see P4's role as wolf

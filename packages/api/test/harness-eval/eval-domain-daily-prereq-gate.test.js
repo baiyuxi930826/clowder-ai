@@ -6,20 +6,20 @@ import { createEvalDomainDailySpec } from '../../dist/infrastructure/harness-eva
 const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-feedback', import.meta.url));
 
 /**
- * Direction B (clowder-ai#923 fix): publish-prereq gate
+ * Direction B (baiyuxi-agent-studio#923 fix): publish-prereq gate
  *
  * Bug class: when the scheduled eval cron lands on a runtime whose publish-verdict
  * machinery is missing prerequisites (e.g. dogfood worktree on a stale branch lacking
- * the sourceRefs validator), the eval cat receives full publish+cross-post instructions,
+ * the sourceRefs validator), the eval agent receives full publish+cross-post instructions,
  * hits an infra blocker at publish time, and (per its prompt) cross-posts the blocker
- * into an unrelated feature thread. The gate prevents cat invocation entirely when the
+ * into an unrelated feature thread. The gate prevents agent invocation entirely when the
  * probe reports missing prereqs — no LLM = no cross-post leak.
  *
  * Split out of eval-domain-daily.test.js to keep both files under the 350-line cap
  * (砚砚 R1 P1#2 on PR #2297).
  */
-describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)', () => {
-  it('probe omitted → backward compat (cat invoked as before)', async () => {
+describe('eval-domain-daily — Direction B publish-prereq gate (baiyuxi-agent-studio#923)', () => {
+  it('probe omitted → backward compat (agent invoked as before)', async () => {
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
       defaultUserId: 'default-user',
@@ -33,7 +33,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     const deliverMock = mock.fn(async () => 'msg_compat');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -61,7 +61,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     const deliverMock = mock.fn(async () => 'msg_skip');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -85,7 +85,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     );
   });
 
-  it('probe returns true → proceed (cat invoked as normal)', async () => {
+  it('probe returns true → proceed (agent invoked as normal)', async () => {
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
       defaultUserId: 'default-user',
@@ -99,7 +99,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     const deliverMock = mock.fn(async () => 'msg_ok');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -128,7 +128,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     const deliverMock = mock.fn(async () => 'msg_fail');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -156,7 +156,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
     const deliverMock = mock.fn(async () => 'msg_async');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -171,8 +171,8 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
   it('all-domains-skip invariant: blocked message threadId never leaks to feature thread', async () => {
     // Run execute() against every daily domain when probe returns false. For each one
     // the SKIPPED message must land on the domain's OWN systemThreadId, never on a
-    // feature thread. This is the exact failure mode clowder-ai#923 was about:
-    // the eval cat was cross_post_message-ing infra blockers into F-thread space.
+    // feature thread. This is the exact failure mode baiyuxi-agent-studio#923 was about:
+    // the eval agent was cross_post_message-ing infra blockers into F-thread space.
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
       defaultUserId: 'default-user',
@@ -187,7 +187,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
       const deliverMock = mock.fn(async () => `msg_${item.subjectKey}`);
       const triggerMock = mock.fn();
       const ctx = {
-        assignedCatId: null,
+        assignedAgentId: null,
         deliver: deliverMock,
         invokeTrigger: { trigger: triggerMock },
       };

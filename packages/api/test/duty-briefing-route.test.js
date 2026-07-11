@@ -5,7 +5,7 @@ import Fastify from 'fastify';
 async function buildApp() {
   const { dutyBriefingRoutes } = await import('../dist/routes/duty-briefing.js');
   const { MemoryBriefingConfigStore } = await import(
-    '../dist/domains/cats/services/duty-briefing/BriefingConfigStore.js'
+    '../dist/domains/agents/services/duty-briefing/BriefingConfigStore.js'
   );
 
   const app = Fastify();
@@ -123,7 +123,7 @@ describe('duty-briefing routes auth', () => {
       const headerOnly = await app.inject({
         method: 'POST',
         url: '/api/duty-briefing/generate',
-        headers: { 'x-cat-cafe-user': 'owner-user' },
+        headers: { 'x-agent-studio-user': 'owner-user' },
         payload: {},
       });
       assert.equal(headerOnly.statusCode, 401);

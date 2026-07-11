@@ -42,9 +42,9 @@ const mockStoreState = () => ({
     hasMore: true,
     hasActiveInvocation: true,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     currentGame: null,
 
     unreadCount: 0,

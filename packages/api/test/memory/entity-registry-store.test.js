@@ -123,11 +123,11 @@ describe('F209 entity registry storage', () => {
         updatedAt: '2026-05-22T00:00:00Z',
       },
       {
-        entityId: 'cat:gemini',
-        type: 'cat',
-        canonicalName: '暹罗猫/烁烁',
+        entityId: 'agent:gemini',
+        type: 'agent',
+        canonicalName: 'Frontend Designer/烁烁',
         aliases: ['gemini', '烁烁', '@gemini'],
-        provenance: [{ source: 'cat-config.json' }],
+        provenance: [{ source: 'agent-config.json' }],
         updatedAt: '2026-05-22T00:00:00Z',
       },
     ]);
@@ -141,7 +141,7 @@ describe('F209 entity registry storage', () => {
     const catMatches = await store.resolveEntityAliases('@gemini should review this');
     assert.deepEqual(
       catMatches.map((m) => [m.entityId, m.type]),
-      [['cat:gemini', 'cat']],
+      [['agent:gemini', 'agent']],
     );
     assert.equal(catMatches[0].privacyScope, undefined);
     assert.equal(catMatches[0].collectionId, undefined);

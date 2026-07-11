@@ -1,6 +1,6 @@
 /**
  * Context Window Size Fallback Table
- * F24: Hardcoded model → context window mapping for cats whose CLI
+ * F24: Hardcoded model → context window mapping for agents whose CLI
  * doesn't report window size (Codex exec, Gemini -p).
  *
  * Claude CLI reports exact values via modelUsage[model].contextWindow,
@@ -24,10 +24,15 @@ export const CONTEXT_WINDOW_SIZES: Record<string, number> = {
   'gemini-2.5-flash': 1_000_000,
   'gemini-3-pro': 1_000_000,
   'gemini-3.1-pro-preview': 1_000_000,
+  // xAI / Grok-compatible aliases. The public xAI docs list Grok 4.20 with
+  // a 1M token context window; third-party "fast" aliases should not fall
+  // back to Codex CLI's unknown-model metadata.
+  'grok-4.20': 1_000_000,
+  'grok-4.20-fast': 1_000_000,
 };
 
 /**
- * clowder#915 R5 cloud P2: when opencode runs against a model NOT in the
+ * agent-studio#915 R5 cloud P2: when opencode runs against a model NOT in the
  * fallback table (GLM-5.1, openrouter custom names, etc.), the F24
  * context_health block silently skips and handoff never fires. This is
  * a last-resort default used ONLY when both `usage.contextWindowSize`
@@ -48,13 +53,13 @@ export const OPENCODE_DEFAULT_CONTEXT_WINDOW = 128_000;
 
 export function getContextWindowFallback(model: string): number | undefined {
   // Normalize provider-prefixed model IDs before lookup. The account routing
-  // path in invoke-single-cat sets `callbackEnv.CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE`
+  // path in invoke-single-agent sets `callbackEnv.AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE`
   // to a `safeProvider/model` form (see L1459 `safeProvider/safeModel`), and
   // OpenCodeAgentService propagates that prefixed string as `metadata.model`.
   // Without normalization, lookups like `anthropic/claude-opus-4-6` or
   // `openai-compat/gpt-5.3` would miss the table entirely → no windowSize →
-  // F24 context_health silently skipped → opencode handoff (clowder#915)
-  // bypassed in production. (clowder#915 R2 cloud P1)
+  // F24 context_health silently skipped → opencode handoff (agent-studio#915)
+  // bypassed in production. (agent-studio#915 R2 cloud P1)
   //
   // Use lastIndexOf to handle multi-segment prefixes like `openai-compat/x/y`
   // (defensive — current code emits at most one slash, but the cost is the

@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, it, mock } from 'node:test';
 
-const ACP_CLIENT_MODULE = '../../dist/domains/cats/services/agents/providers/acp/AcpClient.js';
+const ACP_CLIENT_MODULE = '../../dist/domains/agents/services/agents/providers/acp/AcpClient.js';
 const { findSystemNode } = await import('../../dist/utils/cli-spawn-win.js');
 const require = createRequire(import.meta.url);
 const childProcess = require('node:child_process');
@@ -57,7 +57,7 @@ function agentRespond(agentStdout, id, result) {
 }
 
 describe('AcpClient Windows default spawn path', () => {
-  /** @type {import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js').AcpClient | null} */
+  /** @type {import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js').AcpClient | null} */
   let client = null;
   /** @type {(() => void) | null} */
   let restorePlatform = null;

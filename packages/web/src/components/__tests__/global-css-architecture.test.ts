@@ -18,8 +18,8 @@ describe('global css architecture', () => {
     const entrypoints = [
       'globals.css',
       'theme-tokens.css',
-      'cat-persona-tokens.css',
-      'cat-persona-derived.css',
+      'agent-persona-tokens.css',
+      'agent-persona-derived.css',
       'connector-tokens.css',
       'theme-extras.css',
       'console-tokens.css',
@@ -41,8 +41,8 @@ describe('global css architecture', () => {
     /* All other token/control sheets are served as static <link> tags via /vendor/app/ */
     const vendorSheets = [
       'theme-tokens.css',
-      'cat-persona-tokens.css',
-      'cat-persona-derived.css',
+      'agent-persona-tokens.css',
+      'agent-persona-derived.css',
       'connector-tokens.css',
       'theme-extras.css',
       'console-tokens.css',

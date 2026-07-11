@@ -3,7 +3,7 @@
  * Fastify inject tests for GET/PATCH/DELETE /api/config/session-strategy
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
@@ -19,7 +19,7 @@ async function createApp() {
   return app;
 }
 
-const USER_HEADER = { 'x-cat-cafe-user': 'test-user' };
+const USER_HEADER = { 'x-agent-studio-user': 'test-user' };
 
 describe('session-strategy-config routes', () => {
   let overridesModule;
@@ -36,7 +36,7 @@ describe('session-strategy-config routes', () => {
   // ── GET /api/config/session-strategy ──
 
   describe('GET /api/config/session-strategy', () => {
-    test('returns list of cats with strategy info', async () => {
+    test('returns list of agents with strategy info', async () => {
       const app = await createApp();
       const res = await app.inject({
         method: 'GET',
@@ -44,11 +44,11 @@ describe('session-strategy-config routes', () => {
       });
       assert.equal(res.statusCode, 200);
       const body = res.json();
-      assert.ok(Array.isArray(body.cats));
-      assert.ok(body.cats.length > 0);
-      // Each cat entry has required fields
-      const first = body.cats[0];
-      assert.ok(first.catId);
+      assert.ok(Array.isArray(body.agents));
+      assert.ok(body.agents.length > 0);
+      // Each agent entry has required fields
+      const first = body.agents[0];
+      assert.ok(first.agentId);
       assert.ok(first.displayName);
       assert.ok(first.clientId);
       assert.ok(first.effective);
@@ -59,10 +59,10 @@ describe('session-strategy-config routes', () => {
     });
   });
 
-  // ── PATCH /api/config/session-strategy/:catId ──
+  // ── PATCH /api/config/session-strategy/:agentId ──
 
-  describe('PATCH /api/config/session-strategy/:catId', () => {
-    test('P1-2: returns 400 without X-Cat-Cafe-User header', async () => {
+  describe('PATCH /api/config/session-strategy/:agentId', () => {
+    test('P1-2: returns 400 without X-Agent-Studio-User header', async () => {
       const app = await createApp();
       const res = await app.inject({
         method: 'PATCH',
@@ -74,11 +74,11 @@ describe('session-strategy-config routes', () => {
       assert.match(res.json().error, /Identity required/);
     });
 
-    test('returns 404 for unknown catId', async () => {
+    test('returns 404 for unknown agentId', async () => {
       const app = await createApp();
       const res = await app.inject({
         method: 'PATCH',
-        url: '/api/config/session-strategy/nonexistent-cat',
+        url: '/api/config/session-strategy/nonexistent-agent',
         headers: USER_HEADER,
         payload: { strategy: 'handoff' },
       });
@@ -121,7 +121,7 @@ describe('session-strategy-config routes', () => {
       });
       assert.equal(res.statusCode, 200);
       const body = res.json();
-      assert.equal(body.catId, 'opus');
+      assert.equal(body.agentId, 'opus');
       assert.equal(body.source, 'runtime_override');
       assert.equal(body.effective.strategy, 'compress');
       // Cache should be updated
@@ -131,10 +131,10 @@ describe('session-strategy-config routes', () => {
     });
   });
 
-  // ── DELETE /api/config/session-strategy/:catId ──
+  // ── DELETE /api/config/session-strategy/:agentId ──
 
-  describe('DELETE /api/config/session-strategy/:catId', () => {
-    test('P1-2: returns 400 without X-Cat-Cafe-User header', async () => {
+  describe('DELETE /api/config/session-strategy/:agentId', () => {
+    test('P1-2: returns 400 without X-Agent-Studio-User header', async () => {
       const app = await createApp();
       const res = await app.inject({
         method: 'DELETE',
@@ -145,11 +145,11 @@ describe('session-strategy-config routes', () => {
       assert.match(res.json().error, /Identity required/);
     });
 
-    test('returns 404 for unknown catId', async () => {
+    test('returns 404 for unknown agentId', async () => {
       const app = await createApp();
       const res = await app.inject({
         method: 'DELETE',
-        url: '/api/config/session-strategy/nonexistent-cat',
+        url: '/api/config/session-strategy/nonexistent-agent',
         headers: USER_HEADER,
       });
       assert.equal(res.statusCode, 404);
@@ -178,7 +178,7 @@ describe('session-strategy-config routes', () => {
       });
       assert.equal(res.statusCode, 200);
       const body = res.json();
-      assert.equal(body.catId, 'opus');
+      assert.equal(body.agentId, 'opus');
       assert.equal(body.deleted, true);
       assert.notEqual(body.source, 'runtime_override');
       // Cache should be cleared

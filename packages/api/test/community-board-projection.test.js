@@ -40,7 +40,7 @@ function makeFakeIssueStore() {
       state: 'unreplied',
       replyState: 'unreplied',
       assignedThreadId: null,
-      assignedCatId: null,
+      assignedAgentId: null,
       linkedPrNumbers: [],
       directionCard: null,
       ownerDecision: null,

@@ -3,7 +3,7 @@
     {
       "traceId": "abcdef1234567890abcdef1234567890",
       "spanId": "1234567890abcdef",
-      "name": "cat_cafe.invocation",
+      "name": "agent_studio.invocation",
       "kind": 1,
       "startTimeMs": 1715300000000,
       "endTimeMs": 1715300005000,
@@ -17,7 +17,7 @@
         {
           "name": "tool_use",
           "timeMs": 1715300002000,
-          "attributes": { "tool.name": "cat_cafe_hold_ball" }
+          "attributes": { "tool.name": "agent_studio_hold_ball" }
         }
       ],
       "storedAt": 1715300005100
@@ -26,7 +26,7 @@
       "traceId": "abcdef1234567890abcdef1234567890",
       "spanId": "abcdef1234567890",
       "parentSpanId": "1234567890abcdef",
-      "name": "cat_cafe.route",
+      "name": "agent_studio.route",
       "kind": 1,
       "startTimeMs": 1715300005100,
       "endTimeMs": 1715300005200,

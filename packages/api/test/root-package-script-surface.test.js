@@ -52,13 +52,13 @@ test('alpha worktree scripts expose help output', () => {
     cwd: repoRoot,
     encoding: 'utf8',
   });
-  assert.match(alphaHelp, /Clowder AI Alpha Worktree Manager/);
+  assert.match(alphaHelp, /Baiyuxi Agent Studio Alpha Worktree Manager/);
 
   const alphaTestHelp = execFileSync('bash', ['./scripts/alpha-worktree.test.sh', '--help'], {
     cwd: repoRoot,
     encoding: 'utf8',
   });
-  assert.match(alphaTestHelp, /Clowder AI Alpha Worktree Manager|PASS: usage documents alpha commands/);
+  assert.match(alphaTestHelp, /Baiyuxi Agent Studio Alpha Worktree Manager|PASS: usage documents alpha commands/);
 });
 
 test('directly invoked root scripts keep executable bit', () => {

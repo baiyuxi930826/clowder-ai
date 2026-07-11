@@ -80,7 +80,7 @@ function toneFor(status: AgentHookHealthStatus | 'syncing' | 'synced' | 'error')
     return {
       icon: 'check',
       title: 'Agent 运行 Hook 已同步',
-      body: 'Claude/Codex/Gemini 的开工与收尾 Hook 已就绪，猫猫可以按纪律开工。',
+      body: 'Claude/Codex/Gemini 的开工与收尾 Hook 已就绪，能力通道可以按纪律开工。',
       classes: 'border-conn-green-ring bg-conn-green-bg text-conn-green-text',
     };
   }
@@ -96,7 +96,7 @@ function toneFor(status: AgentHookHealthStatus | 'syncing' | 'synced' | 'error')
     return {
       icon: 'wrench',
       title: '正在同步 Agent 运行 Hook',
-      body: '正在写入 Clowder AI 管理的 Hook 脚本和 settings 挂载项。',
+      body: '正在写入 Baiyuxi Agent Studio 管理的 Hook 脚本和 settings 挂载项。',
       classes: 'border-conn-blue-ring bg-conn-blue-bg text-conn-blue-text',
     };
   }
@@ -111,7 +111,7 @@ function toneFor(status: AgentHookHealthStatus | 'syncing' | 'synced' | 'error')
   return {
     icon: 'alert-triangle',
     title: 'Agent 运行 Hook 需要同步',
-    body: 'Hook 缺失或过期时，猫猫开工前的 recall 与收尾检查可能不会自动执行。',
+    body: 'Hook 缺失或过期时，能力通道开工前的 recall 与收尾检查可能不会自动执行。',
     classes: 'border-conn-amber-ring bg-conn-amber-bg text-conn-amber-text',
   };
 }
@@ -135,7 +135,7 @@ export function AgentHookHealthNotice({
   const currentStatus = error ? 'error' : syncing ? 'syncing' : synced ? 'synced' : health ? health.status : 'error';
   const tone = toneFor(currentStatus);
   const problematicTargets = previewTargets(health);
-  const canSync = !syncing && currentStatus !== 'synced';
+  const canSync = !syncing && currentStatus !== 'synced' && currentStatus !== 'unsupported';
 
   return (
     <div data-testid="agent-hook-health-notice" className={`rounded-lg border p-3 ${tone.classes} ${className}`}>
@@ -151,7 +151,7 @@ export function AgentHookHealthNotice({
               <button
                 type="button"
                 onClick={() => void onSync()}
-                className="min-w-[6.5rem] rounded-md bg-cafe-accent px-3 py-1.5 text-xs font-medium text-cafe-white transition-colors hover:bg-cafe-interactive disabled:opacity-50"
+                className="min-w-[6.5rem] rounded-md bg-studio-accent px-3 py-1.5 text-xs font-medium text-studio-white transition-colors hover:bg-studio-interactive disabled:opacity-50"
               >
                 一键同步
               </button>
@@ -160,13 +160,13 @@ export function AgentHookHealthNotice({
           </div>
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full border border-cafe-subtle bg-cafe-surface-elevated px-2 py-0.5 text-cafe-secondary">
+            <span className="rounded-full border border-studio-subtle bg-studio-surface-elevated px-2 py-0.5 text-studio-secondary">
               Claude：{statusText(groupStatus(health, 'claude'))}
             </span>
-            <span className="rounded-full border border-cafe-subtle bg-cafe-surface-elevated px-2 py-0.5 text-cafe-secondary">
+            <span className="rounded-full border border-studio-subtle bg-studio-surface-elevated px-2 py-0.5 text-studio-secondary">
               Codex：{statusText(groupStatus(health, 'codex'))}
             </span>
-            <span className="rounded-full border border-cafe-subtle bg-cafe-surface-elevated px-2 py-0.5 text-cafe-secondary">
+            <span className="rounded-full border border-studio-subtle bg-studio-surface-elevated px-2 py-0.5 text-studio-secondary">
               Gemini：{statusText(groupStatus(health, 'gemini'))}
             </span>
           </div>
@@ -178,10 +178,10 @@ export function AgentHookHealthNotice({
                 {problematicTargets.map((target) => (
                   <li
                     key={target.name}
-                    className="rounded-md border border-cafe-subtle bg-cafe-surface-elevated px-2 py-1"
+                    className="rounded-md border border-studio-subtle bg-studio-surface-elevated px-2 py-1"
                   >
                     <span className="font-medium">{target.name}</span>
-                    <span className="text-cafe-muted"> · {statusText(target.status)} · </span>
+                    <span className="text-studio-muted"> · {statusText(target.status)} · </span>
                     <span>{target.diff ? target.diff.message : target.reason}</span>
                   </li>
                 ))}

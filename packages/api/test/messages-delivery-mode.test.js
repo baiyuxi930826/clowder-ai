@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 const { buildCapsuleFromRouteState, completeCapsuleForSeal } = await import(
-  '../dist/domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js'
+  '../dist/domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js'
 );
 
 /** Build a complete deps object for messagesRoutes */
@@ -30,11 +30,11 @@ function buildDeps(overrides = {}) {
     },
     router: {
       resolveTargetsAndIntent: mock.fn(async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute' },
       })),
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
@@ -49,7 +49,7 @@ function buildDeps(overrides = {}) {
       complete: mock.fn(),
       completeAll: mock.fn(),
       has: mock.fn(() => false),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       cancelAll: mock.fn(() => ['opus']),
       cancelInvocation: mock.fn(() => ['opus']),
       isDeleting: mock.fn(() => false),
@@ -103,9 +103,9 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
-        content: '你好猫猫',
+        content: '你好智能体',
         threadId: 'thread-1',
         deliveryMode: 'queue',
       },
@@ -138,7 +138,7 @@ describe('POST /api/messages deliveryMode', () => {
     const first = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '会重放',
         threadId: 'thread-1',
@@ -152,7 +152,7 @@ describe('POST /api/messages deliveryMode', () => {
     const replay = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '会重放',
         threadId: 'thread-1',
@@ -176,7 +176,7 @@ describe('POST /api/messages deliveryMode', () => {
     await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '第一条', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 
@@ -184,7 +184,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '第二条', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 
@@ -210,7 +210,7 @@ describe('POST /api/messages deliveryMode', () => {
         userId: 'user-1',
         content: `msg ${i}`,
         source: 'user',
-        targetCats: [`cat${i}`],
+        targetAgents: [`agent${i}`],
         intent: 'execute',
       });
     }
@@ -218,7 +218,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: 'overflow', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 
@@ -244,7 +244,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '会失败', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 
@@ -262,7 +262,7 @@ describe('POST /api/messages deliveryMode', () => {
     const _res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '强制发送', threadId: 'thread-1', deliveryMode: 'force' },
     });
 
@@ -289,7 +289,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '直接发送', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
 
@@ -327,7 +327,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@opus', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
 
@@ -365,14 +365,14 @@ describe('POST /api/messages deliveryMode', () => {
       userId: 'user-1',
       content: 'queued-leftover',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: 'new broadcast', threadId: 'thread-1' },
     });
 
@@ -390,7 +390,7 @@ describe('POST /api/messages deliveryMode', () => {
     const first = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: 'TOCTOU replay',
         threadId: 'thread-1',
@@ -404,7 +404,7 @@ describe('POST /api/messages deliveryMode', () => {
     const replay = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: 'TOCTOU replay',
         threadId: 'thread-1',
@@ -435,14 +435,14 @@ describe('POST /api/messages deliveryMode', () => {
       }
     });
     deps.router.routeExecution.mock.mockImplementation(async function* () {
-      yield { type: 'text', catId: 'opus', content: 'late', timestamp: Date.now() };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'late', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '先发再停', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
 
@@ -463,14 +463,14 @@ describe('POST /api/messages deliveryMode', () => {
       userId: 'user-1',
       content: 'queued-before',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '直接发送', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -489,7 +489,7 @@ describe('POST /api/messages deliveryMode', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -499,7 +499,7 @@ describe('POST /api/messages deliveryMode', () => {
         seal: { sessionId: 'sess-pending', sessionSeq: 1, reason: 'threshold' },
       },
     );
-    const consumedContinuation = { threadId: 'thread-1', catId: 'opus', userId: 'user-1', capsule };
+    const consumedContinuation = { threadId: 'thread-1', agentId: 'opus', userId: 'user-1', capsule };
     deps.sessionContinuationCoordinator = {
       prepareInvocationContext: mock.fn(async ({ content }) => ({
         content: `CONTINUATION\n\n${content}`,
@@ -512,7 +512,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '用户继续', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -522,7 +522,7 @@ describe('POST /api/messages deliveryMode', () => {
     assert.equal(deps.sessionContinuationCoordinator.prepareInvocationContext.mock.calls.length, 1);
     assert.deepEqual(deps.sessionContinuationCoordinator.prepareInvocationContext.mock.calls[0].arguments[0], {
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
       content: '用户继续',
     });
@@ -539,7 +539,7 @@ describe('POST /api/messages deliveryMode', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -549,7 +549,7 @@ describe('POST /api/messages deliveryMode', () => {
         seal: { sessionId: 'sess-pending-fail', sessionSeq: 1, reason: 'threshold' },
       },
     );
-    const consumedContinuation = { threadId: 'thread-1', catId: 'opus', userId: 'user-1', capsule };
+    const consumedContinuation = { threadId: 'thread-1', agentId: 'opus', userId: 'user-1', capsule };
     deps.sessionContinuationCoordinator = {
       prepareInvocationContext: mock.fn(async ({ content }) => ({
         content: `CONTINUATION\n\n${content}`,
@@ -565,7 +565,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '用户继续失败', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -583,7 +583,7 @@ describe('POST /api/messages deliveryMode', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -596,17 +596,17 @@ describe('POST /api/messages deliveryMode', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '触发 seal', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -617,7 +617,7 @@ describe('POST /api/messages deliveryMode', () => {
     const call = deps.queueProcessor.enqueueContinuation.mock.calls[0].arguments[0];
     assert.equal(call.threadId, 'thread-1');
     assert.equal(call.userId, 'user-1');
-    assert.equal(call.catId, 'opus');
+    assert.equal(call.agentId, 'opus');
     assert.equal(call.capsule.seal.sessionId, 'sess-1');
   });
 
@@ -626,7 +626,7 @@ describe('POST /api/messages deliveryMode', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -643,17 +643,17 @@ describe('POST /api/messages deliveryMode', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '触发 seal 并排队', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -672,7 +672,7 @@ describe('POST /api/messages deliveryMode', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -690,17 +690,17 @@ describe('POST /api/messages deliveryMode', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '触发 reborn seal', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -719,16 +719,16 @@ describe('POST /api/messages deliveryMode', () => {
     assert.deepEqual(Array.from(commitInput.producedCapsules ?? []), [capsule]);
   });
 
-  it('immediate multi-cat execution schedules continuation for the capsule owner cat', async () => {
+  it('immediate multi-agent execution schedules continuation for the capsule owner agent', async () => {
     deps.invocationTracker.has.mock.mockImplementation(() => false);
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: { intent: 'execute' },
     }));
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -741,17 +741,17 @@ describe('POST /api/messages deliveryMode', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '触发 codex seal', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -762,20 +762,20 @@ describe('POST /api/messages deliveryMode', () => {
     const call = deps.queueProcessor.enqueueContinuation.mock.calls[0].arguments[0];
     assert.equal(call.threadId, 'thread-1');
     assert.equal(call.userId, 'user-1');
-    assert.equal(call.catId, 'codex');
+    assert.equal(call.agentId, 'codex');
     assert.equal(call.capsule.seal.sessionId, 'sess-codex');
   });
 
-  it('immediate multi-cat execution schedules continuation for every sealed cat', async () => {
+  it('immediate multi-agent execution schedules continuation for every sealed agent', async () => {
     deps.invocationTracker.has.mock.mockImplementation(() => false);
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: { intent: 'execute' },
     }));
     const opusCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -788,7 +788,7 @@ describe('POST /api/messages deliveryMode', () => {
     const codexCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 'thread-1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -801,25 +801,25 @@ describe('POST /api/messages deliveryMode', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: opusCapsule }),
         timestamp: Date.now(),
       };
       yield {
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: codexCapsule }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
-      yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
-      payload: { content: '触发多猫 seal', threadId: 'thread-1', deliveryMode: 'immediate' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
+      payload: { content: '触发多智能体 seal', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
 
@@ -828,10 +828,10 @@ describe('POST /api/messages deliveryMode', () => {
     assert.equal(deps.queueProcessor.enqueueContinuation.mock.calls.length, 2);
     const calls = deps.queueProcessor.enqueueContinuation.mock.calls
       .map((call) => call.arguments[0])
-      .sort((a, b) => a.catId.localeCompare(b.catId));
-    assert.equal(calls[0].catId, 'codex');
+      .sort((a, b) => a.agentId.localeCompare(b.agentId));
+    assert.equal(calls[0].agentId, 'codex');
     assert.equal(calls[0].capsule.seal.sessionId, 'sess-codex');
-    assert.equal(calls[1].catId, 'opus');
+    assert.equal(calls[1].agentId, 'opus');
     assert.equal(calls[1].capsule.seal.sessionId, 'sess-opus');
   });
 
@@ -840,7 +840,7 @@ describe('POST /api/messages deliveryMode', () => {
   it('multipart request with deliveryMode=force → cancels and executes immediately', async () => {
     deps.invocationTracker.has.mock.mockImplementation(() => true);
 
-    const boundary = '----cat-cafe-test-boundary';
+    const boundary = '----agent-studio-test-boundary';
     const payload = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="content"\r\n\r\n强制发送\r\n`),
       Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="threadId"\r\n\r\nthread-1\r\n`),
@@ -853,7 +853,7 @@ describe('POST /api/messages deliveryMode', () => {
       url: '/api/messages',
       headers: {
         'content-type': `multipart/form-data; boundary=${boundary}`,
-        'x-cat-cafe-user': 'user-1',
+        'x-agent-studio-user': 'user-1',
       },
       payload,
     });
@@ -885,7 +885,7 @@ describe('POST /api/messages deliveryMode', () => {
           userId: 'user-1',
           content: 'B的消息不应该丢失',
           source: 'user',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: 'execute',
         });
         throw new Error('DB write failed for A');
@@ -896,7 +896,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: 'A的消息', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 
@@ -924,7 +924,7 @@ describe('POST /api/messages deliveryMode', () => {
     // Router that yields one message, then aborts (simulating external force-cancel),
     // then ends normally (no throw) — this is the exact scenario砚砚 identified.
     deps.router.routeExecution.mock.mockImplementation(async function* () {
-      yield { type: 'text', catId: 'opus', content: 'partial output', timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'partial output', timestamp: Date.now() };
       // External cancel happens here (e.g., force-send fromco-creator)
       controller.abort();
       // Generator ends normally — no throw. The for-await break exits the loop,
@@ -934,7 +934,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '测试取消', threadId: 'thread-1' },
     });
 
@@ -964,23 +964,23 @@ describe('POST /api/messages deliveryMode', () => {
     deps.invocationTracker.tryStartThread.mock.mockImplementation(() => controller);
     deps.invocationTracker.tryStartThreadAll.mock.mockImplementation(() => controller);
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['gemini', 'opus'],
+      targetAgents: ['gemini', 'opus'],
       intent: { intent: 'execute' },
     }));
     deps.router.routeExecution.mock.mockImplementation(
-      async function* (_userId, _content, _threadId, _messageId, _targetCats, _intent, opts) {
+      async function* (_userId, _content, _threadId, _messageId, _targetAgents, _intent, opts) {
         opts.cursorBoundaries.set('gemini', 'boundary-gemini-001');
-        yield { type: 'text', catId: 'gemini', content: 'done', timestamp: Date.now() };
-        yield { type: 'done', catId: 'gemini', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'gemini', content: 'done', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'gemini', timestamp: Date.now() };
         controller.abort('preempted');
-        yield { type: 'text', catId: 'opus', content: 'partial', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'partial', timestamp: Date.now() };
       },
     );
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@gemini @opus 测试取消后补 ack', threadId: 'thread-1' },
     });
 
@@ -989,7 +989,7 @@ describe('POST /api/messages deliveryMode', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     const ackCalls = deps.router.ackCollectedCursors.mock.calls;
-    assert.equal(ackCalls.length, 1, 'should ack collected cursors for completed cats before abort');
+    assert.equal(ackCalls.length, 1, 'should ack collected cursors for completed agents before abort');
     assert.equal(ackCalls[0].arguments[0], 'user-1');
     assert.equal(ackCalls[0].arguments[1], 'thread-1');
     const boundaries = ackCalls[0].arguments[2];
@@ -1005,14 +1005,14 @@ describe('POST /api/messages deliveryMode', () => {
 
   it('F148 fix: exception after partial completion still acks collected cursors', async () => {
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['gemini', 'opus'],
+      targetAgents: ['gemini', 'opus'],
       intent: { intent: 'execute' },
     }));
     deps.router.routeExecution.mock.mockImplementation(
-      async function* (_userId, _content, _threadId, _messageId, _targetCats, _intent, opts) {
+      async function* (_userId, _content, _threadId, _messageId, _targetAgents, _intent, opts) {
         opts.cursorBoundaries.set('gemini', 'boundary-gemini-002');
-        yield { type: 'text', catId: 'gemini', content: 'done', timestamp: Date.now() };
-        yield { type: 'done', catId: 'gemini', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'gemini', content: 'done', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'gemini', timestamp: Date.now() };
         throw new Error('ACP process crashed');
       },
     );
@@ -1020,7 +1020,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@gemini @opus 测试异常后补 ack', threadId: 'thread-1' },
     });
 
@@ -1046,7 +1046,7 @@ describe('POST /api/messages deliveryMode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '自动排队', threadId: 'thread-1' },
     });
 
@@ -1067,8 +1067,8 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
   beforeEach(async () => {
     magicWordCalls = [];
     deps = buildDeps({
-      onMagicWordDetected: (hits, threadId, catId, messageId, ownerUserId, messageExcerpt) => {
-        magicWordCalls.push({ hits, threadId, catId, messageId, ownerUserId, messageExcerpt });
+      onMagicWordDetected: (hits, threadId, agentId, messageId, ownerUserId, messageExcerpt) => {
+        magicWordCalls.push({ hits, threadId, agentId, messageId, ownerUserId, messageExcerpt });
       },
     });
     const { messagesRoutes } = await import('../dist/routes/messages.js');
@@ -1087,7 +1087,7 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '这个方案是脚手架，得重写', threadId: 'thread-1', deliveryMode: 'queue' },
     });
     assert.equal(res.statusCode, 202);
@@ -1112,7 +1112,7 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '普通消息，没有触发词', threadId: 'thread-1', deliveryMode: 'queue' },
     });
     assert.equal(res.statusCode, 202);
@@ -1126,7 +1126,7 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '这个直接重写吧，脚手架', threadId: 'thread-1', deliveryMode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);

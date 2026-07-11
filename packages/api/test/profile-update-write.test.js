@@ -12,20 +12,20 @@ describe('writeProfilePrimer + writeProfileProvenance (split commit points)', ()
   beforeEach(async () => {
     profileDir = mkdtempSync(join(tmpdir(), 'f231-write-'));
     mkdirSync(join(profileDir, 'relationship'), { recursive: true });
-    mod = await import('../dist/domains/cats/services/profile/writeProfileUpdate.js');
+    mod = await import('../dist/domains/agents/services/profile/writeProfileUpdate.js');
   });
 
   afterEach(() => rmSync(profileDir, { recursive: true, force: true }));
 
-  const seedPrimer = (content, catId = 'codex') => {
-    const rel = join('relationship', `${catId}-primer.md`);
+  const seedPrimer = (content, agentId = 'codex') => {
+    const rel = join('relationship', `${agentId}-primer.md`);
     writeFileSync(join(profileDir, rel), content, 'utf8');
     return { rel, hash: mod.hashContent(content) };
   };
 
   const baseProposal = (over = {}) => ({
     proposalId: 'prop_1',
-    sourceCatId: 'codex',
+    sourceAgentId: 'codex',
     sourceThreadId: 'thread_1',
     targetLayer: 'primer',
     targetPath: join('relationship', 'codex-primer.md'),
@@ -33,7 +33,7 @@ describe('writeProfilePrimer + writeProfileProvenance (split commit points)', ()
     beforeContent: 'OLD primer',
     baseContentHash: '',
     rationale: 'landy prefers blue',
-    signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1', sourceMessageId: 'msg_1' },
+    signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1', sourceMessageId: 'msg_1' },
     ...over,
   });
 
@@ -127,7 +127,7 @@ describe('writeProfilePrimer + writeProfileProvenance (split commit points)', ()
 
   it('absent primer hashes to empty content (first-ever write when baseContentHash = hash(""))', () => {
     const p = baseProposal({
-      sourceCatId: 'gemini',
+      sourceAgentId: 'gemini',
       targetPath: join('relationship', 'gemini-primer.md'),
       baseContentHash: mod.hashContent(''),
     });

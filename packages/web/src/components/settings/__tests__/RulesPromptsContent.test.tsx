@@ -32,44 +32,44 @@ const SAMPLE_L0: L0PromptsBlock = {
     consumption: {
       kind: 'actual-prompt',
       label: '实际进 prompt',
-      detail: 'Template is compiled per cat and injected into the native system role.',
+      detail: 'Template is compiled per agent and injected into the native system role.',
       consumers: ['compile-system-prompt-l0.mjs'],
     },
   },
-  compiledByCat: [
+  compiledByAgent: [
     {
-      catId: 'opus-47',
-      displayName: '布偶猫 Opus 4.7',
+      agentId: 'opus-47',
+      displayName: 'Ethan（任务主控与实现） Opus 4.7',
       compiled: 'compiled-for-opus-47',
       error: null,
       consumption: {
         kind: 'actual-prompt',
         label: '实际进 prompt',
-        detail: 'Per-cat compiled L0 actually passed to the model.',
+        detail: 'Per-agent compiled L0 actually passed to the model.',
         consumers: ['ClaudeBgCarrierService'],
       },
     },
     {
-      catId: 'codex',
-      displayName: '缅因猫 GPT-5.5(codex)',
+      agentId: 'codex',
+      displayName: 'Owen（验证与审查） GPT-5.5(codex)',
       compiled: 'compiled-for-codex',
       error: null,
       consumption: {
         kind: 'actual-prompt',
         label: '实际进 prompt',
-        detail: 'Per-cat compiled L0 actually passed to the model.',
+        detail: 'Per-agent compiled L0 actually passed to the model.',
         consumers: ['CodexAgentService'],
       },
     },
     {
-      catId: 'broken',
-      displayName: 'Broken Cat',
+      agentId: 'broken',
+      displayName: 'Broken Agent',
       compiled: '',
       error: 'simulated compile failure',
       consumption: {
         kind: 'actual-prompt',
         label: '实际进 prompt',
-        detail: 'Per-cat compiled L0 actually passed to the model.',
+        detail: 'Per-agent compiled L0 actually passed to the model.',
         consumers: ['compile-system-prompt-l0.mjs'],
       },
     },
@@ -82,13 +82,13 @@ const SAMPLE_L0: L0PromptsBlock = {
 };
 
 describe('L0PromptsSection (F203 Phase F)', () => {
-  it('renders title, template card, and one card per compiled cat (AC-F2/F3)', () => {
+  it('renders title, template card, and one card per compiled agent (AC-F2/F3)', () => {
     const html = renderToStaticMarkup(<L0PromptsSection l0Prompts={SAMPLE_L0} onPreview={() => {}} />);
     expect(html).toContain('L0 系统提示词');
     expect(html).toContain('assets/system-prompts/system-prompt-l0.md');
-    expect(html).toContain('布偶猫 Opus 4.7');
-    expect(html).toContain('缅因猫 GPT-5.5(codex)');
-    expect(html).toContain('Broken Cat');
+    expect(html).toContain('Ethan（任务主控与实现） Opus 4.7');
+    expect(html).toContain('Owen（验证与审查） GPT-5.5(codex)');
+    expect(html).toContain('Broken Agent');
   });
 
   it('renders customization paths info row with template + compile script + verify command (AC-F4)', () => {
@@ -113,7 +113,7 @@ describe('Prompt consumption chain UX (#749)', () => {
     const html = renderToStaticMarkup(
       <RuleFileCard
         file={{
-          path: 'cat-cafe-skills/refs/shared-rules.md',
+          path: 'agent-studio-skills/refs/shared-rules.md',
           content: '# shared rules',
           exists: true,
           consumption: {
@@ -144,7 +144,7 @@ describe('RuleFileCard error UX (F203 Phase F 砚砚 plan-review refinement)', (
           consumption: {
             kind: 'actual-prompt',
             label: '实际进 prompt',
-            detail: 'Per-cat compiled L0 actually passed to the model.',
+            detail: 'Per-agent compiled L0 actually passed to the model.',
             consumers: ['compile-system-prompt-l0.mjs'],
           },
         }}
@@ -172,7 +172,7 @@ describe('RuleFileCard error UX (F203 Phase F 砚砚 plan-review refinement)', (
           consumption: {
             kind: 'actual-prompt',
             label: '实际进 prompt',
-            detail: 'Per-cat compiled L0 actually passed to the model.',
+            detail: 'Per-agent compiled L0 actually passed to the model.',
             consumers: ['compile-system-prompt-l0.mjs'],
           },
         }}

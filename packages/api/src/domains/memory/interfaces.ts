@@ -89,7 +89,7 @@ export interface EvidenceItem {
   updatedAt: string;
   /** F129: Pack scope — when set, this evidence belongs to a specific pack */
   packId?: string;
-  /** G-4: drill-down hint — tells the cat what tool to use to see full details */
+  /** G-4: drill-down hint — tells the agent what tool to use to see full details */
   drillDown?: EvidenceDrillDown;
   /** F163 Phase A: knowledge authority level */
   authority?: F163Authority;
@@ -151,7 +151,7 @@ export interface EvidenceItem {
   }>;
 }
 
-export type EntityType = 'person' | 'cat' | 'feature' | 'concept' | 'external';
+export type EntityType = 'person' | 'agent' | 'feature' | 'concept' | 'external';
 
 export interface EntityProvenance {
   source: string;
@@ -329,7 +329,7 @@ export interface KnowledgeResult {
 
 export interface ReflectionContext {
   threadId?: string;
-  catId?: string;
+  agentId?: string;
   recentMessages?: string[];
 }
 

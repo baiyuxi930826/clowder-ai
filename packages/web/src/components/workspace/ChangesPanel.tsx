@@ -20,12 +20,12 @@ const statusLabels: Record<string, { label: string; color: string }> = {
   A: { label: 'A', color: 'text-green-400' },
   D: { label: 'D', color: 'text-conn-red-text' },
   R: { label: 'R', color: 'text-blue-400' },
-  '?': { label: 'U', color: 'text-cafe-muted' },
-  '??': { label: 'U', color: 'text-cafe-muted' },
+  '?': { label: 'U', color: 'text-studio-muted' },
+  '??': { label: 'U', color: 'text-studio-muted' },
 };
 
 function getStatusInfo(status: string) {
-  return statusLabels[status] ?? { label: status, color: 'text-cafe-muted' };
+  return statusLabels[status] ?? { label: status, color: 'text-studio-muted' };
 }
 
 interface ChangesPanelProps {
@@ -63,25 +63,25 @@ export function ChangesPanel({ worktreeId, basisPct }: ChangesPanelProps) {
   }, [fetchDiff]);
 
   if (!worktreeId) {
-    return <div className="p-4 text-center text-cafe-secondary text-xs">No worktree selected</div>;
+    return <div className="p-4 text-center text-studio-secondary text-xs">No worktree selected</div>;
   }
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
       {/* Changed files list */}
       <div
-        className="flex-shrink-0 overflow-y-auto border-b border-cafe-subtle/40"
+        className="flex-shrink-0 overflow-y-auto border-b border-studio-subtle/40"
         style={{ maxHeight: `${basisPct}%` }}
       >
-        <div className="px-3 py-1.5 flex items-center justify-between sticky top-0 bg-cafe-white/95 backdrop-blur-sm">
-          <span className="text-micro text-cafe-interactive/50 font-semibold uppercase tracking-wider">
+        <div className="px-3 py-1.5 flex items-center justify-between sticky top-0 bg-studio-white/95 backdrop-blur-sm">
+          <span className="text-micro text-studio-interactive/50 font-semibold uppercase tracking-wider">
             {data ? `${data.changedFiles.length} changed` : 'Changes'}
           </span>
           <button
             type="button"
             onClick={fetchDiff}
             disabled={loading}
-            className="text-micro text-cafe-interactive/40 hover:text-cafe-interactive transition-colors disabled:opacity-50"
+            className="text-micro text-studio-interactive/40 hover:text-studio-interactive transition-colors disabled:opacity-50"
             title="Refresh"
           >
             {loading ? '...' : '↻'}
@@ -95,21 +95,21 @@ export function ChangesPanel({ worktreeId, basisPct }: ChangesPanelProps) {
               key={f.path}
               type="button"
               onClick={() => setSelectedFile(selectedFile === f.path ? null : f.path)}
-              className={`w-full text-left px-3 py-1 flex items-center gap-1.5 hover:bg-cafe-surface/60 transition-colors ${
-                selectedFile === f.path ? 'bg-cafe-surface/80' : ''
+              className={`w-full text-left px-3 py-1 flex items-center gap-1.5 hover:bg-studio-surface/60 transition-colors ${
+                selectedFile === f.path ? 'bg-studio-surface/80' : ''
               }`}
             >
               <span className={`text-micro font-mono font-bold w-3 ${info.color}`}>{info.label}</span>
               <FileIcon name={f.path} />
-              <span className="text-xs text-cafe-black truncate">{f.path.split('/').pop()}</span>
-              <span className="text-micro text-cafe-muted truncate ml-auto">
+              <span className="text-xs text-studio-black truncate">{f.path.split('/').pop()}</span>
+              <span className="text-micro text-studio-muted truncate ml-auto">
                 {f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''}
               </span>
             </button>
           );
         })}
         {data && data.changedFiles.length === 0 && (
-          <div className="px-3 py-4 text-center text-cafe-muted text-xs">No uncommitted changes</div>
+          <div className="px-3 py-4 text-center text-studio-muted text-xs">No uncommitted changes</div>
         )}
       </div>
 
@@ -118,7 +118,7 @@ export function ChangesPanel({ worktreeId, basisPct }: ChangesPanelProps) {
         {data?.diff ? (
           <DiffViewer diff={data.diff} filePath={selectedFile ?? undefined} />
         ) : (
-          <div className="p-4 text-center text-cafe-secondary text-xs">
+          <div className="p-4 text-center text-studio-secondary text-xs">
             {loading ? 'Loading...' : 'Select a file to view diff'}
           </div>
         )}

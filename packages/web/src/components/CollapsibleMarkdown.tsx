@@ -19,7 +19,7 @@ export function CollapsibleMarkdown({ content, className }: { content: string; c
       return;
     }
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
     }
   }, [expanded]);
 
@@ -40,7 +40,7 @@ export function CollapsibleMarkdown({ content, className }: { content: string; c
       <button
         type="button"
         onClick={toggle}
-        className="mt-1 text-xs text-cafe-muted hover:text-cafe-primary transition-colors"
+        className="mt-1 text-xs text-studio-muted hover:text-studio-primary transition-colors"
       >
         {collapsed ? `Show more (+${lineCount - TEXT_FOLD_THRESHOLD} lines)` : 'Show less'}
       </button>

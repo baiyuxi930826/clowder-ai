@@ -1,6 +1,6 @@
 'use client';
 
-import type { DispatchExecutionDigest } from '@cat-cafe/shared';
+import type { DispatchExecutionDigest } from '@agent-studio/shared';
 
 interface DispatchProgressProps {
   digests: DispatchExecutionDigest[];
@@ -15,7 +15,7 @@ const STATUS_STYLES: Record<DispatchExecutionDigest['status'], { bg: string; tex
 export function DispatchProgress({ digests }: DispatchProgressProps) {
   if (digests.length === 0) {
     return (
-      <div className="rounded-xl bg-[var(--console-shell-bg)] p-8 text-center text-sm text-cafe-secondary">
+      <div className="rounded-xl bg-[var(--console-shell-bg)] p-8 text-center text-sm text-studio-secondary">
         暂无派遣记录
       </div>
     );
@@ -33,15 +33,15 @@ export function DispatchProgress({ digests }: DispatchProgressProps) {
             key={digest.id}
             className="rounded-xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]"
           >
-            {/* Header: status + cat + time */}
+            {/* Header: status + agent + time */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${style.bg} ${style.text}`}>
                   {style.label}
                 </span>
-                <span className="text-xs font-medium text-cafe-secondary">@{digest.catId}</span>
+                <span className="text-xs font-medium text-studio-secondary">@{digest.agentId}</span>
               </div>
-              <span className="text-micro text-cafe-secondary">
+              <span className="text-micro text-studio-secondary">
                 {new Date(digest.completedAt).toLocaleString('zh-CN', {
                   month: '2-digit',
                   day: '2-digit',
@@ -52,17 +52,17 @@ export function DispatchProgress({ digests }: DispatchProgressProps) {
             </div>
 
             {/* Mission summary */}
-            <p className="mt-2 text-sm text-cafe">{digest.summary}</p>
+            <p className="mt-2 text-sm text-studio">{digest.summary}</p>
 
             {/* Mission context */}
-            <div className="mt-2 text-xs text-cafe-secondary">
+            <div className="mt-2 text-xs text-studio-secondary">
               <span className="font-medium">任务:</span> {digest.missionPack.mission}
             </div>
 
             {/* doneWhen checklist */}
             {totalCriteria > 0 && (
               <div className="mt-2 space-y-1">
-                <div className="text-micro font-medium text-cafe-secondary">
+                <div className="text-micro font-medium text-studio-secondary">
                   完成标准 ({metCount}/{totalCriteria})
                 </div>
                 {digest.doneWhenResults.map((r) => (
@@ -78,9 +78,9 @@ export function DispatchProgress({ digests }: DispatchProgressProps) {
                     >
                       <path d={r.met ? 'M20 6L9 17l-5-5' : 'M18 6L6 18M6 6l12 12'} />
                     </svg>
-                    <span className="text-cafe-secondary">
+                    <span className="text-studio-secondary">
                       {r.criterion}
-                      {r.evidence && <span className="ml-1 text-cafe-secondary">— {r.evidence}</span>}
+                      {r.evidence && <span className="ml-1 text-studio-secondary">— {r.evidence}</span>}
                     </span>
                   </div>
                 ))}
@@ -90,14 +90,14 @@ export function DispatchProgress({ digests }: DispatchProgressProps) {
             {/* Files changed */}
             {digest.filesChanged.length > 0 && (
               <div className="mt-2">
-                <span className="text-micro font-medium text-cafe-secondary">
+                <span className="text-micro font-medium text-studio-secondary">
                   变更文件 ({digest.filesChanged.length})
                 </span>
                 <div className="mt-0.5 flex flex-wrap gap-1">
                   {digest.filesChanged.map((f) => (
                     <span
                       key={f}
-                      className="rounded bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-mono text-cafe-secondary"
+                      className="rounded bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-mono text-studio-secondary"
                     >
                       {f}
                     </span>
@@ -108,7 +108,7 @@ export function DispatchProgress({ digests }: DispatchProgressProps) {
 
             {/* Next steps */}
             {digest.nextSteps.length > 0 && (
-              <div className="mt-2 text-xs text-cafe-secondary">
+              <div className="mt-2 text-xs text-studio-secondary">
                 <span className="font-medium">下一步:</span> {digest.nextSteps.join('; ')}
               </div>
             )}

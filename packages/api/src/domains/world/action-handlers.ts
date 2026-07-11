@@ -1,11 +1,11 @@
-import type { CharacterRecord, WorldAction, WorldEventEntry, WorldEventType } from '@cat-cafe/shared';
+import type { CharacterRecord, WorldAction, WorldEventEntry, WorldEventType } from '@agent-studio/shared';
 import type { IWorldStore } from './interfaces.js';
 import { applyPatch } from './json-patch.js';
 
 export interface ActionContext {
   worldId: string;
   sceneId: string;
-  actorCatId: string;
+  actorAgentId: string;
   store: IWorldStore;
   generateEventId: () => string;
   now: string;
@@ -96,7 +96,7 @@ const handlers: Record<string, Handler> = {
           status: 'proposed',
           summary: action.summary,
           category: action.category,
-          proposedBy: { kind: 'cat', id: ctx.actorCatId },
+          proposedBy: { kind: 'agent', id: ctx.actorAgentId },
           createdAt: ctx.now,
         }),
     };
@@ -117,7 +117,7 @@ const handlers: Record<string, Handler> = {
       sideEffects: () =>
         ctx.store.updateCanonDecision(action.recordId, {
           status: action.decision,
-          decidedBy: { kind: 'cat', id: ctx.actorCatId },
+          decidedBy: { kind: 'agent', id: ctx.actorAgentId },
           reason: action.reason,
           decidedAt: ctx.now,
         }),
@@ -163,7 +163,7 @@ function makeEvent(
     worldId: ctx.worldId,
     sceneId: ctx.sceneId,
     type,
-    actor: { kind: 'cat', id: ctx.actorCatId },
+    actor: { kind: 'agent', id: ctx.actorAgentId },
     characterId,
     payload,
     createdAt: ctx.now,

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { transformOpenCodeEvent } from '../dist/domains/cats/services/agents/providers/opencode-event-transform.js';
+import { transformOpenCodeEvent } from '../dist/domains/agents/services/agents/providers/opencode-event-transform.js';
 
-const catId = 'opencode';
+const agentId = 'opencode';
 
 describe('transformOpenCodeEvent', () => {
   // ── step_start → session_init ──
@@ -13,11 +13,11 @@ describe('transformOpenCodeEvent', () => {
       sessionID: 'ses_31ec9cff6ffe2fh92VnIubiN7o',
       part: { type: 'step-start', id: 'prt_xxx', sessionID: 'ses_31ec9cff6ffe2fh92VnIubiN7o', messageID: 'msg_xxx' },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'session_init');
     assert.strictEqual(result.sessionId, 'ses_31ec9cff6ffe2fh92VnIubiN7o');
-    assert.strictEqual(result.catId, catId);
+    assert.strictEqual(result.agentId, agentId);
   });
 
   // ── text → text ──
@@ -28,11 +28,11 @@ describe('transformOpenCodeEvent', () => {
       sessionID: 'ses_xxx',
       part: { type: 'text', text: 'HELLO_OPENCODE', time: { start: 1773304958493, end: 1773304958493 } },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'text');
     assert.strictEqual(result.content, 'HELLO_OPENCODE');
-    assert.strictEqual(result.catId, catId);
+    assert.strictEqual(result.agentId, agentId);
   });
 
   // ── tool_use → tool_use ──
@@ -52,7 +52,7 @@ describe('transformOpenCodeEvent', () => {
         },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'tool_use');
     assert.strictEqual(result.toolName, 'bash');
@@ -72,15 +72,15 @@ describe('transformOpenCodeEvent', () => {
         state: { status: 'completed', input: { path: '/tmp/file.txt' }, output: 'file contents' },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     // tool_use is the primary mapping; output is available in toolInput
     assert.strictEqual(result.type, 'tool_use');
     assert.strictEqual(result.toolName, 'read');
   });
 
-  // ── step_finish → agent_loop + usage metadata (clowder#915 fix) ──
-  test('maps step_finish → agent_loop carrying metadata.usage (clowder#915)', () => {
+  // ── step_finish → agent_loop + usage metadata (agent-studio#915 fix) ──
+  test('maps step_finish → agent_loop carrying metadata.usage (agent-studio#915)', () => {
     const event = {
       type: 'step_finish',
       timestamp: 1773304958508,
@@ -92,13 +92,13 @@ describe('transformOpenCodeEvent', () => {
         tokens: { total: 36937, input: 36928, output: 9, reasoning: 0 },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     // Must NOT be null — previously usage was discarded so contextHealth never fired,
-    // handoff never triggered, and opencode crashed at context limit (clowder#915).
+    // handoff never triggered, and opencode crashed at context limit (agent-studio#915).
     assert.ok(result, 'step_finish must emit a message so downstream contextHealth path lights up');
     assert.strictEqual(result.type, 'agent_loop', 'use telemetry-only type (no user-visible bubble)');
-    assert.strictEqual(result.catId, catId);
-    assert.ok(result.metadata, 'metadata must be set so invoke-single-cat F8/F24 block fires');
+    assert.strictEqual(result.agentId, agentId);
+    assert.ok(result.metadata, 'metadata must be set so invoke-single-agent F8/F24 block fires');
     assert.strictEqual(result.metadata.provider, 'opencode');
     assert.ok(result.metadata.usage, 'usage must be set so contextHealth can compute fillRatio');
     assert.strictEqual(result.metadata.usage.inputTokens, 36928);
@@ -108,15 +108,15 @@ describe('transformOpenCodeEvent', () => {
     // lastTurnInputTokens is the per-call signal used by F24 for accurate context fill.
     // step_finish reports per-step input which IS per-API-call from opencode's perspective.
     assert.strictEqual(result.metadata.usage.lastTurnInputTokens, 36928);
-    // clowder#915 R5 cloud P2: transformer must NOT attach a default
+    // agent-studio#915 R5 cloud P2: transformer must NOT attach a default
     // contextWindowSize — that would override `getContextWindowFallback`'s
     // precise lookup for known opencode models (e.g. claude-opus-4-6 → 200k).
     // The unknown-model default is now applied as a LAST RESORT inside
-    // invoke-single-cat's helper, only after the fallback table also misses.
+    // invoke-single-agent's helper, only after the fallback table also misses.
     assert.strictEqual(result.metadata.usage.contextWindowSize, undefined);
   });
 
-  test('clowder#915 R4 cloud P1 #1: step_finish includes cache.read/cache.write in inputTokens', () => {
+  test('agent-studio#915 R4 cloud P1 #1: step_finish includes cache.read/cache.write in inputTokens', () => {
     // opencode CLI reports cached prompt tokens under tokens.cache.{read,write}
     // SEPARATELY from tokens.input (which is only fresh-this-step). Per shared
     // TokenUsage contract, inputTokens/lastTurnInputTokens MUST represent the
@@ -142,7 +142,7 @@ describe('transformOpenCodeEvent', () => {
         },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'agent_loop');
     // inputTokens MUST be total (fresh + cache.read + cache.write), NOT just 671
@@ -154,7 +154,7 @@ describe('transformOpenCodeEvent', () => {
     assert.strictEqual(result.metadata.usage.cacheCreationTokens, undefined);
   });
 
-  test('clowder#915 R4 cloud P1 #1: step_finish with cache.write only (first-time cache population)', () => {
+  test('agent-studio#915 R4 cloud P1 #1: step_finish with cache.write only (first-time cache population)', () => {
     // Edge case: cache.write reports prompt tokens being CACHED for first time
     // (paid as fresh input + cached for next step). MUST also count toward
     // inputTokens for accurate fillRatio.
@@ -173,19 +173,19 @@ describe('transformOpenCodeEvent', () => {
         },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.metadata.usage.inputTokens, 10_500); // 500 + 0 + 10_000
     assert.strictEqual(result.metadata.usage.lastTurnInputTokens, 10_500);
     assert.strictEqual(result.metadata.usage.cacheCreationTokens, 10_000);
   });
 
-  test('clowder#915 R5 cloud P2: transformer leaves contextWindowSize blank — invoke-single-cat resolves via 3-tier chain', () => {
+  test('agent-studio#915 R5 cloud P2: transformer leaves contextWindowSize blank — invoke-single-agent resolves via 3-tier chain', () => {
     // After R5: transformer never sets contextWindowSize. Window resolution
-    // happens in invoke-single-cat.ts via:
+    // happens in invoke-single-agent.ts via:
     //   usage.contextWindowSize ?? getContextWindowFallback(model) ?? (provider==='opencode' ? OPENCODE_DEFAULT : undefined)
     // This test pins the transformer's contract; the full chain is tested
-    // end-to-end in invoke-single-cat.test.js (clowder#915 R5 fallback test).
+    // end-to-end in invoke-single-agent.test.js (agent-studio#915 R5 fallback test).
     const event = {
       type: 'step_finish',
       timestamp: 1773304958508,
@@ -197,7 +197,7 @@ describe('transformOpenCodeEvent', () => {
         tokens: { total: 109_000, input: 109_000, output: 0 },
       },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     // contextWindowSize MUST be undefined — leaving it for the helper to resolve
     assert.strictEqual(result.metadata.usage.contextWindowSize, undefined);
@@ -216,7 +216,7 @@ describe('transformOpenCodeEvent', () => {
       sessionID: 'ses_xxx',
       part: { type: 'step-finish', reason: 'stop' },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.strictEqual(result, null, 'no tokens → nothing to telemeter → skip');
   });
 
@@ -228,7 +228,7 @@ describe('transformOpenCodeEvent', () => {
       sessionID: 'ses_xxx',
       error: { name: 'APIError', data: { message: 'Rate limit exceeded', statusCode: 429 } },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.type, 'error');
     assert.ok(result.error);
@@ -238,18 +238,18 @@ describe('transformOpenCodeEvent', () => {
   // ── unknown → null ──
   test('returns null for unknown event type', () => {
     const event = { type: 'heartbeat', timestamp: 123456, sessionID: 'ses_xxx' };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.strictEqual(result, null);
   });
 
   // ── graceful handling ──
   test('returns null for non-object input', () => {
-    const result = transformOpenCodeEvent('not an object', catId);
+    const result = transformOpenCodeEvent('not an object', agentId);
     assert.strictEqual(result, null);
   });
 
   test('returns null for event missing type', () => {
-    const result = transformOpenCodeEvent({ timestamp: 123 }, catId);
+    const result = transformOpenCodeEvent({ timestamp: 123 }, agentId);
     assert.strictEqual(result, null);
   });
 
@@ -261,7 +261,7 @@ describe('transformOpenCodeEvent', () => {
       sessionID: 'ses_xxx',
       part: { type: 'text', text: 'hello' },
     };
-    const result = transformOpenCodeEvent(event, catId);
+    const result = transformOpenCodeEvent(event, agentId);
     assert.ok(result);
     assert.strictEqual(result.timestamp, 1773304958494);
   });

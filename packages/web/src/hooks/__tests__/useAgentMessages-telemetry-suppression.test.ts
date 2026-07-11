@@ -11,9 +11,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -29,7 +29,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -42,9 +42,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -110,7 +110,7 @@ describe('useAgentMessages telemetry suppression', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'strategy_allow_compress', allowCompress: true }),
       });
     });
@@ -126,7 +126,7 @@ describe('useAgentMessages telemetry suppression', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'resume_failure_stats', failures: 3, recovered: 2 }),
       });
     });
@@ -136,7 +136,7 @@ describe('useAgentMessages telemetry suppression', () => {
 
   // F230 P2 turn_duration: PTY carrier emits turn_duration as system_info terminal event.
   // It must be silently consumed — never surfaced as a raw JSON bubble.
-  // Real observed bubble: {"type":"turn_duration","catId":"sonnet","durationMs":9488,"messageCount":38}
+  // Real observed bubble: {"type":"turn_duration","agentId":"sonnet","durationMs":9488,"messageCount":38}
   it('suppresses turn_duration — no system bubble (F230 P2)', () => {
     act(() => {
       root.render(React.createElement(Harness));
@@ -145,8 +145,8 @@ describe('useAgentMessages telemetry suppression', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'sonnet',
-        content: JSON.stringify({ type: 'turn_duration', catId: 'sonnet', durationMs: 9488, messageCount: 38 }),
+        agentId: 'sonnet',
+        content: JSON.stringify({ type: 'turn_duration', agentId: 'sonnet', durationMs: 9488, messageCount: 38 }),
       });
     });
 

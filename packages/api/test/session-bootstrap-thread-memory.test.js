@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildSessionBootstrap } from '../dist/domains/cats/services/session/SessionBootstrap.js';
-import { SessionChainStore } from '../dist/domains/cats/services/stores/ports/SessionChainStore.js';
-import { ThreadStore } from '../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { buildSessionBootstrap } from '../dist/domains/agents/services/session/SessionBootstrap.js';
+import { SessionChainStore } from '../dist/domains/agents/services/stores/ports/SessionChainStore.js';
+import { ThreadStore } from '../dist/domains/agents/services/stores/ports/ThreadStore.js';
 
 /** Fake TranscriptReader that returns stored digests */
 function createFakeTranscriptReader(digests = new Map()) {
   return {
-    async readDigest(sessionId, _threadId, _catId) {
+    async readDigest(sessionId, _threadId, _agentId) {
       return digests.get(sessionId) ?? null;
     },
     async readEvents() {
@@ -35,7 +35,7 @@ describe('SessionBootstrap — ThreadMemory injection', () => {
     const s1 = chainStore.create({
       cliSessionId: 'cli-1',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
     chainStore.update(s1.id, { status: 'sealed', sealedAt: Date.now() });
@@ -70,7 +70,7 @@ describe('SessionBootstrap — ThreadMemory injection', () => {
     const s1 = chainStore.create({
       cliSessionId: 'cli-1',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
     chainStore.update(s1.id, { status: 'sealed', sealedAt: Date.now() });
@@ -92,7 +92,7 @@ describe('SessionBootstrap — ThreadMemory injection', () => {
     const s1 = chainStore.create({
       cliSessionId: 'cli-1',
       threadId: 'default',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
     chainStore.update(s1.id, { status: 'sealed', sealedAt: Date.now() });

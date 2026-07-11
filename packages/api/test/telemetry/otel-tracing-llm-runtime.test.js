@@ -19,7 +19,7 @@ const { trace, SpanStatusCode } = await import('@opentelemetry/api');
 const { InMemorySpanExporter, SimpleSpanProcessor } = await import('@opentelemetry/sdk-trace-node');
 const { NodeTracerProvider } = await import('@opentelemetry/sdk-trace-node');
 
-// Module under test — actual instrumentation helpers used by invoke-single-cat.ts
+// Module under test — actual instrumentation helpers used by invoke-single-agent.ts
 const { recordLlmCallSpan, recordToolUseSpan } = await import('../../dist/infrastructure/telemetry/span-helpers.js');
 const { RedactingSpanProcessor } = await import('../../dist/infrastructure/telemetry/redactor.js');
 
@@ -40,8 +40,8 @@ const redactedProvider = new NodeTracerProvider({
 
 test('F153 runtime: recordLlmCallSpan produces child of invocation span', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
   recordLlmCallSpan(invocationSpan, 'opus', 'anthropic', 'claude-sonnet-4-20250514', {
     durationApiMs: 1500,
@@ -52,8 +52,8 @@ test('F153 runtime: recordLlmCallSpan produces child of invocation span', async 
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const llm = spans.find((s) => s.name === 'cat_cafe.llm_call');
-  assert.ok(llm, 'Should produce cat_cafe.llm_call span');
+  const llm = spans.find((s) => s.name === 'agent_studio.llm_call');
+  assert.ok(llm, 'Should produce agent_studio.llm_call span');
   assert.equal(
     llm.parentSpanContext.spanId,
     invocationSpan.spanContext().spanId,
@@ -63,8 +63,8 @@ test('F153 runtime: recordLlmCallSpan produces child of invocation span', async 
 
 test('F153 runtime: recordLlmCallSpan sets GenAI semantic attributes', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
   recordLlmCallSpan(invocationSpan, 'opus', 'anthropic', 'claude-sonnet-4-20250514', {
     durationApiMs: 2000,
@@ -76,7 +76,7 @@ test('F153 runtime: recordLlmCallSpan sets GenAI semantic attributes', async () 
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const llm = spans.find((s) => s.name === 'cat_cafe.llm_call');
+  const llm = spans.find((s) => s.name === 'agent_studio.llm_call');
   assert.ok(llm);
 
   const a = llm.attributes;
@@ -90,8 +90,8 @@ test('F153 runtime: recordLlmCallSpan sets GenAI semantic attributes', async () 
 
 test('F153 runtime: recordLlmCallSpan omits zero-value token attrs', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
   recordLlmCallSpan(invocationSpan, 'opus', 'anthropic', 'claude-sonnet-4-20250514', {
     durationApiMs: 500,
@@ -100,7 +100,7 @@ test('F153 runtime: recordLlmCallSpan omits zero-value token attrs', async () =>
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const llm = spans.find((s) => s.name === 'cat_cafe.llm_call');
+  const llm = spans.find((s) => s.name === 'agent_studio.llm_call');
   assert.ok(llm);
   const attrKeys = Object.keys(llm.attributes);
   assert.ok(!attrKeys.includes('gen_ai.usage.input_tokens'), 'Should omit missing inputTokens');
@@ -110,8 +110,8 @@ test('F153 runtime: recordLlmCallSpan omits zero-value token attrs', async () =>
 
 test('F153 runtime: recordLlmCallSpan sets retrospective startTime', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
   const before = Date.now();
 
   recordLlmCallSpan(invocationSpan, 'opus', 'anthropic', 'claude-sonnet-4-20250514', {
@@ -121,7 +121,7 @@ test('F153 runtime: recordLlmCallSpan sets retrospective startTime', async () =>
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const llm = spans.find((s) => s.name === 'cat_cafe.llm_call');
+  const llm = spans.find((s) => s.name === 'agent_studio.llm_call');
   assert.ok(llm);
   const startMs = llm.startTime[0] * 1000 + llm.startTime[1] / 1e6;
   const expectedMs = before - 2000;
@@ -132,10 +132,10 @@ test('F153 runtime: recordLlmCallSpan sets retrospective startTime', async () =>
 
 test('F153 runtime: recordToolUseSpan creates child span for MCP tools', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
-  recordToolUseSpan(invocationSpan, 'opus', 'cat_cafe_post_message', {
+  recordToolUseSpan(invocationSpan, 'opus', 'agent_studio_post_message', {
     threadId: 'thread_abc',
     content: 'hello',
   });
@@ -143,17 +143,17 @@ test('F153 runtime: recordToolUseSpan creates child span for MCP tools', async (
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const toolSpan = spans.find((s) => s.name.startsWith('cat_cafe.tool_use'));
-  assert.ok(toolSpan, 'Should create cat_cafe.tool_use child span for MCP tool');
-  assert.equal(toolSpan.attributes['tool.name'], 'cat_cafe_post_message');
+  const toolSpan = spans.find((s) => s.name.startsWith('agent_studio.tool_use'));
+  assert.ok(toolSpan, 'Should create agent_studio.tool_use child span for MCP tool');
+  assert.equal(toolSpan.attributes['tool.name'], 'agent_studio_post_message');
   assert.equal(toolSpan.attributes['tool.input_keys'], 'threadId,content');
   assert.equal(toolSpan.attributes['agent.id'], 'opus');
 });
 
 test('F153 runtime: recordToolUseSpan increments counter for basic tools', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
   recordToolUseSpan(invocationSpan, 'opus', 'Bash');
   recordToolUseSpan(invocationSpan, 'opus', 'Read');
@@ -162,24 +162,24 @@ test('F153 runtime: recordToolUseSpan increments counter for basic tools', async
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const inv = spans.find((s) => s.name === 'cat_cafe.invocation');
+  const inv = spans.find((s) => s.name === 'agent_studio.invocation');
   assert.ok(inv);
   assert.equal(inv.attributes['tool.basic_call_count'], 3, 'Should count 3 basic tool calls');
-  const toolSpans = spans.filter((s) => s.name === 'cat_cafe.tool_use');
+  const toolSpans = spans.filter((s) => s.name === 'agent_studio.tool_use');
   assert.equal(toolSpans.length, 0, 'Should NOT create spans for basic tools');
 });
 
 test('F153 runtime: recordToolUseSpan classifies memory tools', async () => {
   exporter.reset();
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const invocationSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const invocationSpan = tracer.startSpan('agent_studio.invocation');
 
-  recordToolUseSpan(invocationSpan, 'opus', 'cat_cafe_search_evidence', { query: 'test' });
+  recordToolUseSpan(invocationSpan, 'opus', 'agent_studio_search_evidence', { query: 'test' });
 
   invocationSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const toolSpan = spans.find((s) => s.name.startsWith('cat_cafe.tool_use'));
+  const toolSpan = spans.find((s) => s.name.startsWith('agent_studio.tool_use'));
   assert.ok(toolSpan, 'Memory tool should get a child span');
   assert.equal(toolSpan.attributes['tool.category'], 'memory', 'Should be classified as memory tool');
 });
@@ -188,9 +188,9 @@ test('F153 runtime: recordToolUseSpan classifies memory tools', async () => {
 
 test('F153 runtime: RedactingSpanProcessor pseudonymizes Class C attrs', async () => {
   redactedExporter.reset();
-  const tracer = redactedProvider.getTracer('cat-cafe-redact-test');
+  const tracer = redactedProvider.getTracer('agent-studio-redact-test');
 
-  const span = tracer.startSpan('cat_cafe.cli_session', {
+  const span = tracer.startSpan('agent_studio.cli_session', {
     attributes: {
       invocationId: 'inv-secret-123',
       sessionId: 'sess-secret-456',
@@ -216,7 +216,7 @@ test('F153 runtime: RedactingSpanProcessor pseudonymizes Class C attrs', async (
 
 test('F153 runtime: RedactingSpanProcessor redacts Class A credentials', async () => {
   redactedExporter.reset();
-  const tracer = redactedProvider.getTracer('cat-cafe-redact-test');
+  const tracer = redactedProvider.getTracer('agent-studio-redact-test');
 
   const span = tracer.startSpan('test.span', {
     attributes: { authorization: 'Bearer sk-1234', 'x-api-key': 'key-5678' },
@@ -231,7 +231,7 @@ test('F153 runtime: RedactingSpanProcessor redacts Class A credentials', async (
 
 test('F153 runtime: RedactingSpanProcessor hashes Class B content', async () => {
   redactedExporter.reset();
-  const tracer = redactedProvider.getTracer('cat-cafe-redact-test');
+  const tracer = redactedProvider.getTracer('agent-studio-redact-test');
 
   const span = tracer.startSpan('test.span', {
     attributes: { prompt: 'Hello, this is a secret prompt' },

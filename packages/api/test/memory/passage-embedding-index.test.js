@@ -94,14 +94,14 @@ describe('IndexBuilder passage embeddings', () => {
       {
         id: 'msg_embed_001',
         content: 'The grandmother appointment was moved to Tuesday.',
-        catId: 'user',
+        agentId: 'user',
         threadId: 'thread_embed1',
         timestamp: Date.now() - 1000,
       },
       {
         id: 'msg_embed_002',
         content: 'We should remember the hospital transportation detail.',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_embed1',
         timestamp: Date.now(),
       },
@@ -126,7 +126,7 @@ describe('IndexBuilder passage embeddings', () => {
       {
         id: 'msg_block_001',
         content: 'Startup must not wait for this passage vector to be computed.',
-        catId: 'user',
+        agentId: 'user',
         threadId: 'thread_embed1',
         timestamp: Date.now(),
       },
@@ -182,7 +182,7 @@ describe('IndexBuilder passage embeddings', () => {
       {
         id: 'msg_scan_001',
         content: 'Startup must not run passage-vector scan before rebuild resolves.',
-        catId: 'user',
+        agentId: 'user',
         threadId: 'thread_embed1',
         timestamp: Date.now(),
       },
@@ -210,7 +210,7 @@ describe('IndexBuilder passage embeddings', () => {
       {
         id: 'msg_dirty_001',
         content: 'Initial passage before dirty flush.',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_embed1',
         timestamp: Date.now() - 1000,
       },
@@ -224,7 +224,7 @@ describe('IndexBuilder passage embeddings', () => {
     messages.push({
       id: 'msg_dirty_002',
       content: 'Late-arriving passage should get a vector too.',
-      catId: 'user',
+      agentId: 'user',
       threadId: 'thread_embed1',
       timestamp: Date.now(),
     });
@@ -251,7 +251,7 @@ describe('IndexBuilder passage embeddings', () => {
       {
         id: 'msg_fail_001',
         content: 'Lexical passage indexing must survive embedding failure.',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_embed1',
         timestamp: Date.now(),
       },

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'cat-cafe:pinned-settings-sections';
-const SYNC_EVENT = 'cat-cafe:pinned-settings-sync';
+const STORAGE_KEY = 'agent-studio:pinned-settings-sections';
+const SYNC_EVENT = 'agent-studio:pinned-settings-sync';
 const MAX_PINS = 8;
 
 function read(): string[] {

@@ -2,7 +2,7 @@
  * F174 D2b-1 cloud Codex P2 #1397 regression — RichBlocks dispatcher MUST
  * route to CallbackAuthFailureBlock only when the message comes from a
  * trusted source (`source.connector === 'callback-auth'`). Otherwise a
- * regular cat/user card with `meta.kind === 'callback_auth_failure'` would
+ * regular agent/user card with `meta.kind === 'callback_auth_failure'` would
  * spoof the system warning UI and the hide-similar action.
  */
 
@@ -24,7 +24,7 @@ const callbackAuthBlock = {
     kind: 'callback_auth_failure',
     reason: 'expired',
     tool: 'register_pr_tracking',
-    catId: 'opus',
+    agentId: 'opus',
     threadId: 't1',
     userId: 'u1',
     failedAt: 1700000000000,
@@ -46,7 +46,7 @@ describe('RichBlocks dispatcher — trusted-provenance gate (F174 D2b-1 cloud P2
   });
 
   it('falls through to default CardBlock when messageSource is undefined (untrusted)', () => {
-    // Defense against spoofed meta from untrusted card sources (regular cat output).
+    // Defense against spoofed meta from untrusted card sources (regular agent output).
     const html = renderToStaticMarkup(<RichBlocks blocks={[callbackAuthBlock]} />);
     expect(html).not.toContain('CALLBACK AUTH FAILURE'); // CallbackAuthFailureBlock not used
     expect(html).not.toContain('隐藏类似消息');
@@ -64,7 +64,7 @@ describe('RichBlocks dispatcher — trusted-provenance gate (F174 D2b-1 cloud P2
     expect(html).not.toContain('隐藏类似消息');
   });
 
-  it('falls through to default CardBlock when meta.kind is missing (cat-authored card with no spoof)', () => {
+  it('falls through to default CardBlock when meta.kind is missing (agent-authored card with no spoof)', () => {
     const plainBlock = { ...callbackAuthBlock, meta: undefined };
     const html = renderToStaticMarkup(
       <RichBlocks

@@ -13,7 +13,7 @@ describe('LimbActionLog', () => {
     const requestId = log.start({
       invocationId: 'inv-1',
       leaseId: 'lease-1',
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -25,7 +25,7 @@ describe('LimbActionLog', () => {
     assert.equal(entry.status, 'pending');
     assert.equal(entry.invocationId, 'inv-1');
     assert.equal(entry.leaseId, 'lease-1');
-    assert.equal(entry.catId, 'opus');
+    assert.equal(entry.agentId, 'opus');
     assert.equal(entry.nodeId, 'iphone-1');
     assert.equal(entry.capability, 'camera');
     assert.equal(entry.command, 'camera.snap');
@@ -39,7 +39,7 @@ describe('LimbActionLog', () => {
     const requestId = log.start({
       invocationId: 'inv-1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -51,7 +51,7 @@ describe('LimbActionLog', () => {
     const requestId = log.start({
       invocationId: 'inv-1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -68,7 +68,7 @@ describe('LimbActionLog', () => {
     const requestId = log.start({
       invocationId: 'inv-1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -84,7 +84,7 @@ describe('LimbActionLog', () => {
     const requestId = log.start({
       invocationId: 'inv-1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -98,7 +98,7 @@ describe('LimbActionLog', () => {
     log.start({
       invocationId: 'i1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -106,7 +106,7 @@ describe('LimbActionLog', () => {
     log.start({
       invocationId: 'i2',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'server-1',
       capability: 'gpu',
       command: 'render.run',
@@ -114,7 +114,7 @@ describe('LimbActionLog', () => {
     log.start({
       invocationId: 'i3',
       leaseId: null,
-      catId: 'codex',
+      agentId: 'codex',
       nodeId: 'iphone-1',
       capability: 'location',
       command: 'location.get',
@@ -124,11 +124,11 @@ describe('LimbActionLog', () => {
     assert.equal(phoneEntries.length, 2);
   });
 
-  it('getByCat returns entries for cat', () => {
+  it('getByAgent returns entries for agent', () => {
     log.start({
       invocationId: 'i1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
@@ -136,14 +136,14 @@ describe('LimbActionLog', () => {
     log.start({
       invocationId: 'i2',
       leaseId: null,
-      catId: 'codex',
+      agentId: 'codex',
       nodeId: 'iphone-1',
       capability: 'camera',
       command: 'camera.snap',
     });
 
-    assert.equal(log.getByCat('opus').length, 1);
-    assert.equal(log.getByCat('codex').length, 1);
+    assert.equal(log.getByAgent('opus').length, 1);
+    assert.equal(log.getByAgent('codex').length, 1);
   });
 
   it('get returns undefined for unknown requestId', () => {
@@ -155,13 +155,13 @@ describe('LimbActionLog', () => {
     const first = smallLog.start({
       invocationId: 'i1',
       leaseId: null,
-      catId: 'opus',
+      agentId: 'opus',
       nodeId: 'n1',
       capability: 'c',
       command: 'cmd',
     });
-    smallLog.start({ invocationId: 'i2', leaseId: null, catId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
-    smallLog.start({ invocationId: 'i3', leaseId: null, catId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
+    smallLog.start({ invocationId: 'i2', leaseId: null, agentId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
+    smallLog.start({ invocationId: 'i3', leaseId: null, agentId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
 
     assert.equal(smallLog.size, 2);
     assert.equal(smallLog.get(first), undefined); // first was evicted

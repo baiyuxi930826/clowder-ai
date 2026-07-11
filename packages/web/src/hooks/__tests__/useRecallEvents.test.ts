@@ -13,7 +13,7 @@ const SAMPLE_OUTPUT = `Found 2 result(s):
 [mid] LL-045: Runtime worktree 污染
   anchor: LL-045
   type: lesson
-  > 2026-03-29 runtime worktree 被多个布偶猫 session 反复弄脏
+  > 2026-03-29 runtime worktree 被多个Ethan（任务主控与实现） session 反复弄脏
 `;
 
 describe('parseTextResults', () => {
@@ -34,7 +34,7 @@ describe('parseTextResults', () => {
       confidence: 'mid',
       sourceType: 'lesson',
       anchor: 'LL-045',
-      snippet: '2026-03-29 runtime worktree 被多个布偶猫 session 反复弄脏',
+      snippet: '2026-03-29 runtime worktree 被多个Ethan（任务主控与实现） session 反复弄脏',
     });
   });
 

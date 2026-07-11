@@ -1,14 +1,14 @@
 /**
  * Authorization Management Routes — co-creator审批 + 规则管理 + 审计查询
- * 安全: X-Cat-Cafe-User header（兼容 legacy x-user-id）
+ * 安全: X-Agent-Studio-User header（兼容 legacy x-user-id）
  */
 
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { AuthorizationManager } from '../domains/cats/services/auth/AuthorizationManager.js';
-import type { IAuthorizationAuditStore } from '../domains/cats/services/stores/ports/AuthorizationAuditStore.js';
-import type { IAuthorizationRuleStore } from '../domains/cats/services/stores/ports/AuthorizationRuleStore.js';
+import type { AuthorizationManager } from '../domains/agents/services/auth/AuthorizationManager.js';
+import type { IAuthorizationAuditStore } from '../domains/agents/services/stores/ports/AuthorizationAuditStore.js';
+import type { IAuthorizationRuleStore } from '../domains/agents/services/stores/ports/AuthorizationRuleStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 
@@ -20,7 +20,7 @@ export interface AuthorizationRoutesOptions {
   onPermissionCancel?: (input: {
     toolName: string;
     paramsSummary?: string;
-    catId: string;
+    agentId: string;
     threadId: string;
     userId: string;
     /** F192 AC-G10: structured cancel reason from frontend popup */
@@ -44,7 +44,7 @@ const respondSchema = z.object({
 });
 
 const addRuleSchema = z.object({
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   action: z.string().min(1).max(200),
   scope: z.enum(['thread', 'global']),
   decision: z.enum(['allow', 'deny']),
@@ -60,7 +60,7 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const parseResult = respondSchema.safeParse(request.body);
@@ -82,7 +82,7 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
         onPermissionCancel({
           toolName: updated.action,
           paramsSummary: updated.context,
-          catId: updated.catId,
+          agentId: updated.agentId,
           threadId: updated.threadId,
           userId,
           cancelReason: reason,
@@ -109,7 +109,7 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const threadId = (request.query as Record<string, string>).threadId;
@@ -122,12 +122,12 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const query = request.query as Record<string, string>;
     const rules = await ruleStore.list({
-      ...(query.catId ? { catId: query.catId as CatId } : {}),
+      ...(query.agentId ? { agentId: query.agentId as AgentId } : {}),
       ...(query.threadId ? { threadId: query.threadId } : {}),
     });
     return { rules };
@@ -138,7 +138,7 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const parseResult = addRuleSchema.safeParse(request.body);
@@ -147,9 +147,9 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
       return { error: 'Invalid request body', details: parseResult.error.issues };
     }
 
-    const { catId, action, scope, decision, threadId, reason } = parseResult.data;
+    const { agentId, action, scope, decision, threadId, reason } = parseResult.data;
     const rule = await ruleStore.add({
-      catId: catId as CatId,
+      agentId: agentId as AgentId,
       action,
       scope,
       decision,
@@ -166,7 +166,7 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const { id } = request.params as { id: string };
@@ -184,12 +184,12 @@ export const authorizationRoutes: FastifyPluginAsync<AuthorizationRoutesOptions>
     const userId = resolveAuthorizationUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const query = request.query as Record<string, string>;
     const entries = await auditStore.list({
-      ...(query.catId ? { catId: query.catId as CatId } : {}),
+      ...(query.agentId ? { agentId: query.agentId as AgentId } : {}),
       ...(query.threadId ? { threadId: query.threadId } : {}),
       ...(query.limit ? { limit: parseInt(query.limit, 10) } : {}),
     });

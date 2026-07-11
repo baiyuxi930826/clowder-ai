@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Story Export: "我的 AI 猫猫试图教我用生物学的知识 grep 我的脑子"
+ * Story Export: recall debugging case study.
  *
  * Reuses StoryBubble / StoryCard from the parent story-export page layout.
- * Designed for 小红书 long-image screenshot export.
+ * Designed for long-image screenshot export.
  *
  * Usage: /story-export/grep-hippocampus
  */
@@ -13,11 +13,11 @@ import { useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { hexToRgba } from '@/lib/color-utils';
 import type { StoryCard as StoryCardType } from '../story-data';
-import { CAT_STYLES, type StoryMessage } from '../story-data';
+import { AGENT_STYLES, type StoryMessage } from '../story-data';
 import { GREP_STORY_CARDS } from './story-data';
 
 function StoryBubble({ msg }: { msg: StoryMessage }) {
-  const style = CAT_STYLES[msg.speaker];
+  const style = AGENT_STYLES[msg.speaker];
   const isUser = msg.speaker === 'user';
   const [thinkingExpanded, setThinkingExpanded] = useState(true);
 
@@ -35,7 +35,7 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
     <div className={`flex gap-2 mb-4 items-start ${isUser ? 'flex-row-reverse' : ''}`}>
       {/* Avatar */}
       <div
-        className="rounded-full ring-2 overflow-hidden flex-shrink-0 bg-cafe-surface-elevated flex items-center justify-center"
+        className="rounded-full ring-2 overflow-hidden flex-shrink-0 bg-studio-surface-elevated flex items-center justify-center"
         style={{
           width: 32,
           height: 32,
@@ -63,7 +63,7 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
             <div className="mb-1">
               <button
                 onClick={() => setThinkingExpanded((v) => !v)}
-                className="flex items-center gap-1.5 text-xs text-cafe-secondary hover:text-cafe-secondary transition-colors mb-1"
+                className="flex items-center gap-1.5 text-xs text-studio-secondary hover:text-studio-secondary transition-colors mb-1"
               >
                 <span
                   className="text-micro"
@@ -75,10 +75,10 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
                 >
                   &#9654;
                 </span>
-                <span>&#128173; 心里话</span>
+                <span>分析记录</span>
               </button>
               {thinkingExpanded && (
-                <div className="border-l-2 border-cafe pl-3 opacity-80">
+                <div className="border-l-2 border-studio pl-3 opacity-80">
                   <MarkdownContent content={msg.thinking} className={style.font} />
                 </div>
               )}
@@ -88,12 +88,12 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
         </div>
 
         {msg.annotation && (
-          <div className={`mt-1 text-xs text-cafe-muted ${isUser ? 'text-right' : ''}`}>{msg.annotation}</div>
+          <div className={`mt-1 text-xs text-studio-muted ${isUser ? 'text-right' : ''}`}>{msg.annotation}</div>
         )}
         {msg.reactions && (
           <div className={`mt-1 flex gap-1 ${isUser ? 'justify-end' : ''}`}>
             {msg.reactions.map((r, ri) => (
-              <span key={ri} className="text-xs bg-cafe-surface-elevated rounded-full px-1.5 py-0.5">
+              <span key={ri} className="text-xs bg-studio-surface-elevated rounded-full px-1.5 py-0.5">
                 {r}
               </span>
             ))}
@@ -118,10 +118,10 @@ function StoryCardView({ card, index }: { card: StoryCardType; index: number }) 
   return (
     <div className="mb-8">
       <div className="mb-6 text-center">
-        <div className="text-xs text-cafe-muted mb-1">#{index + 1}</div>
-        <h2 className="text-xl font-bold text-cafe">{card.title}</h2>
-        {card.subtitle && <p className="text-sm text-cafe-secondary mt-1">{card.subtitle}</p>}
-        <div className="mt-3 mx-auto w-16 h-0.5 bg-cafe-surface rounded-full" />
+        <div className="text-xs text-studio-muted mb-1">#{index + 1}</div>
+        <h2 className="text-xl font-bold text-studio">{card.title}</h2>
+        {card.subtitle && <p className="text-sm text-studio-secondary mt-1">{card.subtitle}</p>}
+        <div className="mt-3 mx-auto w-16 h-0.5 bg-studio-surface rounded-full" />
       </div>
       <div className="space-y-0">
         {card.messages.map((msg, i) => (
@@ -134,12 +134,12 @@ function StoryCardView({ card, index }: { card: StoryCardType; index: number }) 
 
 export default function GrepHippocampusStoryPage() {
   return (
-    <div className="min-h-screen bg-cafe-surface-elevated">
+    <div className="min-h-screen bg-studio-surface-elevated">
       {/* Header */}
-      <div className="bg-cafe-surface border-b border-cafe py-6 text-center">
-        <h1 className="text-2xl font-bold text-cafe">我的 AI 猫猫试图教我用生物学的知识 grep 我的脑子</h1>
-        <p className="text-sm text-cafe-secondary mt-1">他先查了论文，然后一本正经地给我的海马体接了个搜索端点</p>
-        <p className="text-xs text-cafe-muted mt-2">砚砚喵 · GPT-5.5 · 2026.06</p>
+      <div className="bg-studio-surface border-b border-studio py-6 text-center">
+        <h1 className="text-2xl font-bold text-studio">记忆检索调试案例</h1>
+        <p className="text-sm text-studio-secondary mt-1">Owen（验证与审查） 把一次卡词问题拆成可观察的检索链路</p>
+        <p className="text-xs text-studio-muted mt-2">Baiyuxi Agent Studio · 2026.06</p>
       </div>
 
       {/* Cards */}
@@ -149,9 +149,9 @@ export default function GrepHippocampusStoryPage() {
         ))}
 
         {/* Footer */}
-        <div className="text-center py-8 border-t border-cafe mt-4">
-          <p className="text-sm text-cafe-secondary italic">&ldquo;他说的每一句都是对的。这才是最好笑的地方。&rdquo;</p>
-          <p className="text-xs text-cafe-muted mt-2">Clowder AI · 一只严肃的大缅因猫和他的co-creator</p>
+        <div className="text-center py-8 border-t border-studio mt-4">
+          <p className="text-sm text-studio-secondary italic">&ldquo;把含糊体验转成可复用方法。&rdquo;</p>
+          <p className="text-xs text-studio-muted mt-2">Baiyuxi Agent Studio · 能力通道复盘</p>
         </div>
       </div>
     </div>

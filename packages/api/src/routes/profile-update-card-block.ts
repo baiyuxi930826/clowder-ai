@@ -6,10 +6,10 @@
  * approve. Actions target the profile-update decision routes (`profile-update:approve|reject`).
  */
 
-import type { ProfileUpdateProposal, RichCardBlock } from '@cat-cafe/shared';
+import type { ProfileUpdateProposal, RichCardBlock } from '@agent-studio/shared';
 
 const SIGNAL_KIND_LABEL: Record<ProfileUpdateProposal['signalProvenance']['kind'], string> = {
-  'cat-declared': 'cat-declared（猫主动声明）',
+  'agent-declared': 'agent-declared（智能体主动声明）',
   'cvo-instructed': 'cvo-instructed（co-creator指示）',
 };
 
@@ -18,7 +18,7 @@ export function buildProfileUpdateCardBlock(proposal: ProfileUpdateProposal): Ri
     id: `profile-update-${proposal.proposalId}`,
     kind: 'card',
     v: 1,
-    title: `提议更新 ${proposal.sourceCatId} 的关系档案（primer）`,
+    title: `提议更新 ${proposal.sourceAgentId} 的关系档案（primer）`,
     bodyMarkdown: renderDiff(proposal),
     tone: 'info',
     fields: [

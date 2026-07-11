@@ -9,8 +9,8 @@ interface EvalDomainSummary {
   displayName: string;
   systemThreadId: string;
   frequency: string;
-  evalCatId: string;
-  evalCatHandle: string;
+  evalAgentId: string;
+  evalAgentHandle: string;
   /**
    * Sunset state. When false, domain.yaml has `enabled: false` — scheduled cron
    * skips it and `nextCronFireAt` is omitted. UI shows a "Sunset" indicator
@@ -112,17 +112,17 @@ export function HubEvalTab() {
     void fetchSummary();
   }, [fetchSummary]);
 
-  if (loading) return <p className="text-sm text-cafe-muted">...</p>;
+  if (loading) return <p className="text-sm text-studio-muted">...</p>;
   if (error) {
     return (
-      <div className="rounded-lg bg-cafe-surface-elevated p-4 text-sm text-conn-red-text" role="alert">
+      <div className="rounded-lg bg-studio-surface-elevated p-4 text-sm text-conn-red-text" role="alert">
         Eval Hub 暂时不可用：{error}
       </div>
     );
   }
   if (!summary || (summary.items.length === 0 && (!summary.domains || summary.domains.length === 0))) {
     return (
-      <div className="rounded-lg bg-cafe-surface-elevated p-4 text-sm text-cafe-secondary">
+      <div className="rounded-lg bg-studio-surface-elevated p-4 text-sm text-studio-secondary">
         还没有 live verdict。Eval Hub 只展示已经提交证据包的真实 eval 结论。
       </div>
     );
@@ -130,8 +130,8 @@ export function HubEvalTab() {
 
   return (
     <div className="space-y-4" data-guide-id="observability.eval-panel">
-      <p className="text-xs text-cafe-muted">
-        Harness Eval 控制面板：猫猫定期评估自身协作机制的健康度，下方是最新评估结论。
+      <p className="text-xs text-studio-muted">
+        Harness Eval 控制面板：Agent定期评估自身协作机制的健康度，下方是最新评估结论。
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCell label="评估结论" sublabel="总数" value={summary.counts.total} />
@@ -142,9 +142,9 @@ export function HubEvalTab() {
 
       {summary.domains && summary.domains.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-cafe">评估域总览</h2>
+          <h2 className="text-sm font-semibold text-studio">评估域总览</h2>
           {summary.domains.map((domain) => (
-            <DomainCard key={domain.domainId} domain={domain} onCatUpdated={fetchSummary} />
+            <DomainCard key={domain.domainId} domain={domain} onAgentUpdated={fetchSummary} />
           ))}
         </div>
       )}
@@ -162,10 +162,10 @@ export function HubEvalTab() {
 
 function StatCell({ label, sublabel, value }: { label: string; sublabel?: string; value: number }) {
   return (
-    <div className="rounded-lg bg-cafe-surface-elevated px-4 py-3">
-      <div className="text-xs text-cafe-muted">{label}</div>
-      {sublabel && <div className="text-micro text-cafe-muted/60">{sublabel}</div>}
-      <div className="mt-1 text-xl font-semibold text-cafe">{value}</div>
+    <div className="rounded-lg bg-studio-surface-elevated px-4 py-3">
+      <div className="text-xs text-studio-muted">{label}</div>
+      {sublabel && <div className="text-micro text-studio-muted/60">{sublabel}</div>}
+      <div className="mt-1 text-xl font-semibold text-studio">{value}</div>
     </div>
   );
 }
@@ -180,12 +180,12 @@ function EvalVerdictCard({ item }: { item: EvalHubItem }) {
   );
 
   return (
-    <section className="rounded-lg bg-cafe-surface-elevated p-4">
+    <section className="rounded-lg bg-studio-surface-elevated p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="text-xs font-medium uppercase tracking-wide text-cafe-muted">{item.domainId}</div>
-          <h3 className="mt-1 break-words text-base font-semibold text-cafe">{item.id}</h3>
-          <p className="mt-2 text-sm text-cafe-secondary">{item.phenomenon}</p>
+          <div className="text-xs font-medium uppercase tracking-wide text-studio-muted">{item.domainId}</div>
+          <h3 className="mt-1 break-words text-base font-semibold text-studio">{item.id}</h3>
+          <p className="mt-2 text-sm text-studio-secondary">{item.phenomenon}</p>
         </div>
         <StatusBadge verdict={item.verdict} stale={item.lifecycle.stale} />
       </div>
@@ -203,34 +203,34 @@ function EvalVerdictCard({ item }: { item: EvalHubItem }) {
       </div>
 
       <div className="mt-4 space-y-2">
-        <div className="text-xs font-medium text-cafe-muted">证据引用</div>
+        <div className="text-xs font-medium text-studio-muted">证据引用</div>
         <EvidenceList
           refs={[...item.evidence.snapshotRefs, ...item.evidence.attributionRefs, ...item.evidence.metricRefs]}
         />
       </div>
 
       <div className="mt-4 space-y-2">
-        <div className="text-xs font-medium text-cafe-muted">快捷导航</div>
+        <div className="text-xs font-medium text-studio-muted">快捷导航</div>
         <div className="flex flex-wrap gap-2">
           <JumpButton onClick={() => openWorkspaceFile(item.source.verdictPath)}>结论文件</JumpButton>
           <JumpButton onClick={() => openWorkspaceFile(`${item.source.bundleDir}/snapshot.json`)}>快照包</JumpButton>
           <JumpButton onClick={() => openWorkspaceFile(`${item.source.bundleDir}/attribution.json`)}>归因包</JumpButton>
           <a
             href={`/thread/${encodeURIComponent(item.systemWorkspace.threadId)}`}
-            className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+            className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
           >
             {item.systemWorkspace.label} 工作线程
           </a>
           <a
             href="/settings?ops=observability&obs=traces"
-            className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+            className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
           >
             相关 Traces
           </a>
           {item.domainId === 'eval:memory' && (
             <a
               href="/memory/health"
-              className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+              className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
             >
               记忆健康
             </a>
@@ -241,21 +241,21 @@ function EvalVerdictCard({ item }: { item: EvalHubItem }) {
   );
 }
 
-function DomainCard({ domain, onCatUpdated }: { domain: EvalDomainSummary; onCatUpdated?: () => void }) {
+function DomainCard({ domain, onAgentUpdated }: { domain: EvalDomainSummary; onAgentUpdated?: () => void }) {
   const [editing, setEditing] = useState(false);
-  const [catId, setCatId] = useState(domain.evalCatId);
+  const [agentId, setAgentId] = useState(domain.evalAgentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [availableCats, setAvailableCats] = useState<Array<{ catId: string; handle: string; family: string }>>([]);
+  const [availableAgents, setAvailableAgents] = useState<Array<{ agentId: string; handle: string; family: string }>>([]);
 
   const startEditing = useCallback(async () => {
     setEditing(true);
     try {
-      const res = await apiFetch('/api/eval-hub/available-cats');
+      const res = await apiFetch('/api/eval-hub/available-agents');
       if (res.ok) {
-        const data = (await res.json()) as { cats: Array<{ catId: string; handle: string; family: string }> };
-        setAvailableCats(data.cats);
+        const data = (await res.json()) as { agents: Array<{ agentId: string; handle: string; family: string }> };
+        setAvailableAgents(data.agents);
       }
     } catch {
       /* best-effort roster load */
@@ -263,57 +263,57 @@ function DomainCard({ domain, onCatUpdated }: { domain: EvalDomainSummary; onCat
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!catId.trim()) return;
+    if (!agentId.trim()) return;
     setSaving(true);
     setError(null);
     try {
-      const res = await apiFetch(`/api/eval-domains/${encodeURIComponent(domain.domainId)}/eval-cat`, {
+      const res = await apiFetch(`/api/eval-domains/${encodeURIComponent(domain.domainId)}/eval-agent`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ catId: catId.trim() }),
+        body: JSON.stringify({ agentId: agentId.trim() }),
       });
       if (!res.ok) {
         const body = (await res.json()) as { error?: string };
         throw new Error(body.error ?? `Save failed (${res.status})`);
       }
       setEditing(false);
-      onCatUpdated?.();
+      onAgentUpdated?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
-  }, [catId, domain.domainId, onCatUpdated]);
+  }, [agentId, domain.domainId, onAgentUpdated]);
 
   return (
-    <section className="rounded-lg bg-cafe-surface-elevated p-4">
+    <section className="rounded-lg bg-studio-surface-elevated p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="text-xs font-medium uppercase tracking-wide text-cafe-muted">{domain.domainId}</div>
-          <h3 className="mt-1 text-base font-semibold text-cafe">{domain.displayName}</h3>
-          <p className="mt-1 text-xs text-cafe-muted">
-            评估频率: {domain.frequency} · 评估猫:{' '}
+          <div className="text-xs font-medium uppercase tracking-wide text-studio-muted">{domain.domainId}</div>
+          <h3 className="mt-1 text-base font-semibold text-studio">{domain.displayName}</h3>
+          <p className="mt-1 text-xs text-studio-muted">
+            评估频率: {domain.frequency} · 评估角色:{' '}
             {editing ? (
               <span className="inline-flex items-center gap-1">
-                {availableCats.length > 0 ? (
+                {availableAgents.length > 0 ? (
                   <select
-                    value={catId}
-                    onChange={(e) => setCatId(e.target.value)}
-                    className="w-36 rounded border border-cafe bg-cafe-surface px-1.5 py-0.5 text-xs text-cafe"
+                    value={agentId}
+                    onChange={(e) => setAgentId(e.target.value)}
+                    className="w-36 rounded border border-studio bg-studio-surface px-1.5 py-0.5 text-xs text-studio"
                   >
-                    {availableCats.map((cat) => (
-                      <option key={cat.catId} value={cat.catId}>
-                        {cat.handle} ({cat.family})
+                    {availableAgents.map((agent) => (
+                      <option key={agent.agentId} value={agent.agentId}>
+                        {agent.handle} ({agent.family})
                       </option>
                     ))}
                   </select>
                 ) : (
                   <input
                     type="text"
-                    value={catId}
-                    onChange={(e) => setCatId(e.target.value)}
-                    className="w-28 rounded border border-cafe bg-cafe-surface px-1.5 py-0.5 text-xs text-cafe"
-                    placeholder="catId"
+                    value={agentId}
+                    onChange={(e) => setAgentId(e.target.value)}
+                    className="w-28 rounded border border-studio bg-studio-surface px-1.5 py-0.5 text-xs text-studio"
+                    placeholder="agentId"
                   />
                 )}
                 <button
@@ -328,22 +328,22 @@ function DomainCard({ domain, onCatUpdated }: { domain: EvalDomainSummary; onCat
                   type="button"
                   onClick={() => {
                     setEditing(false);
-                    setCatId(domain.evalCatId);
+                    setAgentId(domain.evalAgentId);
                     setError(null);
                   }}
-                  className="text-xs text-cafe-muted hover:text-cafe"
+                  className="text-xs text-studio-muted hover:text-studio"
                 >
                   取消
                 </button>
               </span>
             ) : (
               <span>
-                {domain.evalCatHandle}{' '}
+                {domain.evalAgentHandle}{' '}
                 <button
                   type="button"
                   onClick={startEditing}
-                  className="text-xs text-cafe-muted hover:text-cafe"
-                  title="编辑评估猫"
+                  className="text-xs text-studio-muted hover:text-studio"
+                  title="编辑评估角色"
                 >
                   ✏️
                 </button>
@@ -355,32 +355,32 @@ function DomainCard({ domain, onCatUpdated }: { domain: EvalDomainSummary; onCat
             const line = deriveDomainScheduleLine(domain);
             if (line.kind === 'sunset') {
               return (
-                <p className="mt-0.5 text-xs text-cafe-muted" title="Sunset — domain.yaml has enabled: false">
+                <p className="mt-0.5 text-xs text-studio-muted" title="Sunset — domain.yaml has enabled: false">
                   {line.text}
                 </p>
               );
             }
             if (line.kind === 'next-eval') {
-              return <p className="mt-0.5 text-xs text-cafe-muted">{line.text}</p>;
+              return <p className="mt-0.5 text-xs text-studio-muted">{line.text}</p>;
             }
             return null;
           })()}
         </div>
-        <span className="inline-flex shrink-0 rounded-md bg-cafe-surface px-2.5 py-1 text-xs font-semibold text-[var(--console-button-emphasis)]">
+        <span className="inline-flex shrink-0 rounded-md bg-studio-surface px-2.5 py-1 text-xs font-semibold text-[var(--console-button-emphasis)]">
           {deriveDomainStatusBadge(domain)}
         </span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <a
           href={`/thread/${encodeURIComponent(domain.systemThreadId)}`}
-          className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+          className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
         >
           {domain.displayName} 工作线程
         </a>
         {domain.domainId === 'eval:memory' && (
           <a
             href="/memory/health"
-            className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+            className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
           >
             记忆健康
           </a>
@@ -409,7 +409,7 @@ export type DomainScheduleLine =
   | { kind: 'none' };
 
 /**
- * Decide the secondary line under the cat row in a domain card.
+ * Decide the secondary line under the agent row in a domain card.
  * - Sunset (enabled=false): "🌙 Sunset · 自动调度已停" — never lie about a
  *   future cron fire (would mirror silent-fire on the operator surface).
  * - Active + has nextCronFireAt: "下次评估: <locale string>".
@@ -448,7 +448,7 @@ export function deriveDomainStatusBadge(domain: {
 function StatusBadge({ verdict, stale }: { verdict: EvalHubItem['verdict']; stale: boolean }) {
   const key = stale ? 'stale' : verdict;
   return (
-    <span className="inline-flex shrink-0 rounded-md bg-cafe-surface px-2.5 py-1 text-xs font-semibold text-[var(--console-button-emphasis)]">
+    <span className="inline-flex shrink-0 rounded-md bg-studio-surface px-2.5 py-1 text-xs font-semibold text-[var(--console-button-emphasis)]">
       {VERDICT_LABELS[key]}
     </span>
   );
@@ -457,8 +457,8 @@ function StatusBadge({ verdict, stale }: { verdict: EvalHubItem['verdict']; stal
 function InfoBlock({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-xs text-cafe-muted">{label}</div>
-      <div className="mt-0.5 break-words text-sm text-cafe">{value}</div>
+      <div className="text-xs text-studio-muted">{label}</div>
+      <div className="mt-0.5 break-words text-sm text-studio">{value}</div>
     </div>
   );
 }
@@ -467,7 +467,7 @@ function EvidenceList({ refs }: { refs: string[] }) {
   return (
     <ul className="space-y-1">
       {refs.map((ref) => (
-        <li key={ref} className="break-all rounded-md bg-cafe-surface px-2 py-1 font-mono text-xs text-cafe-secondary">
+        <li key={ref} className="break-all rounded-md bg-studio-surface px-2 py-1 font-mono text-xs text-studio-secondary">
           {ref}
         </li>
       ))}
@@ -480,7 +480,7 @@ function JumpButton({ children, onClick }: { children: string; onClick: () => vo
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md border border-cafe px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:text-cafe"
+      className="rounded-md border border-studio px-3 py-1.5 text-xs font-medium text-studio-secondary hover:text-studio"
     >
       {children}
     </button>

@@ -45,7 +45,7 @@ describe('CommunityEventLog (Redis)', { skip: redisIsolationSkipReason(REDIS_URL
 
     const mod = await import('../dist/domains/community/CommunityEventLog.js');
     CommunityEventLog = mod.RedisCommunityEventLog;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient(REDIS_URL);

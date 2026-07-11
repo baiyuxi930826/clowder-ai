@@ -1,6 +1,6 @@
 'use client';
 
-import { type ConnectorIconSpec, getConnectorDefinition } from '@cat-cafe/shared';
+import { type ConnectorIconSpec, getConnectorDefinition } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { tintedLight } from '@/lib/color-utils';
 import type { ChatMessage as ChatMessageType, MessageContent } from '@/stores/chatStore';
@@ -50,7 +50,7 @@ function renderContentBlocks(blocks: MessageContent[]) {
           key={i}
           src={src}
           alt="attachment"
-          className="max-w-full sm:max-w-sm rounded-lg mt-2 border border-cafe cursor-pointer hover:opacity-90 transition-opacity"
+          className="max-w-full sm:max-w-sm rounded-lg mt-2 border border-studio cursor-pointer hover:opacity-90 transition-opacity"
           onClick={() => isSafeUrl && window.open(src, '_blank', 'noopener')}
         />
       );
@@ -79,7 +79,7 @@ function ConnectorIcon({ iconSpec, fallbackIcon }: { iconSpec?: ConnectorIconSpe
   return <span>{fallbackIcon}</span>;
 }
 
-function HoldBallCancelButton({ taskId, threadId, catId }: { taskId: string; threadId?: string; catId?: string }) {
+function HoldBallCancelButton({ taskId, threadId, agentId }: { taskId: string; threadId?: string; agentId?: string }) {
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
 
   const handleCancel = useCallback(
@@ -101,7 +101,7 @@ function HoldBallCancelButton({ taskId, threadId, catId }: { taskId: string; thr
             body: JSON.stringify({
               threadId,
               taskId,
-              ...(catId ? { catId } : {}),
+              ...(agentId ? { agentId } : {}),
             }),
           });
           setState(fallbackRes.ok ? 'done' : 'idle');
@@ -112,17 +112,17 @@ function HoldBallCancelButton({ taskId, threadId, catId }: { taskId: string; thr
         setState('idle');
       }
     },
-    [catId, taskId, threadId],
+    [agentId, taskId, threadId],
   );
 
-  if (state === 'done') return <span className="text-xs text-cafe-muted">已取消</span>;
+  if (state === 'done') return <span className="text-xs text-studio-muted">已取消</span>;
   return (
     <div className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => void handleCancel(false)}
         disabled={state === 'loading'}
-        className="text-xs px-2 py-0.5 rounded bg-cafe-surface hover:bg-cafe-hover border border-cafe-border disabled:opacity-50 transition-colors"
+        className="text-xs px-2 py-0.5 rounded bg-studio-surface hover:bg-studio-hover border border-studio-border disabled:opacity-50 transition-colors"
       >
         {state === 'loading' ? '取消中…' : '取消持球'}
       </button>
@@ -130,7 +130,7 @@ function HoldBallCancelButton({ taskId, threadId, catId }: { taskId: string; thr
         type="button"
         onClick={() => void handleCancel(true)}
         disabled={state === 'loading'}
-        className="text-xs px-2 py-0.5 rounded bg-cafe-surface text-cafe-accent hover:bg-cafe-accent/10 border border-cafe-accent/40 disabled:opacity-50 transition-colors"
+        className="text-xs px-2 py-0.5 rounded bg-studio-surface text-studio-accent hover:bg-studio-accent/10 border border-studio-accent/40 disabled:opacity-50 transition-colors"
         title="取消持球并提交问题反馈"
       >
         取消并反馈
@@ -160,14 +160,14 @@ export function ConnectorBubble({ message, threadId }: ConnectorBubbleProps) {
   const richBlocks = message.extra?.rich?.blocks;
   const rawUrl = source.url;
   const srcUrl = rawUrl && /^https?:\/\//.test(rawUrl) ? rawUrl : undefined;
-  const sourceCatId = typeof source.meta?.catId === 'string' ? source.meta.catId : undefined;
+  const sourceAgentId = typeof source.meta?.agentId === 'string' ? source.meta.agentId : undefined;
 
   const avatar = (
     <div
       className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-base"
       style={{
-        backgroundColor: themeHex ? tintedLight(themeHex, 0.5) : 'var(--cafe-surface)',
-        boxShadow: themeHex ? `0 0 0 2px ${themeHex}` : '0 0 0 2px var(--cafe-border)',
+        backgroundColor: themeHex ? tintedLight(themeHex, 0.5) : 'var(--studio-surface)',
+        boxShadow: themeHex ? `0 0 0 2px ${themeHex}` : '0 0 0 2px var(--studio-border)',
       }}
     >
       <ConnectorIcon iconSpec={connDef?.icon} fallbackIcon={source.icon} />
@@ -182,19 +182,19 @@ export function ConnectorBubble({ message, threadId }: ConnectorBubbleProps) {
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-semibold hover:underline"
-          style={{ color: `var(--color-${connId}-bubble, var(--cafe-text))` }}
+          style={{ color: `var(--color-${connId}-bubble, var(--studio-text))` }}
         >
           {source.label}
         </a>
       ) : (
-        <span className="text-xs font-semibold" style={{ color: `var(--color-${connId}-bubble, var(--cafe-text))` }}>
+        <span className="text-xs font-semibold" style={{ color: `var(--color-${connId}-bubble, var(--studio-text))` }}>
           {source.label}
         </span>
       )}
       {source.sender && (
-        <span className="text-xs text-cafe-secondary">{source.sender.name || source.sender.id} 说</span>
+        <span className="text-xs text-studio-secondary">{source.sender.name || source.sender.id} 说</span>
       )}
-      <span className="text-xs text-cafe-muted">{formatTime(message.timestamp)}</span>
+      <span className="text-xs text-studio-muted">{formatTime(message.timestamp)}</span>
     </div>
   );
 
@@ -204,15 +204,15 @@ export function ConnectorBubble({ message, threadId }: ConnectorBubbleProps) {
       avatar={avatar}
       header={header}
       bubbleStyle={{
-        backgroundColor: `var(--color-${connId}-surface, var(--cafe-surface))`,
-        color: 'var(--cat-msg-text, var(--cafe-text))',
+        backgroundColor: `var(--color-${connId}-surface, var(--studio-surface))`,
+        color: 'var(--agent-msg-text, var(--studio-text))',
       }}
     >
       {hasBlocks ? renderContentBlocks(message.contentBlocks!) : <MarkdownContent content={message.content} />}
       {richBlocks && richBlocks.length > 0 && <RichBlocks blocks={richBlocks} messageSource={message.source} />}
       {source.connector === 'hold-ball' && typeof source.meta?.taskId === 'string' && (
-        <div className="mt-2 pt-2 border-t border-cafe-border">
-          <HoldBallCancelButton taskId={source.meta.taskId} threadId={threadId} catId={sourceCatId} />
+        <div className="mt-2 pt-2 border-t border-studio-border">
+          <HoldBallCancelButton taskId={source.meta.taskId} threadId={threadId} agentId={sourceAgentId} />
         </div>
       )}
     </MessageBubble>

@@ -9,18 +9,18 @@
  * 接线点（route-serial）只调这些纯函数 + ingest.record()，事件语义集中在此，可单测、不污染路由 generator。
  *
  * §F 细化（B2 PR1，请 reviewer 确认）：handed 的 sourceEventId 在 `route:{messageId}` 基础上**追加
- * `:{toCatId}`**——一条消息可行首 @ 多猫（`@catA @catB`），各产生一条独立 handed 事件；若只用
- * `route:{messageId}` 则第二只猫被全局 sourceEventId 去重静默吞掉。void_pass 追加 `:void` 与 handed
+ * `:{toAgentId}`**——一条消息可行首 @ 多智能体（`@agentA @agentB`），各产生一条独立 handed 事件；若只用
+ * `route:{messageId}` 则第二个智能体被全局 sourceEventId 去重静默吞掉。void_pass 追加 `:void` 与 handed
  * 区分（同一 messageId 理论互斥——evaluateVoidHold 在有 lineStartMention 时不触发——但显式后缀更防御）。
  */
 
-import type { BallCustodyEvent } from '@cat-cafe/shared';
+import type { BallCustodyEvent } from '@agent-studio/shared';
 
 export interface HandedEventInput {
-  /** 前手 catId（用户首传 / 无前手时省略） */
-  fromCatId?: string;
-  /** 接球 catId（行首 @ 的目标） */
-  toCatId: string;
+  /** 前手 agentId（用户首传 / 无前手时省略） */
+  fromAgentId?: string;
+  /** 接球 agentId（行首 @ 的目标） */
+  toAgentId: string;
   threadId: string;
   /** 被 @ 的消息 id（§F sourceEventId 锚） */
   messageId: string;
@@ -31,13 +31,13 @@ export interface HandedEventInput {
 /** 行首 @ 路由投递 → ball.handed（holder 变更，球继续）。 */
 export function buildHandedEvent(input: HandedEventInput): BallCustodyEvent {
   return {
-    sourceEventId: `route:${input.messageId}:${input.toCatId}`,
+    sourceEventId: `route:${input.messageId}:${input.toAgentId}`,
     subjectKey: `ball:thread:${input.threadId}`,
     kind: 'ball.handed',
     classification: 'state-changing',
     payload: {
-      toCatId: input.toCatId,
-      ...(input.fromCatId ? { fromCatId: input.fromCatId } : {}),
+      toAgentId: input.toAgentId,
+      ...(input.fromAgentId ? { fromAgentId: input.fromAgentId } : {}),
     },
     at: input.at,
   };

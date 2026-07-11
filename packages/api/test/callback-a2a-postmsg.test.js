@@ -10,7 +10,7 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
 function createMockSocketManager() {
@@ -66,12 +66,12 @@ function createMockInvocationRecordStore() {
 function createMockRouter() {
   const executions = [];
   return {
-    async *routeExecution(userId, message, threadId, _userMessageId, targetCats, _intent) {
-      executions.push({ userId, message, threadId, targetCats });
+    async *routeExecution(userId, message, threadId, _userMessageId, targetAgents, _intent) {
+      executions.push({ userId, message, threadId, targetAgents });
       // Yield a done message
       yield {
         type: 'done',
-        catId: targetCats[0],
+        agentId: targetAgents[0],
         isFinal: true,
         timestamp: Date.now(),
       };
@@ -91,9 +91,9 @@ describe('post_message A2A mention invocation', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -147,7 +147,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '这个方案里，之前 @缅因猫 提过类似的思路',
+        content: '这个方案里，之前 @Code Reviewer 提过类似的思路',
       },
     });
 
@@ -169,7 +169,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '看看这段代码:\n```\n@缅因猫 这里是注释\n```\n完毕',
+        content: '看看这段代码:\n```\n@Code Reviewer 这里是注释\n```\n完毕',
       },
     });
 
@@ -191,7 +191,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '修复完成了\n@缅因猫\n请帮忙 review',
+        content: '修复完成了\n@Code Reviewer\n请帮忙 review',
       },
     });
 
@@ -200,15 +200,15 @@ describe('post_message A2A mention invocation', () => {
     // Mentions should be stored on the message
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
-    assert.ok(recent[0].mentions.includes('codex'), 'Message should store codex as mention (缅因猫 = codex)');
+    assert.ok(recent[0].mentions.includes('codex'), 'Message should store codex as mention (Code Reviewer = codex)');
 
     // InvocationRecord should be created
     assert.equal(invocationRecordStore.getRecords().length, 1);
-    assert.deepEqual(invocationRecordStore.getRecords()[0].targetCats, ['codex']);
+    assert.deepEqual(invocationRecordStore.getRecords()[0].targetAgents, ['codex']);
   });
 
   test('post-message duplicate retry recovers a queued A2A callback before returning duplicate', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const queueProcessor = {
       async onInvocationComplete() {},
       async tryAutoExecute() {},
@@ -222,7 +222,7 @@ describe('post_message A2A mention invocation', () => {
 
     const queued = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content,
       mentions: ['codex'],
       origin: 'callback',
@@ -241,7 +241,7 @@ describe('post_message A2A mention invocation', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content, targetCats: ['codex'] },
+      payload: { content, targetAgents: ['codex'] },
     });
 
     assert.equal(response.statusCode, 200);
@@ -252,15 +252,15 @@ describe('post_message A2A mention invocation', () => {
     const entries = invocationQueue.list('t1', 'user-1');
     assert.equal(entries.length, 1, 'duplicate retry should enqueue the recovered A2A target');
     assert.equal(entries[0].messageId, queued.id, 'recovered queue entry should carry the existing message id');
-    assert.deepEqual(entries[0].targetCats, ['codex']);
+    assert.deepEqual(entries[0].targetAgents, ['codex']);
     assert.equal(entries[0].autoExecute, true);
     assert.equal(messageStore.size, 1);
     assert.equal(socketManager.getMessages().length, 0, 'queued recovery should wait for QueueProcessor delivery');
   });
 
-  // F-coalesce: mechanism changed from skip-dedup (hasQueuedAgentForCat) to coalesce
+  // F-coalesce: mechanism changed from skip-dedup (hasQueuedAgentForAgent) to coalesce
   // (findInFlightAgentEntry + coalesceContentIntoQueuedAgent). The USER-FACING CONTRACT this test
-  // guards is unchanged and still asserted verbatim: a same-cat duplicate must NOT be reported as a
+  // guards is unchanged and still asserted verbatim: a same-agent duplicate must NOT be reported as a
   // new route (routed=[], no "已路由" message), must NOT create a second entry (enqueue/backfill
   // throw = hard guard), must NOT create a legacy InvocationRecord, and MUST still nudge
   // tryAutoExecute so the already-queued entry gets picked up. Only the dedup mock methods are
@@ -281,10 +281,10 @@ describe('post_message A2A mention invocation', () => {
         return 1;
       },
       // New dedup entry-point: the duplicate target already has a QUEUED agent entry.
-      findInFlightAgentEntry(threadId, catId) {
+      findInFlightAgentEntry(threadId, agentId) {
         assert.equal(threadId, 't1');
-        assert.equal(catId, 'codex');
-        return { id: 'q-existing', userId: 'user-1', status: 'queued', source: 'agent', targetCats: ['codex'] };
+        assert.equal(agentId, 'codex');
+        return { id: 'q-existing', userId: 'user-1', status: 'queued', source: 'agent', targetAgents: ['codex'] };
       },
       // The new content is merged into the existing queued entry (not dropped, not re-dispatched).
       coalesceContentIntoQueuedAgent(threadId, _userId, entryId) {
@@ -311,7 +311,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '修复完成了\n@缅因猫\n请帮忙 review',
+        content: '修复完成了\n@Code Reviewer\n请帮忙 review',
       },
     });
 
@@ -325,7 +325,7 @@ describe('post_message A2A mention invocation', () => {
     assert.equal(invocationRecordStore.getRecords().length, 0, 'InvocationQueue path must not create legacy records');
   });
 
-  // Content-before-mention regression: 上面写内容，最后一行 @ (缅因猫习惯)
+  // Content-before-mention regression: 上面写内容，最后一行 @ (Code Reviewer习惯)
   test('post-message with content-before-mention triggers invocation', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', { threadId: 't1' });
@@ -335,7 +335,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '这是交接文档，DARE 源码目录执行\n是否接受完全禁用 --api-key argv\n@缅因猫',
+        content: '这是交接文档，DARE 源码目录执行\n是否接受完全禁用 --api-key argv\n@Code Reviewer',
       },
     });
 
@@ -345,11 +345,11 @@ describe('post_message A2A mention invocation', () => {
     const lastMsg = recent[recent.length - 1];
     assert.ok(
       lastMsg.mentions.includes('codex'),
-      'Content-before-mention: codex should be mentioned when @缅因猫 is on last line',
+      'Content-before-mention: codex should be mentioned when @Code Reviewer is on last line',
     );
 
     const records = invocationRecordStore.getRecords();
-    const a2aRecord = records.find((r) => r.targetCats.includes('codex'));
+    const a2aRecord = records.find((r) => r.targetAgents.includes('codex'));
     assert.ok(a2aRecord, 'Content-before-mention should trigger A2A invocation for codex');
   });
 
@@ -358,7 +358,7 @@ describe('post_message A2A mention invocation', () => {
       has() {
         return true;
       },
-      getCatIds() {
+      getAgentIds() {
         return ['opus', 'codex', 'gemini'];
       },
       getActiveSlots() {
@@ -377,7 +377,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '同步一下\n@缅因猫\n这条是冗余提醒',
+        content: '同步一下\n@Code Reviewer\n这条是冗余提醒',
       },
     });
 
@@ -408,7 +408,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '修完了，请帮忙 review\n@缅因猫',
+        content: '修完了，请帮忙 review\n@Code Reviewer',
       },
     });
 
@@ -416,14 +416,14 @@ describe('post_message A2A mention invocation', () => {
     // codex should be invoked even though opus is active
     assert.equal(invocationRecordStore.getRecords().length, 1, 'Should create InvocationRecord for codex');
     assert.deepEqual(
-      invocationRecordStore.getRecords()[0].targetCats,
+      invocationRecordStore.getRecords()[0].targetAgents,
       ['codex'],
       'codex should be invoked (different slot from active opus)',
     );
   });
 
-  // F108 slot-aware: opus active, explicit targetCats:["codex"] → codex SHOULD be invoked
-  test('post-message with targetCats wakes codex when opus is active (no worklist)', async () => {
+  // F108 slot-aware: opus active, explicit targetAgents:["codex"] → codex SHOULD be invoked
+  test('post-message with targetAgents wakes codex when opus is active (no worklist)', async () => {
     const mockInvocationTracker = {
       has() {
         return true;
@@ -445,7 +445,7 @@ describe('post_message A2A mention invocation', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'co-creator快看！有事情！',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
       },
     });
 
@@ -453,13 +453,13 @@ describe('post_message A2A mention invocation', () => {
     assert.equal(
       invocationRecordStore.getRecords().length,
       1,
-      'Should create InvocationRecord for codex via targetCats',
+      'Should create InvocationRecord for codex via targetAgents',
     );
-    assert.deepEqual(invocationRecordStore.getRecords()[0].targetCats, ['codex']);
+    assert.deepEqual(invocationRecordStore.getRecords()[0].targetAgents, ['codex']);
   });
 
-  // Invalid catId in explicitTargetCats → filtered out, no A2A crash
-  test('post-message with invalid catId in targetCats is filtered gracefully', async () => {
+  // Invalid agentId in explicitTargetAgents → filtered out, no A2A crash
+  test('post-message with invalid agentId in targetAgents is filtered gracefully', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', { threadId: 't1' });
 
@@ -469,7 +469,7 @@ describe('post_message A2A mention invocation', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'co-creator快看！有事情！',
-        targetCats: ['default-user'],
+        targetAgents: ['default-user'],
       },
     });
 
@@ -477,13 +477,13 @@ describe('post_message A2A mention invocation', () => {
     // Message should still be stored
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1, 'Message should still be stored');
-    // No A2A invocation should be triggered for invalid catId
-    assert.equal(invocationRecordStore.getRecords().length, 0, 'Invalid catId must not trigger A2A');
+    // No A2A invocation should be triggered for invalid agentId
+    assert.equal(invocationRecordStore.getRecords().length, 0, 'Invalid agentId must not trigger A2A');
     assert.equal(mockRouter.getExecutions().length, 0, 'routeExecution should not be called');
   });
 
-  // Mixed valid + invalid targetCats → only valid ones enter A2A
-  test('post-message with mixed valid/invalid targetCats keeps only valid ones', async () => {
+  // Mixed valid + invalid targetAgents → only valid ones enter A2A
+  test('post-message with mixed valid/invalid targetAgents keeps only valid ones', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', { threadId: 't1' });
 
@@ -493,7 +493,7 @@ describe('post_message A2A mention invocation', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: '通知一下',
-        targetCats: ['codex', 'default-user', 'nonexistent-cat'],
+        targetAgents: ['codex', 'default-user', 'nonexistent-agent'],
       },
     });
 
@@ -501,10 +501,10 @@ describe('post_message A2A mention invocation', () => {
     // A2A should fire for codex only
     const records = invocationRecordStore.getRecords();
     assert.equal(records.length, 1, 'Should create InvocationRecord for valid target');
-    assert.deepEqual(records[0].targetCats, ['codex'], 'Only valid catId (codex) should be in targetCats');
+    assert.deepEqual(records[0].targetAgents, ['codex'], 'Only valid agentId (codex) should be in targetAgents');
   });
 
-  test('single line-start mention drops polluted explicit targetCats extras (fail-closed)', async () => {
+  test('single line-start mention drops polluted explicit targetAgents extras (fail-closed)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', { threadId: 't1' });
 
@@ -513,15 +513,15 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '请帮忙复核\n@缅因猫',
-        targetCats: ['codex', 'gemini'],
+        content: '请帮忙复核\n@Code Reviewer',
+        targetAgents: ['codex', 'gemini'],
       },
     });
 
     assert.equal(response.statusCode, 200);
     const records = invocationRecordStore.getRecords();
     assert.equal(records.length, 1, 'single mention should enqueue exactly one target');
-    assert.deepEqual(records[0].targetCats, ['codex'], 'extra explicit target should be dropped');
+    assert.deepEqual(records[0].targetAgents, ['codex'], 'extra explicit target should be dropped');
 
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
@@ -529,7 +529,7 @@ describe('post_message A2A mention invocation', () => {
     assert.equal(recent[0].mentions.includes('gemini'), false, 'gemini must not be injected into mentions');
   });
 
-  // Self-mention filter: opus @布偶猫 → no invocation (can't invoke self)
+  // Self-mention filter: opus @Lead Architect → no invocation (can't invoke self)
   test('post-message self-mention does NOT trigger invocation', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', { threadId: 't1' });
@@ -539,7 +539,7 @@ describe('post_message A2A mention invocation', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '@布偶猫\n这是自我引用测试',
+        content: '@Lead Architect\n这是自我引用测试',
       },
     });
 
@@ -559,10 +559,10 @@ describe('F052: cross-thread A2A mention routing', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();

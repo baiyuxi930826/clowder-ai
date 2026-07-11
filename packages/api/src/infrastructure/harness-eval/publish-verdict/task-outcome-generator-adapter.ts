@@ -79,15 +79,19 @@ function buildEpisodeVerdictWriteback(
 
   return () => {
     const store = new TaskOutcomeEpisodeStore(taskOutcomeDbPath);
-    const result = store.updateVerdictsIfPending(episodeVerdicts);
-    if (!result.ok) {
-      const reason =
-        result.failure.current && result.failure.current.verdict !== null
-          ? `already has verdict='${result.failure.current.verdict}'`
-          : 'is no longer terminal and unverdicted';
-      throw new Error(
-        `invalid_episode_verdict_writeback: episodeId '${result.failure.episodeId}' ${reason}; refusing to overwrite task-outcome audit history`,
-      );
+    try {
+      const result = store.updateVerdictsIfPending(episodeVerdicts);
+      if (!result.ok) {
+        const reason =
+          result.failure.current && result.failure.current.verdict !== null
+            ? `already has verdict='${result.failure.current.verdict}'`
+            : 'is no longer terminal and unverdicted';
+        throw new Error(
+          `invalid_episode_verdict_writeback: episodeId '${result.failure.episodeId}' ${reason}; refusing to overwrite task-outcome audit history`,
+        );
+      }
+    } finally {
+      store.close();
     }
   };
 }

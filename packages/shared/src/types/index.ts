@@ -51,7 +51,7 @@ export {
   type AgentKeyFailureReason,
   isAgentKeyFailureReason,
 } from './agent-key-reasons.js';
-// Authorization types (猫猫授权系统)
+// Authorization types (智能体授权系统)
 export type {
   AuthorizationAuditEntry,
   AuthorizationRequestEvent,
@@ -145,8 +145,8 @@ export type {
   CapabilityBoardResponse,
   CapabilityEntry,
   CapabilityPatchRequest,
-  CatCapabilityOverride,
-  CatFamily,
+  AgentCapabilityOverride,
+  AgentFamily,
   DispatchExecutionDigest,
   DispatchMissionPack,
   DoneWhenResult,
@@ -165,28 +165,28 @@ export type {
   ProbeState,
   SkillHealthSummary,
 } from './capability.js';
-// Cat types
+// Agent types
 export type {
   AgyProfileConfig,
-  CatColor,
-  CatConfig,
-  /** @deprecated clowder-ai#340: Use ClientId instead. */
-  CatProvider,
-  CatState,
-  CatStatus,
+  AgentColor,
+  AgentConfig,
+  /** @deprecated baiyuxi-agent-studio#340: Use ClientId instead. */
+  AgentProvider,
+  AgentState,
+  AgentStatus,
   ClientId,
-} from './cat.js';
-// Cat breed/variant types (Breed+Variant two-layer schema)
+} from './agent.js';
+// Agent role/variant types (Role+Variant two-layer schema)
 export type {
   // F136 Phase 4: Account config types
   AccountConfig,
   AccountProtocol,
-  CatBreed,
-  CatCafeConfig,
-  CatCafeConfigV1,
-  CatCafeConfigV2,
-  CatFeatures,
-  CatVariant,
+  AgentRole,
+  AgentStudioConfig,
+  AgentStudioConfigV1,
+  AgentStudioConfigV2,
+  AgentFeatures,
+  AgentVariant,
   CliConfig,
   // F067: Co-Creator config for @ mention routing
   CoCreatorConfig,
@@ -197,9 +197,9 @@ export type {
   ReviewPolicy,
   Roster,
   RosterEntry,
-} from './cat-breed.js';
-// F182: Cat routing error types
-export type { CatAlternative, CatRoutingError } from './cat-routing.js';
+} from './agent-role.js';
+// F182: Agent routing error types
+export type { AgentAlternative, AgentRoutingError } from './agent-routing.js';
 // F212: CLI error diagnostics (cross-package data contract; classifier/sanitizer impl stays in api)
 export type { CliDiagnostics, CliErrorReasonCode } from './cli-diagnostics.js';
 export type { BuiltinAccountClient } from './client-routing.js';
@@ -260,7 +260,7 @@ export type {
   CreateCommunityIssueDraftInput,
 } from './community-issue-draft.js';
 export { createCommunityIssueDraft, generateCommunityIssueDraftId } from './community-issue-draft.js';
-// F168 Phase C: Community Role Registry (engine routes by role, never cat name)
+// F168 Phase C: Community Role Registry (engine routes by role, never agent name)
 export {
   COMMUNITY_ROLES,
   type CommunityRole,
@@ -271,17 +271,19 @@ export {
   type RoleExecutor,
   type RoleResolver,
 } from './community-role.js';
-// F229: 猫猫球前台猫 shared types
+// F229: 任务球前台智能体 shared types
 export type {
   ConciergeBallState,
   ConciergeCardAction,
   ConciergeConfig,
+  ConciergeSkin,
   ConciergeThreadKind,
   ConfirmationStatus,
   InvestigationAnchor,
   InvestigationJob,
   InvestigationJobStatus,
   InvestigationReport,
+  LegacyConciergeSkin,
   PendingConfirmation,
   RelayReceipt,
   RelayReceiptStatus,
@@ -291,7 +293,7 @@ export type {
   TriagePlanStatus,
   TriagePlanTarget,
 } from './concierge.js';
-export { CONCIERGE_CONFIG_DEFAULTS } from './concierge.js';
+export { CONCIERGE_CONFIG_DEFAULTS, normalizeConciergeSkin } from './concierge.js';
 // Connector types (F97 外部信息源抽象)
 export type {
   ConnectorDefinition,
@@ -382,7 +384,7 @@ export {
 } from './game.js';
 // ID types
 export type {
-  CatId,
+  AgentId,
   MessageId,
   ProposalId,
   SessionId,
@@ -390,7 +392,7 @@ export type {
   UserId,
 } from './ids.js';
 export {
-  createCatId,
+  createAgentId,
   createMessageId,
   createProposalId,
   createSessionId,
@@ -428,10 +430,10 @@ export type {
   LeaderboardRange,
   LeaderboardStatsResponse,
   MentionStats,
-  RankedCat,
-  SillyCatEntry,
+  RankedAgent,
+  SillyAgentEntry,
   SillyStats,
-  StreakCat,
+  StreakAgent,
   WorkStats,
 } from './leaderboard.js';
 // Limb types (F126 四肢控制面)
@@ -500,7 +502,7 @@ export type {
   ToolResultContent,
 } from './message.js';
 export {
-  createCatMessage,
+  createAgentMessage,
   createUserMessage,
 } from './message.js';
 // Mount Rules types (F228 Skill 挂载规则解耦)
@@ -513,7 +515,7 @@ export type {
   StandardMountPointRule,
 } from './mount-rules.js';
 export { DEFAULT_MOUNT_RULES, STANDARD_MOUNT_POINT_IDS } from './mount-rules.js';
-// Multi-mention types (F086 Cat Orchestration)
+// Multi-mention types (F086 Agent Orchestration)
 export type {
   MultiMentionRequest,
   MultiMentionResponse,
@@ -569,7 +571,7 @@ export type {
   ProfileUpdateSignalProvenance,
   ProfileUpdateTargetLayer,
 } from './profile-update.js';
-// Proposal types (F128 Cat Thread Proposal)
+// Proposal types (F128 Agent Thread Proposal)
 export type {
   ProposalApproveOverrides,
   ProposalStatus,
@@ -620,9 +622,9 @@ export type {
   SessionUsageSnapshot,
   StrategyAction,
 } from './session.js';
-// Session handoff proposal types (F225 Cat-Initiated Session Handoff)
+// Session handoff proposal types (F225 Agent-Initiated Session Handoff)
 export type {
-  CatHandoffNote,
+  AgentHandoffNote,
   HandoffProposalStatus,
   SessionHandoffProposal,
 } from './session-handoff-proposal.js';
@@ -733,7 +735,7 @@ export type {
   VoiceStreamEvent,
   VoiceStreamStartEvent,
 } from './tts.js';
-// User preferences types (F166 猫猫排序自定义)
+// User preferences types (F166 智能体排序自定义)
 export type { UserPreferences } from './user-preferences.js';
 // Workflow SOP types (F073 告示牌)
 export type {

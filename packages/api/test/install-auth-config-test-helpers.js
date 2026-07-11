@@ -16,7 +16,7 @@ function extractProjectDir(args) {
 function isolatedEnv(projectDir, extraEnv) {
   return {
     ...process.env,
-    ...(projectDir ? { CAT_CAFE_GLOBAL_CONFIG_ROOT: projectDir, HOME: projectDir } : {}),
+    ...(projectDir ? { AGENT_STUDIO_GLOBAL_CONFIG_ROOT: projectDir, HOME: projectDir } : {}),
     ...extraEnv,
   };
 }
@@ -48,10 +48,10 @@ export function runHelperWithEnv(args, env) {
   });
 }
 
-/** Run installer WITHOUT CAT_CAFE_GLOBAL_CONFIG_ROOT — exercises _activeProjectDir fallback. */
+/** Run installer WITHOUT AGENT_STUDIO_GLOBAL_CONFIG_ROOT — exercises _activeProjectDir fallback. */
 export function runHelperNoGlobalOverride(args) {
   const projectDir = extractProjectDir(args);
-  const { CAT_CAFE_GLOBAL_CONFIG_ROOT: _stripped, ...cleanEnv } = process.env;
+  const { AGENT_STUDIO_GLOBAL_CONFIG_ROOT: _stripped, ...cleanEnv } = process.env;
   return spawnSync('node', [helperScript, ...args], {
     cwd: repoRoot,
     encoding: 'utf8',

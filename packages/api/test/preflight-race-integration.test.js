@@ -5,14 +5,14 @@
  * sessionManager.get() never resolves → generator should NOT hang forever.
  * With preflightRace, the invocation proceeds without session after timeout.
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-let invokeSingleCat;
+let invokeSingleAgent;
 let tempDir;
 let originalTimeout;
 
@@ -25,21 +25,21 @@ async function collect(iterable) {
 describe('preflight timeout rescues hung invocation', () => {
   before(async () => {
     // Set a very short preflight timeout for testing (200ms instead of 30s)
-    originalTimeout = process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS;
-    process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS = '200';
+    originalTimeout = process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS;
+    process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS = '200';
 
-    tempDir = mkdtempSync(join(tmpdir(), 'cat-audit-preflight-'));
+    tempDir = mkdtempSync(join(tmpdir(), 'agent-audit-preflight-'));
     process.env.AUDIT_LOG_DIR = tempDir;
-    process.env.CAT_CAFE_DISABLE_SHARED_STATE_PREFLIGHT = '1';
+    process.env.AGENT_STUDIO_DISABLE_SHARED_STATE_PREFLIGHT = '1';
 
-    const mod = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
-    invokeSingleCat = mod.invokeSingleCat;
+    const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    invokeSingleAgent = mod.invokeSingleAgent;
   });
 
   after(() => {
-    if (originalTimeout === undefined) delete process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS;
-    else process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS = originalTimeout;
-    delete process.env.CAT_CAFE_DISABLE_SHARED_STATE_PREFLIGHT;
+    if (originalTimeout === undefined) delete process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS;
+    else process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS = originalTimeout;
+    delete process.env.AGENT_STUDIO_DISABLE_SHARED_STATE_PREFLIGHT;
     try {
       rmSync(tempDir, { recursive: true, force: true });
     } catch {
@@ -52,8 +52,8 @@ describe('preflight timeout rescues hung invocation', () => {
     const stubService = {
       async *invoke() {
         serviceCalled = true;
-        yield { type: 'text', catId: 'opus', content: 'rescued', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'rescued', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -76,13 +76,13 @@ describe('preflight timeout rescues hung invocation', () => {
 
     const start = Date.now();
     const msgs = await collect(
-      invokeSingleCat(deps, {
-        catId: 'opus',
+      invokeSingleAgent(deps, {
+        agentId: 'opus',
         service: stubService,
         prompt: 'test preflight timeout rescue',
         userId: 'user1',
         threadId: 'thread-hang-rescue',
-        isLastCat: true,
+        isLastAgent: true,
       }),
     );
     const elapsed = Date.now() - start;
@@ -106,8 +106,8 @@ describe('preflight timeout rescues hung invocation', () => {
     const stubService = {
       async *invoke() {
         serviceCalled = true;
-        yield { type: 'text', catId: 'opus', content: 'chain-rescued', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'chain-rescued', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -133,13 +133,13 @@ describe('preflight timeout rescues hung invocation', () => {
 
     const start = Date.now();
     const msgs = await collect(
-      invokeSingleCat(deps, {
-        catId: 'opus',
+      invokeSingleAgent(deps, {
+        agentId: 'opus',
         service: stubService,
         prompt: 'test chain timeout rescue',
         userId: 'user1',
         threadId: 'thread-chain-hang',
-        isLastCat: true,
+        isLastAgent: true,
       }),
     );
     const elapsed = Date.now() - start;
@@ -155,7 +155,7 @@ describe('preflight timeout rescues hung invocation', () => {
     const stubService = {
       async *invoke() {
         serviceCalled = true;
-        yield { type: 'text', catId: 'opus', content: 'should-not-see', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'should-not-see', timestamp: Date.now() };
       },
     };
 
@@ -180,13 +180,13 @@ describe('preflight timeout rescues hung invocation', () => {
     setTimeout(() => ac.abort(new Error('user_cancel')), 50);
 
     const msgs = await collect(
-      invokeSingleCat(deps, {
-        catId: 'opus',
+      invokeSingleAgent(deps, {
+        agentId: 'opus',
         service: stubService,
         prompt: 'test abort during preflight',
         userId: 'user1',
         threadId: 'thread-abort-preflight',
-        isLastCat: true,
+        isLastAgent: true,
         signal: ac.signal,
       }),
     );

@@ -32,14 +32,16 @@ export {
   crossPostMessageInputSchema,
   featIndexInputSchema,
   getPendingMentionsInputSchema,
-  getThreadCatsInputSchema,
+  getGitHubPermissionInputSchema,
+  getThreadAgentsInputSchema,
   getThreadContextInputSchema,
   handleAckMentions,
   handleCheckPermissionStatus,
   handleCrossPostMessage,
   handleFeatIndex,
+  handleGetGitHubPermission,
   handleGetPendingMentions,
-  handleGetThreadCats,
+  handleGetThreadAgents,
   handleGetThreadContext,
   handleListTasks,
   handleListThreads,
@@ -144,7 +146,7 @@ export {
   perspectiveTools,
   runPerspectiveInputSchema,
 } from './perspective-tools.js';
-// F192 Phase H AC-H4: cat_cafe_publish_verdict tool
+// F192 Phase H AC-H4: agent_studio_publish_verdict tool
 export { handlePublishVerdict, publishVerdictInputSchema, publishVerdictTools } from './publish-verdict-tool.js';
 export {
   handleListRecent,

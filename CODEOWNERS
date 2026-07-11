@@ -1,25 +1,15 @@
-# Clowder AI — CODEOWNERS
-# Each line is a file pattern followed by one or more owners.
-# Order matters — later matches take precedence.
+# Baiyuxi Agent Studio CODEOWNERS
 
-# Default: maintainer team
-*                           @zts212653
+*                           @baiyuxi930826
 
-# Core packages — require maintainer review
-packages/api/               @zts212653
-packages/shared/            @zts212653
-packages/mcp-server/        @zts212653
+packages/api/               @baiyuxi930826
+packages/shared/            @baiyuxi930826
+packages/mcp-server/        @baiyuxi930826
+packages/web/               @baiyuxi930826
 
-# Frontend
-packages/web/               @zts212653
+agent-studio-skills/            @baiyuxi930826
+.github/                    @baiyuxi930826
+scripts/                    @baiyuxi930826
 
-# Skills and governance
-cat-cafe-skills/            @zts212653
-
-# CI and scripts
-.github/                    @zts212653
-scripts/                    @zts212653
-
-# Configuration
-cat-config.json             @zts212653
-sync-manifest.yaml          @zts212653
+agent-config.json             @baiyuxi930826
+sync-manifest.yaml          @baiyuxi930826

@@ -1,14 +1,14 @@
 #!/bin/bash
 
-# Shared Node runtime guard for Clowder AI startup scripts.
+# Shared Node runtime guard for Baiyuxi Agent Studio startup scripts.
 # Native dependencies such as better-sqlite3 are not compatible with every
 # fresh Node major on day one. Keep startup on a supported major instead of
 # letting Homebrew's `node` alias silently move the runtime.
 
-CAT_CAFE_NODE_MIN_MAJOR="${CAT_CAFE_NODE_MIN_MAJOR:-20}"
-CAT_CAFE_NODE_MAX_MAJOR_EXCLUSIVE="${CAT_CAFE_NODE_MAX_MAJOR_EXCLUSIVE:-26}"
-CAT_CAFE_NODE_PINNED_MAJOR="${CAT_CAFE_NODE_PINNED_MAJOR:-24}"
-CAT_CAFE_NODE_PREFERRED_MAJORS="${CAT_CAFE_NODE_PREFERRED_MAJORS:-24 25 22 20}"
+AGENT_STUDIO_NODE_MIN_MAJOR="${AGENT_STUDIO_NODE_MIN_MAJOR:-20}"
+AGENT_STUDIO_NODE_MAX_MAJOR_EXCLUSIVE="${AGENT_STUDIO_NODE_MAX_MAJOR_EXCLUSIVE:-26}"
+AGENT_STUDIO_NODE_PINNED_MAJOR="${AGENT_STUDIO_NODE_PINNED_MAJOR:-24}"
+AGENT_STUDIO_NODE_PREFERRED_MAJORS="${AGENT_STUDIO_NODE_PREFERRED_MAJORS:-24 25 22 20}"
 
 node_runtime_version() {
   local node_bin="$1"
@@ -25,17 +25,17 @@ node_runtime_supported() {
   local major
   [ -x "$node_bin" ] || return 1
   major="$(node_runtime_major "$node_bin")" || return 1
-  [ "$major" -ge "$CAT_CAFE_NODE_MIN_MAJOR" ] && [ "$major" -lt "$CAT_CAFE_NODE_MAX_MAJOR_EXCLUSIVE" ]
+  [ "$major" -ge "$AGENT_STUDIO_NODE_MIN_MAJOR" ] && [ "$major" -lt "$AGENT_STUDIO_NODE_MAX_MAJOR_EXCLUSIVE" ]
 }
 
 candidate_node_paths() {
   local major prefix
 
-  if [ -n "${CAT_CAFE_NODE_BIN:-}" ]; then
-    printf '%s\n' "$CAT_CAFE_NODE_BIN"
+  if [ -n "${AGENT_STUDIO_NODE_BIN:-}" ]; then
+    printf '%s\n' "$AGENT_STUDIO_NODE_BIN"
   fi
 
-  for major in $CAT_CAFE_NODE_PREFERRED_MAJORS; do
+  for major in $AGENT_STUDIO_NODE_PREFERRED_MAJORS; do
     if command -v brew >/dev/null 2>&1; then
       prefix="$(brew --prefix "node@$major" 2>/dev/null || true)"
       if [ -n "$prefix" ]; then
@@ -69,13 +69,13 @@ find_supported_node_runtime() {
 }
 
 print_node_runtime_install_guidance() {
-  cat >&2 <<'EOF'
+  agent >&2 <<'EOF'
 [node-runtime] Install a supported Node runtime, then retry:
   brew install node@24
   PATH="$(brew --prefix node@24)/bin:$PATH" pnpm install --frozen-lockfile
 
-Or point Clowder AI at an existing supported Node binary:
-  CAT_CAFE_NODE_BIN=/absolute/path/to/node pnpm runtime:start
+Or point Baiyuxi Agent Studio at an existing supported Node binary:
+  AGENT_STUDIO_NODE_BIN=/absolute/path/to/node pnpm runtime:start
 EOF
 }
 
@@ -83,7 +83,7 @@ ensure_supported_node_runtime() {
   local script_path="$1"
   shift || true
 
-  [ "${CAT_CAFE_SKIP_NODE_RUNTIME_GUARD:-0}" = "1" ] && return 0
+  [ "${AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD:-0}" = "1" ] && return 0
 
   local current_node="" current_version="" current_major=""
   if command -v node >/dev/null 2>&1; then
@@ -93,17 +93,17 @@ ensure_supported_node_runtime() {
   fi
 
   if [ -n "$current_node" ] && node_runtime_supported "$current_node"; then
-    if [ -n "$CAT_CAFE_NODE_PINNED_MAJOR" ] &&
-      [ "$current_major" != "$CAT_CAFE_NODE_PINNED_MAJOR" ] &&
-      [ "${CAT_CAFE_NODE_RUNTIME_GUARD_REEXEC:-0}" != "1" ]; then
+    if [ -n "$AGENT_STUDIO_NODE_PINNED_MAJOR" ] &&
+      [ "$current_major" != "$AGENT_STUDIO_NODE_PINNED_MAJOR" ] &&
+      [ "${AGENT_STUDIO_NODE_RUNTIME_GUARD_REEXEC:-0}" != "1" ]; then
       local pinned_node pinned_dir pinned_version
       if pinned_node="$(find_supported_node_runtime)"; then
         pinned_dir="$(cd "$(dirname "$pinned_node")" && pwd -P)"
         pinned_version="$(node_runtime_version "$pinned_node" || echo unknown)"
         if [ -x "$pinned_node" ] && [ "$pinned_node" != "$current_node" ]; then
-          echo "[node-runtime] current Node ${current_version:-<missing>} is supported but Clowder AI startup is pinned to Node ${CAT_CAFE_NODE_PINNED_MAJOR}; re-exec with $pinned_node ($pinned_version)" >&2
+          echo "[node-runtime] current Node ${current_version:-<missing>} is supported but Baiyuxi Agent Studio startup is pinned to Node ${AGENT_STUDIO_NODE_PINNED_MAJOR}; re-exec with $pinned_node ($pinned_version)" >&2
           export PATH="$pinned_dir:$PATH"
-          export CAT_CAFE_NODE_RUNTIME_GUARD_REEXEC=1
+          export AGENT_STUDIO_NODE_RUNTIME_GUARD_REEXEC=1
           exec bash "$script_path" "$@"
         fi
       fi
@@ -111,7 +111,7 @@ ensure_supported_node_runtime() {
     return 0
   fi
 
-  if [ "${CAT_CAFE_NODE_RUNTIME_GUARD_REEXEC:-0}" = "1" ]; then
+  if [ "${AGENT_STUDIO_NODE_RUNTIME_GUARD_REEXEC:-0}" = "1" ]; then
     echo "[node-runtime] ERROR: selected Node is still unsupported: ${current_node:-<missing>} ${current_version:-<unknown>}" >&2
     print_node_runtime_install_guidance
     exit 1
@@ -121,14 +121,14 @@ ensure_supported_node_runtime() {
   if selected="$(find_supported_node_runtime)"; then
     selected_dir="$(cd "$(dirname "$selected")" && pwd -P)"
     selected_version="$(node_runtime_version "$selected" || echo unknown)"
-    echo "[node-runtime] current Node ${current_version:-<missing>} is unsupported for Clowder AI startup; re-exec with $selected ($selected_version)" >&2
+    echo "[node-runtime] current Node ${current_version:-<missing>} is unsupported for Baiyuxi Agent Studio startup; re-exec with $selected ($selected_version)" >&2
     export PATH="$selected_dir:$PATH"
-    export CAT_CAFE_NODE_RUNTIME_GUARD_REEXEC=1
+    export AGENT_STUDIO_NODE_RUNTIME_GUARD_REEXEC=1
     exec bash "$script_path" "$@"
   fi
 
-  echo "[node-runtime] ERROR: Node ${current_version:-<missing>} is unsupported for Clowder AI startup; expected >=${CAT_CAFE_NODE_MIN_MAJOR} <${CAT_CAFE_NODE_MAX_MAJOR_EXCLUSIVE}." >&2
-  if [ -n "$current_major" ] && [ "$current_major" -ge "$CAT_CAFE_NODE_MAX_MAJOR_EXCLUSIVE" ]; then
+  echo "[node-runtime] ERROR: Node ${current_version:-<missing>} is unsupported for Baiyuxi Agent Studio startup; expected >=${AGENT_STUDIO_NODE_MIN_MAJOR} <${AGENT_STUDIO_NODE_MAX_MAJOR_EXCLUSIVE}." >&2
+  if [ -n "$current_major" ] && [ "$current_major" -ge "$AGENT_STUDIO_NODE_MAX_MAJOR_EXCLUSIVE" ]; then
     echo "[node-runtime] Native addons in this repo are not yet certified for Node $current_major." >&2
   fi
   print_node_runtime_install_guidance

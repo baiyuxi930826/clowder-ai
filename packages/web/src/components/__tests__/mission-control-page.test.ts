@@ -1,4 +1,4 @@
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -127,7 +127,7 @@ describe('MissionControlPage', () => {
           {
             id: 'imported-f010',
             userId: 'u_test',
-            title: 'F010 手机端猫猫',
+            title: 'F010 手机端Agent',
             summary: '来自 docs/ROADMAP.md',
             priority: 'p1',
             tags: ['source:docs-backlog', 'feature:f010'],
@@ -169,7 +169,7 @@ describe('MissionControlPage', () => {
       '/api/backlog/import-active-features',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(container.textContent).toContain('F010 手机端猫猫');
+    expect(container.textContent).toContain('F010 手机端Agent');
   });
 
   it('moves item from open to dispatched through suggest and approve flow', async () => {
@@ -279,7 +279,7 @@ describe('MissionControlPage', () => {
         title: 'Thread Alpha',
         createdBy: 'u_test',
         lastActiveAt: now - 500,
-        participants: ['codex' as CatId],
+        participants: ['codex' as AgentId],
         backlogItemId: 'seed-situation',
       },
     ]);
@@ -434,7 +434,7 @@ describe('MissionControlPage', () => {
             title: 'Thread Old',
             createdBy: 'u_test',
             lastActiveAt: now - 1_000,
-            participants: ['codex' as CatId],
+            participants: ['codex' as AgentId],
             backlogItemId: itemA.id,
           },
         ],
@@ -474,7 +474,7 @@ describe('MissionControlPage', () => {
         updatedAt: now,
         audit: [{ id: 'a-reject', action: 'created', actor: { kind: 'user', id: 'u_test' }, timestamp: now }],
         suggestion: {
-          catId: 'codex' as CatId,
+          agentId: 'codex' as AgentId,
           why: '先给建议',
           plan: '再驳回',
           requestedPhase: 'coding',
@@ -527,7 +527,7 @@ describe('MissionControlPage', () => {
         updatedAt: now,
         audit: [{ id: 'a-approved', action: 'approved', actor: { kind: 'user', id: 'u_test' }, timestamp: now }],
         suggestion: {
-          catId: 'codex' as CatId,
+          agentId: 'codex' as AgentId,
           why: '可恢复',
           plan: '手动重试',
           requestedPhase: 'coding',
@@ -608,7 +608,7 @@ describe('MissionControlPage', () => {
 
   it('shows self-claim button when policy allows global self-claim', async () => {
     const now = Date.now();
-    backend.setSelfClaimScope('codex' as CatId, 'global');
+    backend.setSelfClaimScope('codex' as AgentId, 'global');
     backend.setItems([
       {
         id: 'seed-self-claim',
@@ -646,7 +646,7 @@ describe('MissionControlPage', () => {
 
   it('hides self-claim button when policy is disabled', async () => {
     const now = Date.now();
-    backend.setSelfClaimScope('codex' as CatId, 'disabled');
+    backend.setSelfClaimScope('codex' as AgentId, 'disabled');
     backend.setItems([
       {
         id: 'seed-self-claim-disabled',
@@ -686,7 +686,7 @@ describe('MissionControlPage', () => {
 
   it('shows once policy blocker reason when self-claim API rejects with once scope conflict', async () => {
     const now = Date.now();
-    backend.setSelfClaimScope('codex' as CatId, 'once');
+    backend.setSelfClaimScope('codex' as AgentId, 'once');
     backend.setItems([
       {
         id: 'seed-self-claim-once',
@@ -705,7 +705,7 @@ describe('MissionControlPage', () => {
 
     mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
       if (path === '/api/backlog/items/seed-self-claim-once/self-claim' && init?.method === 'POST') {
-        return Promise.resolve(mockResponse(403, { error: 'Self-claim once policy already consumed for this cat' }));
+        return Promise.resolve(mockResponse(403, { error: 'Self-claim once policy already consumed for this agent' }));
       }
       return backend.handleRequest(path, init);
     });
@@ -752,7 +752,7 @@ describe('MissionControlPage', () => {
 
   it('shows thread policy blocker reason when self-claim API rejects with active lease conflict', async () => {
     const now = Date.now();
-    backend.setSelfClaimScope('codex' as CatId, 'thread');
+    backend.setSelfClaimScope('codex' as AgentId, 'thread');
     backend.setItems([
       {
         id: 'seed-self-claim-thread',
@@ -838,7 +838,7 @@ describe('MissionControlPage', () => {
         dispatchedThreadId: 'thread-lease-ui',
         dispatchedThreadPhase: 'coding',
         lease: {
-          ownerCatId: 'codex' as CatId,
+          ownerAgentId: 'codex' as AgentId,
           state: 'active',
           acquiredAt: now - 2_000,
           heartbeatAt: now - 1_000,
@@ -896,7 +896,7 @@ describe('MissionControlPage', () => {
         dispatchedThreadId: 'thread-lease-expired',
         dispatchedThreadPhase: 'coding',
         lease: {
-          ownerCatId: 'codex' as CatId,
+          ownerAgentId: 'codex' as AgentId,
           state: 'active',
           acquiredAt: now - 5_000,
           heartbeatAt: now - 4_000,
@@ -966,7 +966,7 @@ describe('MissionControlPage', () => {
         dispatchedThreadId: 'thread-lease-ticking',
         dispatchedThreadPhase: 'coding',
         lease: {
-          ownerCatId: 'codex' as CatId,
+          ownerAgentId: 'codex' as AgentId,
           state: 'active',
           acquiredAt: now - 3_000,
           heartbeatAt: now - 2_000,
@@ -1258,7 +1258,7 @@ describe('MissionControlPage — Tabs + Status bar + Dep graph', () => {
         updatedAt: now,
         audit: [],
         suggestion: {
-          catId: 'codex' as CatId,
+          agentId: 'codex' as AgentId,
           why: 'w',
           plan: 'p',
           requestedPhase: 'coding',
@@ -1632,7 +1632,7 @@ describe('MissionControlPage — Tabs + Status bar + Dep graph', () => {
         title: '[F099] some related thread',
         createdBy: 'u_test',
         lastActiveAt: now - 200,
-        participants: ['codex' as CatId],
+        participants: ['codex' as AgentId],
         // no backlogItemId!
       },
     ]);
@@ -1685,7 +1685,7 @@ describe('MissionControlPage — Tabs + Status bar + Dep graph', () => {
         title: 'Direct Linked Thread',
         createdBy: 'u_test',
         lastActiveAt: now - 100,
-        participants: ['codex' as CatId],
+        participants: ['codex' as AgentId],
         backlogItemId: 'seed-direct-pref', // direct link
       },
       {
@@ -1693,7 +1693,7 @@ describe('MissionControlPage — Tabs + Status bar + Dep graph', () => {
         title: '[F088] title match thread',
         createdBy: 'u_test',
         lastActiveAt: now - 300,
-        participants: ['codex' as CatId],
+        participants: ['codex' as AgentId],
         // no backlogItemId — would match by title
       },
     ]);

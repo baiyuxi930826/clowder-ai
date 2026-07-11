@@ -39,7 +39,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
   });
 
   test('N < threshold returns insufficient_data flag (no false alarms)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
@@ -48,7 +48,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
       invocationId: 'i1',
       sessionId: 's1',
       threadId: 'tA',
-      catId: 'c1',
+      agentId: 'c1',
       toolName: 'search_evidence',
       timestamp: 100,
       turnIndex: 0,
@@ -64,7 +64,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
   });
 
   test('FM-1 grep_after_search_rate computed when sufficient samples', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
@@ -74,7 +74,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `i${i}`,
         sessionId: 's1',
         threadId: `t${i}`,
-        catId: 'c1',
+        agentId: 'c1',
         toolName: 'search_evidence',
         timestamp: i * 100,
         turnIndex: 0,
@@ -86,7 +86,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${i}b`,
           sessionId: 's1',
           threadId: `t${i}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'Bash',
           timestamp: i * 100 + 50,
           turnIndex: 1,
@@ -104,7 +104,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
   });
 
   test('FM-2 candidate_selection_distribution: non-first index ratio', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
@@ -114,7 +114,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `i${i}`,
         sessionId: 's1',
         threadId: `t${i}`,
-        catId: 'c1',
+        agentId: 'c1',
         toolName: 'graph_resolve',
         timestamp: i * 100,
         turnIndex: 0,
@@ -136,12 +136,12 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
   });
 
   test('FM-3 list_recent_adoption_rate scoped to cold-start window (砚砚 cloud P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
     // 5 threads × (5 search + 1 list_recent) — list_recent at pos 6 is OUTSIDE
-    // the cold-start window (first 5 memory-class calls per cat per thread).
+    // the cold-start window (first 5 memory-class calls per agent per thread).
     // Global ratio would say "list_recent = 1/6 ≈ 16.7%" but FM-3 must report 0%
     // because zero-prior cold-start entry never used list_recent.
     for (let t = 0; t < 5; t++) {
@@ -150,7 +150,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${t}-${i}`,
           sessionId: `s${t}`,
           threadId: `tA${t}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'search_evidence',
           timestamp: t * 1000 + i,
           turnIndex: i,
@@ -162,7 +162,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `i${t}-late`,
         sessionId: `s${t}`,
         threadId: `tA${t}`,
-        catId: 'c1',
+        agentId: 'c1',
         toolName: 'list_recent',
         timestamp: t * 1000 + 99,
         turnIndex: 5,
@@ -181,7 +181,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
   });
 
   test('FM-3 counts list_recent when it appears in cold-start window', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
@@ -191,7 +191,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `i${t}-0`,
         sessionId: `s${t}`,
         threadId: `tB${t}`,
-        catId: 'c1',
+        agentId: 'c1',
         toolName: 'list_recent',
         timestamp: t * 1000,
         turnIndex: 0,
@@ -203,7 +203,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${t}-${i}`,
           sessionId: `s${t}`,
           threadId: `tB${t}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'search_evidence',
           timestamp: t * 1000 + i,
           turnIndex: i,
@@ -220,21 +220,21 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
     assert.equal(report.listRecentAdoptionRate.value, 20.0, '5/25 = 20% — list_recent used at cold-start entry');
   });
 
-  test('FM-3 cold-start window scopes per (catId, threadId) — parallel cats independent', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+  test('FM-3 cold-start window scopes per (agentId, threadId) — parallel agents independent', async () => {
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
-    // 1 thread, 2 cats in parallel. Each cat does 6 memory calls.
-    // Cat A: list_recent first then 5 search — list_recent IS in A's cold-start.
-    // Cat B: 5 search then list_recent — list_recent NOT in B's cold-start.
-    // Each cat contributes 5 cold-start slots → total denominator = 10.
-    // Numerator = 1 (only Cat A's list_recent at entry).
+    // 1 thread, 2 agents in parallel. Each agent does 6 memory calls.
+    // Agent A: list_recent first then 5 search — list_recent IS in A's cold-start.
+    // Agent B: 5 search then list_recent — list_recent NOT in B's cold-start.
+    // Each agent contributes 5 cold-start slots → total denominator = 10.
+    // Numerator = 1 (only Agent A's list_recent at entry).
     await eventLog.append({
       invocationId: 'iA0',
       sessionId: 'sA',
       threadId: 'tShared',
-      catId: 'catA',
+      agentId: 'catA',
       toolName: 'list_recent',
       timestamp: 1,
       turnIndex: 0,
@@ -246,7 +246,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `iA${i}`,
         sessionId: 'sA',
         threadId: 'tShared',
-        catId: 'catA',
+        agentId: 'catA',
         toolName: 'search_evidence',
         timestamp: i + 1,
         turnIndex: i,
@@ -259,7 +259,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
         invocationId: `iB${i}`,
         sessionId: 'sB',
         threadId: 'tShared',
-        catId: 'catB',
+        agentId: 'catB',
         toolName: 'search_evidence',
         timestamp: 100 + i,
         turnIndex: i,
@@ -271,7 +271,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
       invocationId: 'iBlate',
       sessionId: 'sB',
       threadId: 'tShared',
-      catId: 'catB',
+      agentId: 'catB',
       toolName: 'list_recent',
       timestamp: 200,
       turnIndex: 5,
@@ -281,24 +281,24 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
 
     // Bypass N≥20 by directly inspecting raw counts via a small N override.
     const report = await computeFromThreads(eventLog, [{ threadId: 'tShared' }]);
-    assert.equal(report.listRecentAdoptionRate.sampleN, 10, 'cold-start denom = 5 per cat × 2 cats');
-    // Below threshold → value=null but sampleN proves per-cat scope worked.
+    assert.equal(report.listRecentAdoptionRate.sampleN, 10, 'cold-start denom = 5 per agent × 2 agents');
+    // Below threshold → value=null but sampleN proves per-agent scope worked.
     assert.equal(report.listRecentAdoptionRate.sufficient, false);
   });
 
   test('FM-5 nudge_failure_rate uses confound排除: failed iff !followed AND grep fallback', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const { computeFromThreads } = await import('../dist/domains/memory/ToolUsageMetricsAggregator.js');
     const eventLog = new ToolEventLog(redis);
 
     // 20 nudge events; pattern: 5 followed (graph_resolve next), 5 followed (list_recent),
-    // 5 cat ignored but no fallback (正确不试), 5 truly failed (no follow + grep fallback)
+    // 5 agent ignored but no fallback (正确不试), 5 truly failed (no follow + grep fallback)
     for (let i = 0; i < 20; i++) {
       await eventLog.append({
         invocationId: `i${i}`,
         sessionId: 's1',
         threadId: `t${i}`,
-        catId: 'c1',
+        agentId: 'c1',
         toolName: 'search_evidence',
         timestamp: i * 100,
         turnIndex: 0,
@@ -310,7 +310,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${i}b`,
           sessionId: 's1',
           threadId: `t${i}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'graph_resolve',
           timestamp: i * 100 + 10,
           turnIndex: 1,
@@ -322,7 +322,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${i}b`,
           sessionId: 's1',
           threadId: `t${i}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'list_recent',
           timestamp: i * 100 + 10,
           turnIndex: 1,
@@ -330,12 +330,12 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           summary: { resultCount: 5, scope: 'all', since: '7d' },
         });
       } else if (i < 15) {
-        // Cat正确不试; no grep fallback. NOT counted as failure.
+        // Agent正确不试; no grep fallback. NOT counted as failure.
         await eventLog.append({
           invocationId: `i${i}b`,
           sessionId: 's1',
           threadId: `t${i}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'Read',
           timestamp: i * 100 + 10,
           turnIndex: 1,
@@ -347,7 +347,7 @@ describe('ToolUsageMetricsAggregator (AC-F9)', () => {
           invocationId: `i${i}b`,
           sessionId: 's1',
           threadId: `t${i}`,
-          catId: 'c1',
+          agentId: 'c1',
           toolName: 'Bash',
           timestamp: i * 100 + 10,
           turnIndex: 1,

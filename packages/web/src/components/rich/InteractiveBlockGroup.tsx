@@ -18,7 +18,7 @@ function patchBlockState(messageId: string, blockId: string, patch: { disabled?:
 }
 
 function dispatchInteractiveSend(text: string, sendContext?: string) {
-  window.dispatchEvent(new CustomEvent('cat-cafe:interactive-send', { detail: { text, sendContext } }));
+  window.dispatchEvent(new CustomEvent('agent-studio:interactive-send', { detail: { text, sendContext } }));
 }
 
 // ── Pure function (exported for testing) ────────────────────
@@ -147,14 +147,14 @@ export function InteractiveBlockGroup({
           className={`w-full py-2.5 rounded-full text-sm font-semibold transition-all flex items-center justify-center gap-2
             ${
               allSelected
-                ? 'bg-[var(--semantic-warning)] text-[var(--cafe-surface)] hover:opacity-90 cursor-pointer'
-                : 'bg-cafe-surface-elevated text-cafe-muted cursor-not-allowed'
+                ? 'bg-[var(--semantic-warning)] text-[var(--studio-surface)] hover:opacity-90 cursor-pointer'
+                : 'bg-studio-surface-elevated text-studio-muted cursor-not-allowed'
             }`}
         >
           全部提交
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-              allSelected ? 'bg-cafe-surface/20 text-[var(--cafe-surface)]' : 'bg-conn-amber-bg text-conn-amber-text '
+              allSelected ? 'bg-studio-surface/20 text-[var(--studio-surface)]' : 'bg-conn-amber-bg text-conn-amber-text '
             }`}
           >
             {selections.size}/{blocks.length}

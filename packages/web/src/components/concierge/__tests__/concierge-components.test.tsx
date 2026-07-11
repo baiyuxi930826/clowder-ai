@@ -41,11 +41,11 @@ function configOk() {
         config: {
           enabled: true,
           muted: false,
-          displayName: '猫猫球',
+          displayName: 'Agent 前台',
           personaTone: 'cool',
-          dutyCatProfileId: 'gemini25',
+          dutyAgentProfileId: 'gemini25',
           proactivePolicy: 'quiet-badge',
-          skin: 'ragdoll-v1',
+          skin: 'studio-mark-v1',
         },
       }),
   } as unknown as Response);
@@ -219,7 +219,7 @@ describe('Block 2: 生命周期', () => {
     mockApiFetch.mockImplementation(configOk);
     await render(<ConciergeHost />);
     await flushEffects();
-    // Check that fetchConfig was called (first call). Other hooks (e.g. useCatData
+    // Check that fetchConfig was called (first call). Other hooks (e.g. useAgentData
     // inside ConciergePanel) may also fire fetches, so we don't assert exact total count.
     const configCalls = mockApiFetch.mock.calls.filter(
       (args) => typeof args[0] === 'string' && args[0].includes('/api/concierge/config'),
@@ -616,14 +616,14 @@ describe('A3a: three-layer surfaceState interaction', () => {
 
     // Use pendingPrompt mechanism to open bubble with pre-filled text (reliable vs nativeSet+change)
     act(() => {
-      useConciergeStore.getState().setSurfaceState('bubble', 'hello cat');
+      useConciergeStore.getState().setSurfaceState('bubble', 'hello agent');
     });
     await flushEffects();
 
     // Verify pre-fill worked
     const inputEl = container.querySelector('textarea[aria-label="消息输入框"]') as HTMLTextAreaElement;
     expect(inputEl).not.toBeNull();
-    expect(inputEl.value).toBe('hello cat');
+    expect(inputEl.value).toBe('hello agent');
 
     // Before send: idle
     expect(useConciergeStore.getState().invocationStatus).toBe('idle');
@@ -637,12 +637,12 @@ describe('A3a: three-layer surfaceState interaction', () => {
     });
     await flushEffects();
 
-    // After successful POST: in_progress (ball shows thinking while polling for cat reply)
+    // After successful POST: in_progress (ball shows thinking while polling for agent reply)
     expect(useConciergeStore.getState().invocationStatus).toBe('in_progress');
   });
 
-  it('P2 (R4): reply detection sets invocationStatus to idle when cat reply arrives', async () => {
-    // Simulate post-send state: in_progress, thread loaded, no pre-existing cat messages
+  it('P2 (R4): reply detection sets invocationStatus to idle when agent reply arrives', async () => {
+    // Simulate post-send state: in_progress, thread loaded, no pre-existing agent messages
     useConciergeStore.setState({
       configLoaded: true,
       surfaceState: 'bubble',
@@ -651,14 +651,14 @@ describe('A3a: three-layer surfaceState interaction', () => {
       invocationStatus: 'in_progress', // post-send state
     });
 
-    // Mock GET /api/messages to return a cat reply (catMsgCountAtSendRef defaults to 0)
+    // Mock GET /api/messages to return a agent reply (agentMsgCountAtSendRef defaults to 0)
     mockApiFetch.mockImplementation((url: string) => {
       if (url.includes('/api/messages?')) {
         return Promise.resolve({
           ok: true,
           status: 200,
           json: async () => ({
-            messages: [{ id: 'a1', type: 'assistant', content: '你好！', catId: 'gemini25', timestamp: 1000 }],
+            messages: [{ id: 'a1', type: 'assistant', content: '你好！', agentId: 'gemini25', timestamp: 1000 }],
           }),
         } as unknown as Response);
       }
@@ -668,12 +668,12 @@ describe('A3a: three-layer surfaceState interaction', () => {
     await render(<ConciergeHost />);
     await flushEffects();
 
-    // Reply detection effect: catCount(1) > catMsgCountAtSendRef.current(0) → idle
+    // Reply detection effect: agentMessageCount(1) > agentMsgCountAtSendRef.current(0) → idle
     expect(useConciergeStore.getState().invocationStatus).toBe('idle');
   });
 
   it('P2 (R5): send button disabled while initial messages are loading', async () => {
-    // Demonstrates the race condition fix: user cannot send before catMsgCountAtSendRef
+    // Demonstrates the race condition fix: user cannot send before agentMsgCountAtSendRef
     // is captured from settled messages. Without the fix, a button with text would be
     // enabled while isLoading=true, allowing stale-count captures.
     let resolveLoad!: (v: Response) => void;
@@ -712,13 +712,13 @@ describe('A3a: three-layer surfaceState interaction', () => {
     // R5 fix: button must be disabled while initial messages are still loading
     expect(sendBtn?.disabled).toBe(true);
 
-    // Resolve the GET with pre-existing cat messages
+    // Resolve the GET with pre-existing agent messages
     await act(async () => {
       resolveLoad({
         ok: true,
         status: 200,
         json: async () => ({
-          messages: [{ id: 'm1', type: 'assistant', content: '你好！', catId: 'gemini25', timestamp: 1000 }],
+          messages: [{ id: 'm1', type: 'assistant', content: '你好！', agentId: 'gemini25', timestamp: 1000 }],
         }),
       } as unknown as Response);
       await Promise.resolve();
@@ -752,9 +752,9 @@ describe('A3a: three-layer surfaceState interaction', () => {
 
   it('P1 (R8): streaming draft messages do not trigger reply detection', async () => {
     // When the backend returns a streaming draft (isDraft: true), mapApiMessages must
-    // filter it out so catCount does not increase and reply detection does not fire.
-    // Without the fix: draft arrives → catCount(1) > catMsgCountAtSendRef(0) → idle (WRONG)
-    // With the fix: draft filtered → catCount(0) = catMsgCountAtSendRef(0) → stays in_progress
+    // filter it out so agentMessageCount does not increase and reply detection does not fire.
+    // Without the fix: draft arrives → agentMessageCount(1) > agentMsgCountAtSendRef(0) → idle (WRONG)
+    // With the fix: draft filtered → agentMessageCount(0) = agentMsgCountAtSendRef(0) → stays in_progress
     useConciergeStore.setState({
       configLoaded: true,
       surfaceState: 'bubble',
@@ -774,7 +774,7 @@ describe('A3a: three-layer surfaceState interaction', () => {
                 id: 'a1',
                 type: 'assistant',
                 content: '在思考…',
-                catId: 'gemini25',
+                agentId: 'gemini25',
                 timestamp: 1000,
                 isDraft: true,
               },
@@ -868,7 +868,7 @@ describe('A3a: three-layer surfaceState interaction', () => {
 // ---------------------------------------------------------------------------
 
 describe('Block 7: P0 Liveness', () => {
-  it('shows "值班猫正在处理" when queue reports active invocation', async () => {
+  it('shows "值班 Agent 正在处理" when queue reports active invocation', async () => {
     useConciergeStore.setState({
       configLoaded: true,
       surfaceState: 'bubble',
@@ -893,7 +893,7 @@ describe('Block 7: P0 Liveness', () => {
           json: async () => ({
             queue: [],
             paused: false,
-            activeInvocations: [{ catId: 'gemini25', startedAt: Date.now() - 5000 }],
+            activeInvocations: [{ agentId: 'gemini25', startedAt: Date.now() - 5000 }],
           }),
         } as unknown as Response);
       }
@@ -911,7 +911,7 @@ describe('Block 7: P0 Liveness', () => {
 
     const statusEl = container.querySelector('[role="status"]');
     expect(statusEl).not.toBeNull();
-    expect(statusEl?.textContent).toContain('值班猫正在处理');
+    expect(statusEl?.textContent).toContain('值班 Agent 正在处理');
   });
 
   it('shows "发送中" during pending state', async () => {
@@ -986,7 +986,7 @@ describe('Block 7: P0 Liveness', () => {
     expect(useConciergeStore.getState().invocationStatus).toBe('idle');
   });
 
-  it('does NOT prematurely idle when queue confirms cat is still running', async () => {
+  it('does NOT prematurely idle when queue confirms agent is still running', async () => {
     useConciergeStore.setState({
       configLoaded: true,
       surfaceState: 'bubble',
@@ -995,7 +995,7 @@ describe('Block 7: P0 Liveness', () => {
       invocationStatus: 'in_progress',
     });
 
-    // Queue always returns active invocation — cat is still processing
+    // Queue always returns active invocation — agent is still processing
     mockApiFetch.mockImplementation((url: string) => {
       if (url.includes('/api/messages?')) {
         return Promise.resolve({
@@ -1011,7 +1011,7 @@ describe('Block 7: P0 Liveness', () => {
           json: async () => ({
             queue: [],
             paused: false,
-            activeInvocations: [{ catId: 'gemini25', startedAt: Date.now() - 30000 }],
+            activeInvocations: [{ agentId: 'gemini25', startedAt: Date.now() - 30000 }],
           }),
         } as unknown as Response);
       }
@@ -1127,14 +1127,14 @@ describe('Block 7: P0 Liveness', () => {
         json: async () => ({
           queue: [],
           paused: false,
-          activeInvocations: [{ catId: 'gemini25', startedAt: Date.now() }],
+          activeInvocations: [{ agentId: 'gemini25', startedAt: Date.now() }],
         }),
       } as unknown as Response);
       await Promise.resolve();
     });
     await flushEffects();
 
-    // Still in_progress — queue confirmed cat is running
+    // Still in_progress — queue confirmed agent is running
     expect(useConciergeStore.getState().invocationStatus).toBe('in_progress');
   });
 
@@ -1266,7 +1266,7 @@ describe('Block 7b: Phase B confirmation recovery', () => {
                 id: 'msg-confirmation',
                 type: 'assistant',
                 content: '我建议帮你传话。',
-                catId: 'gemini25',
+                agentId: 'gemini25',
                 timestamp: 1000,
                 extra: {
                   rich: {
@@ -1333,7 +1333,7 @@ describe('Block 8: Runtime fixes', () => {
       invocationStatus: 'idle',
     });
 
-    // Return user + cat messages
+    // Return user + agent messages
     mockApiFetch.mockImplementation((url: string) => {
       if (url.includes('/api/messages?')) {
         return Promise.resolve({
@@ -1342,7 +1342,7 @@ describe('Block 8: Runtime fixes', () => {
           json: async () => ({
             messages: [
               { id: 'u1', type: 'user', content: 'hi', timestamp: 1000 },
-              { id: 'a1', type: 'assistant', content: '你好！', catId: 'gemini25', timestamp: 2000 },
+              { id: 'a1', type: 'assistant', content: '你好！', agentId: 'gemini25', timestamp: 2000 },
             ],
           }),
         } as unknown as Response);
@@ -1396,12 +1396,12 @@ describe('Block 8: Runtime fixes', () => {
 
     // Open bubble with pre-filled text
     act(() => {
-      useConciergeStore.getState().setSurfaceState('bubble', 'hello cat');
+      useConciergeStore.getState().setSurfaceState('bubble', 'hello agent');
     });
     await flushEffects();
 
     const inputEl = container.querySelector('textarea[aria-label="消息输入框"]') as HTMLTextAreaElement;
-    expect(inputEl.value).toBe('hello cat');
+    expect(inputEl.value).toBe('hello agent');
 
     // Send
     await act(async () => {
@@ -1540,13 +1540,13 @@ describe('Block 8: Runtime fixes', () => {
     expect(postCalls.length).toBe(0);
   });
 
-  // FIX-4 (P2 KD-16): Panel header must show duty cat identity
-  it('FIX-4 KD-16: panel header shows duty cat name alongside displayName', async () => {
+  // FIX-4 (P2 KD-16): Panel header must show duty agent identity
+  it('FIX-4 KD-16: panel header shows duty agent name alongside displayName', async () => {
     useConciergeStore.setState({
       configLoaded: true,
       surfaceState: 'bubble',
-      displayName: '猫猫球',
-      dutyCatProfileId: 'gemini25',
+      displayName: 'Agent 前台',
+      dutyAgentProfileId: 'gemini25',
     });
 
     mockApiFetch.mockImplementation((url: string) => {
@@ -1563,7 +1563,7 @@ describe('Block 8: Runtime fixes', () => {
     await render(<ConciergePanel />);
     await flushEffects();
 
-    // Header must contain some indication of which cat is on duty (not just "猫猫球")
+    // Header must contain some indication of which agent is on duty (not just "Agent 前台")
     const headerSpan = container.querySelector('[role="dialog"] .text-sm.font-semibold');
     expect(headerSpan).not.toBeNull();
     expect(headerSpan?.textContent).toContain('值班');

@@ -2,13 +2,13 @@
  * Callback task routes — MCP post_message 回传的任务更新端点
  */
 
-import type { CatId } from '@cat-cafe/shared';
-import { catRegistry, createCatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
+import { agentRegistry, createAgentId } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { resolveCatTarget } from '../domains/cats/services/agents/routing/cat-target-resolver.js';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { resolveAgentTarget } from '../domains/agents/services/agents/routing/agent-target-resolver.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 import { deriveCallbackActor, resolveScopedThreadId } from './callback-scope-helpers.js';
@@ -16,7 +16,7 @@ import { deriveCallbackActor, resolveScopedThreadId } from './callback-scope-hel
 // F193-E1: shared refine — single source for status-dependent dispatch gate validation.
 // dispatched → require both dispatchedThreadId AND dispatchedMessageId (trace IDs).
 // not_dispatched → require non-empty reason.
-// missing → only system-set (MCP handler), not cat-fillable via MCP schemas.
+// missing → only system-set (MCP handler), not agent-fillable via MCP schemas.
 // Exported for testing — real tests import this, not a copy.
 export function refineDispatchGate(gate: {
   status: string;
@@ -55,14 +55,14 @@ const suggestedCrossPostSchema = z
     type: z.literal('cross_post'),
     threadId: z.string().optional(),
     featureId: z.string().optional(),
-    ownerCatId: z.string().optional(),
-    targetCats: z.array(z.string()).optional(),
+    ownerAgentId: z.string().optional(),
+    targetAgents: z.array(z.string()).optional(),
     reason: z.string().optional(),
     source: z.enum(['dispatch_gate', 'search_evidence', 'list_recent', 'feat_index']),
   })
   .optional();
 
-// API create accepts 'missing' (system-set by MCP handler) + dispatched/not_dispatched (cat-set).
+// API create accepts 'missing' (system-set by MCP handler) + dispatched/not_dispatched (agent-set).
 // Same refine applies to dispatched/not_dispatched; 'missing' passes through (no trace IDs needed).
 const dispatchGateSchema = z
   .object({
@@ -80,7 +80,7 @@ const dispatchGateSchema = z
 export const createTaskSchema = z.object({
   title: z.string().min(1).max(200),
   why: z.string().max(1000).optional().default(''),
-  ownerCatId: z.string().min(1).optional(),
+  ownerAgentId: z.string().min(1).optional(),
   // F193 Phase E (dispatch gate)
   relatedFeatureId: z
     .string()
@@ -92,7 +92,7 @@ export const createTaskSchema = z.object({
 
 const listTasksQuerySchema = z.object({
   threadId: z.string().min(1).optional(),
-  catId: z.string().min(1).optional(),
+  agentId: z.string().min(1).optional(),
   status: z.enum(['todo', 'doing', 'blocked', 'done']).optional(),
   kind: z.enum(['work', 'pr_tracking']).optional(),
 });
@@ -129,9 +129,9 @@ export function registerCallbackTaskRoutes(
       reply.status(403);
       return { error: 'Task belongs to a different thread' };
     }
-    if (existing.ownerCatId && existing.ownerCatId !== actor.catId) {
+    if (existing.ownerAgentId && existing.ownerAgentId !== actor.agentId) {
       reply.status(403);
-      return { error: 'Task is owned by another cat' };
+      return { error: 'Task is owned by another agent' };
     }
 
     const updateData: Record<string, unknown> = {};
@@ -162,27 +162,27 @@ export function registerCallbackTaskRoutes(
       return { error: 'Invalid request body', details: parsed.error.issues };
     }
 
-    const { title, why, ownerCatId, relatedFeatureId, detectedFeatureIds, dispatchGate } = parsed.data;
+    const { title, why, ownerAgentId, relatedFeatureId, detectedFeatureIds, dispatchGate } = parsed.data;
 
-    // F182 AC-C2: B class — validate ownerCatId is available (contract 400 on disabled)
-    let resolvedOwnerCatId: CatId | null = null;
-    if (ownerCatId) {
-      const resolved = resolveCatTarget(ownerCatId);
+    // F182 AC-C2: B class — validate ownerAgentId is available (contract 400 on disabled)
+    let resolvedOwnerAgentId: AgentId | null = null;
+    if (ownerAgentId) {
+      const resolved = resolveAgentTarget(ownerAgentId);
       if ('error' in resolved) {
         reply.status(400);
         return resolved.error;
       }
-      resolvedOwnerCatId = createCatId(resolved.ok);
+      resolvedOwnerAgentId = createAgentId(resolved.ok);
     }
 
     const task = await taskStore.create({
       threadId: actor.threadId,
       title,
       why: why ?? '',
-      createdBy: actor.catId,
+      createdBy: actor.agentId,
       kind: 'work',
       subjectKey: null,
-      ownerCatId: resolvedOwnerCatId,
+      ownerAgentId: resolvedOwnerAgentId,
       userId: actor.userId,
       // F193 Phase E (dispatch gate) — pass through to store
       ...(relatedFeatureId ? { relatedFeatureId } : {}),
@@ -206,11 +206,11 @@ export function registerCallbackTaskRoutes(
       return { error: 'Invalid request query', details: parsed.error.issues };
     }
 
-    const { threadId, catId, status, kind } = parsed.data;
+    const { threadId, agentId, status, kind } = parsed.data;
 
-    if (catId && !catRegistry.has(catId)) {
+    if (agentId && !agentRegistry.has(agentId)) {
       reply.status(400);
-      return { error: `Unknown catId: ${catId}` };
+      return { error: `Unknown agentId: ${agentId}` };
     }
 
     let scopedThreadIds: string[] = [];
@@ -238,7 +238,7 @@ export function registerCallbackTaskRoutes(
 
     const perThreadTasks = await Promise.all(scopedThreadIds.map((id) => taskStore.listByThread(id)));
     let tasks = perThreadTasks.flat();
-    if (catId) tasks = tasks.filter((item) => item.ownerCatId === catId);
+    if (agentId) tasks = tasks.filter((item) => item.ownerAgentId === agentId);
     if (status) tasks = tasks.filter((item) => item.status === status);
     if (kind) tasks = tasks.filter((item) => item.kind === kind);
     tasks.sort((a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt || b.id.localeCompare(a.id));

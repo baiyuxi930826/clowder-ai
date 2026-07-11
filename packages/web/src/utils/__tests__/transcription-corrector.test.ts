@@ -49,33 +49,27 @@ describe('applyTermDictionary', () => {
     expect(applyTermDictionary('re base')).toBe('rebase');
   });
 
-  it('corrects cat names (proven misrecognitions)', () => {
-    expect(applyTermDictionary('免因猫帮我review')).toBe('缅因猫帮我review');
-    expect(applyTermDictionary('面因猫说')).toBe('缅因猫说');
-    expect(applyTermDictionary('棉因猫')).toBe('缅因猫');
-    expect(applyTermDictionary('绵因猫')).toBe('缅因猫');
-    expect(applyTermDictionary('免疫猫')).toBe('缅因猫');
-    expect(applyTermDictionary('先罗猫')).toBe('暹罗猫');
-    expect(applyTermDictionary('仙罗猫')).toBe('暹罗猫');
-    expect(applyTermDictionary('产屎官')).toBe('co-creator');
-    expect(applyTermDictionary('铲史官')).toBe('co-creator');
-    expect(applyTermDictionary('铲是官')).toBe('co-creator');
-    expect(applyTermDictionary('不偶猫很可爱')).toBe('布偶猫很可爱');
+  it('corrects agent names (proven misrecognitions)', () => {
+    expect(applyTermDictionary('欧文帮我review')).toBe('Owen（验证与审查）帮我review');
+    expect(applyTermDictionary('偶文说')).toBe('Owen（验证与审查）说');
+    expect(applyTermDictionary('安迪智能体')).toBe('Andy（界面与视觉）智能体');
+    expect(applyTermDictionary('安蒂看一下')).toBe('Andy（界面与视觉）看一下');
+    expect(applyTermDictionary('伊森智能体')).toBe('Ethan（任务主控与实现）智能体');
+    expect(applyTermDictionary('诺拉整理资料')).toBe('Nora（研究与上下文）整理资料');
+    expect(applyTermDictionary('项目负责人')).toBe('Owner');
   });
 
-  it('corrects nickname homophones (砚砚 yàn variants)', () => {
-    expect(applyTermDictionary('艳艳帮我看')).toBe('砚砚帮我看');
-    expect(applyTermDictionary('雁雁出来')).toBe('砚砚出来');
-    expect(applyTermDictionary('燕燕 review')).toBe('砚砚 review');
-    expect(applyTermDictionary('研研在吗')).toBe('砚砚在吗');
-    expect(applyTermDictionary('岩岩')).toBe('砚砚');
+  it('corrects English-name homophones for Owen variants', () => {
+    expect(applyTermDictionary('欧闻帮我看')).toBe('Owen（验证与审查）帮我看');
+    expect(applyTermDictionary('偶文出来')).toBe('Owen（验证与审查）出来');
+    expect(applyTermDictionary('欧文 review')).toBe('Owen（验证与审查） review');
   });
 
-  it('corrects nickname homophones (宪宪 xiàn variants)', () => {
-    expect(applyTermDictionary('现现你看')).toBe('宪宪你看');
-    expect(applyTermDictionary('弦弦')).toBe('宪宪');
-    expect(applyTermDictionary('险险帮忙')).toBe('宪宪帮忙');
-    expect(applyTermDictionary('闲闲')).toBe('宪宪');
+  it('corrects capability-channel aliases', () => {
+    expect(applyTermDictionary('主控实现你看')).toBe('Ethan（任务主控与实现）你看');
+    expect(applyTermDictionary('验证审查')).toBe('Owen（验证与审查）');
+    expect(applyTermDictionary('界面视觉帮忙')).toBe('Andy（界面与视觉）帮忙');
+    expect(applyTermDictionary('研究上下文')).toBe('Nora（研究与上下文）');
   });
 
   it('corrects AI model and brand names', () => {
@@ -158,7 +152,7 @@ describe('removeFillers', () => {
 
 describe('correctTranscription', () => {
   beforeEach(() => {
-    refreshSpeechAliases([{ mentionPatterns: ['@砚砚', '@宪宪'] }]);
+    refreshSpeechAliases([{ mentionPatterns: ['@owen', '@ethan'] }]);
   });
 
   it('applies both term replacement and filler removal', () => {
@@ -187,21 +181,21 @@ describe('correctTranscription', () => {
     expect(correctTranscription(input)).toBe(expected);
   });
 
-  it('handles realistic voice input with cat names', () => {
-    const input = '嗯让免因猫帮我 review 一下那个克劳德的 web socket 代码';
-    const expected = '让缅因猫帮我 review 一下 Claude的 WebSocket 代码';
+  it('handles realistic voice input with agent names', () => {
+    const input = '嗯让欧文帮我 review 一下那个克劳德的 web socket 代码';
+    const expected = '让Owen（验证与审查）帮我 review 一下 Claude的 WebSocket 代码';
     expect(correctTranscription(input)).toBe(expected);
   });
 
-  it('normalizes speech-style at-mentions for cat nicknames', () => {
-    const input = 'at咱的砚砚 和 at 宪宪 你们出来了';
-    const expected = '@砚砚 和 @宪宪 你们出来了';
+  it('normalizes speech-style at-mentions for agent nicknames', () => {
+    const input = 'at咱的owen 和 at ethan 你们出来了';
+    const expected = '@owen 和 @ethan 你们出来了';
     expect(correctTranscription(input)).toBe(expected);
   });
 
   it('normalizes @。 + nickname style mentions', () => {
-    const input = '@。砚砚 先看这个';
-    const expected = '@砚砚 先看这个';
+    const input = '@。owen 先看这个';
+    const expected = '@owen 先看这个';
     expect(correctTranscription(input)).toBe(expected);
   });
 });

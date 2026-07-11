@@ -17,7 +17,7 @@ import {
   PackMaskSchema,
   PackWorkflowSchema,
   PackWorldDriverSchema,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { parse } from 'yaml';
 import type { ZodError } from 'zod';
 
@@ -57,15 +57,15 @@ const RELAXATION_PATTERNS: RegExp[] = [
  */
 /**
  * Identity fields that masks must never set (KD-3 + F093 KD-12 five-layer classification).
- * L1 (routing identity): catId, family, breedId, name→displayName, nickname, mentionPatterns
+ * L1 (routing identity): agentId, family, roleId, name→displayName, nickname, mentionPatterns
  * L2 (infrastructure): provider, model, defaultModel, contextBudget, cli, mcpSupport
- * Note: mask's own 'id' and 'name' fields are valid (mask identity, not cat identity).
+ * Note: mask's own 'id' and 'name' fields are valid (mask identity, not agent identity).
  */
 const IMMUTABLE_FIELDS = new Set([
   // L1: Routing identity — never overridable
-  'catId',
+  'agentId',
   'family',
-  'breedId',
+  'roleId',
   'displayName',
   'nickname',
   'mentionPatterns',

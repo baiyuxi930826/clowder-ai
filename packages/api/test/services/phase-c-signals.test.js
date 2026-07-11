@@ -10,16 +10,16 @@ let detectRetryBurst;
 let buildFrustrationIssueCard;
 
 beforeEach(async () => {
-  const detector = await import('../../dist/domains/cats/services/frustration/FrustrationDetector.js');
+  const detector = await import('../../dist/domains/agents/services/frustration/FrustrationDetector.js');
   shouldTrigger = detector.shouldTrigger;
   resetDedup = detector.resetDedup;
   RETRY_BURST_THRESHOLD = detector.RETRY_BURST_THRESHOLD;
   resetDedup();
 
-  const retry = await import('../../dist/domains/cats/services/frustration/retry-burst-detector.js');
+  const retry = await import('../../dist/domains/agents/services/frustration/retry-burst-detector.js');
   detectRetryBurst = retry.detectRetryBurst;
 
-  const cardBuilder = await import('../../dist/domains/cats/services/frustration/frustration-card-builder.js');
+  const cardBuilder = await import('../../dist/domains/agents/services/frustration/frustration-card-builder.js');
   buildFrustrationIssueCard = cardBuilder.buildFrustrationIssueCard;
 });
 
@@ -27,15 +27,15 @@ beforeEach(async () => {
 
 describe('F222 Phase C: shouldTrigger — a2a_timeout', () => {
   it('triggers when elapsed >= 60s threshold', () => {
-    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetCatId: 'opus', elapsedMs: 60000 }), true);
+    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetAgentId: 'opus', elapsedMs: 60000 }), true);
   });
 
   it('does NOT trigger for instant crash (elapsed < 60s)', () => {
-    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetCatId: 'opus', elapsedMs: 5000 }), false);
+    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetAgentId: 'opus', elapsedMs: 5000 }), false);
   });
 
   it('triggers for long timeout (> 60s)', () => {
-    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetCatId: 'opus', elapsedMs: 120000 }), true);
+    assert.equal(shouldTrigger({ type: 'a2a_timeout', targetAgentId: 'opus', elapsedMs: 120000 }), true);
   });
 });
 
@@ -117,20 +117,20 @@ describe('F222 Phase C: detectRetryBurst', () => {
 // ── Card builder: new signal types ─────────────────────────
 
 describe('F222 Phase C: card builder — a2a_timeout', () => {
-  it('shows "猫猫响应超时" trigger label', () => {
+  it('shows "智能体响应超时" trigger label', () => {
     const card = buildFrustrationIssueCard({
       issueId: 'fi_timeout',
       status: 'draft',
       threadId: 't1',
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       signalType: 'a2a_timeout',
-      signalDetail: { targetCatId: 'opus', elapsedMs: 65000 },
+      signalDetail: { targetAgentId: 'opus', elapsedMs: 65000 },
       context: { recentMessages: [] },
       createdAt: Date.now(),
     });
     const triggerField = card.fields.find((f) => f.label === '触发类型');
-    assert.equal(triggerField.value, '猫猫响应超时');
+    assert.equal(triggerField.value, '智能体响应超时');
     assert.ok(card.bodyMarkdown.includes('没有及时响应'));
   });
 });
@@ -142,7 +142,7 @@ describe('F222 Phase C: card builder — retry_burst', () => {
       status: 'draft',
       threadId: 't1',
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       signalType: 'retry_burst',
       signalDetail: { matchCount: 3, repeatedPrefix: '帮我看看' },
       context: { recentMessages: [] },
@@ -162,7 +162,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
   beforeEach(async () => {
     const Fastify = (await import('fastify')).default;
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const { frustrationIssueRoutes } = await import('../../dist/routes/frustration-issue-routes.js');
 
@@ -176,7 +176,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     await store.create({
       threadId: 't1',
       userId: 'user_list',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -184,7 +184,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const i2 = await store.create({
       threadId: 't1',
       userId: 'user_list',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'text_frustration',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -194,7 +194,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/frustration-issues',
-      headers: { 'x-cat-cafe-user': 'user_list' },
+      headers: { 'x-agent-studio-user': 'user_list' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -205,7 +205,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const i1 = await store.create({
       threadId: 't1',
       userId: 'user_filter',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -213,7 +213,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     await store.create({
       threadId: 't1',
       userId: 'user_filter',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -223,7 +223,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/frustration-issues?status=confirmed',
-      headers: { 'x-cat-cafe-user': 'user_filter' },
+      headers: { 'x-agent-studio-user': 'user_filter' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -235,7 +235,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const i1 = await store.create({
       threadId: 't1',
       userId: 'user_skip',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -243,7 +243,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     await store.create({
       threadId: 't1',
       userId: 'user_skip',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -253,7 +253,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/frustration-issues',
-      headers: { 'x-cat-cafe-user': 'user_skip' },
+      headers: { 'x-agent-studio-user': 'user_skip' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -266,7 +266,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const i1 = await store.create({
       threadId: 'thread_a',
       userId: 'user_combo',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -274,7 +274,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     await store.create({
       threadId: 'thread_b',
       userId: 'user_combo',
-      catId: 'cat',
+      agentId: 'agent',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -284,7 +284,7 @@ describe('F222 Phase C: GET /api/frustration-issues', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/frustration-issues?threadId=thread_a&status=confirmed',
-      headers: { 'x-cat-cafe-user': 'user_combo' },
+      headers: { 'x-agent-studio-user': 'user_combo' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);

@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { createIsolatedTemplateRoot } from './helpers/isolated-template-root.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REAL_TEMPLATE = resolve(__dirname, '../../../cat-template.json');
+const REAL_TEMPLATE = resolve(__dirname, '../../../agent-template.json');
 
 // F211 #2013 follow-up: the catalog test-isolation flake. The API boot path writes an
-// empty (breeds:[]) .cat-cafe/cat-catalog.json into dirname(CAT_TEMPLATE_PATH); when the
+// empty (roles:[]) .agent-studio/agent-catalog.json into dirname(CAT_TEMPLATE_PATH); when the
 // per-process temp root was named by pid, OS pid reuse leaked that stale catalog into a
 // later test, collapsing getRoster() to owner-only (guardian-matcher / community-issues
 // guardian routes flaked candidates=0 under the concurrent suite). These lock the fix:
-// a genuinely unique root per call, no .cat-cafe overlay, no pid-reuse inheritance.
+// a genuinely unique root per call, no .agent-studio overlay, no pid-reuse inheritance.
 describe('createIsolatedTemplateRoot (catalog test isolation)', () => {
   test('returns a distinct root each call (no pid-reuse collision)', () => {
     const base = mkdtempSync(resolve(tmpdir(), 'iso-base-'));
@@ -29,47 +29,47 @@ describe('createIsolatedTemplateRoot (catalog test isolation)', () => {
     }
   });
 
-  test('the root carries the template but NO .cat-cafe overlay', () => {
+  test('the root carries the template but NO .agent-studio overlay', () => {
     const base = mkdtempSync(resolve(tmpdir(), 'iso-base-'));
     try {
       const { templatePath, root } = createIsolatedTemplateRoot(base, REAL_TEMPLATE);
-      assert.ok(existsSync(templatePath), 'cat-template.json copied');
+      assert.ok(existsSync(templatePath), 'agent-template.json copied');
       assert.equal(
-        existsSync(resolve(root, '.cat-cafe', 'cat-catalog.json')),
+        existsSync(resolve(root, '.agent-studio', 'agent-catalog.json')),
         false,
-        'fresh root must have no catalog overlay (loadCatConfig falls back to full template)',
+        'fresh root must have no catalog overlay (loadAgentConfig falls back to full template)',
       );
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
   });
 
-  test('does NOT inherit a stale breeds:[] catalog from a pid-named sibling (flake regression)', () => {
+  test('does NOT inherit a stale roles:[] catalog from a pid-named sibling (flake regression)', () => {
     const base = mkdtempSync(resolve(tmpdir(), 'iso-base-'));
     try {
-      // Reproduce the exact leftover the old `cat-cafe-test-template-${pid}` scheme would
-      // recycle: a prior process's app boot wrote an empty (breeds:[]) catalog here.
+      // Reproduce the exact leftover the old `agent-studio-test-template-${pid}` scheme would
+      // recycle: a prior process's app boot wrote an empty (roles:[]) catalog here.
       const stalePid = 999_999;
-      const staleRoot = resolve(base, `cat-cafe-test-template-${stalePid}`);
-      mkdirSync(resolve(staleRoot, '.cat-cafe'), { recursive: true });
+      const staleRoot = resolve(base, `agent-studio-test-template-${stalePid}`);
+      mkdirSync(resolve(staleRoot, '.agent-studio'), { recursive: true });
       const tpl = JSON.parse(readFileSync(REAL_TEMPLATE, 'utf-8'));
       writeFileSync(
-        resolve(staleRoot, '.cat-cafe', 'cat-catalog.json'),
+        resolve(staleRoot, '.agent-studio', 'agent-catalog.json'),
         JSON.stringify({
           ...tpl,
-          breeds: [],
+          roles: [],
           roster: { owner: { family: 'owner', roles: ['owner'], lead: false, available: true, evaluation: 'x' } },
         }),
       );
       // The fixed (mkdtemp) scheme must NOT reuse the stale pid-named root, and the fresh
-      // root must be clean — so getRoster() reads the full template, not breeds:[].
+      // root must be clean — so getRoster() reads the full template, not roles:[].
       const { root, templatePath } = createIsolatedTemplateRoot(base, REAL_TEMPLATE);
       assert.notEqual(root, staleRoot, 'fresh root must differ from the stale pid-named root');
       assert.ok(existsSync(templatePath), 'fresh template copied');
       assert.equal(
-        existsSync(resolve(root, '.cat-cafe', 'cat-catalog.json')),
+        existsSync(resolve(root, '.agent-studio', 'agent-catalog.json')),
         false,
-        'fresh root must not inherit the stale breeds:[] catalog',
+        'fresh root must not inherit the stale roles:[] catalog',
       );
     } finally {
       rmSync(base, { recursive: true, force: true });

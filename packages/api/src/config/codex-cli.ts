@@ -20,9 +20,9 @@ function parseEnum<T extends readonly string[]>(raw: string | undefined, valid: 
 }
 
 export function getCodexSandboxMode(env: NodeJS.ProcessEnv = process.env): CodexSandboxMode {
-  return parseEnum(env.CAT_CODEX_SANDBOX_MODE, CODEX_SANDBOX_MODES, DEFAULT_CODEX_SANDBOX_MODE);
+  return parseEnum(env.AGENT_CODEX_SANDBOX_MODE, CODEX_SANDBOX_MODES, DEFAULT_CODEX_SANDBOX_MODE);
 }
 
 export function getCodexApprovalPolicy(env: NodeJS.ProcessEnv = process.env): CodexApprovalPolicy {
-  return parseEnum(env.CAT_CODEX_APPROVAL_POLICY, CODEX_APPROVAL_POLICIES, DEFAULT_CODEX_APPROVAL_POLICY);
+  return parseEnum(env.AGENT_CODEX_APPROVAL_POLICY, CODEX_APPROVAL_POLICIES, DEFAULT_CODEX_APPROVAL_POLICY);
 }

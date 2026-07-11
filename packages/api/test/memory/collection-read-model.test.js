@@ -24,9 +24,9 @@ describe('CollectionReadModel', () => {
   });
 
   it('computeOverview returns correct shape and counts', () => {
-    const overview = CollectionReadModel.computeOverview('project:cat-cafe', 'Clowder AI', 'internal', db);
-    assert.equal(overview.collectionId, 'project:cat-cafe');
-    assert.equal(overview.displayName, 'Clowder AI');
+    const overview = CollectionReadModel.computeOverview('project:agent-studio', 'Baiyuxi Agent Studio', 'internal', db);
+    assert.equal(overview.collectionId, 'project:agent-studio');
+    assert.equal(overview.displayName, 'Baiyuxi Agent Studio');
     assert.equal(overview.sensitivity, 'internal');
     assert.equal(overview.docCount, 4);
     assert.equal(overview.indexable, false);
@@ -39,8 +39,8 @@ describe('CollectionReadModel', () => {
   });
 
   it('computeHealth returns correct shape', () => {
-    const health = CollectionReadModel.computeHealth('project:cat-cafe', db);
-    assert.equal(health.collectionId, 'project:cat-cafe');
+    const health = CollectionReadModel.computeHealth('project:agent-studio', db);
+    assert.equal(health.collectionId, 'project:agent-studio');
     assert.equal(health.indexable, false);
     assert.ok(typeof health.indexFreshness === 'string');
     assert.equal(typeof health.pendingReviewCount, 'number');
@@ -52,7 +52,7 @@ describe('CollectionReadModel', () => {
     await store.addEdge({ fromAnchor: 'F001', toAnchor: 'GHOST', relation: 'wikilink', provenance: 'content' });
     await store.addEdge({ fromAnchor: 'MISSING', toAnchor: 'D001', relation: 'feature_ref', provenance: 'content' });
 
-    const health = CollectionReadModel.computeHealth('project:cat-cafe', db);
+    const health = CollectionReadModel.computeHealth('project:agent-studio', db);
     assert.equal(health.orphanedAnchorCount, 2, 'edges pointing to/from non-existent anchors');
   });
 

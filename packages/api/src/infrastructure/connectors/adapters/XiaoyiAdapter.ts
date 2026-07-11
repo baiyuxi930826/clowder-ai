@@ -1,7 +1,7 @@
 /**
  * XiaoYi (小艺) Connector Adapter — OpenClaw A2A over dual-WS.
  *
- * Non-streaming delivery: each cat's complete reply sent via sendReply with
+ * Non-streaming delivery: each agent's complete reply sent via sendReply with
  * append accumulation (first=false, rest=true). No intra-artifact streaming
  * — HAG app breaks with append:true delta updates within the same artifact.
  * Task closure via close frame driven by onDeliveryBatchDone signal.

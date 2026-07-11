@@ -74,7 +74,7 @@ module.exports = {
           7: 'var(--avatar-fallback-7)',
           8: 'var(--avatar-fallback-8)',
         },
-        brand: 'var(--brand-cat-cafe-pink)',
+        brand: 'var(--brand-agent-studio-pink)',
         opus: {
           primary: 'var(--color-opus-primary)',
           light: 'var(--color-opus-light)',
@@ -186,18 +186,18 @@ module.exports = {
           'green-bubble-bg': 'var(--conn-green-bubble-bg)',
           'green-bubble-border': 'var(--conn-green-bubble-border)',
         },
-        cafe: {
+        studio: {
           white: 'var(--color-base-white)',
           black: 'var(--color-base-black)',
-          surface: 'var(--cafe-surface)',
-          'surface-elevated': 'var(--cafe-surface-elevated)',
-          'surface-sunken': 'var(--cafe-surface-sunken)',
-          'surface-canvas': 'var(--cafe-surface-canvas)',
-          accent: 'var(--cafe-accent)',
-          'accent-hover': 'var(--cafe-accent-hover)',
-          crosspost: 'var(--cafe-crosspost)',
-          interactive: 'var(--cafe-interactive)',
-          /* F174 D2b-2: cat callback-auth status dot palette (烁烁 visual review). */
+          surface: 'var(--studio-surface)',
+          'surface-elevated': 'var(--studio-surface-elevated)',
+          'surface-sunken': 'var(--studio-surface-sunken)',
+          'surface-canvas': 'var(--studio-surface-canvas)',
+          accent: 'var(--studio-accent)',
+          'accent-hover': 'var(--studio-accent-hover)',
+          crosspost: 'var(--studio-crosspost)',
+          interactive: 'var(--studio-interactive)',
+          /* F174 D2b-2: agent callback-auth status dot palette (烁烁 visual review). */
           'status-healthy': '#22C55E',
           'status-degraded': '#F59E0B',
           'status-active': '#3B82F6',
@@ -233,10 +233,10 @@ module.exports = {
         },
       },
       textColor: {
-        cafe: {
-          DEFAULT: 'var(--cafe-text)',
-          secondary: 'var(--cafe-text-secondary)',
-          muted: 'var(--cafe-text-muted)',
+        studio: {
+          DEFAULT: 'var(--studio-text)',
+          secondary: 'var(--studio-text-secondary)',
+          muted: 'var(--studio-text-muted)',
         },
         ww: {
           main: 'var(--ww-text-main)',
@@ -245,9 +245,9 @@ module.exports = {
         },
       },
       borderColor: {
-        cafe: {
-          DEFAULT: 'var(--cafe-border)',
-          subtle: 'var(--cafe-border-subtle)',
+        studio: {
+          DEFAULT: 'var(--studio-border)',
+          subtle: 'var(--studio-border-subtle)',
         },
         ww: {
           subtle: 'var(--ww-border-subtle)',
@@ -279,11 +279,11 @@ module.exports = {
           '0%': { opacity: '0', transform: 'translateY(4px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
-        'cat-bounce': {
+        'agent-bounce': {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-3px)' },
         },
-        'cat-shake': {
+        'agent-shake': {
           '0%, 100%': { transform: 'translateX(0)' },
           '20%': { transform: 'translateX(-2px)' },
           '40%': { transform: 'translateX(2px)' },
@@ -334,8 +334,8 @@ module.exports = {
       },
       animation: {
         'fade-in': 'fade-in 0.3s ease-out',
-        'cat-bounce': 'cat-bounce 0.8s ease-in-out infinite',
-        'cat-shake': 'cat-shake 0.4s ease-in-out',
+        'agent-bounce': 'agent-bounce 0.8s ease-in-out infinite',
+        'agent-shake': 'agent-shake 0.4s ease-in-out',
         'toast-in': 'toast-in 0.3s ease-out',
         'toast-out': 'toast-out 0.3s ease-in forwards',
         'token-pulse': 'token-pulse 0.3s ease-out',

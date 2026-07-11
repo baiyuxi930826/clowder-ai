@@ -125,7 +125,7 @@ describe('DirectoryBrowser', () => {
     mockApiFetch.mockReturnValueOnce(
       jsonOk(
         makeBrowseResult(`${HOME}/projects`, [
-          { name: 'cat-cafe', path: `${HOME}/projects/cat-cafe` },
+          { name: 'agent-studio', path: `${HOME}/projects/agent-studio` },
           { name: 'other', path: `${HOME}/projects/other` },
         ]),
       ),
@@ -138,7 +138,7 @@ describe('DirectoryBrowser', () => {
     });
 
     expect(mockApiFetch).toHaveBeenCalledWith(`/api/projects/browse?path=${encodeURIComponent(`${HOME}/projects`)}`);
-    expect(container.textContent).toContain('cat-cafe');
+    expect(container.textContent).toContain('agent-studio');
     expect(container.textContent).toContain('other');
   });
 
@@ -148,18 +148,18 @@ describe('DirectoryBrowser', () => {
     // Start at a deep path
     mockApiFetch.mockReturnValueOnce(
       jsonOk(
-        makeBrowseResult(`${HOME}/projects/cat-cafe`, [
-          { name: 'packages', path: `${HOME}/projects/cat-cafe/packages` },
+        makeBrowseResult(`${HOME}/projects/agent-studio`, [
+          { name: 'packages', path: `${HOME}/projects/agent-studio/packages` },
         ]),
       ),
     );
-    render({ initialPath: `${HOME}/projects/cat-cafe` });
+    render({ initialPath: `${HOME}/projects/agent-studio` });
     await flush();
 
-    // Should show breadcrumb: Home > projects > cat-cafe
+    // Should show breadcrumb: Home > projects > agent-studio
     expect(container.textContent).toContain('Home');
     expect(container.textContent).toContain('projects');
-    expect(container.textContent).toContain('cat-cafe');
+    expect(container.textContent).toContain('agent-studio');
 
     // Click "Home" breadcrumb to go back to home
     mockApiFetch.mockReturnValueOnce(
@@ -189,17 +189,17 @@ describe('DirectoryBrowser', () => {
   it('clicking mid-level breadcrumb navigates to that level', async () => {
     mockApiFetch.mockReturnValueOnce(
       jsonOk(
-        makeBrowseResult(`${HOME}/projects/cat-cafe`, [
-          { name: 'packages', path: `${HOME}/projects/cat-cafe/packages` },
+        makeBrowseResult(`${HOME}/projects/agent-studio`, [
+          { name: 'packages', path: `${HOME}/projects/agent-studio/packages` },
         ]),
       ),
     );
-    render({ initialPath: `${HOME}/projects/cat-cafe` });
+    render({ initialPath: `${HOME}/projects/agent-studio` });
     await flush();
 
     // Click "projects" breadcrumb (mid-level)
     mockApiFetch.mockReturnValueOnce(
-      jsonOk(makeBrowseResult(`${HOME}/projects`, [{ name: 'cat-cafe', path: `${HOME}/projects/cat-cafe` }])),
+      jsonOk(makeBrowseResult(`${HOME}/projects`, [{ name: 'agent-studio', path: `${HOME}/projects/agent-studio` }])),
     );
     const projectsBtn = findButtonByText('projects');
     expect(projectsBtn).toBeTruthy();
@@ -244,11 +244,11 @@ describe('DirectoryBrowser', () => {
   // ── Active project highlight ──────────────────────────
 
   it('highlights the active project directory', async () => {
-    const activePath = `${HOME}/projects/cat-cafe`;
+    const activePath = `${HOME}/projects/agent-studio`;
     mockApiFetch.mockReturnValueOnce(
       jsonOk(
         makeBrowseResult(`${HOME}/projects`, [
-          { name: 'cat-cafe', path: activePath },
+          { name: 'agent-studio', path: activePath },
           { name: 'other', path: `${HOME}/projects/other` },
         ]),
       ),
@@ -285,20 +285,20 @@ describe('DirectoryBrowser', () => {
     const winHome = 'C:\\Users\\test';
     mockApiFetch.mockReturnValueOnce(
       jsonOk({
-        current: `${winHome}\\projects\\cat-cafe`,
-        name: 'cat-cafe',
+        current: `${winHome}\\projects\\agent-studio`,
+        name: 'agent-studio',
         parent: `${winHome}\\projects`,
         homePath: winHome,
-        entries: [{ name: 'src', path: `${winHome}\\projects\\cat-cafe\\src`, isDirectory: true }],
+        entries: [{ name: 'src', path: `${winHome}\\projects\\agent-studio\\src`, isDirectory: true }],
       }),
     );
-    render({ initialPath: `${winHome}\\projects\\cat-cafe` });
+    render({ initialPath: `${winHome}\\projects\\agent-studio` });
     await flush();
 
-    // Breadcrumb should parse correctly: Home > projects > cat-cafe
+    // Breadcrumb should parse correctly: Home > projects > agent-studio
     expect(container.textContent).toContain('Home');
     expect(container.textContent).toContain('projects');
-    expect(container.textContent).toContain('cat-cafe');
+    expect(container.textContent).toContain('agent-studio');
     expect(container.textContent).toContain('src');
   });
 
@@ -337,13 +337,13 @@ describe('DirectoryBrowser', () => {
   it('keeps current listing on browse error and shows error message', async () => {
     // First: successful load
     mockApiFetch.mockReturnValueOnce(
-      jsonOk(makeBrowseResult(`${HOME}/projects`, [{ name: 'cat-cafe', path: `${HOME}/projects/cat-cafe` }])),
+      jsonOk(makeBrowseResult(`${HOME}/projects`, [{ name: 'agent-studio', path: `${HOME}/projects/agent-studio` }])),
     );
     const fns = render({ initialPath: `${HOME}/projects` });
     await flush();
 
     expect(findButtonByText('选择此目录')).toBeTruthy();
-    expect(container.textContent).toContain('cat-cafe');
+    expect(container.textContent).toContain('agent-studio');
 
     // Navigate to a forbidden path
     mockApiFetch.mockReturnValueOnce(jsonFail(403, 'Access denied'));
@@ -361,7 +361,7 @@ describe('DirectoryBrowser', () => {
 
     // Error banner shown AND listing still visible (non-destructive)
     expect(container.textContent).toContain('Access denied');
-    expect(container.textContent).toContain('cat-cafe');
+    expect(container.textContent).toContain('agent-studio');
     // "选择此目录" still works — selects the PREVIOUS valid directory
     const selectBtn = findButtonByText('选择此目录');
     expect(selectBtn).toBeTruthy();

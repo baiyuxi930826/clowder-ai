@@ -55,10 +55,10 @@ export function HistorySearchModal({ onSelect, onClose }: HistorySearchModalProp
   return (
     <div
       data-testid="history-search"
-      className="absolute bottom-full left-0 right-0 mb-1 mx-4 bg-cafe-surface rounded-xl shadow-lg border border-cafe overflow-hidden z-20"
+      className="absolute bottom-full left-0 right-0 mb-1 mx-4 bg-studio-surface rounded-xl shadow-lg border border-studio overflow-hidden z-20"
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-cafe-subtle">
-        <span className="text-xs text-cafe-muted font-mono">Ctrl+R</span>
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-studio-subtle">
+        <span className="text-xs text-studio-muted font-mono">Ctrl+R</span>
         <input
           ref={inputRef}
           value={query}
@@ -67,21 +67,21 @@ export function HistorySearchModal({ onSelect, onClose }: HistorySearchModalProp
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           placeholder="Search history..."
-          className="flex-1 text-sm outline-none bg-transparent placeholder:text-cafe-muted"
+          className="flex-1 text-sm outline-none bg-transparent placeholder:text-studio-muted"
         />
-        <button onClick={onClose} className="text-cafe-muted hover:text-cafe-secondary text-xs">
+        <button onClick={onClose} className="text-studio-muted hover:text-studio-secondary text-xs">
           Esc
         </button>
       </div>
       <div className="max-h-48 overflow-y-auto">
-        {results.length === 0 && <div className="px-3 py-2 text-xs text-cafe-muted">No matches</div>}
+        {results.length === 0 && <div className="px-3 py-2 text-xs text-studio-muted">No matches</div>}
         {results.map((entry, i) => (
           <button
             key={`${i}-${entry}`}
             className={`w-full text-left px-3 py-1.5 text-sm truncate transition-colors ${
               i === selectedIdx
-                ? 'bg-cafe-surface-elevated text-cafe'
-                : 'text-cafe-secondary hover:bg-cafe-surface-elevated'
+                ? 'bg-studio-surface-elevated text-studio'
+                : 'text-studio-secondary hover:bg-studio-surface-elevated'
             }`}
             onMouseEnter={() => setSelectedIdx(i)}
             onMouseDown={(e) => {
@@ -93,7 +93,7 @@ export function HistorySearchModal({ onSelect, onClose }: HistorySearchModalProp
           </button>
         ))}
       </div>
-      <div className="px-3 py-1 text-micro text-cafe-muted border-t border-cafe-subtle">
+      <div className="px-3 py-1 text-micro text-studio-muted border-t border-studio-subtle">
         {'\u2191\u2193 \u9009\u62E9 \u00B7 Enter \u786E\u8BA4 \u00B7 Esc \u5173\u95ED'}
       </div>
     </div>

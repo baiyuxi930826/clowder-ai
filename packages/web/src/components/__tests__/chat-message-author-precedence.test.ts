@@ -18,8 +18,8 @@ vi.mock('@/hooks/useCoCreatorConfig', () => ({
   }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/MarkdownContent', () => ({
   MarkdownContent: ({ content }: { content: string }) => React.createElement('span', null, content),
@@ -54,18 +54,18 @@ describe('ChatMessage author precedence', () => {
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   });
 
-  it('treats catId messages as assistant even if type=user', async () => {
+  it('treats agentId messages as assistant even if type=user', async () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
-    const getCatById = vi.fn((id: string) => {
+    const getAgentById = vi.fn((id: string) => {
       if (id !== 'gpt52') return undefined;
       return {
         id: 'gpt52',
-        displayName: '缅因猫',
+        displayName: 'Owen（验证与审查）',
         nickname: '砚砚',
         variantLabel: 'GPT-5.2',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },
         mentionPatterns: [],
-        breedId: 'maine-coon',
+        roleId: 'code-reviewer',
         clientId: 'openai',
         defaultModel: 'gpt-5.2',
         avatar: '/avatars/gpt52.png',
@@ -77,7 +77,7 @@ describe('ChatMessage author precedence', () => {
     const msg = {
       id: 'm1',
       type: 'user' as const,
-      catId: 'gpt52',
+      agentId: 'gpt52',
       content: 'cross-posted review',
       timestamp: Date.now(),
       contentBlocks: [],
@@ -87,27 +87,27 @@ describe('ChatMessage author precedence', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: msg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
 
     expect(container.textContent).toContain('cross-posted review');
-    expect(container.textContent).toContain('缅因猫（GPT-5.2）');
+    expect(container.textContent).toContain('Owen（验证与审查）（GPT-5.2）');
     expect(container.textContent).not.toContain('co-creator');
   });
 
-  it('does not invent a parenthetical label from catId when variantLabel is absent', async () => {
+  it('does not invent a parenthetical label from agentId when variantLabel is absent', async () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
-    const getCatById = vi.fn((id: string) => {
+    const getAgentById = vi.fn((id: string) => {
       if (id !== 'codex') return undefined;
       return {
         id: 'codex',
-        displayName: '缅因猫',
+        displayName: 'Owen（验证与审查）',
         nickname: '砚砚',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },
         mentionPatterns: [],
-        breedId: 'maine-coon',
+        roleId: 'code-reviewer',
         clientId: 'openai',
         defaultModel: 'gpt-5.5',
         avatar: '/avatars/codex.png',
@@ -119,7 +119,7 @@ describe('ChatMessage author precedence', () => {
     const msg = {
       id: 'm-no-variant',
       type: 'assistant' as const,
-      catId: 'codex',
+      agentId: 'codex',
       content: 'done',
       timestamp: Date.now(),
       contentBlocks: [],
@@ -129,13 +129,13 @@ describe('ChatMessage author precedence', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: msg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });
 
-    expect(container.textContent).toContain('缅因猫');
-    expect(container.textContent).not.toContain('缅因猫（Codex）');
+    expect(container.textContent).toContain('Owen（验证与审查）');
+    expect(container.textContent).not.toContain('Owen（验证与审查）（Codex）');
   });
 
   it('uses configured co-creator name and avatar for plain user messages', async () => {
@@ -152,7 +152,7 @@ describe('ChatMessage author precedence', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: msg as never,
-          getCatById: (() => undefined) as never,
+          getAgentById: (() => undefined) as never,
         }),
       );
     });
@@ -165,16 +165,16 @@ describe('ChatMessage author precedence', () => {
 
   it('hides raw scheduler trigger preview and shows scheduler accent on first reply', async () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
-    const getCatById = vi.fn((id: string) => {
+    const getAgentById = vi.fn((id: string) => {
       if (id !== 'gpt52') return undefined;
       return {
         id: 'gpt52',
-        displayName: '缅因猫',
+        displayName: 'Owen（验证与审查）',
         nickname: '砚砚',
         variantLabel: 'GPT-5.4',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },
         mentionPatterns: [],
-        breedId: 'maine-coon',
+        roleId: 'code-reviewer',
         clientId: 'openai',
         defaultModel: 'gpt-5.4',
         avatar: '/avatars/gpt52.png',
@@ -186,19 +186,19 @@ describe('ChatMessage author precedence', () => {
     const msg = {
       id: 'm-scheduler-reply',
       type: 'assistant' as const,
-      catId: 'gpt52',
+      agentId: 'gpt52',
       content: '该喝水了，去接一杯温水。',
       timestamp: Date.now(),
       contentBlocks: [],
       replyTo: 'scheduler-trigger-1',
-      replyPreview: { senderCatId: 'system', content: '内部 trigger', kind: 'scheduler_trigger' as const },
+      replyPreview: { senderAgentId: 'system', content: '内部 trigger', kind: 'scheduler_trigger' as const },
     };
 
     act(() => {
       root.render(
         React.createElement(ChatMessage, {
           message: msg as never,
-          getCatById: getCatById as never,
+          getAgentById: getAgentById as never,
         }),
       );
     });

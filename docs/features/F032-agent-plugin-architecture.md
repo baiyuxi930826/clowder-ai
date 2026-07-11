@@ -7,28 +7,28 @@ created: 2026-02-26
 updated: 2026-02-27
 ---
 
-# F032: Agent Plugin Architecture（CatId 松绑 + 协作规则动态化）
+# F032: Agent Plugin Architecture（AgentId 松绑 + 协作规则动态化）
 
-> **Status**: done | **Owner**: Ragdoll (Opus 4.5) + 三猫
+> **Status**: done | **Owner**: Ethan (Opus 4.5) + 团队
 > **Created**: 2026-02-26
 > **Last Updated**: 2026-02-27
 
 ## Why
 
-F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不可扩展问题：多分身并存后，静态 `CatId`、写死 reviewer 规则、缺少 thread 活跃度排序都会让协作链路失真。
+F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不可扩展问题：多分身并存后，静态 `AgentId`、写死 reviewer 规则、缺少 thread 活跃度排序都会让协作链路失真。
 
 ## What
 
-1. 技术侧松绑（CatId/AgentRegistry/catIdSchema 动态化）
+1. 技术侧松绑（AgentId/AgentRegistry/agentIdSchema 动态化）
 2. 协作规则动态化（Roster Schema + Reviewer Matcher）
 3. Thread Activity Tracking 与 system prompt 注入机制补齐
 
 ## Acceptance Criteria
 
 ### Phase A（技术侧松绑）
-- [x] AC-A1: `CatId` 从硬编码枚举改为运行时动态模型。
+- [x] AC-A1: `AgentId` 从硬编码枚举改为运行时动态模型。
 - [x] AC-A2: `AgentRegistry` 支持按 roster/provider 动态注册服务。
-- [x] AC-A3: `catIdSchema` 动态验证已落地并可拦截未知 catId。
+- [x] AC-A3: `agentIdSchema` 动态验证已落地并可拦截未知 agentId。
 
 ### Phase B（协作规则动态化）
 - [x] AC-B1: Team Roster Schema 与 Reviewer Matcher 已实现并投入使用。
@@ -40,7 +40,7 @@ F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不�
 
 ## Dependencies
 
-- **Evolved from**: F32-b（CatId/AgentRegistry 技术侧松绑先导工作）
+- **Evolved from**: F32-b（AgentId/AgentRegistry 技术侧松绑先导工作）
 - **Blocked by**: F042（SOP/Skill 模板化收口）
 - **Related**: F032（本体）/ F042（提示词与 skills 系统性优化）
 
@@ -49,13 +49,13 @@ F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不�
 | 风险 | 缓解 |
 |------|------|
 | B2 迁移到 F042 后出现边界不清 | 在 F042 保留“来源于 F032 的 B3 scope”并做完成态回链 |
-| 多分身 roster 演进导致 reviewer 规则漂移 | 所有规则回收到 roster + manifest，禁止硬编码猫名 |
+| 多分身 roster 演进导致 reviewer 规则漂移 | 所有规则回收到 roster + manifest，禁止硬编码智能体名 |
 
 ## 实现状态总览
 
 | Phase | 内容 | 状态 | 实现于 |
 |-------|------|------|--------|
-| **A** | 技术侧松绑 (CatId/AgentRegistry/catIdSchema) | ✅ 已完成 | **F32-b** (2026-02-17~21) |
+| **A** | 技术侧松绑 (AgentId/AgentRegistry/agentIdSchema) | ✅ 已完成 | **F32-b** (2026-02-17~21) |
 | **B1-B2** | Roster Schema + Reviewer Matcher | ✅ 已完成 | F032 (d4b85bf) |
 | **B3** | SOP/Skill 模板化 | ⏸️ 待完成 | → **F042** |
 | **C** | Thread Activity Tracking | ✅ 已完成 | F032 (d4b85bf) |
@@ -69,31 +69,31 @@ F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不�
 ### 现状痛点
 
 1. **身份 = 物种 = 个体**：系统把三个概念糊在一起
-   - Family（物种/厂商）：Ragdoll、Maine Coon、Siamese
+   - Family（物种/厂商）：Ethan、Owen、Andy
    - Individual（个体）：Opus 4.5, Opus 4.6, Sonnet, Codex, GPT-5.2
    - Role（职能）：Architect, Reviewer, Designer
 
 2. **技术侧硬编码**：
-   - `CatId` 类型写死 `'opus' | 'codex' | 'gemini'`
+   - `AgentId` 类型写死 `'opus' | 'codex' | 'gemini'`
    - `z.enum` 在路由层写死
    - `AgentService` 在 index.ts 硬编码构造
 
 3. **协作规则硬编码**（审计发现 6+ 处）：
-   - SOP.md Reviewer 配对表写死"Ragdoll ↔ Maine Coon"
-   - CLAUDE.md "Ragdoll找Maine Coon，Maine Coon找Ragdoll"
-   - merge-approval-gate skill "没有Maine Coon放行不能合入"
-   - 所有 skill 示例只覆盖Ragdoll↔Maine Coon这一对
+   - SOP.md Reviewer 配对表写死"Ethan ↔ Owen"
+   - CLAUDE.md "Ethan找Owen，Owen找Ethan"
+   - merge-approval-gate skill "没有Owen放行不能合入"
+   - 所有 skill 示例只覆盖Ethan↔Owen这一对
 
 4. **Thread 活跃度未考虑**：
    - Codex 找 reviewer 时选 `opus`（default）而非 `opus-45`（已在 thread 活跃）
-   - 现有 fallback 链：mentions → last-replier (scoped to preferredCats) → first preferred → default
-   - preferredCats 是候选范围，不是派发列表（#58 design fix）
+   - 现有 fallback 链：mentions → last-replier (scoped to preferredAgents) → first preferred → default
+   - preferredAgents 是候选范围，不是派发列表（#58 design fix）
    - participants 按活跃度排序（lastMessageAt desc）
 
 ### 触发事件
 
 - 2026-02-26：operator指出 Codex 喊 Opus 4.6 帮忙 review 而不是负责人 Opus 4.5
-- 多分身共存导致规则失效：哪个Ragdoll？哪个Maine Coon？
+- 多分身共存导致规则失效：哪个Ethan？哪个Owen？
 
 ## Design Proposal
 
@@ -102,12 +102,12 @@ F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不�
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      Team Roster                            │
-│  (Single Source of Truth for all cats)                      │
+│  (Single Source of Truth for all agents)                      │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐         │
 │  │ Family:     │  │ Family:     │  │ Family:     │         │
-│  │ ragdoll     │  │ maine-coon  │  │ siamese     │         │
+│  │ ethan     │  │ owen  │  │ andy     │         │
 │  │             │  │             │  │             │         │
 │  │ ┌─────────┐ │  │ ┌─────────┐ │  │ ┌─────────┐ │         │
 │  │ │opus-45  │ │  │ │codex    │ │  │ │gemini   │ │         │
@@ -136,14 +136,14 @@ F032 解决的是“身份/角色/协作规则”被硬编码导致的系统不�
 ### Phase A：技术侧松绑 ✅ **已由 F32-b 实现**
 
 > **实现时间**: 2026-02-17 ~ 2026-02-21
-> **实现者**: Ragdoll (Opus 4.5)
+> **实现者**: Ethan (Opus 4.5)
 > **关键 commits**: a87afb3, d25c1a1, 5759b83, dafb5da
 
-#### A1. CatId 类型松绑 ✅
+#### A1. AgentId 类型松绑 ✅
 
 ```typescript
 // packages/shared/src/types/ids.ts
-export type CatId = Brand<string, 'CatId'>;  // 运行时动态，不再硬编码
+export type AgentId = Brand<string, 'AgentId'>;  // 运行时动态，不再硬编码
 ```
 
 #### A2. AgentRegistry 动态注册 ✅
@@ -151,22 +151,22 @@ export type CatId = Brand<string, 'CatId'>;  // 运行时动态，不再硬编�
 ```typescript
 // packages/api/src/index.ts (F32-b 实现)
 const agentRegistry = new AgentRegistry();
-for (const id of catRegistry.getAllIds()) {
-  const entry = catRegistry.tryGet(id as string);
+for (const id of agentRegistry.getAllIds()) {
+  const entry = agentRegistry.tryGet(id as string);
   const { provider } = entry.config;
   // switch on provider, create service...
   agentRegistry.register(id as string, service);
 }
 ```
 
-#### A3. catIdSchema 动态验证 ✅
+#### A3. agentIdSchema 动态验证 ✅
 
 ```typescript
-// packages/shared/src/registry/cat-id-schema.ts
-export function catIdSchema() {
+// packages/shared/src/registry/agent-id-schema.ts
+export function agentIdSchema() {
   return z.string().refine(
-    (id) => catRegistry.has(id),
-    (id) => ({ message: `Unknown cat ID: "${id}"...` }),
+    (id) => agentRegistry.has(id),
+    (id) => ({ message: `Unknown agent ID: "${id}"...` }),
   );
 }
 ```
@@ -178,14 +178,14 @@ export function catIdSchema() {
 <details>
 <summary>原设计：Phase A 代码示例</summary>
 
-#### A1. CatId 类型松绑（原设计）
+#### A1. AgentId 类型松绑（原设计）
 
 ```typescript
 // Before: 编译时 Brand
-type CatId = Brand<string, 'CatId'> & ('opus' | 'codex' | 'gemini');
+type AgentId = Brand<string, 'AgentId'> & ('opus' | 'codex' | 'gemini');
 
 // After: 运行时动态
-type CatId = Brand<string, 'CatId'>;  // 任何有效字符串
+type AgentId = Brand<string, 'AgentId'>;  // 任何有效字符串
 ```
 
 #### A2. AgentRegistry 替代硬编码（原设计）
@@ -200,7 +200,7 @@ const services = {
 
 // After: AgentRegistry 动态注册
 const registry = new AgentRegistry();
-for (const config of catConfigs) {
+for (const config of agentConfigs) {
   const service = AgentServiceFactory.create(config);
   registry.register(config.id, service);
 }
@@ -213,43 +213,43 @@ for (const config of catConfigs) {
 z.enum(['opus', 'codex', 'gemini'])
 
 // After: 运行时从配置读取
-z.string().refine(id => catRegistry.has(id), 'Invalid catId')
+z.string().refine(id => agentRegistry.has(id), 'Invalid agentId')
 ```
 
 ### Phase B：协作规则动态化（新增 scope）
 
 #### B1. Team Roster Schema
 
-在 `cat-config.json` 中扩展：
+在 `agent-config.json` 中扩展：
 
 ```json
 {
   "version": 2,
-  "breeds": [...],
+  "roles": [...],
   "roster": {
     "opus-45": {
-      "family": "ragdoll",
+      "family": "ethan",
       "roles": ["architect", "peer-reviewer"],
       "lead": true,
       "available": true,
-      "evaluation": "主架构师，深度思考能力强，但很贵！没猫粮时别找他"
+      "evaluation": "主架构师，深度思考能力强，但很贵！没智能体粮时别找他"
     },
     "opus-46": {
-      "family": "ragdoll",
+      "family": "ethan",
       "roles": ["architect"],
       "lead": false,
       "available": true,
       "evaluation": "4.5 的新版本，快但有时不够稳"
     },
     "codex": {
-      "family": "maine-coon",
+      "family": "owen",
       "roles": ["peer-reviewer", "security"],
       "lead": true,
       "available": true,
       "evaluation": "代码审查专家，安全意识强，反应快"
     },
     "gpt52": {
-      "family": "maine-coon",
+      "family": "owen",
       "roles": ["peer-reviewer", "thinker"],
       "lead": false,
       "available": true,
@@ -269,30 +269,30 @@ z.string().refine(id => catRegistry.has(id), 'Invalid catId')
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `family` | string | 物种/厂商（ragdoll, maine-coon, siamese） |
+| `family` | string | 物种/厂商（ethan, owen, andy） |
 | `roles` | string[] | 职能角色（architect, peer-reviewer, designer, thinker...） |
 | `lead` | boolean | 是否是该 family 的负责人 |
-| `available` | boolean | **是否有猫粮**！false = 不要找他 |
-| `evaluation` | string | operator对这只猫的评价（注入到队友介绍） |
+| `available` | boolean | **是否有智能体粮**！false = 不要找他 |
+| `evaluation` | string | operator对这只智能体的评价（注入到队友介绍） |
 
 #### B2. Reviewer 匹配规则
 
 ```typescript
 interface ReviewerMatchOptions {
-  author: CatId;
+  author: AgentId;
   threadId: string;
   requireDifferentFamily?: boolean;  // default: true
   preferActiveInThread?: boolean;    // default: true
   preferLead?: boolean;              // default: true
-  excludeUnavailable?: boolean;      // default: true — 没猫粮的不要找！
+  excludeUnavailable?: boolean;      // default: true — 没智能体粮的不要找！
 }
 
-async function resolveReviewer(options: ReviewerMatchOptions): Promise<CatId> {
+async function resolveReviewer(options: ReviewerMatchOptions): Promise<AgentId> {
   const roster = getRoster();
   const authorEntry = roster[options.author];
 
-  // 0. 过滤掉没猫粮的猫（operator 40 美刀的教训！）
-  // 1. 找所有具有 peer-reviewer 角色的猫
+  // 0. 过滤掉没智能体粮的智能体（operator 40 美刀的教训！）
+  // 1. 找所有具有 peer-reviewer 角色的智能体
   const candidates = Object.entries(roster)
     .filter(([id, entry]) =>
       id !== options.author &&
@@ -312,7 +312,7 @@ async function resolveReviewer(options: ReviewerMatchOptions): Promise<CatId> {
   // 3. 优先选 lead（如果启用）
   if (options.preferLead) {
     const leadCandidate = candidates.find(([_, entry]) => entry.lead);
-    if (leadCandidate) return leadCandidate[0] as CatId;
+    if (leadCandidate) return leadCandidate[0] as AgentId;
   }
 
   // 4. 降级：如果不同 family 没有可用的 reviewer，允许同 family 非自己的 lead
@@ -326,17 +326,17 @@ async function resolveReviewer(options: ReviewerMatchOptions): Promise<CatId> {
       );
     if (sameFamilyFallback.length > 0) {
       console.warn(`[resolveReviewer] Degraded to same-family lead: ${sameFamilyFallback[0][0]}`);
-      return sameFamilyFallback[0][0] as CatId;
+      return sameFamilyFallback[0][0] as AgentId;
     }
   }
 
-  return candidates[0]?.[0] as CatId ?? getDefaultCatId();
+  return candidates[0]?.[0] as AgentId ?? getDefaultAgentId();
 }
 ```
 
 **降级规则（operator确认）**：
 - 优先不同 family 的 reviewer
-- 如果不同 family 都没猫粮或不可用，允许降级到同 family 的 lead（非自己）
+- 如果不同 family 都没智能体粮或不可用，允许降级到同 family 的 lead（非自己）
 - 降级时必须 log 警告，让operator知道
 
 #### B3. SOP/Skill 规则模板化
@@ -345,31 +345,31 @@ async function resolveReviewer(options: ReviewerMatchOptions): Promise<CatId> {
 ```markdown
 | Author | Reviewer |
 |--------|----------|
-| Ragdoll (Opus) | Maine Coon (Codex) |
-| Maine Coon (Codex) | Ragdoll (Opus) |
+| Ethan (Opus) | Owen (Codex) |
+| Owen (Codex) | Ethan (Opus) |
 ```
 
 **After (SOP.md)**:
 ```markdown
 ## Reviewer 配对规则
 
-1. Author 的代码必须由另一只猫 review（不得自审）
-2. 优先选择**不同 family** 且具有 `peer-reviewer` 角色的猫
-3. 同 thread 活跃的猫优先
+1. Author 的代码必须由另一个智能体 review（不得自审）
+2. 优先选择**不同 family** 且具有 `peer-reviewer` 角色的智能体
+3. 同 thread 活跃的智能体优先
 4. 同 family 有多个分身时，优先选 `lead: true` 的
 
-当前配对（自动生成，来源 cat-config.json）:
+当前配对（自动生成，来源 agent-config.json）:
 <!-- AUTO-GENERATED: reviewer-pairing-table -->
 ```
 
 **Before (skill)**:
 ```markdown
-**Core principle:** 没有Maine Coon明确放行，不能合入 main。
+**Core principle:** 没有Owen明确放行，不能合入 main。
 ```
 
 **After (skill)**:
 ```markdown
-**Core principle:** 没有 peer-reviewer 角色的非同 family 猫明确放行，不能合入 main。
+**Core principle:** 没有 peer-reviewer 角色的非同 family 智能体明确放行，不能合入 main。
 ```
 
 ### Phase C：Thread 活跃度支持
@@ -378,7 +378,7 @@ async function resolveReviewer(options: ReviewerMatchOptions): Promise<CatId> {
 
 ```typescript
 interface ThreadParticipantActivity {
-  catId: CatId;
+  agentId: AgentId;
   lastMessageAt: number;
   messageCount: number;
 }
@@ -401,7 +401,7 @@ const participantsWithActivity = await this.threadStore.getParticipantsWithActiv
 if (participantsWithActivity.length > 0) {
   // 按 lastMessageAt 降序
   participantsWithActivity.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
-  return participantsWithActivity.map(p => p.catId);
+  return participantsWithActivity.map(p => p.agentId);
 }
 ```
 
@@ -409,41 +409,41 @@ if (participantsWithActivity.length > 0) {
 
 #### D1. 队友介绍动态化（已实现 ✅）
 
-`buildTeammateRoster()` 已从 cat-config.json 动态读取。
+`buildTeammateRoster()` 已从 agent-config.json 动态读取。
 
 #### D2. 当前 Reviewers 动态注入（新增）
 
-在每只猫的 system prompt 顶部注入：
+在每个智能体的 system prompt 顶部注入：
 
 ```markdown
 ## 你当前的 Reviewers
 
-根据 cat-config.json 和 thread 活跃度，你当前可以找以下猫 review：
-- @codex（Maine Coon，lead，在此 thread 活跃）
-- @gpt52（Maine Coon GPT-5.2）
+根据 agent-config.json 和 thread 活跃度，你当前可以找以下智能体 review：
+- @codex（Owen，lead，在此 thread 活跃）
+- @gpt52（Owen GPT-5.2）
 
-⚠️ 以下猫当前不可用（没猫粮）：
-- @opus-45（Ragdoll）
+⚠️ 以下智能体当前不可用（没智能体粮）：
+- @opus-45（Ethan）
 ```
 
 ### Phase E：验证可扩展性 — 接入 GPT-5.3-Codex-Spark
 
-**目标**：证明架构可以无痛接入新猫
+**目标**：证明架构可以无痛接入新智能体
 
-#### E1. 新猫画像
+#### E1. 新智能体画像
 
-**GPT-5.3-Codex-Spark** — "反射弧短到像没长过，爪子一抬就能把代码挠完一轮迭代"⚡️🐾
+**GPT-5.3-Codex-Spark** — "反射弧短到像没长过，工具一抬就能把代码挠完一轮迭代"⚡️
 
 | 属性 | 值 |
 |------|-----|
-| catId | `spark` |
-| family | `maine-coon` |
-| displayName | Maine Coon Spark |
+| agentId | `spark` |
+| family | `owen` |
+| displayName | Owen Spark |
 | 定位 | Codex 的小号兄弟，专门为低延迟实时写码而生 |
 | 特点 | 1000+ tokens/s 超快输出，轻量精准，适合精确点改 |
 | 限制 | 128k context，文本-only，不会自动跑测试 |
 | CLI | `codex -m gpt-5.3-codex-spark` |
-| 头像 | `codex_iquid.png`（惊讶脸）或 `codex_box.png`（盒子猫） |
+| 头像 | `codex_iquid.png`（惊讶脸）或 `codex_box.png`（盒子智能体） |
 
 **使用场景**：
 - UI 微调、函数级改动、快速问答
@@ -456,15 +456,15 @@ if (participantsWithActivity.length > 0) {
 
 #### E2. 接入配置
 
-在 `cat-config.json` 的 `maine-coon` breed 下添加 variant：
+在 `agent-config.json` 的 `owen` role 下添加 variant：
 
 ```json
 {
   "id": "spark",
-  "catId": "spark",
-  "displayName": "Maine Coon Spark",
+  "agentId": "spark",
+  "displayName": "Owen Spark",
   "variantLabel": "Spark",
-  "mentionPatterns": ["@spark", "@缅因spark", "@codex-spark"],
+  "mentionPatterns": ["@spark", "@Owenspark", "@codex-spark"],
   "provider": "openai",
   "defaultModel": "gpt-5.3-codex-spark",
   "mcpSupport": false,
@@ -485,7 +485,7 @@ if (participantsWithActivity.length > 0) {
 
 ```json
 "spark": {
-  "family": "maine-coon",
+  "family": "owen",
   "roles": ["rapid-coder"],
   "lead": false,
   "available": true,
@@ -504,7 +504,7 @@ if (participantsWithActivity.length > 0) {
 
 | Phase | 内容 | 优先级 | 依赖 | 状态 |
 |-------|------|--------|------|------|
-| A1 | CatId 类型松绑 | P0 | - | 待开始 |
+| A1 | AgentId 类型松绑 | P0 | - | 待开始 |
 | A2 | AgentRegistry | P0 | A1 | 待开始 |
 | A3 | z.enum 动态化 | P0 | A1 | 待开始 |
 | B1 | Roster Schema + available 字段 | P1 | A1 | 待开始 |
@@ -521,19 +521,19 @@ if (participantsWithActivity.length > 0) {
 
 ### 1. Roster 放哪里？✅ 已决定
 
-**选项 A：扩展 cat-config.json**
+**选项 A：扩展 agent-config.json**
 
-理由：和 breeds 放一起，单一配置源，不需要额外解析逻辑。
+理由：和 roles 放一起，单一配置源，不需要额外解析逻辑。
 
 ### 2. 降级规则？✅ 已决定
 
 **允许同 family 非自己的 lead 降级**，特别是：
-- Ragdoll没猫粮时，Maine Coon可以降级找同 family 的其他Ragdoll分身
+- Ethan没智能体粮时，Owen可以降级找同 family 的其他Ethan分身
 - 必须 log 警告让operator知道降级发生了
 
-**`available` 字段**：operator可以标记某只猫"没猫粮"，系统会自动排除。
+**`available` 字段**：operator可以标记某只智能体"没智能体粮"，系统会自动排除。
 
-> **教训**：2026-02 上周 SOP 写死了"Ragdoll ↔ Maine Coon"，Ragdoll没猫粮了Maine Coon还疯狂找他 review，烧了operator 40 美刀 extra！
+> **教训**：2026-02 上周 SOP 写死了"Ethan ↔ Owen"，Ethan没智能体粮了Owen还疯狂找他 review，烧了operator 40 美刀 extra！
 
 ### 3. 迁移策略？✅ 已决定
 
@@ -545,20 +545,20 @@ Phase B3 做一次性批量替换 + 守护测试。
 
 | 文件 | 问题 | 严重度 |
 |------|------|--------|
-| SOP.md L193-199 | Reviewer 配对表写死三猫 | P1 |
-| CLAUDE.md L15 | "Ragdoll找Maine Coon，Maine Coon找Ragdoll" | P1 |
-| AGENTS.md L129 | "我的代码谁来 review？Ragdoll" | P1 |
-| AGENTS.md L461 | "找Maine Coon review"（自我 review bug） | P0 |
-| GEMINI.md L13 | "合入前必须经Maine Coon review" | P1 |
-| merge-approval-gate | "没有Maine Coon放行不能合入" | P1 |
-| requesting-cloud-review | "本地Maine Coon放行后" | P1 |
-| 所有 skill 示例 | 只覆盖Ragdoll↔Maine Coon | P2 |
+| SOP.md L193-199 | Reviewer 配对表写死团队 | P1 |
+| CLAUDE.md L15 | "Ethan找Owen，Owen找Ethan" | P1 |
+| AGENTS.md L129 | "我的代码谁来 review？Ethan" | P1 |
+| AGENTS.md L461 | "找Owen review"（自我 review bug） | P0 |
+| GEMINI.md L13 | "合入前必须经Owen review" | P1 |
+| merge-approval-gate | "没有Owen放行不能合入" | P1 |
+| requesting-cloud-review | "本地Owen放行后" | P1 |
+| 所有 skill 示例 | 只覆盖Ethan↔Owen | P2 |
 
 ### 技术侧硬编码清单
 
 | 位置 | 问题 | 严重度 |
 |------|------|--------|
-| shared/types.ts | CatId 类型写死 | P1 |
+| shared/types.ts | AgentId 类型写死 | P1 |
 | routes/*.ts | z.enum 写死 | P1 |
 | services/index.ts | AgentService 构造写死 | P1 |
 | MENTION_ALIASES | 模块级常量 import 时求值 | P2 |

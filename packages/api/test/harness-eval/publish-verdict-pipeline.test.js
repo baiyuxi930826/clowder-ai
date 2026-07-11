@@ -52,7 +52,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         async publishOnIsolatedWorktree(opts) {
           const stageResult = await opts.stage(isolatedWorktree);
           stageCalls.push({ branchName: opts.branchName, sourceBase: opts.sourceBase, stageResult });
-          return { commitSha: 'sha1234567890', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9999' };
+          return { commitSha: 'sha1234567890', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9999' };
         },
       };
       const mockGenerator = async (packet, sourceRefs, deps) => {
@@ -73,14 +73,14 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'vhp-h2-test', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
         },
       );
 
       assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
       assert.equal(result.commitSha, 'sha1234567890');
-      assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9999');
+      assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/clowder-ai/pull/9999');
       // 砚砚 R13 P2 cloud: response paths must be repo-relative (deterministic from
       // packet.id), NOT the temp-worktree absolute paths the publisher just removed.
       // If anyone reverts to returning artifact.verdictPath, this assertion breaks.
@@ -96,7 +96,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
       const stage = stageCalls[0].stageResult;
       assert.equal(stage.paths.length, 2); // verdictPath + bundleDir
       assert.match(stage.commitMessage, /verdict\(eval:a2a\): vhp-h2-test/);
-      assert.match(stage.commitMessage, /published via cat_cafe_publish_verdict MCP/);
+      assert.match(stage.commitMessage, /published via agent_studio_publish_verdict MCP/);
       assert.match(stage.prTitle, /verdict\(eval:a2a\)/);
     });
 
@@ -120,7 +120,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -151,7 +151,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -185,7 +185,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'dup', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -231,7 +231,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'stale-test', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
         },
       );

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/services/tts-server.sh
-# Start local TTS server for Clowder AI voice output.
+# Start local TTS server for Baiyuxi Agent Studio voice output.
 #
 # Usage:
 #   ./scripts/services/tts-server.sh                                  # default: qwen3-clone + Qwen3-TTS Base
@@ -12,14 +12,14 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ -- bash parameter expansion doesnt tilde-expand
 # (codex P2 3264135134; matches python-resolve.sh install-time fix).
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 export PYTHONUNBUFFERED="${PYTHONUNBUFFERED:-1}"
 echo "[start] wrapper entered: service=mlx-tts script=$0"
 
@@ -27,7 +27,7 @@ echo "[start] wrapper entered: service=mlx-tts script=$0"
 source "$SCRIPT_DIR/proxy-env.sh"
 normalize_socks_proxy_env
 
-VENV_DIR="${CAT_CAFE_HOME}/tts-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/tts-venv"
 MODEL="${TTS_MODEL:-${1:-}}"
 API_SCRIPT="$SCRIPT_DIR/tts-api.py"
 if [ -z "$MODEL" ]; then
@@ -81,7 +81,7 @@ case "$PROVIDER" in
     export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
     ;;
 esac
-echo "[start] resolved runtime: CAT_CAFE_HOME=$CAT_CAFE_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
+echo "[start] resolved runtime: AGENT_STUDIO_HOME=$AGENT_STUDIO_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
 source "$VENV_DIR/bin/activate"
 
 echo "Starting TTS server: provider=$PROVIDER, model=$MODEL, port=$PORT"

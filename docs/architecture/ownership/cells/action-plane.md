@@ -32,16 +32,16 @@ ADR-029 owns the external tool integration strategy: typed `ActionService` is th
 
 ## Extend By
 
-- Add a typed `ActionService` method as the stable programming interface before exposing a new operation to cats or Hub.
+- Add a typed `ActionService` method as the stable programming interface before exposing a new operation to agents or Hub.
 - Use `CliExecutor`, direct `execFile`, SDK, or API client according to ADR-029 backend rules.
-- Expose through callback routes for local cats, direct imports for Hub internals, and MCP only when cross-process callers truly need it.
+- Expose through callback routes for local agents, direct imports for Hub internals, and MCP only when cross-process callers truly need it.
 - Keep permissions, audit, dry-run, idempotency, and error normalization inside the service boundary.
 
 ## Do NOT Unify With
 
 - Do not put enterprise operations into F088 connector adapters. Transport Plane moves messages; Action Plane mutates external resources.
 - Do not create an MCP wrapper only for governance or capability discovery. Governance belongs in `ActionService`; vendor CLI/help and skills provide discovery.
-- Do not let cats bypass ActionService by shelling out directly when a service route exists; that loses audit and permission boundaries.
+- Do not let agents bypass ActionService by shelling out directly when a service route exists; that loses audit and permission boundaries.
 - Do not generalize a common ActionService interface before two concrete services prove the shared shape.
 
 ## Static Scan Hints

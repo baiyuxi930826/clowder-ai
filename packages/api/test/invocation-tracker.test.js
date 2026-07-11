@@ -1,17 +1,17 @@
 /**
  * InvocationTracker (SlotTracker) Tests
  *
- * F108 Phase A Task 1: per-thread-per-cat isolation
- * AC-A1: Two different cats in same thread can have concurrent invocations
- * AC-A3: Same cat in same thread still serializes (aborts previous)
+ * F108 Phase A Task 1: per-thread-per-agent isolation
+ * AC-A1: Two different agents in same thread can have concurrent invocations
+ * AC-A3: Same agent in same thread still serializes (aborts previous)
  *
- * Also covers existing userId auth + catId tracking (updated to slot-aware API).
+ * Also covers existing userId auth + agentId tracking (updated to slot-aware API).
  */
 
 import assert from 'node:assert/strict';
 import { describe, it, it as test } from 'node:test';
 
-const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
 // --- Existing behavior (updated to slot-aware API) ---
 
@@ -48,37 +48,37 @@ describe('InvocationTracker userId auth (slot-aware)', () => {
   });
 });
 
-describe('InvocationTracker catId tracking (slot-aware)', () => {
-  it('start with catIds stores them, cancel returns them', () => {
+describe('InvocationTracker agentId tracking (slot-aware)', () => {
+  it('start with agentIds stores them, cancel returns them', () => {
     const tracker = new InvocationTracker();
     tracker.start('thread-1', 'opus', 'alice', ['opus', 'gemini']);
     const result = tracker.cancel('thread-1', 'opus', 'alice');
     assert.equal(result.cancelled, true);
-    assert.deepEqual(result.catIds, ['opus', 'gemini']);
+    assert.deepEqual(result.agentIds, ['opus', 'gemini']);
   });
 
-  it('start without catIds defaults to empty array', () => {
+  it('start without agentIds defaults to empty array', () => {
     const tracker = new InvocationTracker();
     tracker.start('thread-1', 'opus', 'alice');
     const result = tracker.cancel('thread-1', 'opus', 'alice');
     assert.equal(result.cancelled, true);
-    assert.deepEqual(result.catIds, []);
+    assert.deepEqual(result.agentIds, []);
   });
 
-  it('cancel non-existent slot returns empty catIds', () => {
+  it('cancel non-existent slot returns empty agentIds', () => {
     const tracker = new InvocationTracker();
     const result = tracker.cancel('thread-missing', 'opus');
     assert.equal(result.cancelled, false);
-    assert.deepEqual(result.catIds, []);
+    assert.deepEqual(result.agentIds, []);
   });
 
-  it('same cat new start in same thread overwrites previous catIds', () => {
+  it('same agent new start in same thread overwrites previous agentIds', () => {
     const tracker = new InvocationTracker();
     tracker.start('thread-1', 'opus', 'alice', ['opus']);
     tracker.start('thread-1', 'opus', 'bob', ['gemini', 'codex']);
     const result = tracker.cancel('thread-1', 'opus', 'bob');
     assert.equal(result.cancelled, true);
-    assert.deepEqual(result.catIds, ['gemini', 'codex']);
+    assert.deepEqual(result.agentIds, ['gemini', 'codex']);
   });
 });
 
@@ -115,8 +115,8 @@ describe('InvocationTracker preempt reason', () => {
 
 // --- New slot-aware behavior (F108 AC-A1, AC-A3) ---
 
-describe('SlotTracker: per-thread-per-cat isolation', () => {
-  it('two different cats in same thread can have concurrent invocations (AC-A1)', () => {
+describe('SlotTracker: per-thread-per-agent isolation', () => {
+  it('two different agents in same thread can have concurrent invocations (AC-A1)', () => {
     const tracker = new InvocationTracker();
     const ctrl1 = tracker.start('t1', 'opus', 'user1', ['opus']);
     const ctrl2 = tracker.start('t1', 'codex', 'user1', ['codex']);
@@ -127,7 +127,7 @@ describe('SlotTracker: per-thread-per-cat isolation', () => {
     assert.equal(tracker.has('t1'), true, 'thread-level has() with any slot active');
   });
 
-  it('same cat in same thread aborts previous invocation (AC-A3)', () => {
+  it('same agent in same thread aborts previous invocation (AC-A3)', () => {
     const tracker = new InvocationTracker();
     const ctrl1 = tracker.start('t1', 'opus', 'user1', ['opus']);
     const ctrl2 = tracker.start('t1', 'opus', 'user1', ['opus']);
@@ -154,13 +154,13 @@ describe('SlotTracker: per-thread-per-cat isolation', () => {
     assert.equal(tracker.has('t1'), false, 'no slots remain');
   });
 
-  it('getActiveSlots returns {catId, startedAt} for all active slots', () => {
+  it('getActiveSlots returns {agentId, startedAt} for all active slots', () => {
     const tracker = new InvocationTracker();
     tracker.start('t1', 'opus', 'user1', ['opus']);
     tracker.start('t1', 'codex', 'user1', ['codex']);
     const slots = tracker.getActiveSlots('t1');
-    const catIds = slots.map((s) => s.catId).sort();
-    assert.deepEqual(catIds, ['codex', 'opus']);
+    const agentIds = slots.map((s) => s.agentId).sort();
+    assert.deepEqual(agentIds, ['codex', 'opus']);
     for (const slot of slots) {
       assert.equal(typeof slot.startedAt, 'number');
       assert.ok(slot.startedAt > 0, 'startedAt should be positive epoch ms');
@@ -197,7 +197,7 @@ describe('SlotTracker: per-thread-per-cat isolation', () => {
     assert.equal(tracker.getUserId('t1', 'codex'), 'bob');
   });
 
-  it('has(threadId) without catId returns true if any slot active', () => {
+  it('has(threadId) without agentId returns true if any slot active', () => {
     const tracker = new InvocationTracker();
     assert.equal(tracker.has('t1'), false);
     tracker.start('t1', 'opus', 'user1', ['opus']);
@@ -235,12 +235,12 @@ describe('SlotTracker: per-thread-per-cat isolation', () => {
     assert.equal(tracker.has('t2', 'opus'), true);
   });
 
-  it('getCatIds returns target cats for specific slot', () => {
+  it('getAgentIds returns target agents for specific slot', () => {
     const tracker = new InvocationTracker();
     tracker.start('t1', 'opus', 'user1', ['opus', 'gemini']);
     tracker.start('t1', 'codex', 'user1', ['codex']);
-    assert.deepEqual(tracker.getCatIds('t1', 'opus'), ['opus', 'gemini']);
-    assert.deepEqual(tracker.getCatIds('t1', 'codex'), ['codex']);
+    assert.deepEqual(tracker.getAgentIds('t1', 'opus'), ['opus', 'gemini']);
+    assert.deepEqual(tracker.getAgentIds('t1', 'codex'), ['codex']);
   });
 
   // F122 Phase A.1: tryStartThread — non-preemptive thread-level busy gate
@@ -269,10 +269,10 @@ describe('SlotTracker: per-thread-per-cat isolation', () => {
   });
 });
 
-// --- Multi-cat startAll / completeAll / startedAt (Bug fix: concurrent multi-cat display) ---
+// --- Multi-agent startAll / completeAll / startedAt (Bug fix: concurrent multi-agent display) ---
 
-describe('InvocationTracker: startAll registers all target cats', () => {
-  it('startAll creates slots for all catIds with shared controller', () => {
+describe('InvocationTracker: startAll registers all target agents', () => {
+  it('startAll creates slots for all agentIds with shared controller', () => {
     const tracker = new InvocationTracker();
     const controller = tracker.startAll('t1', ['opus', 'codex'], 'user1');
     assert.equal(tracker.has('t1', 'opus'), true);
@@ -281,7 +281,7 @@ describe('InvocationTracker: startAll registers all target cats', () => {
     assert.equal(controller.signal.aborted, false);
   });
 
-  it('startAll preempts existing slots for same catId', () => {
+  it('startAll preempts existing slots for same agentId', () => {
     const tracker = new InvocationTracker();
     const old = tracker.start('t1', 'opus', 'user1', ['opus']);
     tracker.startAll('t1', ['opus', 'codex'], 'user1');
@@ -298,7 +298,7 @@ describe('InvocationTracker: startAll registers all target cats', () => {
     guard.release();
   });
 
-  it('completeAll removes all target cat slots', () => {
+  it('completeAll removes all target agent slots', () => {
     const tracker = new InvocationTracker();
     const controller = tracker.startAll('t1', ['opus', 'codex', 'gemini'], 'user1');
     tracker.completeAll('t1', ['opus', 'codex', 'gemini'], controller);
@@ -308,12 +308,12 @@ describe('InvocationTracker: startAll registers all target cats', () => {
   it('completeAll matches all batch slots via batchController', () => {
     const tracker = new InvocationTracker();
     const batchController = tracker.startAll('t1', ['opus', 'codex'], 'user1');
-    // F-parallel-cancel: batchController is INDEPENDENT from per-cat controllers — complete() of a
-    // single slot needs that cat's own controller (getController), not the batch controller.
+    // F-parallel-cancel: batchController is INDEPENDENT from per-agent controllers — complete() of a
+    // single slot needs that agent's own controller (getController), not the batch controller.
     tracker.complete('t1', 'opus', tracker.getController('t1', 'opus'));
     assert.equal(tracker.has('t1', 'opus'), false);
     assert.equal(tracker.has('t1', 'codex'), true);
-    // complete() with the batch controller does NOT match a per-cat slot
+    // complete() with the batch controller does NOT match a per-agent slot
     tracker.complete('t1', 'codex', batchController);
     assert.equal(tracker.has('t1', 'codex'), true, 'individual complete must not match the batch controller');
     // completeAll matches all batch slots via batchController
@@ -321,14 +321,14 @@ describe('InvocationTracker: startAll registers all target cats', () => {
     assert.equal(tracker.has('t1'), false);
   });
 
-  it('completeSlot releases one finished cat from a batch via batchController', () => {
+  it('completeSlot releases one finished agent from a batch via batchController', () => {
     const tracker = new InvocationTracker();
     const controller = tracker.startAll('t1', ['opus', 'codex'], 'user1');
 
     tracker.completeSlot('t1', 'opus', controller);
 
-    assert.equal(tracker.has('t1', 'opus'), false, 'finished cat should be released immediately');
-    assert.equal(tracker.has('t1', 'codex'), true, 'still-running cat must keep its slot');
+    assert.equal(tracker.has('t1', 'opus'), false, 'finished agent should be released immediately');
+    assert.equal(tracker.has('t1', 'codex'), true, 'still-running agent must keep its slot');
   });
 
   it('completeSlot with wrong controller does not remove the slot', () => {
@@ -352,7 +352,7 @@ describe('InvocationTracker: startAll registers all target cats', () => {
 });
 
 describe('InvocationTracker: tryStartThreadAll', () => {
-  it('registers all cats when thread is idle', () => {
+  it('registers all agents when thread is idle', () => {
     const tracker = new InvocationTracker();
     const controller = tracker.tryStartThreadAll('t1', ['opus', 'codex'], 'user1');
     assert.ok(controller, 'should return controller when idle');
@@ -380,8 +380,8 @@ describe('InvocationTracker: tryStartThreadAll', () => {
   });
 });
 
-describe('InvocationTracker: per-cat cancel isolation (AC-B9 regression)', () => {
-  it('cancel one cat from startAll batch does NOT abort other cats', () => {
+describe('InvocationTracker: per-agent cancel isolation (AC-B9 regression)', () => {
+  it('cancel one agent from startAll batch does NOT abort other agents', () => {
     const tracker = new InvocationTracker();
     tracker.startAll('t1', ['opus', 'codex'], 'user1');
     // Cancel opus only
@@ -392,10 +392,10 @@ describe('InvocationTracker: per-cat cancel isolation (AC-B9 regression)', () =>
     // Verify codex controller is NOT aborted
     const slots = tracker.getActiveSlots('t1');
     assert.equal(slots.length, 1);
-    assert.equal(slots[0].catId, 'codex');
+    assert.equal(slots[0].agentId, 'codex');
   });
 
-  it('cancel non-primary cat does NOT abort primary execution signal', () => {
+  it('cancel non-primary agent does NOT abort primary execution signal', () => {
     const tracker = new InvocationTracker();
     const primaryController = tracker.startAll('t1', ['opus', 'codex'], 'user1');
     // Cancel codex (non-primary)
@@ -405,15 +405,15 @@ describe('InvocationTracker: per-cat cancel isolation (AC-B9 regression)', () =>
     assert.equal(tracker.has('t1', 'opus'), true, 'opus must survive codex cancel');
   });
 
-  it('cancel one cat aborts only that cat controller, not the batch gate', () => {
+  it('cancel one agent aborts only that agent controller, not the batch gate', () => {
     const tracker = new InvocationTracker();
     const batchController = tracker.startAll('t1', ['opus', 'codex'], 'user1');
     const opusCtrl = tracker.getController('t1', 'opus');
     tracker.cancel('t1', 'opus');
-    assert.equal(opusCtrl.signal.aborted, true, 'cancelled cat per-cat controller aborted');
-    // F-parallel-cancel: a single-cat cancel must NOT abort the independent batch gate
+    assert.equal(opusCtrl.signal.aborted, true, 'cancelled agent per-agent controller aborted');
+    // F-parallel-cancel: a single-agent cancel must NOT abort the independent batch gate
     // (only cancelAll / force-reset does) — else upper consumers treat it as whole-invocation cancel.
-    assert.equal(batchController.signal.aborted, false, 'batch controller survives single-cat cancel');
+    assert.equal(batchController.signal.aborted, false, 'batch controller survives single-agent cancel');
     assert.equal(tracker.has('t1', 'codex'), true, 'codex slot still exists');
   });
 
@@ -436,24 +436,24 @@ describe('InvocationTracker: per-cat cancel isolation (AC-B9 regression)', () =>
     assert.equal(tracker.has('t1', 'opus'), true);
   });
 
-  // F-parallel-cancel: getController exposes each cat's own signal source so the execution
-  // layer can isolate cancels (instead of all cats sharing the returned primaryController.signal).
-  it('getController returns each cat own controller; cancel one does NOT abort the sibling', () => {
+  // F-parallel-cancel: getController exposes each agent's own signal source so the execution
+  // layer can isolate cancels (instead of all agents sharing the returned primaryController.signal).
+  it('getController returns each agent own controller; cancel one does NOT abort the sibling', () => {
     const tracker = new InvocationTracker();
     tracker.startAll('t1', ['opus', 'codex'], 'user1');
     const opusCtrl = tracker.getController('t1', 'opus');
     const codexCtrl = tracker.getController('t1', 'codex');
     assert.ok(opusCtrl, 'opus controller exposed');
     assert.ok(codexCtrl, 'codex controller exposed');
-    assert.notEqual(opusCtrl, codexCtrl, 'each cat has an independent controller');
+    assert.notEqual(opusCtrl, codexCtrl, 'each agent has an independent controller');
     tracker.cancel('t1', 'opus');
     assert.equal(opusCtrl.signal.aborted, true, 'opus controller aborted by opus cancel');
     assert.equal(codexCtrl.signal.aborted, false, 'codex controller (sibling signal source) survives');
   });
 
   // F-parallel-cancel invariant 1 (砚砚): cancel keeps a tombstone so getController still hands
-  // back the ABORTED controller — a cat cancelled before grabbing its own signal must surface an
-  // aborted signal, NOT fall back to the batch gate (which a single-cat cancel does not abort).
+  // back the ABORTED controller — a agent cancelled before grabbing its own signal must surface an
+  // aborted signal, NOT fall back to the batch gate (which a single-agent cancel does not abort).
   it('getController: absent → undefined; active → live controller; cancelled → aborted tombstone', () => {
     const tracker = new InvocationTracker();
     assert.equal(tracker.getController('t1', 'opus'), undefined, 'no slot → undefined');
@@ -492,7 +492,7 @@ describe('InvocationTracker: cancelAll userId guard (F156 B-2)', () => {
     assert.equal(tracker.has('t1'), false);
   });
 
-  it('cancelAll returns cancelled catIds for orchestrator scoping', () => {
+  it('cancelAll returns cancelled agentIds for orchestrator scoping', () => {
     const tracker = new InvocationTracker();
     tracker.start('t1', 'opus', 'alice', ['opus']);
     tracker.start('t1', 'codex', 'bob', ['codex']);
@@ -500,11 +500,11 @@ describe('InvocationTracker: cancelAll userId guard (F156 B-2)', () => {
 
     const cancelled = tracker.cancelAll('t1', 'alice');
     assert.ok(Array.isArray(cancelled), 'cancelAll must return an array');
-    assert.deepStrictEqual(cancelled.sort(), ['gemini', 'opus'], 'should return only alice catIds');
+    assert.deepStrictEqual(cancelled.sort(), ['gemini', 'opus'], 'should return only alice agentIds');
     assert.equal(tracker.has('t1', 'codex'), true, 'bob codex untouched');
   });
 
-  it('cancelAll without userId returns all cancelled catIds', () => {
+  it('cancelAll without userId returns all cancelled agentIds', () => {
     const tracker = new InvocationTracker();
     tracker.start('t1', 'opus', 'alice', ['opus']);
     tracker.start('t1', 'codex', 'bob', ['codex']);
@@ -527,12 +527,12 @@ describe('InvocationTracker: startedAt timestamp', () => {
     assert.ok(slots[0].startedAt <= after, `startedAt (${slots[0].startedAt}) <= after (${after})`);
   });
 
-  it('startAll() sets same startedAt for all cats', () => {
+  it('startAll() sets same startedAt for all agents', () => {
     const tracker = new InvocationTracker();
     tracker.startAll('t1', ['opus', 'codex'], 'user1');
     const slots = tracker.getActiveSlots('t1');
     assert.equal(slots.length, 2);
-    // All cats should share the same startedAt (same Date.now() call)
+    // All agents should share the same startedAt (same Date.now() call)
     assert.equal(slots[0].startedAt, slots[1].startedAt, 'startAll should use single timestamp');
   });
 

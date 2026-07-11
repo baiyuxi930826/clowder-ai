@@ -93,8 +93,8 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
             {disconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
         </div>
-        <p className="text-xs leading-relaxed text-cafe-tertiary">
-          WebSocket long-connection active. Messages from WeCom will be routed to Clowder AI.
+        <p className="text-xs leading-relaxed text-studio-tertiary">
+          WebSocket long-connection active. Messages from WeCom will be routed to Baiyuxi Agent Studio.
         </p>
       </div>
     );
@@ -104,7 +104,7 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
     <div className="space-y-3" data-testid="wecom-bot-setup-panel">
       <div className="space-y-2.5">
         <div>
-          <label htmlFor="wecom-bot-id" className="block text-xs font-medium text-cafe-secondary mb-1">
+          <label htmlFor="wecom-bot-id" className="block text-xs font-medium text-studio-secondary mb-1">
             Bot ID
           </label>
           <input
@@ -113,12 +113,12 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
             placeholder="e.g. xianxian_bot"
             value={botId}
             onChange={(e) => setBotId(e.target.value)}
-            className="w-full h-9 px-3 text-sm border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] rounded-[10px] focus:outline-none focus:ring-1 focus:ring-cafe-accent transition-colors"
+            className="w-full h-9 px-3 text-sm border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] rounded-[10px] focus:outline-none focus:ring-1 focus:ring-studio-accent transition-colors"
             data-testid="wecom-bot-id-input"
           />
         </div>
         <div>
-          <label htmlFor="wecom-bot-secret" className="block text-xs font-medium text-cafe-secondary mb-1">
+          <label htmlFor="wecom-bot-secret" className="block text-xs font-medium text-studio-secondary mb-1">
             Bot Secret
           </label>
           <input
@@ -127,7 +127,7 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
             placeholder="Paste secret here"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
-            className="w-full h-9 px-3 text-sm border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] rounded-[10px] focus:outline-none focus:ring-1 focus:ring-cafe-accent transition-colors"
+            className="w-full h-9 px-3 text-sm border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] rounded-[10px] focus:outline-none focus:ring-1 focus:ring-studio-accent transition-colors"
             data-testid="wecom-bot-secret-input"
           />
         </div>
@@ -143,7 +143,7 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
       )}
 
       {state === 'testing' ? (
-        <div className="flex items-center gap-2 text-sm text-cafe-secondary">
+        <div className="flex items-center gap-2 text-sm text-studio-secondary">
           <SpinnerIcon />
           <span>Testing WebSocket connection...</span>
         </div>
@@ -151,7 +151,7 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
         <button
           type="button"
           onClick={handleValidate}
-          className="flex items-center gap-1.5 rounded-lg bg-[var(--conn-wecom-bg)] px-4 py-2 text-sm font-semibold text-[var(--cafe-surface)] transition-colors hover:opacity-90"
+          className="flex items-center gap-1.5 rounded-lg bg-[var(--conn-wecom-bg)] px-4 py-2 text-sm font-semibold text-[var(--studio-surface)] transition-colors hover:opacity-90"
           data-testid="wecom-bot-validate"
         >
           <WifiIcon />

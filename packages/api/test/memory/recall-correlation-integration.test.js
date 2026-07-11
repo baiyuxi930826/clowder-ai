@@ -25,7 +25,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'search_evidence',
         summary: {
@@ -41,10 +41,10 @@ describe('F200 recall correlation integration', () => {
       },
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'Read',
-        summary: { file_path: '/path/cat-cafe/docs/features/F102-memory-adapter.md' },
+        summary: { file_path: '/path/agent-studio/docs/features/F102-memory-adapter.md' },
         timestamp: now - 3000,
       },
     ];
@@ -54,7 +54,7 @@ describe('F200 recall correlation integration', () => {
     const rows = db.prepare('SELECT * FROM recall_events').all();
     assert.equal(rows.length, 1, 'one RecallEvent persisted');
     assert.equal(rows[0].tool_name, 'search_evidence');
-    assert.equal(rows[0].cat_id, 'opus');
+    assert.equal(rows[0].agent_id, 'opus');
 
     const consumed = JSON.parse(rows[0].consumed_json);
     assert.equal(consumed.length, 1, 'one consumed entry');
@@ -70,7 +70,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'Edit',
         toolInput: { file_path: '/src/foo.ts' },
@@ -98,7 +98,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'graph_resolve',
         toolInput: { query: 'F102' },
@@ -140,7 +140,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'graph_resolve',
         summary: {
@@ -162,10 +162,10 @@ describe('F200 recall correlation integration', () => {
       },
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'Read',
-        summary: { file_path: '/path/cat-cafe/docs/features/F042-something.md' },
+        summary: { file_path: '/path/agent-studio/docs/features/F042-something.md' },
         timestamp: now - 3000,
       },
     ];
@@ -191,7 +191,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'graph_resolve',
         summary: {
@@ -209,10 +209,10 @@ describe('F200 recall correlation integration', () => {
       },
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'Read',
-        summary: { file_path: '/path/cat-cafe/docs/features/F102-memory-adapter.md' },
+        summary: { file_path: '/path/agent-studio/docs/features/F102-memory-adapter.md' },
         timestamp: now - 3000,
       },
     ];
@@ -232,7 +232,7 @@ describe('F200 recall correlation integration', () => {
     const events = [
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'search_evidence',
         summary: {
@@ -247,7 +247,7 @@ describe('F200 recall correlation integration', () => {
       },
       {
         threadId: 'th-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-1',
         toolName: 'Read',
         summary: { file_path: '/path/library/world-lexander/doc/secret-plot.md' },

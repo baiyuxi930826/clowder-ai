@@ -1,8 +1,8 @@
 /**
  * F213 Phase A: deprecated managed MCP server registry + marker-based identification.
  *
- * **Purpose**: When cat-cafe orchestrator no longer auto-provisions a managed MCP
- * server (e.g. `cat-cafe` all-in-one after F193 Phase C split-only migration), user
+ * **Purpose**: When agent-studio orchestrator no longer auto-provisions a managed MCP
+ * server (e.g. `agent-studio` all-in-one after F193 Phase C split-only migration), user
  * config files may still contain stale entries from before the deprecation. L5
  * startup cleanup (in `mcp-config-adapters.ts` writers) uses this registry to
  * **selectively remove** stale entries that we can prove we wrote ourselves —
@@ -10,7 +10,7 @@
  *
  * **Why selective marker matching matters** (F213 design decision, 砚砚 review
  * 2026-05-26 Q4): user may have a custom third-party server registered under the
- * `cat-cafe` name (e.g. a personal fork or experimental implementation). Naive
+ * `agent-studio` name (e.g. a personal fork or experimental implementation). Naive
  * removal would destroy their config. Markers identify entries by their
  * known-managed shape (binary path suffix, documented workaround signature),
  * not just by server id.
@@ -30,7 +30,7 @@
  */
 
 /**
- * A marker that identifies an MCP server entry as our own (cat-cafe-managed)
+ * A marker that identifies an MCP server entry as our own (agent-studio-managed)
  * deprecated entry. Used by `isOurOwnedDeprecatedEntry` to safely distinguish
  * "we wrote this in the past, now stale" from "user wrote this themselves
  * with the same server name" — third-party entries must be preserved.
@@ -56,7 +56,7 @@ export type ManagedEntryMarker =
     };
 
 export interface DeprecatedManagedServer {
-  /** MCP server id (e.g. `'cat-cafe'`). */
+  /** MCP server id (e.g. `'agent-studio'`). */
   readonly serverName: string;
   /** Why this server is deprecated (human-readable, used in log.warn). */
   readonly reason: string;
@@ -72,11 +72,11 @@ export interface DeprecatedManagedServer {
 
 export const DEPRECATED_MANAGED_SERVERS: readonly DeprecatedManagedServer[] = [
   {
-    serverName: 'cat-cafe',
+    serverName: 'agent-studio',
     reason:
-      'F193 Phase C / F207 Phase B0 split-only migration: replaced by split servers (cat-cafe-collab, cat-cafe-memory, cat-cafe-signals, cat-cafe-limb, cat-cafe-finance)',
+      'F193 Phase C / F207 Phase B0 split-only migration: replaced by split servers (agent-studio-collab, agent-studio-memory, agent-studio-signals, agent-studio-limb, agent-studio-finance)',
     // F213 砚砚 review 2026-05-26 P1: `argsSuffix` marker removed for safety —
-    // any user fork at `/users/alice/forks/cat-cafe/packages/mcp-server/dist/index.js`
+    // any user fork at `/users/alice/forks/agent-studio/packages/mcp-server/dist/index.js`
     // would falsely match suffix → mistakenly removed → third-party preservation
     // contract violated. Without a forward-only owner-tag mechanism (future
     // F213 Phase B+), there is no reliable ownership proof for historical

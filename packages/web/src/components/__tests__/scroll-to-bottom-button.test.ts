@@ -13,7 +13,7 @@ afterAll(() => {
 });
 
 function defineNumberProp(target: object, key: string, value: number) {
-  Object.defineProperty(target, key, { value, configurable: true });
+  Object.defineProperty(target, key, { value, configurable: true, writable: true });
 }
 
 describe('ScrollToBottomButton', () => {
@@ -74,6 +74,7 @@ describe('ScrollToBottomButton', () => {
       (btn as HTMLButtonElement).click();
     });
 
+    expect(scrollEl.scrollTop).toBe(200);
     expect(endEl.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
@@ -134,7 +135,7 @@ describe('ScrollToBottomButton', () => {
     // Local expansion (e.g. ThinkingContent) grows scrollHeight without scroll/resize events.
     defineNumberProp(scrollEl, 'scrollHeight', 500);
     act(() => {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
     });
 
     expect(container.querySelector('button[aria-label="到最新"]')).toBeTruthy();

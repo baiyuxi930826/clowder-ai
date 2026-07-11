@@ -16,14 +16,14 @@ describe('F186 Phase F integration: graph pipeline + sensitivity', () => {
     // 1. Upsert docs across two collections
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/f186',
+        anchor: 'project:agent-studio:doc/f186',
         kind: 'feature',
         status: 'active',
         title: 'F186 Library Memory',
         updatedAt: '2026-05-05',
       },
       {
-        anchor: 'project:cat-cafe:doc/f102',
+        anchor: 'project:agent-studio:doc/f102',
         kind: 'feature',
         status: 'active',
         title: 'F102 Memory Adapter',
@@ -40,19 +40,19 @@ describe('F186 Phase F integration: graph pipeline + sensitivity', () => {
 
     // 2. Create edges: internal cross-ref + cross-collection
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
-      toAnchor: 'project:cat-cafe:doc/f102',
+      fromAnchor: 'project:agent-studio:doc/f186',
+      toAnchor: 'project:agent-studio:doc/f102',
       relation: 'evolved_from',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
     });
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/spell-book',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'private',
       provenance: 'wikilink',
@@ -61,25 +61,25 @@ describe('F186 Phase F integration: graph pipeline + sensitivity', () => {
     // 3. Build graph — caller has both collections
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', store],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
-    const fullResult = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    const fullResult = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe', 'world:lexander'],
+      callerCollections: ['project:agent-studio', 'world:lexander'],
     });
 
     assert.equal(fullResult.nodes.length, 3);
     assert.equal(fullResult.edges.length, 2);
-    assert.equal(fullResult.center, 'project:cat-cafe:doc/f186');
+    assert.equal(fullResult.center, 'project:agent-studio:doc/f186');
 
     const spellNode = fullResult.nodes.find((n) => n.anchor === 'world:lexander:doc/spell-book');
     assert.ok(spellNode);
@@ -90,10 +90,10 @@ describe('F186 Phase F integration: graph pipeline + sensitivity', () => {
     assert.ok(crossEdge);
     assert.equal(crossEdge.crossCollection, true);
 
-    // 4. Build graph — caller only has project:cat-cafe → private nodes redacted
-    const restrictedResult = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    // 4. Build graph — caller only has project:agent-studio → private nodes redacted
+    const restrictedResult = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(restrictedResult.nodes.length, 3);
@@ -104,7 +104,7 @@ describe('F186 Phase F integration: graph pipeline + sensitivity', () => {
     assert.equal(redactedNode.title, '[redacted — private collection]');
 
     // 5. Verify related normalization
-    const related = await store.getRelated('project:cat-cafe:doc/f186');
+    const related = await store.getRelated('project:agent-studio:doc/f186');
     assert.ok(related.every((r) => r.relation !== 'related'));
   });
 

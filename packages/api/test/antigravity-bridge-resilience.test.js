@@ -5,7 +5,7 @@ import { describe, mock, test } from 'node:test';
 import {
   AntigravityBridge,
   antigravityRpcTimeoutMs,
-} from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
 
 function createBridge() {
   return new AntigravityBridge({ port: 1234, csrfToken: 'test', useTls: false });
@@ -221,10 +221,10 @@ describe('G6: connection invalidation and reconnect', () => {
       return 'fresh-cascade';
     });
     // Pre-seed the session map with a stuck cascade
-    bridge.sessionMap.set('thread-1:cat-1', 'stuck-cascade');
+    bridge.sessionMap.set('thread-1:agent-1', 'stuck-cascade');
     bridge.sessionMapLoaded = true;
 
-    const result = await bridge.getOrCreateSession('thread-1', 'cat-1');
+    const result = await bridge.getOrCreateSession('thread-1', 'agent-1');
 
     assert.equal(result, 'fresh-cascade', 'should create new cascade, not reuse stuck one');
     assert.equal(startCalls.length, 1, 'should have called startCascade');
@@ -235,10 +235,10 @@ describe('G6: connection invalidation and reconnect', () => {
     mock.method(bridge, 'getTrajectory', async () => {
       return { status: 'CASCADE_RUN_STATUS_IDLE', numTotalSteps: 5 };
     });
-    bridge.sessionMap.set('thread-2:cat-2', 'idle-cascade');
+    bridge.sessionMap.set('thread-2:agent-2', 'idle-cascade');
     bridge.sessionMapLoaded = true;
 
-    const result = await bridge.getOrCreateSession('thread-2', 'cat-2');
+    const result = await bridge.getOrCreateSession('thread-2', 'agent-2');
 
     assert.equal(result, 'idle-cascade', 'should reuse IDLE cascade');
   });

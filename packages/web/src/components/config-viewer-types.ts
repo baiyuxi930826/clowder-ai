@@ -9,7 +9,7 @@ export interface CoCreatorConfig {
   };
 }
 
-export interface CatConfig {
+export interface AgentConfig {
   displayName: string;
   clientId: string;
   model: string;
@@ -30,8 +30,8 @@ export interface Capabilities {
 
 export interface ConfigData {
   coCreator?: CoCreatorConfig;
-  cats: Record<string, CatConfig>;
-  perCatBudgets: Record<string, ContextBudget>;
+  agents: Record<string, AgentConfig>;
+  perAgentBudgets: Record<string, ContextBudget>;
   cli?: {
     codexSandboxMode: 'read-only' | 'workspace-write' | 'danger-full-access';
     codexApprovalPolicy: 'untrusted' | 'on-failure' | 'on-request' | 'never';

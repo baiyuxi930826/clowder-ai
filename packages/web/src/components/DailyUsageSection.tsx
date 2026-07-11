@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type CatData, useCatData } from '@/hooks/useCatData';
+import { type AgentData, useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
 
-interface CatDailyUsage {
+interface AgentDailyUsage {
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens: number;
@@ -22,7 +22,7 @@ interface UsageTotals {
 
 interface DailyUsageEntry {
   date: string;
-  cats: Record<string, CatDailyUsage>;
+  agents: Record<string, AgentDailyUsage>;
   total: UsageTotals;
 }
 
@@ -39,30 +39,30 @@ function formatTokens(n: number): string {
 }
 
 /**
- * Issue #845: derive label from runtime catRegistry (via useCatData) instead of a
- * hardcoded table. Prefers "{breedDisplayName} {variantLabel}" (e.g. "布偶猫 4.6"),
- * falls back to displayName, then raw catId. Avoids the previous drift where
+ * Issue #845: derive label from runtime agentRegistry (via useAgentData) instead of a
+ * hardcoded table. Prefers "{roleDisplayName} {variantLabel}" (e.g. "Ethan（任务主控与实现） 4.6"),
+ * falls back to displayName, then raw agentId. Avoids the previous drift where
  * `gpt52` was labeled "GPT-5.4" but actually ran `gpt-5.5`.
  */
-export function buildCatLabel(catId: string, cat: CatData | undefined): string {
-  if (!cat) return catId;
-  if (cat.breedDisplayName && cat.variantLabel) {
-    return `${cat.breedDisplayName} ${cat.variantLabel}`;
+export function buildAgentLabel(agentId: string, agent: AgentData | undefined): string {
+  if (!agent) return agentId;
+  if (agent.roleDisplayName && agent.variantLabel) {
+    return `${agent.roleDisplayName} ${agent.variantLabel}`;
   }
-  return cat.displayName ?? catId;
+  return agent.displayName ?? agentId;
 }
 
 export function DailyUsageSection() {
-  const { cats: catRegistry } = useCatData();
+  const { agents: agentRegistry } = useAgentData();
   const [report, setReport] = useState<DailyUsageReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const catById = useMemo(() => {
-    const map = new Map<string, CatData>();
-    for (const cat of catRegistry) map.set(cat.id, cat);
+  const agentById = useMemo(() => {
+    const map = new Map<string, AgentData>();
+    for (const agent of agentRegistry) map.set(agent.id, agent);
     return map;
-  }, [catRegistry]);
+  }, [agentRegistry]);
 
   const fetchUsage = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -89,22 +89,22 @@ export function DailyUsageSection() {
   const days = report?.daily ?? [];
   const grandTotal = report?.grandTotal;
 
-  // Issue #845: clarify "次调用" vs sum of per-cat participations.
-  // Multi-cat invocations count once toward day.total.invocations, but each
-  // cat participation increments its own count — so per-cat counts can sum
+  // Issue #845: clarify "次调用" vs sum of per-agent participations.
+  // Multi-agent invocations count once toward day.total.invocations, but each
+  // agent participation increments its own count — so per-agent counts can sum
   // to more than the day total. Show the math in a tooltip rather than hiding it.
   const invocationCountTitle =
-    '次调用 = 当日 invocation 记录数；下方每只猫的次数是各自参与次数。多猫调用让各猫之和 ≥ 总次数。';
+    '次调用 = 当日 invocation 记录数；下方每个角色的次数是各自参与次数。多角色调用让各角色之和 ≥ 总次数。';
 
   return (
     <section className="console-list-card rounded-xl shadow-[0_8px_22px_rgba(43,33,26,0.04)] p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-cafe">近 7 日猫粮消耗</h3>
+        <h3 className="text-sm font-semibold text-studio">近 7 日配额消耗</h3>
         <button
           type="button"
           onClick={() => fetchUsage(true)}
           disabled={loading}
-          className="rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50"
+          className="rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50"
         >
           {loading ? '加载中...' : '刷新'}
         </button>
@@ -112,34 +112,34 @@ export function DailyUsageSection() {
 
       {error && <div className="text-xs text-conn-red-text bg-conn-red-bg rounded px-2 py-1">{error}</div>}
 
-      {!error && days.length === 0 && !loading && <div className="text-xs text-cafe-muted py-2">暂无消耗记录</div>}
+      {!error && days.length === 0 && !loading && <div className="text-xs text-studio-muted py-2">暂无消耗记录</div>}
 
       {days.map((day) => {
-        const cats = Object.entries(day.cats).sort(
+        const agents = Object.entries(day.agents).sort(
           (a, b) => b[1].inputTokens + b[1].outputTokens - (a[1].inputTokens + a[1].outputTokens),
         );
         return (
-          <div key={day.date} className="border-t border-cafe-subtle pt-2 space-y-1">
+          <div key={day.date} className="border-t border-studio-subtle pt-2 space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-cafe-secondary">{day.date}</span>
-              <span className="text-cafe-muted cursor-help" title={invocationCountTitle}>
+              <span className="font-semibold text-studio-secondary">{day.date}</span>
+              <span className="text-studio-muted cursor-help" title={invocationCountTitle}>
                 {day.total.invocations} 次调用
               </span>
             </div>
-            {cats.map(([catId, usage]) => (
-              <CatUsageRow key={catId} catId={catId} usage={usage} cat={catById.get(catId)} />
+            {agents.map(([agentId, usage]) => (
+              <AgentUsageRow key={agentId} agentId={agentId} usage={usage} agent={agentById.get(agentId)} />
             ))}
           </div>
         );
       })}
 
       {grandTotal && grandTotal.invocations > 0 && (
-        <div className="border-t-2 border-cafe pt-2 flex items-center justify-between text-xs text-cafe-secondary">
-          <span className="font-semibold text-cafe-secondary cursor-help" title={invocationCountTitle}>
+        <div className="border-t-2 border-studio pt-2 flex items-center justify-between text-xs text-studio-secondary">
+          <span className="font-semibold text-studio-secondary cursor-help" title={invocationCountTitle}>
             7 日合计 {grandTotal.invocations} 次
           </span>
           <span className="flex gap-3">
-            <span className="font-semibold text-cafe-secondary">
+            <span className="font-semibold text-studio-secondary">
               总 {formatTokens(grandTotal.inputTokens + grandTotal.outputTokens)}
             </span>
             <span>入 {formatTokens(grandTotal.inputTokens)}</span>
@@ -154,30 +154,30 @@ export function DailyUsageSection() {
   );
 }
 
-function CatUsageRow({ catId, usage, cat }: { catId: string; usage: CatDailyUsage; cat: CatData | undefined }) {
-  const label = buildCatLabel(catId, cat);
-  // Issue #845 (砚砚 P2 fix): show the catId's *current* defaultModel as a hint,
+function AgentUsageRow({ agentId, usage, agent }: { agentId: string; usage: AgentDailyUsage; agent: AgentData | undefined }) {
+  const label = buildAgentLabel(agentId, agent);
+  // Issue #845 (砚砚 P2 fix): show the agentId's *current* defaultModel as a hint,
   // NOT as a historical attribution. The aggregated TokenUsage has no per-record
-  // model field — a single catId may have run multiple model versions over time.
+  // model field — a single agentId may have run multiple model versions over time.
   // The "当前默认" prefix + tooltip keep the semantics explicit so the user never
   // mistakes the inline label for a per-day model. A follow-up issue tracks the
-  // proper (catId, model) double-key schema.
-  const model = cat?.defaultModel;
+  // proper (agentId, model) double-key schema.
+  const model = agent?.defaultModel;
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="font-medium text-cafe-secondary truncate">{label}</span>
+        <span className="font-medium text-studio-secondary truncate">{label}</span>
         {model && (
           <span
-            className="text-cafe-muted text-micro truncate italic"
-            title={`${catId} 当前默认模型：${model}。历史聚合按 catId 分桶，不区分模型版本。`}
+            className="text-studio-muted text-micro truncate italic"
+            title={`${agentId} 当前默认模型：${model}。历史聚合按 agentId 分桶，不区分模型版本。`}
           >
             当前默认 {model}
           </span>
         )}
-        <span className="text-cafe-muted">{usage.participations}次</span>
+        <span className="text-studio-muted">{usage.participations}次</span>
       </div>
-      <div className="flex items-center gap-3 text-cafe-secondary shrink-0">
+      <div className="flex items-center gap-3 text-studio-secondary shrink-0">
         <span title="输入 tokens">入 {formatTokens(usage.inputTokens)}</span>
         <span title="输出 tokens">出 {formatTokens(usage.outputTokens)}</span>
       </div>

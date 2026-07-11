@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createInlineMentionService(catId) {
+function createInlineMentionService(agentId) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: 'Done. Ready for @codex review', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: 'Done. Ready for @codex review', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -43,8 +43,8 @@ function createMockDeps(services, appendCalls, feedbackWrites, broadcasts) {
         async consumeMentionRoutingFeedback() {
           return null;
         },
-        async setMentionRoutingFeedback(threadId, catId, payload) {
-          feedbackWrites.push({ threadId, catId, payload });
+        async setMentionRoutingFeedback(threadId, agentId, payload) {
+          feedbackWrites.push({ threadId, agentId, payload });
         },
         async getVotingState() {
           return null;
@@ -60,7 +60,7 @@ function createMockDeps(services, appendCalls, feedbackWrites, broadcasts) {
         return {
           id: `msg-${++messageSeq}`,
           userId: msg.userId,
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: msg.content,
           mentions: msg.mentions,
           timestamp: msg.timestamp,
@@ -89,8 +89,8 @@ describe('route-serial notice contract', () => {
     // F167 Phase H AC-H5 (2026-04-24): Phase H `routing-syntax-hint` is now the
     // primary emission for slot-internal inline @handles. It suppresses the
     // legacy `inline-mention-hint` (#417) on the same turn. The legacy
-    // setMentionRoutingFeedback path remains — cats get next-turn correction.
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    // setMentionRoutingFeedback path remains — agents get next-turn correction.
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const feedbackWrites = [];
     const broadcasts = [];
@@ -104,7 +104,7 @@ describe('route-serial notice contract', () => {
     const hintAppend = appendCalls.find((msg) => msg.source?.connector === 'routing-syntax-hint');
     assert.ok(hintAppend, 'should append a routing-syntax-hint (Phase H primary)');
     assert.equal(hintAppend.userId, 'system');
-    assert.equal(hintAppend.catId, null);
+    assert.equal(hintAppend.agentId, null);
     assert.equal(hintAppend.source.meta.presentation, 'system_notice');
     assert.equal(hintAppend.source.meta.noticeTone, 'warning');
 

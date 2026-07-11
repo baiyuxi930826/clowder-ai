@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 // Will be exported from antigravity-trace.ts
-import { summarizeStepShape } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-trace.js';
+import { summarizeStepShape } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-trace.js';
 
 describe('summarizeStepShape', () => {
   test('passes through short strings unchanged', () => {

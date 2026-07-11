@@ -10,8 +10,8 @@
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import { getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 export interface AuditRoutesOptions {
@@ -27,7 +27,7 @@ export const auditRoutes: FastifyPluginAsync<AuditRoutesOptions> = async (app, o
 
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const thread = await threadStore.get(threadId);

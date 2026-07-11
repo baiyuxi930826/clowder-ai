@@ -3,7 +3,7 @@
  * Split from session-strategy.test.js to stay under 350 lines.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -12,7 +12,7 @@ async function loadStrategyModule() {
 }
 
 async function loadConfigModule() {
-  return import('../dist/config/cat-config-loader.js');
+  return import('../dist/config/agent-config-loader.js');
 }
 
 describe('session-strategy Phase 2', () => {
@@ -57,19 +57,19 @@ describe('session-strategy Phase 2', () => {
   // ── Config override priority (getConfigSessionStrategy) ──
 
   describe('config override priority (getConfigSessionStrategy)', () => {
-    // Minimal mock CatCafeConfig with sessionStrategy configured
+    // Minimal mock AgentStudioConfig with sessionStrategy configured
     function mockConfig(sessionStrategy) {
       return {
         version: 1,
-        breeds: [
+        roles: [
           {
-            id: 'test-breed',
-            catId: 'test-cat',
-            name: 'Test Cat',
-            displayName: 'Test Cat',
-            avatar: '🐱',
+            id: 'test-role',
+            agentId: 'test-agent',
+            name: 'Test Agent',
+            displayName: 'Test Agent',
+            avatar: '▶',
             color: { primary: '#000', secondary: '#fff' },
-            mentionPatterns: ['@test-cat'],
+            mentionPatterns: ['@test-agent'],
             roleDescription: 'test',
             defaultVariantId: 'default-variant',
             variants: [
@@ -82,7 +82,7 @@ describe('session-strategy Phase 2', () => {
               },
               {
                 id: 'alt-variant',
-                catId: 'test-alt',
+                agentId: 'test-alt',
                 provider: 'anthropic',
                 defaultModel: 'test-model-alt',
                 mcpSupport: false,
@@ -95,14 +95,14 @@ describe('session-strategy Phase 2', () => {
       };
     }
 
-    test('returns sessionStrategy for breed catId', async () => {
+    test('returns sessionStrategy for role agentId', async () => {
       const { getConfigSessionStrategy } = await loadConfigModule();
       const config = mockConfig({
         strategy: 'hybrid',
         thresholds: { warn: 0.7, action: 0.8 },
         hybrid: { maxCompressions: 3 },
       });
-      const result = getConfigSessionStrategy('test-cat', config);
+      const result = getConfigSessionStrategy('test-agent', config);
       assert.ok(result);
       assert.equal(result.strategy, 'hybrid');
       assert.equal(result.thresholds.warn, 0.7);
@@ -110,23 +110,23 @@ describe('session-strategy Phase 2', () => {
       assert.equal(result.hybrid.maxCompressions, 3);
     });
 
-    test('returns sessionStrategy for variant catId', async () => {
+    test('returns sessionStrategy for variant agentId', async () => {
       const { getConfigSessionStrategy } = await loadConfigModule();
       const config = mockConfig({
         strategy: 'compress',
         compress: { trackPostCompression: true },
       });
-      // 'test-alt' is the variant catId, should resolve to parent breed features
+      // 'test-alt' is the variant agentId, should resolve to parent role features
       const result = getConfigSessionStrategy('test-alt', config);
       assert.ok(result);
       assert.equal(result.strategy, 'compress');
       assert.equal(result.compress.trackPostCompression, true);
     });
 
-    test('returns undefined for unknown catId', async () => {
+    test('returns undefined for unknown agentId', async () => {
       const { getConfigSessionStrategy } = await loadConfigModule();
       const config = mockConfig({ strategy: 'handoff' });
-      const result = getConfigSessionStrategy('nonexistent-cat', config);
+      const result = getConfigSessionStrategy('nonexistent-agent', config);
       assert.equal(result, undefined);
     });
 
@@ -135,15 +135,15 @@ describe('session-strategy Phase 2', () => {
       // Config without sessionStrategy
       const config = {
         version: 1,
-        breeds: [
+        roles: [
           {
-            id: 'plain-breed',
-            catId: 'plain-cat',
+            id: 'plain-role',
+            agentId: 'plain-agent',
             name: 'Plain',
             displayName: 'Plain',
-            avatar: '🐱',
+            avatar: '▶',
             color: { primary: '#000', secondary: '#fff' },
-            mentionPatterns: ['@plain-cat'],
+            mentionPatterns: ['@plain-agent'],
             roleDescription: 'test',
             defaultVariantId: 'v1',
             variants: [
@@ -159,7 +159,7 @@ describe('session-strategy Phase 2', () => {
           },
         ],
       };
-      const result = getConfigSessionStrategy('plain-cat', config);
+      const result = getConfigSessionStrategy('plain-agent', config);
       assert.equal(result, undefined);
     });
 

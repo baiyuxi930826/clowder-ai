@@ -7,24 +7,24 @@
  * This replaces the 60s local safety valve with server-truth-driven status.
  *
  * Only polls while `enabled` is true (i.e., while invocationStatus === 'in_progress').
- * Returns whether a duty cat invocation is actually running on the concierge thread.
+ * Returns whether a duty agent invocation is actually running on the concierge thread.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 
 export type ConciergeQueueStatus = {
-  /** Whether any duty cat invocation is currently running on the concierge thread */
+  /** Whether any duty agent invocation is currently running on the concierge thread */
   isRunning: boolean;
   /** True after the first successful /queue poll — before this, isRunning is not authoritative */
   loaded: boolean;
-  /** The catId of the active duty cat, if any */
-  dutyCatId: string | null;
+  /** The agentId of the active duty agent, if any */
+  dutyAgentId: string | null;
   /** When the active invocation started (unix ms) */
   startedAt: number | null;
 };
 
-const EMPTY: ConciergeQueueStatus = { isRunning: false, loaded: false, dutyCatId: null, startedAt: null };
+const EMPTY: ConciergeQueueStatus = { isRunning: false, loaded: false, dutyAgentId: null, startedAt: null };
 
 const POLL_INTERVAL_MS = 3000;
 /** If queue polling never succeeds within this window, force-set loaded
@@ -42,7 +42,7 @@ export function useConciergeQueue(threadId: string | null, enabled: boolean): Co
       const res = await apiFetch(`/api/threads/${encodeURIComponent(tid)}/queue`);
       if (!res.ok || threadIdRef.current !== tid) return;
       const data = await res.json();
-      const active: Array<{ catId?: string; startedAt?: number }> = data.activeInvocations ?? [];
+      const active: Array<{ agentId?: string; startedAt?: number }> = data.activeInvocations ?? [];
       const queued: Array<{ status?: string }> = data.queue ?? [];
       // A turn can be queued/processing but not yet in activeInvocations
       // (e.g., between 202-accepted and processor pickup). Treat both as "running"
@@ -53,7 +53,7 @@ export function useConciergeQueue(threadId: string | null, enabled: boolean): Co
         setStatus({
           isRunning: true,
           loaded: true,
-          dutyCatId: first?.catId ?? null,
+          dutyAgentId: first?.agentId ?? null,
           startedAt: first?.startedAt ?? null,
         });
       } else {

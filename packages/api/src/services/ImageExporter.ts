@@ -105,7 +105,7 @@ export class ImageExporter {
 
       const page = await this.browser.newPage();
 
-      await page.setExtraHTTPHeaders({ 'X-Cat-Cafe-User': userId });
+      await page.setExtraHTTPHeaders({ 'X-Agent-Studio-User': userId });
       await page.setViewport({ width: VIEWPORT_WIDTH, height: CHUNK_HEIGHT });
 
       const exportUrl = new URL(url);
@@ -117,8 +117,8 @@ export class ImageExporter {
         timeout: 30000,
       });
 
-      // Wait for messages AND cat data to fully load and render.
-      // data-export-ready is set by ChatContainer when !isLoadingHistory && messages.length > 0 && !isLoadingCatData.
+      // Wait for messages AND agent data to fully load and render.
+      // data-export-ready is set by ChatContainer when !isLoadingHistory && messages.length > 0 && !isLoadingAgentData.
       await page.waitForSelector('[data-export-ready="true"]', { timeout: 20000 });
 
       // Wait for React to finish rendering all messages (height stabilizes)

@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import type { LimbActionLogEntry } from '@cat-cafe/shared';
+import type { LimbActionLogEntry } from '@agent-studio/shared';
 
 export class LimbActionLog {
   private readonly entries = new Map<string, LimbActionLogEntry>();
@@ -20,7 +20,7 @@ export class LimbActionLog {
   start(params: {
     invocationId: string;
     leaseId: string | null;
-    catId: string;
+    agentId: string;
     nodeId: string;
     capability: string;
     command: string;
@@ -31,7 +31,7 @@ export class LimbActionLog {
       requestId,
       invocationId: params.invocationId,
       leaseId: params.leaseId,
-      catId: params.catId,
+      agentId: params.agentId,
       nodeId: params.nodeId,
       capability: params.capability,
       command: params.command,
@@ -87,9 +87,9 @@ export class LimbActionLog {
     return [...this.entries.values()].filter((e) => e.nodeId === nodeId).slice(-limit);
   }
 
-  /** 按 catId 查询（最近 N 条） */
-  getByCat(catId: string, limit = 50): LimbActionLogEntry[] {
-    return [...this.entries.values()].filter((e) => e.catId === catId).slice(-limit);
+  /** 按 agentId 查询（最近 N 条） */
+  getByAgent(agentId: string, limit = 50): LimbActionLogEntry[] {
+    return [...this.entries.values()].filter((e) => e.agentId === agentId).slice(-limit);
   }
 
   get size(): number {

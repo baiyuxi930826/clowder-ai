@@ -8,7 +8,7 @@ import { type PlaybackState, useVoiceSessionStore } from '@/stores/voiceSessionS
  *
  * On click:
  * - Creates + resumes AudioContext (browser autoplay unlock via user gesture)
- * - Starts/stops VoiceSession bound to current thread + cat
+ * - Starts/stops VoiceSession bound to current thread + agent
  *
  * Visual: icon-only, matches other header buttons (ExportButton, Signal Inbox).
  * Hover tooltip: "语音陪伴" / "停止语音陪伴"
@@ -101,8 +101,8 @@ export function unlockAutoplay(): boolean {
 
 interface VoiceCompanionButtonProps {
   threadId: string;
-  /** Default cat to bind to (first target cat or 'opus') */
-  defaultCatId: string;
+  /** Default agent to bind to (first target agent or 'opus') */
+  defaultAgentId: string;
 }
 
 function VoicePlaybackControls({ playbackState }: { playbackState: PlaybackState }) {
@@ -145,7 +145,7 @@ function VoicePlaybackControls({ playbackState }: { playbackState: PlaybackState
   );
 }
 
-export function VoiceCompanionButton({ threadId, defaultCatId }: VoiceCompanionButtonProps) {
+export function VoiceCompanionButton({ threadId, defaultAgentId }: VoiceCompanionButtonProps) {
   const session = useVoiceSessionStore((s) => s.session);
   const start = useVoiceSessionStore((s) => s.start);
   const stop = useVoiceSessionStore((s) => s.stop);
@@ -158,9 +158,9 @@ export function VoiceCompanionButton({ threadId, defaultCatId }: VoiceCompanionB
       stop();
     } else {
       const unlocked = unlockAutoplay();
-      start(threadId, defaultCatId, unlocked);
+      start(threadId, defaultAgentId, unlocked);
     }
-  }, [isActive, threadId, defaultCatId, start, stop]);
+  }, [isActive, threadId, defaultAgentId, start, stop]);
 
   return (
     <div className="flex items-center gap-0.5">
@@ -173,7 +173,7 @@ export function VoiceCompanionButton({ threadId, defaultCatId }: VoiceCompanionB
         className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
           isActive
             ? 'bg-conn-emerald-bg text-conn-emerald-text hover:opacity-80'
-            : 'bg-transparent text-cafe-secondary hover:text-cafe-accent'
+            : 'bg-transparent text-studio-secondary hover:text-studio-accent'
         }`}
         aria-label={isActive ? '停止语音陪伴' : '语音陪伴'}
         title={isActive ? '停止语音陪伴' : '语音陪伴'}

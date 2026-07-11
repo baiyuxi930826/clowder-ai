@@ -24,17 +24,17 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
   }
 
   test('verify() extends BOTH record TTL and latest pointer TTL', async () => {
-    const { createRedisClient } = await import('@cat-cafe/shared/utils');
+    const { createRedisClient } = await import('@agent-studio/shared/utils');
     const { RedisAuthInvocationBackend } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisAuthInvocationBackend.js'
+      '../dist/domains/agents/services/agents/invocation/RedisAuthInvocationBackend.js'
     );
 
-    const redis = createRedisClient({ url: REDIS_URL, keyPrefix: 'cat-cafe-ttl-slide-test:' });
+    const redis = createRedisClient({ url: REDIS_URL, keyPrefix: 'agent-studio-ttl-slide-test:' });
     try {
       // Wipe any leftover test keys
-      const leftover = await redis.keys('cat-cafe-ttl-slide-test:*');
+      const leftover = await redis.keys('agent-studio-ttl-slide-test:*');
       if (leftover.length > 0) {
-        await redis.del(...leftover.map((k) => k.replace('cat-cafe-ttl-slide-test:', '')));
+        await redis.del(...leftover.map((k) => k.replace('agent-studio-ttl-slide-test:', '')));
       }
 
       const backend = new RedisAuthInvocationBackend(redis);
@@ -44,7 +44,7 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
           invocationId: 'ttl-test:inv-1',
           callbackToken: 'tok-1',
           userId: 'u-1',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'ttl-test:thread-1',
           clientMessageIds: new Set(),
           createdAt: Date.now(),
@@ -87,9 +87,9 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
       );
     } finally {
       // Cleanup test keys
-      const leftover = await redis.keys('cat-cafe-ttl-slide-test:*');
+      const leftover = await redis.keys('agent-studio-ttl-slide-test:*');
       if (leftover.length > 0) {
-        await redis.del(...leftover.map((k) => k.replace('cat-cafe-ttl-slide-test:', '')));
+        await redis.del(...leftover.map((k) => k.replace('agent-studio-ttl-slide-test:', '')));
       }
       await redis.quit();
     }
@@ -100,16 +100,16 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
   // the dedup set when the original create-time TTL expires, and previously-
   // claimed clientMessageIds become first-seen again — dedup contract broken.
   test('verifyLatest() extends msgs key TTL (cloud P2 #1368)', async () => {
-    const { createRedisClient } = await import('@cat-cafe/shared/utils');
+    const { createRedisClient } = await import('@agent-studio/shared/utils');
     const { RedisAuthInvocationBackend } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisAuthInvocationBackend.js'
+      '../dist/domains/agents/services/agents/invocation/RedisAuthInvocationBackend.js'
     );
 
-    const redis = createRedisClient({ url: REDIS_URL, keyPrefix: 'cat-cafe-msgs-ttl-test:' });
+    const redis = createRedisClient({ url: REDIS_URL, keyPrefix: 'agent-studio-msgs-ttl-test:' });
     try {
-      const leftover = await redis.keys('cat-cafe-msgs-ttl-test:*');
+      const leftover = await redis.keys('agent-studio-msgs-ttl-test:*');
       if (leftover.length > 0) {
-        await redis.del(...leftover.map((k) => k.replace('cat-cafe-msgs-ttl-test:', '')));
+        await redis.del(...leftover.map((k) => k.replace('agent-studio-msgs-ttl-test:', '')));
       }
 
       const backend = new RedisAuthInvocationBackend(redis);
@@ -119,7 +119,7 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
           invocationId: 'msgs-test:inv-1',
           callbackToken: 'tok-1',
           userId: 'u-1',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'msgs-test:thread-1',
           clientMessageIds: new Set(),
           createdAt: Date.now(),
@@ -147,9 +147,9 @@ describe('F174 Phase B — Redis latest pointer TTL slide (P1: gpt52 #1363)', ()
         `msgs TTL must slide on verifyLatest (cloud P2 #1368). before=${msgsPttlBefore}ms after=${msgsPttlAfter}ms drift=${msgsPttlBefore - msgsPttlAfter}ms`,
       );
     } finally {
-      const leftover = await redis.keys('cat-cafe-msgs-ttl-test:*');
+      const leftover = await redis.keys('agent-studio-msgs-ttl-test:*');
       if (leftover.length > 0) {
-        await redis.del(...leftover.map((k) => k.replace('cat-cafe-msgs-ttl-test:', '')));
+        await redis.del(...leftover.map((k) => k.replace('agent-studio-msgs-ttl-test:', '')));
       }
       await redis.quit();
     }

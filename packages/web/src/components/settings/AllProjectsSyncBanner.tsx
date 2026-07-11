@@ -39,10 +39,10 @@ export function AllProjectsSyncBanner({
   const issueScopeCount = scopesWithIssues.length;
 
   if (scopes.length === 0) {
-    return <p className="text-xs text-cafe-muted">未发现项目</p>;
+    return <p className="text-xs text-studio-muted">未发现项目</p>;
   }
   if (issueScopeCount === 0) {
-    return <p className="text-xs text-cafe-muted">✓ 全部 Skill 同步一致</p>;
+    return <p className="text-xs text-studio-muted">✓ 全部 Skill 同步一致</p>;
   }
 
   return (
@@ -52,7 +52,7 @@ export function AllProjectsSyncBanner({
         <button
           type="button"
           onClick={() => setShowDetail(true)}
-          className="text-xs font-semibold text-cafe-accent hover:underline"
+          className="text-xs font-semibold text-studio-accent hover:underline"
         >
           查看详情
         </button>
@@ -100,19 +100,19 @@ function AllProjectsIssueDetailDialog({
   return (
     <ModalOverlay onClose={onClose} maxWidthClass="max-w-2xl">
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-cafe">项目 Skill 异常详情</h3>
+        <h3 className="text-sm font-bold text-studio">项目 Skill 异常详情</h3>
         <button
           type="button"
           aria-label="关闭"
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded text-cafe-muted hover:text-cafe"
+          className="flex h-6 w-6 items-center justify-center rounded text-studio-muted hover:text-studio"
         >
           ×
         </button>
       </div>
 
       <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto text-xs">
-        {scopes.length === 0 && <p className="text-cafe-muted">暂无 Skill 异常详情。</p>}
+        {scopes.length === 0 && <p className="text-studio-muted">暂无 Skill 异常详情。</p>}
 
         {scopes.map((scope) => {
           const isOpen = !collapsed.has(scope.key);
@@ -123,18 +123,18 @@ function AllProjectsIssueDetailDialog({
                   type="button"
                   onClick={() => toggle(scope.key)}
                   aria-expanded={isOpen}
-                  className="flex items-center gap-1.5 font-semibold text-cafe hover:text-cafe-accent"
+                  className="flex items-center gap-1.5 font-semibold text-studio hover:text-studio-accent"
                 >
-                  <span className="text-cafe-muted">{isOpen ? '▾' : '▸'}</span>
+                  <span className="text-studio-muted">{isOpen ? '▾' : '▸'}</span>
                   {scope.label}
-                  <span className="text-cafe-muted">（{scope.issues.length}）</span>
+                  <span className="text-studio-muted">（{scope.issues.length}）</span>
                 </button>
                 {onSyncScope && (
                   <button
                     type="button"
                     onClick={() => onSyncScope(scope.path)}
                     disabled={syncing}
-                    className="text-xs font-semibold text-cafe-accent hover:underline disabled:opacity-50"
+                    className="text-xs font-semibold text-studio-accent hover:underline disabled:opacity-50"
                   >
                     同步
                   </button>
@@ -155,7 +155,7 @@ function AllProjectsIssueDetailDialog({
           type="button"
           onClick={onSyncAll}
           disabled={syncing}
-          className="rounded-lg bg-cafe-accent px-3 py-1 text-xs font-semibold text-[var(--cafe-accent-foreground)] hover:bg-cafe-accent-hover disabled:opacity-40"
+          className="rounded-lg bg-studio-accent px-3 py-1 text-xs font-semibold text-[var(--studio-accent-foreground)] hover:bg-studio-accent-hover disabled:opacity-40"
         >
           {syncing ? '同步中…' : '同步全部'}
         </button>

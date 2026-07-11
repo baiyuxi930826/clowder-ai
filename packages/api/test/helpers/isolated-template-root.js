@@ -4,13 +4,13 @@
  * Returns { templatePath, root, cleanup }. Point CAT_TEMPLATE_PATH at templatePath;
  * call cleanup() (or register it on 'exit') to remove the root.
  *
- * WHY mkdtempSync instead of `cat-cafe-test-template-${process.pid}` (the bug this fixes,
+ * WHY mkdtempSync instead of `agent-studio-test-template-${process.pid}` (the bug this fixes,
  * F211 #2013 follow-up):
- *   The API boot path (src/index.ts → bootstrapDefaultCatCatalog) writes an EMPTY
- *   (breeds:[]) .cat-cafe/cat-catalog.json into dirname(CAT_TEMPLATE_PATH) for every
+ *   The API boot path (src/index.ts → bootstrapDefaultAgentCatalog) writes an EMPTY
+ *   (roles:[]) .agent-studio/agent-catalog.json into dirname(CAT_TEMPLATE_PATH) for every
  *   app-booting test. A pid-named temp dir is NOT unique across time — the OS recycles
- *   pids, and setup-cat-registry never cleaned the dir — so a later test process that
- *   inherited a reused pid found the PRIOR process's stale breeds:[] catalog. Its first
+ *   pids, and setup-agent-registry never cleaned the dir — so a later test process that
+ *   inherited a reused pid found the PRIOR process's stale roles:[] catalog. Its first
  *   getRoster() then collapsed the roster to owner-only, so guardian-matcher and the
  *   community-issues guardian routes flaked candidates=0 under the concurrent suite
  *   (passing in isolation because a fresh pid had no leftover). mkdtempSync appends a
@@ -23,8 +23,8 @@ import { resolve } from 'node:path';
 
 export function createIsolatedTemplateRoot(tmpBase, templateSrc) {
   mkdirSync(tmpBase, { recursive: true });
-  const root = mkdtempSync(resolve(tmpBase, 'cat-cafe-test-template-'));
-  const templatePath = resolve(root, 'cat-template.json');
+  const root = mkdtempSync(resolve(tmpBase, 'agent-studio-test-template-'));
+  const templatePath = resolve(root, 'agent-template.json');
   cpSync(templateSrc, templatePath);
   const cleanup = () => {
     try {

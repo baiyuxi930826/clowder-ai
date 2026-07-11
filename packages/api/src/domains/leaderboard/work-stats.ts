@@ -2,7 +2,7 @@
  * F075 — Work stats computation from git log
  * Pure functions: git log output → ranked work stats
  */
-import type { RankedCat, WorkStats } from '@cat-cafe/shared';
+import type { RankedAgent, WorkStats } from '@agent-studio/shared';
 
 export interface GitLogEntry {
   hash: string;
@@ -40,23 +40,23 @@ function classifyCommit(msg: string): 'bugfix' | 'review' | 'commit' {
   return 'commit';
 }
 
-function toRanked(counter: Map<string, number>, catNames: Record<string, string>): RankedCat[] {
+function toRanked(counter: Map<string, number>, agentNames: Record<string, string>): RankedAgent[] {
   return [...counter.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([catId, count], i) => ({
-      catId,
-      displayName: catNames[catId] ?? catId,
+    .map(([agentId, count], i) => ({
+      agentId,
+      displayName: agentNames[agentId] ?? agentId,
       count,
       rank: i + 1,
     }));
 }
 
 /**
- * Resolve which cat authored a commit.
- * Priority: Co-Authored-By containing known cat emails → author email → fallback to email
+ * Resolve which agent authored a commit.
+ * Priority: Co-Authored-By containing known agent emails → author email → fallback to email
  */
 function resolveAuthor(entry: GitLogEntry, authorMap: Record<string, string>): string {
-  // Check Co-Authored-By for known cat identifiers
+  // Check Co-Authored-By for known agent identifiers
   const coAuthor = entry.coAuthors.toLowerCase();
   if (coAuthor.includes('opus') || coAuthor.includes('anthropic')) return authorMap['noreply@anthropic.com'] ?? 'opus';
   if (coAuthor.includes('codex') || coAuthor.includes('openai')) return authorMap['codex@openai.com'] ?? 'codex';
@@ -69,24 +69,24 @@ function resolveAuthor(entry: GitLogEntry, authorMap: Record<string, string>): s
 export function computeWorkStats(
   entries: GitLogEntry[],
   authorMap: Record<string, string>,
-  catNames: Record<string, string>,
+  agentNames: Record<string, string>,
 ): WorkStats {
   const commits = new Map<string, number>();
   const reviews = new Map<string, number>();
   const bugFixes = new Map<string, number>();
 
   for (const entry of entries) {
-    const catId = resolveAuthor(entry, authorMap);
+    const agentId = resolveAuthor(entry, authorMap);
     const kind = classifyCommit(entry.message);
 
-    commits.set(catId, (commits.get(catId) ?? 0) + 1);
-    if (kind === 'review') reviews.set(catId, (reviews.get(catId) ?? 0) + 1);
-    if (kind === 'bugfix') bugFixes.set(catId, (bugFixes.get(catId) ?? 0) + 1);
+    commits.set(agentId, (commits.get(agentId) ?? 0) + 1);
+    if (kind === 'review') reviews.set(agentId, (reviews.get(agentId) ?? 0) + 1);
+    if (kind === 'bugfix') bugFixes.set(agentId, (bugFixes.get(agentId) ?? 0) + 1);
   }
 
   return {
-    commits: toRanked(commits, catNames),
-    reviews: toRanked(reviews, catNames),
-    bugFixes: toRanked(bugFixes, catNames),
+    commits: toRanked(commits, agentNames),
+    reviews: toRanked(reviews, agentNames),
+    bugFixes: toRanked(bugFixes, agentNames),
   };
 }

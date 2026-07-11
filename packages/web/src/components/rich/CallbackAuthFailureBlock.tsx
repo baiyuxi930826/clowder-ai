@@ -29,7 +29,7 @@ interface CallbackAuthMeta {
   kind: 'callback_auth_failure';
   reason: string;
   tool: string;
-  catId: string;
+  agentId: string;
   // Cloud Codex P1 #1397: scope hide-similar per thread + user so a click here
   // doesn't suppress unrelated conversations.
   threadId: string;
@@ -69,7 +69,7 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
         body: JSON.stringify({
           reason: meta.reason,
           tool: meta.tool,
-          catId: meta.catId,
+          agentId: meta.agentId,
           threadId: meta.threadId,
           userId: meta.userId,
         }),
@@ -102,7 +102,7 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
       style={{
         borderColor: 'var(--semantic-warning-surface)',
         backgroundColor: 'var(--semantic-warning-surface)',
-        color: 'var(--cafe-text)',
+        color: 'var(--studio-text)',
       }}
     >
       <div className="flex items-center gap-2">
@@ -130,23 +130,23 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
         </span>
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: 'var(--cafe-text)' }}>
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: 'var(--studio-text)' }}>
         <span>
-          <span style={{ color: 'var(--cafe-text-muted)' }}>TOOL · </span>
+          <span style={{ color: 'var(--studio-text-muted)' }}>TOOL · </span>
           <span className="font-mono">{meta.tool}</span>
         </span>
         <span>
-          <span style={{ color: 'var(--cafe-text-muted)' }}>CAT · </span>
-          <span className="font-mono">{meta.catId}</span>
+          <span style={{ color: 'var(--studio-text-muted)' }}>AGENT · </span>
+          <span className="font-mono">{meta.agentId}</span>
         </span>
         <span>
-          <span style={{ color: 'var(--cafe-text-muted)' }}>WHEN · </span>
+          <span style={{ color: 'var(--studio-text-muted)' }}>WHEN · </span>
           <span className="font-mono">{formatRelative(meta.failedAt)}</span>
         </span>
       </div>
 
       {block.bodyMarkdown && (
-        <div className="mt-2 text-xs" style={{ color: 'var(--cafe-text)' }}>
+        <div className="mt-2 text-xs" style={{ color: 'var(--studio-text)' }}>
           {block.bodyMarkdown}
         </div>
       )}
@@ -163,7 +163,7 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
           title="打开 HubObservabilityTab 的 Callback Auth 子 tab 看 24h 详情"
           className="rounded px-3 py-1 text-xs font-semibold border"
           style={{
-            backgroundColor: 'var(--cafe-surface)',
+            backgroundColor: 'var(--studio-surface)',
             color: 'var(--semantic-warning)',
             borderColor: 'var(--semantic-warning-surface)',
           }}
@@ -175,7 +175,7 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
           disabled
           title="重试需要 callback-tools 编排，独立 feature 跟进"
           className="rounded px-3 py-1 text-xs font-semibold cursor-not-allowed opacity-50"
-          style={{ backgroundColor: 'var(--semantic-warning)', color: 'var(--cafe-surface)' }}
+          style={{ backgroundColor: 'var(--semantic-warning)', color: 'var(--studio-surface)' }}
         >
           重试 (跟进中)
         </button>
@@ -184,7 +184,7 @@ export function CallbackAuthFailureBlock({ block }: { block: RichCardBlock }) {
           disabled={hidden || hidePending}
           className="text-xs disabled:cursor-not-allowed"
           style={{
-            color: hidden ? 'var(--semantic-success)' : 'var(--cafe-text-muted)',
+            color: hidden ? 'var(--semantic-success)' : 'var(--studio-text-muted)',
             textDecoration: hidden ? 'none' : 'underline',
           }}
           onClick={handleHide}

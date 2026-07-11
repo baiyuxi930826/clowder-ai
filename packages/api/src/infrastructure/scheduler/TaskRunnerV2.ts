@@ -21,7 +21,7 @@ import type {
 export interface TaskRunnerV2Options {
   logger: { info: (msg: string) => void; error: (msg: string, err?: unknown) => void };
   ledger: RunLedger;
-  /** Phase 1b: optional actor resolver — maps role + costTier to catId */
+  /** Phase 1b: optional actor resolver — maps role + costTier to agentId */
   actorResolver?: (role: ActorRole, costTier: CostTier) => string | null;
   /** Phase 3B (AC-D1): governance store for global pause + task overrides */
   globalControlStore?: import('./GlobalControlStore.js').GlobalControlStore;
@@ -31,7 +31,7 @@ export interface TaskRunnerV2Options {
   deliver?: (opts: DeliverOpts) => Promise<string>;
   /** Phase 4 (AC-H2): fetch web content with browser-automation routing */
   fetchContent?: (url: string) => Promise<FetchResult>;
-  /** Phase 4b: invoke a cat to handle a scheduled task (fire-and-forget) */
+  /** Phase 4b: invoke a agent to handle a scheduled task (fire-and-forget) */
   invokeTrigger?: ScheduleInvokeTrigger;
   /** Ephemeral lifecycle notifications (toast-only, not persisted in thread history) */
   notifyLifecycle?: ScheduleLifecycleNotifier;
@@ -350,7 +350,7 @@ export class TaskRunnerV2 {
       if (!this.timers.has(task.id)) return;
       // F167 Phase M: pre-fire defer — if the target thread is busy at fire time,
       // re-arm with a fresh fireAt instead of executing (avoids stale-wake "history
-      // replay" while the cat is mid-work). This happens PRE-FIRE (codex insight:
+      // replay" while the agent is mid-work). This happens PRE-FIRE (codex insight:
       // execute is too late — it delivers-or-fails then retires via .finally). The
       // busy signal is the scheduler's own mechanical occupancy check (KD-27 safe).
       const fp = task.firePolicy;
@@ -424,7 +424,7 @@ export class TaskRunnerV2 {
       signal_summary: `Execution window missed: fireAt=${fireAtIso}`,
       duration_ms: 0,
       started_at: new Date().toISOString(),
-      assigned_cat_id: null,
+      assigned_agent_id: null,
       error_summary: null,
     });
 

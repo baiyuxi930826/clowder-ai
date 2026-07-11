@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type CatId, catRegistry, type RichBlock } from '@cat-cafe/shared';
+import { type AgentId, agentRegistry, type RichBlock } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { resolveInternalRouteUrl } from '../../utils/upload-paths.js';
 import { ConnectorMessageFormatter, type MessageEnvelope, type MessageOrigin } from './ConnectorMessageFormatter.js';
@@ -16,7 +16,7 @@ export interface IOutboundAdapter {
     externalChatId: string,
     textContent: string,
     blocks: RichBlock[],
-    catDisplayName: string,
+    agentDisplayName: string,
     metadata?: Record<string, unknown>,
   ): Promise<void>;
   sendFormattedReply?(
@@ -51,7 +51,7 @@ export interface IStreamableOutboundAdapter extends IOutboundAdapter {
    * F157: Edit a streaming placeholder to a minimal completion state (e.g. "✅ 已回复").
    * When present, cleanup prefers this over deleteMessage to avoid "recall" notifications.
    */
-  finalizeStreamCard?(externalChatId: string, platformMessageId: string, catDisplayName: string): Promise<void>;
+  finalizeStreamCard?(externalChatId: string, platformMessageId: string, agentDisplayName: string): Promise<void>;
   /**
    * K2: Register a pending inline-final placeholder.
    * The next sendReply/sendRichMessage to this chatId will edit this placeholder
@@ -86,7 +86,7 @@ export interface OutboundDeliveryHookOptions {
     | ((messageId: string) => Promise<{ source?: { sender?: { id: string; name?: string } } } | null>)
     | undefined;
   /** Resolve audio blocks with text but no url (voiceMode frontend-only blocks) by synthesizing TTS. */
-  readonly resolveVoiceBlocks?: ((blocks: RichBlock[], catId: string) => Promise<RichBlock[]>) | undefined;
+  readonly resolveVoiceBlocks?: ((blocks: RichBlock[], agentId: string) => Promise<RichBlock[]>) | undefined;
 }
 
 export class OutboundDeliveryHook {
@@ -107,26 +107,26 @@ export class OutboundDeliveryHook {
   async deliver(
     threadId: string,
     content: string,
-    catId?: CatId,
+    agentId?: AgentId,
     richBlocks?: RichBlock[],
     threadMeta?: ThreadMeta,
     origin?: MessageOrigin,
     triggerMessageId?: string,
   ): Promise<void> {
-    return this.executeDelivery(threadId, content, catId, richBlocks, threadMeta, origin, triggerMessageId);
+    return this.executeDelivery(threadId, content, agentId, richBlocks, threadMeta, origin, triggerMessageId);
   }
 
   private async executeDelivery(
     threadId: string,
     content: string,
-    catId?: CatId,
+    agentId?: AgentId,
     richBlocks?: RichBlock[],
     threadMeta?: ThreadMeta,
     origin?: MessageOrigin,
     triggerMessageId?: string,
   ): Promise<void> {
     this.opts.log.info(
-      { threadId, catId, contentLen: content.length, hasRichBlocks: !!(richBlocks && richBlocks.length) },
+      { threadId, agentId, contentLen: content.length, hasRichBlocks: !!(richBlocks && richBlocks.length) },
       '[OutboundDeliveryHook] deliver() called',
     );
     const bindings = await this.opts.bindingStore.getByThread(threadId);
@@ -153,10 +153,10 @@ export class OutboundDeliveryHook {
       }
     }
 
-    const entry = catId ? catRegistry.tryGet(catId) : undefined;
-    const catDisplayName = entry?.config.displayName ?? '';
-    const catEmoji = '🐱';
-    const textPrefix = catDisplayName ? `【${catDisplayName}🐱】\n` : '';
+    const entry = agentId ? agentRegistry.tryGet(agentId) : undefined;
+    const agentDisplayName = entry?.config.displayName ?? '';
+    const agentBadge = 'Agent';
+    const textPrefix = agentDisplayName ? `【Agent ${agentDisplayName}】\n` : '';
     const finalContent = `${textPrefix}${content}`;
 
     // Resolve audio blocks that have text but no url (voiceMode frontend-only blocks).
@@ -165,9 +165,9 @@ export class OutboundDeliveryHook {
     const hasUnresolvedAudio = resolvedBlocks?.some(
       (b) => b.kind === 'audio' && 'text' in b && (!('url' in b) || !b.url),
     );
-    if (hasUnresolvedAudio && this.opts.resolveVoiceBlocks && catId) {
+    if (hasUnresolvedAudio && this.opts.resolveVoiceBlocks && agentId) {
       try {
-        resolvedBlocks = await this.opts.resolveVoiceBlocks(resolvedBlocks!, catId);
+        resolvedBlocks = await this.opts.resolveVoiceBlocks(resolvedBlocks!, agentId);
       } catch (err) {
         this.opts.log.warn({ err }, '[OutboundDeliveryHook] resolveVoiceBlocks failed — degrading to text');
       }
@@ -196,13 +196,13 @@ export class OutboundDeliveryHook {
         }
         try {
           // Phase E: Always prefer sendFormattedReply (interactive card) when adapter supports it.
-          // This ensures each cat's reply is a distinct card with identity header,
-          // preventing Feishu from merging multiple cats' plain-text into one bubble.
+          // This ensures each agent's reply is a distinct card with identity header,
+          // preventing Feishu from merging multiple agents' plain-text into one bubble.
           if (adapter.sendFormattedReply && !hasRichBlocks) {
             const envelope = threadMeta
               ? this.formatter.format({
-                  catDisplayName: catDisplayName || 'Cat',
-                  catEmoji,
+                  agentDisplayName: agentDisplayName || 'Agent',
+                  agentBadge,
                   threadShortId: threadMeta.threadShortId,
                   threadTitle: threadMeta.threadTitle,
                   featId: threadMeta.featId,
@@ -212,8 +212,8 @@ export class OutboundDeliveryHook {
                   origin,
                 })
               : this.formatter.formatMinimal({
-                  catDisplayName: catDisplayName || 'Cat',
-                  catEmoji,
+                  agentDisplayName: agentDisplayName || 'Agent',
+                  agentBadge,
                   body: content,
                   origin,
                 });
@@ -223,7 +223,7 @@ export class OutboundDeliveryHook {
               binding.externalChatId,
               content,
               finalBlocks,
-              catDisplayName || 'Cat',
+              agentDisplayName || 'Agent',
               outMeta,
             );
           } else if (
@@ -365,7 +365,7 @@ export class OutboundDeliveryHook {
     if (!match) return null;
     const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
     const buffer = Buffer.from(match[2], 'base64');
-    const filePath = join(tmpdir(), `cat-cafe-img-${randomBytes(8).toString('hex')}.${ext}`);
+    const filePath = join(tmpdir(), `agent-studio-img-${randomBytes(8).toString('hex')}.${ext}`);
     await writeFile(filePath, buffer);
     return filePath;
   }

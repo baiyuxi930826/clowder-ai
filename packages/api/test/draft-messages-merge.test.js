@@ -12,15 +12,15 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { DraftStore } from '../dist/domains/cats/services/stores/ports/DraftStore.js';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { DraftStore } from '../dist/domains/agents/services/stores/ports/DraftStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { messagesRoutes } from '../dist/routes/messages.js';
 
 // Minimal mock router that satisfies the type contract
 function makeStubRouter() {
   return {
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute', promptTags: [], targets: ['opus'] },
     }),
     route: async function* () {},
@@ -68,12 +68,12 @@ function makeInvocationRecordStore(records = {}) {
 
 function makeInvocationTracker({ activeSlotsByThread = {}, userIds = {} } = {}) {
   return {
-    has: (threadId, catId) =>
-      catId
-        ? Boolean(activeSlotsByThread[threadId]?.some((slot) => slot.catId === catId))
+    has: (threadId, agentId) =>
+      agentId
+        ? Boolean(activeSlotsByThread[threadId]?.some((slot) => slot.agentId === agentId))
         : Boolean(activeSlotsByThread[threadId]?.length),
-    getUserId: (threadId, catId) => userIds[`${threadId}:${catId}`] ?? null,
-    cancel: () => ({ cancelled: false, catIds: [] }),
+    getUserId: (threadId, agentId) => userIds[`${threadId}:${agentId}`] ?? null,
+    cancel: () => ({ cancelled: false, agentIds: [] }),
     getActiveSlots: (threadId) => activeSlotsByThread[threadId] ?? [],
   };
 }
@@ -134,7 +134,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       threadId: 'thread-1',
       userId: 'user-1',
       userMessageId: 'msg-user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       status,
       idempotencyKey: `key-${invocationId}`,
@@ -147,7 +147,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Seed a formal message
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Hello',
       mentions: [],
       timestamp: Date.now(),
@@ -159,7 +159,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-active',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Draft content...',
       updatedAt: Date.now(),
     });
@@ -168,7 +168,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -181,7 +181,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     assert(draft, 'Draft message should be included');
     assert.equal(draft.isDraft, true, 'Draft should have isDraft flag');
     assert.equal(draft.content, 'Draft content...');
-    assert.equal(draft.catId, 'opus');
+    assert.equal(draft.agentId, 'opus');
   });
 
   it('excludes drafts on paginated request (with before cursor)', async () => {
@@ -189,7 +189,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const ts = Date.now();
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'First',
       mentions: [],
       timestamp: ts - 1000,
@@ -201,7 +201,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-active',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Draft...',
       updatedAt: ts,
     });
@@ -210,7 +210,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/messages?threadId=thread-1&before=${ts + 1000}`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -225,7 +225,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Formal message with invocationId in extra.stream
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Completed message',
       mentions: [],
       timestamp: ts,
@@ -238,7 +238,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-completed',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Stale draft...',
       updatedAt: ts - 500,
     });
@@ -247,7 +247,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -266,7 +266,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-running',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Still streaming...',
       updatedAt: ts,
     });
@@ -277,7 +277,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -294,7 +294,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-tracker-live',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Streaming draft backed by tracker',
       updatedAt: ts,
     });
@@ -302,14 +302,14 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const app = await buildAppWithInvocationRecordStore(
       makeInvocationRecordStore({}),
       makeInvocationTracker({
-        activeSlotsByThread: { 'thread-1': [{ catId: 'opus', startedAt: ts - 1000 }] },
+        activeSlotsByThread: { 'thread-1': [{ agentId: 'opus', startedAt: ts - 1000 }] },
         userIds: { 'thread-1:opus': 'user-1' },
       }),
     );
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -326,7 +326,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-terminal-record-tracker-live',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Tracker wins over stale terminal record',
       updatedAt: ts,
     });
@@ -336,14 +336,14 @@ describe('GET /api/messages — draft merge (#80)', () => {
         'inv-terminal-record-tracker-live': makeInvocationRecord('inv-terminal-record-tracker-live', 'failed', ts),
       }),
       makeInvocationTracker({
-        activeSlotsByThread: { 'thread-1': [{ catId: 'opus', startedAt: ts - 1000 }] },
+        activeSlotsByThread: { 'thread-1': [{ agentId: 'opus', startedAt: ts - 1000 }] },
         userIds: { 'thread-1:opus': 'user-1' },
       }),
     );
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -359,7 +359,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-tracker-lookup-error',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Draft should survive tracker lookup errors',
       updatedAt: ts,
     });
@@ -373,7 +373,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -393,7 +393,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-old-draft',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Old draft from previous invocation',
       updatedAt: ts,
     });
@@ -401,14 +401,14 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const app = await buildAppWithInvocationRecordStore(
       makeInvocationRecordStore({}),
       makeInvocationTracker({
-        activeSlotsByThread: { 'thread-1': [{ catId: 'opus', startedAt: ts + 500 }] },
+        activeSlotsByThread: { 'thread-1': [{ agentId: 'opus', startedAt: ts + 500 }] },
         userIds: { 'thread-1:opus': 'user-1' },
       }),
     );
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -428,7 +428,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-old-touched-draft',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Old draft touched by stale tool heartbeat',
       createdAt: ts - 5000,
       updatedAt: ts + 1000,
@@ -437,14 +437,14 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const app = await buildAppWithInvocationRecordStore(
       makeInvocationRecordStore({}),
       makeInvocationTracker({
-        activeSlotsByThread: { 'thread-1': [{ catId: 'opus', startedAt: ts }] },
+        activeSlotsByThread: { 'thread-1': [{ agentId: 'opus', startedAt: ts }] },
         userIds: { 'thread-1:opus': 'user-1' },
       }),
     );
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -464,7 +464,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-orphan',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Zombie draft from missing invocation',
       updatedAt: ts,
     });
@@ -473,7 +473,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -489,7 +489,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-failed',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Failed invocation draft',
       updatedAt: ts,
     });
@@ -500,7 +500,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -518,7 +518,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
         userId: 'user-1',
         threadId: 'thread-1',
         invocationId,
-        catId: 'opus',
+        agentId: 'opus',
         content: `${status} invocation draft`,
         updatedAt: ts,
       });
@@ -529,7 +529,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       const res = await app.inject({
         method: 'GET',
         url: '/api/messages?threadId=thread-1',
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
 
       assert.equal(res.statusCode, 200);
@@ -546,7 +546,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-redis-blip',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Draft during transient invocation store failure',
       updatedAt: ts,
     });
@@ -566,7 +566,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -586,7 +586,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-B',
       threadId: 'thread-1',
       invocationId: 'inv-secret',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Secret draft',
       updatedAt: Date.now(),
     });
@@ -594,7 +594,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Seed a message so user-A gets non-empty response
     messageStore.append({
       userId: 'user-A',
-      catId: null,
+      agentId: null,
       content: 'Hi',
       mentions: [],
       timestamp: Date.now(),
@@ -605,7 +605,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-A' },
+      headers: { 'x-agent-studio-user': 'user-A' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -620,7 +620,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // 1. Seed the formal message with invocationId (oldest — will be pushed off page)
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Completed streaming response',
       mentions: [],
       timestamp: ts,
@@ -633,7 +633,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     for (let i = 1; i <= 5; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `Filler message ${i}`,
         mentions: [],
         timestamp: ts + i * 1000,
@@ -646,7 +646,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-offpage',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Stale draft from completed invocation',
       updatedAt: ts + 6000,
     });
@@ -655,7 +655,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1&limit=5',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -679,7 +679,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // 1. Seed the formal message (will be the 201st oldest → pushed off a 200-message page)
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Completed at max-limit edge',
       mentions: [],
       timestamp: ts,
@@ -691,7 +691,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     for (let i = 1; i <= 200; i++) {
       messageStore.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `Filler ${i}`,
         mentions: [],
         timestamp: ts + i * 100,
@@ -704,7 +704,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-maxlimit',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Stale draft at max limit',
       updatedAt: ts + 30000,
     });
@@ -713,7 +713,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1&limit=200',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -730,7 +730,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Seed a user message so the thread has content
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Do something',
       mentions: [],
       timestamp: ts,
@@ -742,7 +742,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-tool-first',
-      catId: 'opus',
+      agentId: 'opus',
       content: '',
       toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'Read file', timestamp: ts + 500 }],
       updatedAt: ts + 500,
@@ -752,7 +752,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -771,7 +771,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Hello',
       mentions: [],
       timestamp: ts,
@@ -782,7 +782,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-contract',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Partial text...',
       thinking: 'Let me think about this...',
       toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'Read', timestamp: ts }],
@@ -793,7 +793,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -807,7 +807,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Bug B: stream identity must be included for frontend reconciliation
     assert.equal(draft.origin, 'stream', 'Draft should have origin: stream');
     // F194 Phase Z9 AC-Z25 (KD-28): draft now stamps both invocationId (parent
-    // chain) and turnInvocationId (per-visible-cat-turn). Draft has only one
+    // chain) and turnInvocationId (per-visible-agent-turn). Draft has only one
     // identity (its own invocationId) so both fields = invocationId.
     assert.deepEqual(
       draft.extra?.stream,
@@ -822,7 +822,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-codex',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Codex draft',
       updatedAt: now - 500,
     });
@@ -830,7 +830,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-opus',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Opus draft',
       updatedAt: now,
     });
@@ -838,7 +838,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     // Seed a formal message to have a non-empty page
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Question',
       mentions: [],
       timestamp: now - 1000,
@@ -849,7 +849,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=thread-1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -857,7 +857,7 @@ describe('GET /api/messages — draft merge (#80)', () => {
     const drafts = body.messages.filter((m) => m.isDraft === true);
     assert.equal(drafts.length, 2);
     // Codex (older) should come before Opus (newer)
-    assert.equal(drafts[0].catId, 'codex');
-    assert.equal(drafts[1].catId, 'opus');
+    assert.equal(drafts[0].agentId, 'codex');
+    assert.equal(drafts[1].agentId, 'opus');
   });
 });

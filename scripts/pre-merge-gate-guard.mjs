@@ -15,7 +15,7 @@ const ALLOWED_LOCAL_REDIS_PORTS = new Set([6379, ...PROTECTED_REDIS_PORTS]);
 // writes are atomic hard-links, node_modules/dist/.next are per-worktree), and
 // resource pressure has its own independent valves (fseventsd RSS + redis orphan
 // checks below). The old hard-block was incident-era over-defense that mis-killed
-// legitimate multi-cat concurrency with zero independent protection value.
+// legitimate multi-agent concurrency with zero independent protection value.
 const CONCURRENT_GATE_PATTERNS = [/pnpm\s+gate\b/, /pre-merge-check\.sh\b/];
 
 // Soft warning — resource-intensive but no data conflict with gate.
@@ -50,7 +50,7 @@ function readFixtureOrCommand(envKey, command, args) {
 }
 
 function readProcessRows() {
-  const text = readFixtureOrCommand('CAT_CAFE_GATE_GUARD_PS_FIXTURE', 'ps', ['-axo', 'pid=,ppid=,rss=,command=']);
+  const text = readFixtureOrCommand('AGENT_STUDIO_GATE_GUARD_PS_FIXTURE', 'ps', ['-axo', 'pid=,ppid=,rss=,command=']);
   return text
     .split('\n')
     .map((line) => line.trim())
@@ -110,7 +110,7 @@ function findFseventsdPressure(rows, maxRssKb) {
 }
 
 function readRedisListeners() {
-  const text = readFixtureOrCommand('CAT_CAFE_GATE_GUARD_LSOF_FIXTURE', 'lsof', ['-nP', '-iTCP', '-sTCP:LISTEN']);
+  const text = readFixtureOrCommand('AGENT_STUDIO_GATE_GUARD_LSOF_FIXTURE', 'lsof', ['-nP', '-iTCP', '-sTCP:LISTEN']);
   return text
     .split('\n')
     .map((line) => line.trim())
@@ -129,10 +129,10 @@ function readRedisListeners() {
 
 // True ownership proof: query Redis-owned filesystem paths via CONFIG GET.
 // Redis 8 can report an empty `dir` while still exposing absolute pidfile/logfile
-// paths, so check the whole read-only CONFIG response for known Clowder AI test
+// paths, so check the whole read-only CONFIG response for known Baiyuxi Agent Studio test
 // tempdir prefixes.
 function isOwnedTestRedis(port) {
-  const text = readFixtureOrCommand('CAT_CAFE_GATE_GUARD_REDIS_CONFIG_FIXTURE', 'redis-cli', [
+  const text = readFixtureOrCommand('AGENT_STUDIO_GATE_GUARD_REDIS_CONFIG_FIXTURE', 'redis-cli', [
     '-h',
     '127.0.0.1',
     '-p',
@@ -143,7 +143,7 @@ function isOwnedTestRedis(port) {
     'pidfile',
     'logfile',
   ]);
-  return /cat-cafe-(?:redis-test\.|rdb-first-start-)/.test(text);
+  return /agent-studio-(?:redis-test\.|rdb-first-start-)/.test(text);
 }
 
 function findRedisOrphans() {
@@ -167,12 +167,12 @@ function findMatchingProcesses(rows, holderPid, patterns) {
 }
 
 function runPressureChecks(holderPid) {
-  if (process.env.CAT_CAFE_GATE_GUARD_SKIP_PRESSURE === '1') {
+  if (process.env.AGENT_STUDIO_GATE_GUARD_SKIP_PRESSURE === '1') {
     return { failures: [], warnings: [] };
   }
 
   const rows = readProcessRows();
-  const maxFseventsdRssKb = Number(process.env.CAT_CAFE_FSEVENTSD_RSS_MAX_KB ?? DEFAULT_FSEVENTSD_RSS_MAX_KB);
+  const maxFseventsdRssKb = Number(process.env.AGENT_STUDIO_FSEVENTSD_RSS_MAX_KB ?? DEFAULT_FSEVENTSD_RSS_MAX_KB);
   const failures = [];
   const warnings = [];
 
@@ -185,7 +185,7 @@ function runPressureChecks(holderPid) {
   // Phase 1: clean orphan Redis with TRUE ownership proof.
   // Step 1: find candidates (ppid=1 + redis-server proctitle + non-sanctuary port).
   // Step 2: for each candidate, query read-only CONFIG paths. If dir/pidfile/logfile
-  //   matches a known Clowder AI test tmpdir prefix, it's ours.
+  //   matches a known Baiyuxi Agent Studio test tmpdir prefix, it's ours.
   // Step 3: port-based shutdown on OWNED instances only.
   // Non-owned Redis (different datadir) is never touched — fails to manual guidance.
   const orphanRedisPattern = /(?:^|\/)redis-server\s+\S*:(\d{2,5})\b/;

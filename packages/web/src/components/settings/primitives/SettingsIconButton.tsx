@@ -9,7 +9,7 @@ export function SettingsIconButton({
     <button
       type="button"
       {...props}
-      className={`flex h-[26px] w-[26px] items-center justify-center rounded-lg text-cafe-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-cafe-accent${className ? ` ${className}` : ''}`}
+      className={`flex h-[26px] w-[26px] items-center justify-center rounded-lg text-studio-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-studio-accent${className ? ` ${className}` : ''}`}
     >
       {children}
     </button>

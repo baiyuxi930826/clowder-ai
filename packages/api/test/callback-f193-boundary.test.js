@@ -4,16 +4,16 @@
  * Locks two non-obvious boundaries that future refactors might erode:
  *   1. F052 sourceThreadId metadata is injected when invocation-token caller
  *      cross-posts with routing creds (AC-A4 doesn't strip it).
- *   2. Same-name cat (e.g. opus in source thread cross-posts to thread with
+ *   2. Same-name agent (e.g. opus in source thread cross-posts to thread with
  *      another opus session) is NOT self-filtered — the receiving thread's
- *      same-cat session must be triggerable. analyzeA2AMentions(content,
- *      isCrossThread ? undefined : senderCatId) is the existing exemption;
+ *      same-agent session must be triggerable. analyzeA2AMentions(content,
+ *      isCrossThread ? undefined : senderAgentId) is the existing exemption;
  *      this test prevents accidental tightening.
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
 function createMockSocketManager() {
@@ -95,9 +95,9 @@ describe('F193 AC-A5: KD-1 boundary regression', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -121,7 +121,7 @@ describe('F193 AC-A5: KD-1 boundary regression', () => {
     return app;
   }
 
-  test('invocation-token cross-post with targetCats injects F052 sourceThreadId metadata', async () => {
+  test('invocation-token cross-post with targetAgents injects F052 sourceThreadId metadata', async () => {
     const app = await createApp();
     const sourceThread = threadStore.create('user-1', 'Source');
     const targetThread = threadStore.create('user-1', 'Target');
@@ -134,7 +134,7 @@ describe('F193 AC-A5: KD-1 boundary regression', () => {
       payload: {
         threadId: targetThread.id,
         content: 'cross-thread relay payload',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         clientMessageId: 'b1',
       },
     });
@@ -148,9 +148,9 @@ describe('F193 AC-A5: KD-1 boundary regression', () => {
     assert.equal(cross.extra.crossPost.sourceInvocationId, invocationId);
   });
 
-  test('same-name cat cross-thread @ is NOT self-filtered (F052 exemption preserved)', async () => {
-    // Source thread has cat=opus invocation. The cat sends cross-post to
-    // target thread with @opus mentioning another opus session. The same-cat
+  test('same-name agent cross-thread @ is NOT self-filtered (F052 exemption preserved)', async () => {
+    // Source thread has agent=opus invocation. The agent sends cross-post to
+    // target thread with @opus mentioning another opus session. The same-agent
     // self-reference filter MUST be skipped for cross-thread (otherwise
     // the target thread's opus session would never be triggered).
     const app = await createApp();
@@ -171,13 +171,13 @@ describe('F193 AC-A5: KD-1 boundary regression', () => {
 
     assert.equal(res.statusCode, 200, 'cross-post with line-start @opus must be accepted');
     // Verify the cross-post created an InvocationRecord for opus in target thread
-    // (would be 0 if same-cat self-filter wrongly applied to cross-thread)
+    // (would be 0 if same-agent self-filter wrongly applied to cross-thread)
     const records = invocationRecordStore.getRecords();
     assert.ok(
       records.length >= 1,
       'cross-thread @opus must trigger target-thread opus session (self-filter exemption)',
     );
-    const opusRecord = records.find((r) => r.targetCats?.includes('opus'));
+    const opusRecord = records.find((r) => r.targetAgents?.includes('opus'));
     assert.ok(
       opusRecord,
       'InvocationRecord for opus in target thread must exist; self-filter must NOT drop @opus on cross-thread',

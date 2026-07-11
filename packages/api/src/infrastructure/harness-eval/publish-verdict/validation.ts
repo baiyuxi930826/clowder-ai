@@ -105,8 +105,8 @@ export function validateMemoryRecallSelector(selector: MemoryRecallSourceSelecto
   if (selector.windowDays < 1 || selector.windowDays > 90) {
     return 'windowDays must be in range [1, 90] (recall API ceiling)';
   }
-  const catIdError = validateOptionalIdField(selector.catId, 'catId');
-  if (catIdError) return catIdError;
+  const agentIdError = validateOptionalIdField(selector.agentId, 'agentId');
+  if (agentIdError) return agentIdError;
   const toolNameError = validateOptionalIdField(selector.toolName, 'toolName');
   if (toolNameError) return toolNameError;
   return null;
@@ -243,7 +243,7 @@ export function validateTaskOutcomeSourceRefs(
   }
   for (const [field, value] of [
     ['databasePath', sourceRefs.databasePath],
-    ['evidenceCatId', sourceRefs.evidenceCatId],
+    ['evidenceAgentId', sourceRefs.evidenceAgentId],
   ] as const) {
     if (value !== undefined && typeof value !== 'string') {
       return {

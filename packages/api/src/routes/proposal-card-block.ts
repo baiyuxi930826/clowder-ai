@@ -8,7 +8,7 @@
  * 350-line cap.
  */
 
-import type { ReportingMode, RichCardBlock, ThreadProposal } from '@cat-cafe/shared';
+import type { ReportingMode, RichCardBlock, ThreadProposal } from '@agent-studio/shared';
 
 // F128: user-facing label for each reporting mode. Phase AA makes `final-only`
 // the default; Phase AC lets the approver override this before creation.
@@ -24,18 +24,18 @@ export function buildProposalCardBlock(proposal: ThreadProposal): RichCardBlock 
     { label: '父 Thread', value: proposal.parentThreadId },
     {
       label: '建议成员',
-      value: proposal.preferredCats.length > 0 ? proposal.preferredCats.join(', ') : '（未指定）',
+      value: proposal.preferredAgents.length > 0 ? proposal.preferredAgents.join(', ') : '（未指定）',
     },
     { label: '回报模式', value: REPORTING_MODE_LABEL[proposal.reportingMode ?? 'final-only'] },
     {
       // F128: surface project ownership so the user sees which repo the child thread lands in
       // before approving. `default` is shown explicitly (NOT hidden) — 砚砚 review: a silent
-      // missing-ownership is exactly the bug that sent cats into the runtime sanctuary cwd.
+      // missing-ownership is exactly the bug that sent agents into the runtime sanctuary cwd.
       label: '项目归属',
       value:
         proposal.projectPath && proposal.projectPath !== 'default'
           ? proposal.projectPath
-          : '未指定（default · 子 thread 无项目归属，cat 会回落运行时默认目录）',
+          : '未指定（default · 子 thread 无项目归属，agent 会回落运行时默认目录）',
     },
   ];
   if (proposal.initialMessage) fields.push({ label: '首条消息', value: proposal.initialMessage });

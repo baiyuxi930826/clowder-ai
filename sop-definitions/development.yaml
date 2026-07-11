@@ -1,7 +1,7 @@
 id: development
 domain: engineering
 label: Development SOP
-description: Clowder AI coding feature lifecycle. This is the runtime SOP definition used by WorkflowSop.
+description: Baiyuxi Agent Studio coding feature lifecycle. This is the runtime SOP definition used by WorkflowSop.
 stages:
   - id: kickoff
     label: 立项
@@ -30,7 +30,7 @@ stages:
         severity: blocker
         predicate:
           type: git_state_predicate
-          repository: cat-cafe
+          repository: agent-studio
           branch: main
           checks: [ahead_zero, behind_zero]
           before_command: git worktree add
@@ -138,7 +138,7 @@ stages:
         severity: blocker
         predicate:
           type: command_sequence
-          cwd_contains: cat-cafe-runtime
+          cwd_contains: agent-studio-runtime
           anti_pattern:
             - git pull
             - pnpm start|runtime:start|restart
@@ -148,7 +148,7 @@ stages:
     suggested_skill: feat-lifecycle
     hard_rules:
       - id: completion-vision-guardian
-        text: feat close 前必须跨猫愿景守护
+        text: feat close 前必须跨智能体愿景守护
         severity: blocker
         predicate:
           type: manual_only
@@ -164,7 +164,7 @@ stages:
             - pnpm check:features
     pitfalls:
       - id: completion-missing-guardian-handoff
-        text: 没有 @ 其他猫做愿景守护就直接 close
+        text: 没有 @ 其他智能体做愿景守护就直接 close
         severity: blocker
         predicate:
           type: handle_check

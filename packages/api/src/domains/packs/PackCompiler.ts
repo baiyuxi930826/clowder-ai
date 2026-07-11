@@ -19,14 +19,14 @@
 
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CompiledPackBlocks, PackOnDisk } from '@cat-cafe/shared';
+import type { CompiledPackBlocks, PackOnDisk } from '@agent-studio/shared';
 import {
   PackDefaultsSchema,
   PackGuardrailsSchema,
   PackMaskSchema,
   PackWorkflowSchema,
   PackWorldDriverSchema,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { parse } from 'yaml';
 
 export class PackCompiler {
@@ -70,7 +70,7 @@ export class PackCompiler {
     }
     const lines: string[] = [`## [Pack: ${packName}] 硬约束（不可覆盖）`];
     for (const c of result.data.constraints) {
-      const scopeNote = c.scope === 'specific-breeds' && c.breeds ? ` [${c.breeds.join(',')}]` : '';
+      const scopeNote = c.scope === 'specific-roles' && c.roles ? ` [${c.roles.join(',')}]` : '';
       const severityTag = c.severity === 'block' ? '🚫' : '⚠️';
       lines.push(`- ${severityTag}${scopeNote} ${c.rule}`);
     }
@@ -87,7 +87,7 @@ export class PackCompiler {
     }
     const lines: string[] = [`## [Pack: ${packName}] 默认行为（用户可覆盖）`];
     for (const b of result.data.behaviors) {
-      const scopeNote = b.scope === 'specific-breeds' && b.breeds ? ` [${b.breeds.join(',')}]` : '';
+      const scopeNote = b.scope === 'specific-roles' && b.roles ? ` [${b.roles.join(',')}]` : '';
       lines.push(`- ${scopeNote} ${b.behavior}`);
     }
     return lines.join('\n');

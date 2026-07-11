@@ -6,7 +6,7 @@
  * `/bin/zsh -lc 'rg ...'`, multi-segment `sed/nl`. This parser:
  *   1. unwraps the shell wrapper (/bin/zsh, /bin/bash, zsh, bash, sh — 砚砚 P3)
  *   2. splits `;` `&&` `||` `|` segments and parses each
- *   3. treats `sed/nl/cat/head/tail/less/bat` + `rg PATTERN FILE` as content
+ *   3. treats `sed/nl/agent/head/tail/less/bat` + `rg PATTERN FILE` as content
  *      reads; `rg --files` / `find` / `ls` / `grep` discovery and any
  *      write/side-effect segment yield nothing.
  *
@@ -15,7 +15,7 @@
  */
 
 const WRAPPER_RE = /^\s*(?:\/[\w./-]+\/)?(?:ba|z)?sh\s+-l?c\s+(['"])([\s\S]+)\1\s*$/;
-const READ_CMDS = new Set(['cat', 'sed', 'nl', 'head', 'tail', 'less', 'bat']);
+const READ_CMDS = new Set(['agent', 'sed', 'nl', 'head', 'tail', 'less', 'bat']);
 // 云端 codex P2-3: only a redirect to a REAL file is a write side-effect.
 // `2>/dev/null` / `>/dev/null` / `2>&1` are read-only stderr/stdout silencing.
 const WRITE_REDIRECT_RE = />>?\s*(?!\/dev\/(?:null|stderr|stdout)|&\d)\S/;
@@ -65,7 +65,7 @@ function stripQuotes(t: string): string {
 
 // sed/awk-style scripts that are NOT file paths: `1,260p`, `1,80p`, `5d`,
 // `$`, `s/a/b/`. 云端 codex round4 P1-a: 旧 `/^[\d$]/` 太宽 → date-prefixed
-// 文件名（`2026-05-18-notes.md`）被误判，导致 cat-cafe 常见 docs 命名漏算。
+// 文件名（`2026-05-18-notes.md`）被误判，导致 agent-studio 常见 docs 命名漏算。
 // 改为精确 sed-script 形态（range+cmd / sed substitute / line-address）。
 function isScriptArg(t: string): boolean {
   return /^[0-9,]+[a-z]$/.test(t) || /^s\//.test(t) || /^\$[a-z]?$/.test(t);
@@ -170,7 +170,7 @@ export function parseShellReadPaths(command: string): string[] {
 
     if (READ_CMDS.has(cmd)) {
       // 云端 codex P2-1: file operands need not contain `.` or `/`
-      // (cat Dockerfile / sed LICENSE). Non-flag + non-script-arg = file.
+      // (agent Dockerfile / sed LICENSE). Non-flag + non-script-arg = file.
       for (const t of toks.slice(1)) {
         if (t.startsWith('-')) continue;
         if (/[<>]/.test(t)) continue; // redirect artifact (2>/dev/null, >/dev/null)

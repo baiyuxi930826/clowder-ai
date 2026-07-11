@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   return {
@@ -22,10 +22,10 @@ describe('GET thread-context with workflowSop', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -98,7 +98,7 @@ describe('GET thread-context with workflowSop', () => {
     // Add a message so we have content
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       threadId: thread.id,
       content: 'Hello',
       mentions: [],
@@ -160,7 +160,7 @@ describe('GET thread-context with workflowSop', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       threadId: thread.id,
       content: 'Hello',
       mentions: [],
@@ -188,7 +188,7 @@ describe('GET thread-context with workflowSop', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       threadId: thread.id,
       content: 'Hello',
       mentions: [],
@@ -223,7 +223,7 @@ describe('GET thread-context with workflowSop', () => {
     // Add a message so thread-context has content
     messageStore.append({
       userId: 'user-2',
-      catId: null,
+      agentId: null,
       threadId: otherThread.id,
       content: 'Hello from other user',
       mentions: [],
@@ -252,7 +252,7 @@ describe('GET thread-context with workflowSop', () => {
 
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       threadId: thread.id,
       content: 'Hello',
       mentions: [],

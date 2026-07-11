@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { describe, test } from 'node:test';
 
 const { preflightAgyProfile, resolveAgyProfile, resolveAgySpawnCwd } = await import(
-  '../dist/domains/cats/services/agents/providers/agy-profile-manager.js'
+  '../dist/domains/agents/services/agents/providers/agy-profile-manager.js'
 );
 
 function readJson(path) {
@@ -13,25 +13,25 @@ function readJson(path) {
 }
 
 describe('agy-profile-manager', () => {
-  test('creates isolated per-cat HOME settings with expected model and trusted workspace', () => {
+  test('creates isolated per-agent HOME settings with expected model and trusted workspace', () => {
     const root = mkdtempSync(join(tmpdir(), 'agy-profile-root-'));
     const worktree = mkdtempSync(join(tmpdir(), 'agy-profile-worktree-'));
 
     try {
       const flash = resolveAgyProfile({
-        catId: 'gemini35',
+        agentId: 'gemini35',
         expectedModel: 'Gemini 3.5 Flash (High)',
         workingDirectory: worktree,
         config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },
       });
       const pro = resolveAgyProfile({
-        catId: 'gemini31',
+        agentId: 'gemini31',
         expectedModel: 'Gemini 3.1 Pro (High)',
         workingDirectory: worktree,
         config: { enabled: true, homeRoot: root, model: 'Gemini 3.1 Pro (High)' },
       });
 
-      assert.notEqual(flash.homePath, pro.homePath, 'profiles for different cats must not share HOME');
+      assert.notEqual(flash.homePath, pro.homePath, 'profiles for different agents must not share HOME');
       assert.ok(flash.homePath.startsWith(root), 'profile HOME must stay under configured root');
       assert.ok(pro.homePath.startsWith(root), 'profile HOME must stay under configured root');
 
@@ -56,7 +56,7 @@ describe('agy-profile-manager', () => {
       assert.throws(
         () =>
           resolveAgyProfile({
-            catId: 'gemini35',
+            agentId: 'gemini35',
             expectedModel: 'gemini-3.5-flash',
             workingDirectory: worktree,
             config: { enabled: true, homeRoot: root },
@@ -76,7 +76,7 @@ describe('agy-profile-manager', () => {
 
     try {
       const profile = resolveAgyProfile({
-        catId: 'gemini35',
+        agentId: 'gemini35',
         expectedModel: 'Gemini 3.5 Flash (High)',
         workingDirectory: worktree,
         config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },
@@ -106,7 +106,7 @@ describe('agy-profile-manager', () => {
 
     try {
       const profile = resolveAgyProfile({
-        catId: 'gemini35',
+        agentId: 'gemini35',
         expectedModel: 'Gemini 3.5 Flash (High)',
         workingDirectory: worktree,
         config: { enabled: true, homeRoot: '~/agy-profiles', model: 'Gemini 3.5 Flash (High)' },
@@ -131,7 +131,7 @@ describe('agy-profile-manager', () => {
 
     try {
       const profile = resolveAgyProfile({
-        catId: 'gemini35',
+        agentId: 'gemini35',
         expectedModel: 'Gemini 3.5 Flash (High)',
         workingDirectory: worktree,
         config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },
@@ -164,7 +164,7 @@ describe('agy-profile-manager', () => {
       assert.throws(
         () =>
           resolveAgyProfile({
-            catId: 'gemini35',
+            agentId: 'gemini35',
             expectedModel: 'Gemini 3.5 Flash (High)',
             workingDirectory: worktree,
             config: {
@@ -202,7 +202,7 @@ describe('agy-profile-manager', () => {
       assert.throws(
         () =>
           resolveAgyProfile({
-            catId: 'gemini35',
+            agentId: 'gemini35',
             expectedModel: 'Gemini 3.5 Flash (High)',
             workingDirectory: worktree,
             config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },
@@ -240,7 +240,7 @@ describe('agy-profile-manager', () => {
       assert.throws(
         () =>
           resolveAgyProfile({
-            catId: 'gemini35',
+            agentId: 'gemini35',
             expectedModel: 'Gemini 3.5 Flash (High)',
             workingDirectory: worktree,
             config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },
@@ -265,8 +265,8 @@ describe('agy-profile-manager', () => {
     const cwdRoot = mkdtempSync(join(tmpdir(), 'agy-cwd-root-'));
     const leakTarget = mkdtempSync(join(tmpdir(), 'agy-leak-target-'));
     const workDir = mkdtempSync(join(tmpdir(), 'agy-noprofile-workdir-'));
-    const savedEnv = process.env.CAT_CAFE_AGY_CWD_ROOT;
-    process.env.CAT_CAFE_AGY_CWD_ROOT = cwdRoot;
+    const savedEnv = process.env.AGENT_STUDIO_AGY_CWD_ROOT;
+    process.env.AGENT_STUDIO_AGY_CWD_ROOT = cwdRoot;
 
     try {
       // no-profile sandbox base = <root>/gemini 预置成 symlink → leakTarget（per-worktree 子目录会建在它下面）
@@ -276,9 +276,9 @@ describe('agy-profile-manager', () => {
       assert.equal(existsSync(join(leakTarget, 'cache')), false, 'symlinked sandbox base 不得被穿透写入');
     } finally {
       if (savedEnv === undefined) {
-        delete process.env.CAT_CAFE_AGY_CWD_ROOT;
+        delete process.env.AGENT_STUDIO_AGY_CWD_ROOT;
       } else {
-        process.env.CAT_CAFE_AGY_CWD_ROOT = savedEnv;
+        process.env.AGENT_STUDIO_AGY_CWD_ROOT = savedEnv;
       }
       rmSync(cwdRoot, { recursive: true, force: true });
       rmSync(leakTarget, { recursive: true, force: true });
@@ -290,22 +290,22 @@ describe('agy-profile-manager', () => {
     const cwdRoot = mkdtempSync(join(tmpdir(), 'agy-cwd-root-'));
     const wtA = mkdtempSync(join(tmpdir(), 'agy-wt-a-'));
     const wtB = mkdtempSync(join(tmpdir(), 'agy-wt-b-'));
-    const savedEnv = process.env.CAT_CAFE_AGY_CWD_ROOT;
-    process.env.CAT_CAFE_AGY_CWD_ROOT = cwdRoot;
+    const savedEnv = process.env.AGENT_STUDIO_AGY_CWD_ROOT;
+    process.env.AGENT_STUDIO_AGY_CWD_ROOT = cwdRoot;
 
     try {
       const a = resolveAgySpawnCwd(null, 'gemini', wtA);
       const b = resolveAgySpawnCwd(null, 'gemini', wtB);
       const aAgain = resolveAgySpawnCwd(null, 'gemini', wtA);
       const base = join(cwdRoot, 'gemini');
-      assert.ok(a.startsWith(`${base}/`) && b.startsWith(`${base}/`), '两个 worktree 都在同一 cat base 下');
+      assert.ok(a.startsWith(`${base}${sep}`) && b.startsWith(`${base}${sep}`), '两个 worktree 都在同一 agent base 下');
       assert.notEqual(a, b, '不同 worktree → 不同 spawn cwd（避免 AGY conversation 命名空间串台）');
       assert.equal(a, aAgain, '同一 worktree → 确定性同一 spawn cwd（resume/list 稳定）');
     } finally {
       if (savedEnv === undefined) {
-        delete process.env.CAT_CAFE_AGY_CWD_ROOT;
+        delete process.env.AGENT_STUDIO_AGY_CWD_ROOT;
       } else {
-        process.env.CAT_CAFE_AGY_CWD_ROOT = savedEnv;
+        process.env.AGENT_STUDIO_AGY_CWD_ROOT = savedEnv;
       }
       rmSync(cwdRoot, { recursive: true, force: true });
       rmSync(wtA, { recursive: true, force: true });
@@ -330,7 +330,7 @@ describe('agy-profile-manager', () => {
       assert.throws(
         () =>
           resolveAgyProfile({
-            catId: 'gemini35',
+            agentId: 'gemini35',
             expectedModel: 'Gemini 3.5 Flash (High)',
             workingDirectory: worktree,
             config: { enabled: true, homeRoot: root, model: 'Gemini 3.5 Flash (High)' },

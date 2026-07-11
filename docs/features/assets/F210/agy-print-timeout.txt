@@ -1,6 +1,6 @@
 Command:
-/tmp/cat-cafe-f210-agy-recon/bin/agy \
-  --log-file /tmp/cat-cafe-f210-agy-headless-spike-timeout.log \
+/tmp/agent-studio-f210-agy-recon/bin/agy \
+  --log-file /tmp/agent-studio-f210-agy-headless-spike-timeout.log \
   --print-timeout 1s \
   --print "Wait silently for five seconds, then reply TIMEOUT_SHOULD_NOT_RETURN."
 

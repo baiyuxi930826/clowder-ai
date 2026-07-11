@@ -12,14 +12,14 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
 async function loadRealRoster() {
-  const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-  const runtimeConfigs = toAllCatConfigs(loadCatConfig());
-  catRegistry.reset();
+  const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+  const runtimeConfigs = toAllAgentConfigs(loadAgentConfig());
+  agentRegistry.reset();
   for (const [id, config] of Object.entries(runtimeConfigs)) {
-    catRegistry.register(id, config);
+    agentRegistry.register(id, config);
   }
 }
 
@@ -45,16 +45,16 @@ function createMockLog() {
 
 describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => {
   test('streak=4 via callback (worklist path) → not enqueued + emit a2a_pingpong_terminated', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
 
       const threadId = 'thread-cb-pp-block';
-      // Simulate route-serial registering worklist at start with opus as the first cat.
+      // Simulate route-serial registering worklist at start with opus as the first agent.
       const entry = registerWorklist(threadId, ['opus'], 20);
       try {
         // Preload 3 rounds of ping-pong (opus↔codex) to bring streak to 3.
@@ -77,19 +77,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             content: '@opus 再确认一下',
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-4',
               userId: 'user1',
-              catId: 'codex',
+              agentId: 'codex',
               content: '@opus 再确认一下',
               mentions: ['opus'],
               timestamp: Date.now(),
             },
-            callerCatId: 'codex',
+            callerAgentId: 'codex',
           },
         );
 
@@ -103,29 +103,29 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         assert.ok(terminated, 'callback path must broadcast a2a_pingpong_terminated system_info');
         const parsed = JSON.parse(terminated.content);
         assert.strictEqual(parsed.type, 'a2a_pingpong_terminated');
-        assert.strictEqual(parsed.fromCatId, 'codex');
-        assert.strictEqual(parsed.targetCatId, 'opus');
+        assert.strictEqual(parsed.fromAgentId, 'codex');
+        assert.strictEqual(parsed.targetAgentId, 'opus');
         assert.ok(parsed.pairCount >= 4, `pairCount must be >=4, got ${parsed.pairCount}`);
       } finally {
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('streak=4 via callback (MODERN invocationQueue path) → not enqueued + emit a2a_pingpong_terminated (P1-1)', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
-      const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+      const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
       const threadId = 'thread-cb-pp-block-modern';
       const entry = registerWorklist(threadId, ['opus'], 20);
@@ -153,19 +153,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             content: '@opus 第四轮',
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-modern-4',
               userId: 'user1',
-              catId: 'codex',
+              agentId: 'codex',
               content: '@opus 第四轮',
               mentions: ['opus'],
               timestamp: Date.now(),
             },
-            callerCatId: 'codex',
+            callerAgentId: 'codex',
           },
         );
 
@@ -179,32 +179,32 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         assert.ok(terminated, 'modern invocationQueue path must broadcast a2a_pingpong_terminated system_info');
         const parsed = JSON.parse(terminated.content);
         assert.strictEqual(parsed.type, 'a2a_pingpong_terminated');
-        assert.strictEqual(parsed.fromCatId, 'codex');
-        assert.strictEqual(parsed.targetCatId, 'opus');
+        assert.strictEqual(parsed.fromAgentId, 'codex');
+        assert.strictEqual(parsed.targetAgentId, 'opus');
         assert.ok(parsed.pairCount >= 4, `pairCount must be >=4, got ${parsed.pairCount}`);
 
         // Defense-in-depth: the blocked target must NOT appear in invocationQueue.
         const queued = invocationQueue.list(threadId, 'user1');
-        const hasBlockedCat = queued.some((e) => e.targetCats?.includes('opus'));
+        const hasBlockedCat = queued.some((e) => e.targetAgents?.includes('opus'));
         assert.ok(!hasBlockedCat, 'blocked target must not be enqueued into InvocationQueue');
       } finally {
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-D1: callback (legacy path) with long content (>200) exempts round-4 streak — no termination', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
 
       const threadId = 'thread-cb-pp-longcontent-legacy';
@@ -232,19 +232,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             content: longContent,
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-long-1',
               userId: 'user1',
-              catId: 'codex',
+              agentId: 'codex',
               content: longContent,
               mentions: ['opus'],
               timestamp: Date.now(),
             },
-            callerCatId: 'codex',
+            callerAgentId: 'codex',
           },
         );
 
@@ -258,22 +258,22 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-D1: callback (modern InvocationQueue path) with long content (>200) exempts round-4 streak', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
-      const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+      const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
       const threadId = 'thread-cb-pp-longcontent-modern';
       const entry = registerWorklist(threadId, ['opus'], 20);
@@ -299,19 +299,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             content: longContent,
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-long-modern-1',
               userId: 'user1',
-              catId: 'codex',
+              agentId: 'codex',
               content: longContent,
               mentions: ['opus'],
               timestamp: Date.now(),
             },
-            callerCatId: 'codex',
+            callerAgentId: 'codex',
           },
         );
 
@@ -324,26 +324,26 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  test('P1 (cloud Codex review): modern path — hasQueuedAgentForCat skip must NOT mutate streak even with substantive content', async () => {
+  test('P1 (cloud Codex review): modern path — hasQueuedAgentForAgent skip must NOT mutate streak even with substantive content', async () => {
     // Reward-hack vector cloud Codex flagged: substantive activity (long content)
     // triggers streak RESET even when the target is later skipped by
-    // `hasQueuedAgentForCat` dedup guard. After fix: streak only mutates when
+    // `hasQueuedAgentForAgent` dedup guard. After fix: streak only mutates when
     // the target is about to actually enqueue (post-guards).
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
-      const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+      const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
       const threadId = 'thread-cb-pp-codex-p1-modern';
       const entry = registerWorklist(threadId, ['opus'], 20);
@@ -368,16 +368,16 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
           content: 'existing',
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: 'execute',
           autoExecute: true,
           // F216 c0 (砚砚 P1): findInFlightAgentEntry now caller-scopes. The trigger below uses
-          // callerCatId 'codex', so the preload must too — otherwise the in-flight dedup/coalesce
+          // callerAgentId 'codex', so the preload must too — otherwise the in-flight dedup/coalesce
           // path never fires and this test's "skip → streak unchanged" premise breaks. Same caller
           // = the legit same-turn repeat this test exercises.
-          callerCatId: 'codex',
+          callerAgentId: 'codex',
         });
-        assert.ok(invocationQueue.hasQueuedAgentForCat(threadId, 'opus'), 'precondition: opus already queued');
+        assert.ok(invocationQueue.hasQueuedAgentForAgent(threadId, 'opus'), 'precondition: opus already queued');
 
         const socketManager = createMockSocketManager();
         const longContent = `${'详细架构分析'.repeat(40)}\n@opus 请看`; // >200 chars → substantive
@@ -392,19 +392,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             content: longContent,
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-codex-p1',
               userId: 'user1',
-              catId: 'codex',
+              agentId: 'codex',
               content: longContent,
               mentions: ['opus'],
               timestamp: Date.now(),
             },
-            callerCatId: 'codex',
+            callerAgentId: 'codex',
           },
         );
 
@@ -414,26 +414,26 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         assert.equal(
           currentEntry?.streakPair?.count,
           3,
-          'streak must NOT reset to 1 when hasQueuedAgentForCat dedup skipped the enqueue (cloud Codex P1)',
+          'streak must NOT reset to 1 when hasQueuedAgentForAgent dedup skipped the enqueue (cloud Codex P1)',
         );
       } finally {
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('streak<4 via callback (normal push) → enqueues + no terminated broadcast', async () => {
-    const original = catRegistry.getAllConfigs();
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     try {
       const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
       const { registerWorklist, unregisterWorklist } = await import(
-        '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+        '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
       );
 
       const threadId = 'thread-cb-pp-ok';
@@ -451,19 +451,19 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
             log: createMockLog(),
           },
           {
-            targetCats: ['codex'],
+            targetAgents: ['codex'],
             content: '@codex 帮忙看看',
             userId: 'user1',
             threadId,
             triggerMessage: {
               id: 'msg-cb-1',
               userId: 'user1',
-              catId: 'opus',
+              agentId: 'opus',
               content: '@codex 帮忙看看',
               mentions: ['codex'],
               timestamp: Date.now(),
             },
-            callerCatId: 'opus',
+            callerAgentId: 'opus',
           },
         );
 
@@ -477,9 +477,9 @@ describe('F167 L1 AC-A4: callback-a2a-trigger ping-pong circuit breaker', () => 
         unregisterWorklist(threadId, entry);
       }
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });

@@ -49,8 +49,8 @@ async function checkGitAvailable(): Promise<boolean> {
 }
 
 export interface GovernanceStatusRouteOptions {
-  /** Override Clowder AI root for testing — avoids polluting real registry (#926) */
-  catCafeRoot?: string;
+  /** Override Agent Studio root for testing — avoids polluting real registry (#926) */
+  agentStudioRoot?: string;
 }
 
 export const governanceStatusRoute: FastifyPluginAsync<GovernanceStatusRouteOptions> = async (app, opts) => {
@@ -58,7 +58,7 @@ export const governanceStatusRoute: FastifyPluginAsync<GovernanceStatusRouteOpti
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const query = request.query as { projectPath?: string };
@@ -73,8 +73,8 @@ export const governanceStatusRoute: FastifyPluginAsync<GovernanceStatusRouteOpti
       return { error: 'Project path not allowed' };
     }
 
-    const catCafeRoot = opts?.catCafeRoot ?? findMonorepoRoot(process.cwd());
-    const preflight = await checkGovernancePreflight(validated, catCafeRoot);
+    const agentStudioRoot = opts?.agentStudioRoot ?? findMonorepoRoot(process.cwd());
+    const preflight = await checkGovernancePreflight(validated, agentStudioRoot);
 
     const [empty, gitRepo, gitOk] = await Promise.all([
       isEmptyDir(validated),

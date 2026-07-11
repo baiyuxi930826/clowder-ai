@@ -11,7 +11,7 @@ function getTurnBoundaryTimestamp(point: TurnBoundaryPoint): number | undefined 
 
 /**
  * Legacy Antigravity payloads can reuse the parent invocation id across
- * multiple same-cat turns. A user message between two assistant records is the
+ * multiple same-agent turns. A user message between two assistant records is the
  * hard boundary that keeps those turns from being reconciled as one bubble.
  */
 export function crossesUserTurnBoundary(

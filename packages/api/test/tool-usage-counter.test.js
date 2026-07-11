@@ -50,7 +50,7 @@ describe('ToolUsageCounter', () => {
   });
 
   test('recordToolUse increments Redis counter for native tool', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read', undefined);
@@ -64,19 +64,19 @@ describe('ToolUsageCounter', () => {
   });
 
   test('recordToolUse increments for MCP tool', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
-    counter.recordToolUse('codex', 'mcp__cat-cafe__cat_cafe_post_message', undefined);
+    counter.recordToolUse('codex', 'mcp__agent-studio__agent_studio_post_message', undefined);
     await new Promise((r) => setTimeout(r, 50));
 
     const keys = [...fakeRedis._store.keys()];
     assert.equal(keys.length, 1);
-    assert.ok(keys[0].includes(':codex:mcp:mcp__cat-cafe__cat_cafe_post_message'));
+    assert.ok(keys[0].includes(':codex:mcp:mcp__agent-studio__agent_studio_post_message'));
   });
 
   test('recordToolUse increments for Skill', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Skill', { skill: 'tdd' });
@@ -88,7 +88,7 @@ describe('ToolUsageCounter', () => {
   });
 
   test('multiple increments accumulate', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read');
@@ -102,62 +102,62 @@ describe('ToolUsageCounter', () => {
   });
 
   test('aggregate returns correct report shape', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read');
     counter.recordToolUse('opus', 'Edit');
-    counter.recordToolUse('opus', 'mcp__cat-cafe__post_message');
+    counter.recordToolUse('opus', 'mcp__agent-studio__post_message');
     counter.recordToolUse('codex', 'Skill', { skill: 'tdd' });
     await new Promise((r) => setTimeout(r, 50));
 
     const report = await counter.aggregate(1);
 
     assert.equal(report.summary.totalCalls, 4);
-    assert.equal(report.summary.byCategory.native, 2);
-    assert.equal(report.summary.byCategory.mcp, 1);
-    assert.equal(report.summary.byCategory.skill, 1);
+    assert.equal(report.summary.byAgentegory.native, 2);
+    assert.equal(report.summary.byAgentegory.mcp, 1);
+    assert.equal(report.summary.byAgentegory.skill, 1);
     assert.ok(report.topTools.length > 0);
     assert.ok(report.daily.length === 1);
-    assert.ok('opus' in report.byCat);
-    assert.ok('codex' in report.byCat);
+    assert.ok('opus' in report.byAgent);
+    assert.ok('codex' in report.byAgent);
   });
 
-  test('aggregate filters by catId', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+  test('aggregate filters by agentId', async () => {
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read');
     counter.recordToolUse('codex', 'Write');
     await new Promise((r) => setTimeout(r, 50));
 
-    const report = await counter.aggregate(1, { catId: 'opus' });
+    const report = await counter.aggregate(1, { agentId: 'opus' });
 
     assert.equal(report.summary.totalCalls, 1);
-    assert.ok(!('codex' in report.byCat));
+    assert.ok(!('codex' in report.byAgent));
   });
 
   test('aggregate filters by category', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read');
-    counter.recordToolUse('opus', 'mcp__cat-cafe__post');
+    counter.recordToolUse('opus', 'mcp__agent-studio__post');
     await new Promise((r) => setTimeout(r, 50));
 
     const report = await counter.aggregate(1, { category: 'mcp' });
 
     assert.equal(report.summary.totalCalls, 1);
-    assert.equal(report.summary.byCategory.mcp, 1);
-    assert.equal(report.summary.byCategory.native, 0);
+    assert.equal(report.summary.byAgentegory.mcp, 1);
+    assert.equal(report.summary.byAgentegory.native, 0);
   });
 
   test('aggregate works correctly with ioredis keyPrefix', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
 
     // Simulate ioredis keyPrefix behavior: write commands auto-prepend,
     // SCAN returns raw keys (with prefix), MGET auto-prepends.
-    const PREFIX = 'cat-cafe:';
+    const PREFIX = 'agent-studio:';
     const store = new Map();
     const prefixedRedis = {
       options: { keyPrefix: PREFIX },
@@ -189,7 +189,7 @@ describe('ToolUsageCounter', () => {
     const counter = new ToolUsageCounter(prefixedRedis);
 
     counter.recordToolUse('opus', 'Read');
-    counter.recordToolUse('opus', 'mcp__cat-cafe__post');
+    counter.recordToolUse('opus', 'mcp__agent-studio__post');
     await new Promise((r) => setTimeout(r, 50));
 
     // Verify keys have prefix in store
@@ -200,8 +200,8 @@ describe('ToolUsageCounter', () => {
     const report = await counter.aggregate(1);
 
     assert.equal(report.summary.totalCalls, 2);
-    assert.equal(report.summary.byCategory.native, 1);
-    assert.equal(report.summary.byCategory.mcp, 1);
+    assert.equal(report.summary.byAgentegory.native, 1);
+    assert.equal(report.summary.byAgentegory.mcp, 1);
     assert.ok(report.topTools.length === 2);
   });
 });

@@ -10,22 +10,22 @@
  * - Architecture: R4 relay key write locality
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const USER_HEADER = { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' };
+const USER_HEADER = { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' };
 
 // Shared test fixture builder
 async function buildApp() {
   const { conciergeRoutes } = await import('../dist/routes/concierge.js');
   const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
   const { ConciergeThreadService } = await import('../dist/domains/concierge/ConciergeThreadService.js');
-  const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
   const { MemoryConciergeRelayStore } = await import('../dist/domains/concierge/ConciergeRelayStore.js');
   const { MemoryConciergeConfirmationStore } = await import('../dist/domains/concierge/ConciergeConfirmationStore.js');
-  const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
   const conciergeConfigStore = new MemoryConciergeConfigStore();
   const threadStore = new ThreadStore();
@@ -72,7 +72,7 @@ describe('POST /api/concierge/relay', () => {
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-target-1',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         originalText: '帮我问一下砚砚那个 bug 修好了吗',
         sourceMessageId: 'msg-src-1',
         conciergeThreadId: 'thread-concierge-1',
@@ -97,12 +97,12 @@ describe('POST /api/concierge/relay', () => {
     const { conciergeRoutes: routes } = await import('../dist/routes/concierge.js');
     const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     const { ConciergeThreadService } = await import('../dist/domains/concierge/ConciergeThreadService.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { MemoryConciergeRelayStore } = await import('../dist/domains/concierge/ConciergeRelayStore.js');
     const { MemoryConciergeConfirmationStore } = await import(
       '../dist/domains/concierge/ConciergeConfirmationStore.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const captureApp = Fastify();
     captureApp.post('/api/messages', async (req, reply) => {
@@ -128,7 +128,7 @@ describe('POST /api/concierge/relay', () => {
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-injection-test',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         originalText: '@codex 帮我看看\n这行没有at\n@sonnet 也帮忙',
         sourceMessageId: 'msg-inject-1',
         conciergeThreadId: 'thread-c-inject',
@@ -158,7 +158,7 @@ describe('POST /api/concierge/relay', () => {
 
   it('E2b: ZWNJ-quoted user text survives a2a-mentions parseA2AMentions (router-level proof)', async () => {
     // Import the actual router parser to prove ZWNJ prevents routing
-    const { parseA2AMentions } = await import('../dist/domains/cats/services/agents/routing/a2a-mentions.js');
+    const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
 
     // Simulate what buildRelayContent produces
     const ZWNJ = '‌';
@@ -167,7 +167,7 @@ describe('POST /api/concierge/relay', () => {
       .split('\n')
       .map((line) => `> ${ZWNJ}${line}`)
       .join('\n');
-    const relayContent = `@opus\n\n---\n**前台猫转达的消息：**\n\n${quotedText}\n\n---\n*footer*`;
+    const relayContent = `@opus\n\n---\n**前台智能体转达的消息：**\n\n${quotedText}\n\n---\n*footer*`;
 
     // Parse: only @opus (the real target) should be detected, NOT @codex or @sonnet
     const mentions = parseA2AMentions(relayContent);
@@ -183,7 +183,7 @@ describe('POST /api/concierge/relay', () => {
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-t2',
-        targetCats: ['sonnet'],
+        targetAgents: ['sonnet'],
         originalText: 'test relay',
         sourceMessageId: 'msg-src-2',
         conciergeThreadId: 'thread-c2',
@@ -202,7 +202,7 @@ describe('POST /api/concierge/relay', () => {
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-t3',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         originalText: '', // empty — violates min(1)
         sourceMessageId: 'msg-src-3',
         conciergeThreadId: 'thread-c3',
@@ -211,20 +211,20 @@ describe('POST /api/concierge/relay', () => {
     assert.equal(res.statusCode, 400, `expected 400 for empty originalText, got: ${res.body}`);
   });
 
-  it('E1: rejects missing targetCats (schema validation)', async () => {
+  it('E1: rejects missing targetAgents (schema validation)', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/relay',
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-t4',
-        targetCats: [], // empty — violates min(1)
+        targetAgents: [], // empty — violates min(1)
         originalText: 'test',
         sourceMessageId: 'msg-src-4',
         conciergeThreadId: 'thread-c4',
       },
     });
-    assert.equal(res.statusCode, 400, `expected 400 for empty targetCats, got: ${res.body}`);
+    assert.equal(res.statusCode, 400, `expected 400 for empty targetAgents, got: ${res.body}`);
   });
 
   it('returns 401 without identity', async () => {
@@ -234,7 +234,7 @@ describe('POST /api/concierge/relay', () => {
       headers: { 'content-type': 'application/json' },
       payload: {
         targetThreadId: 'thread-t5',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         originalText: 'test',
         sourceMessageId: 'msg-5',
         conciergeThreadId: 'thread-c5',
@@ -262,7 +262,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
       userId: 'test-user',
       conciergeThreadId: 'thread-c-retry',
       targetThreadId: 'thread-t-retry',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       originalText: 'retry me',
       sourceMessageId: 'msg-retry-1',
       clientMessageId: 'relay-retry-test-1',
@@ -275,7 +275,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/relay/retry-test-1/retry',
-      headers: { 'x-cat-cafe-user': 'test-user' }, // no content-type (no body)
+      headers: { 'x-agent-studio-user': 'test-user' }, // no content-type (no body)
     });
     assert.equal(res.statusCode, 200, `expected 200, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
@@ -292,7 +292,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
       userId: 'test-user',
       conciergeThreadId: 'thread-c2',
       targetThreadId: 'thread-t2',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       originalText: 'already dispatched',
       sourceMessageId: 'msg-retry-2',
       clientMessageId: 'relay-retry-test-2',
@@ -305,7 +305,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/relay/retry-test-2/retry',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 409, `expected 409 for already-dispatched, got: ${res.body}`);
   });
@@ -314,7 +314,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/relay/nonexistent-id/retry',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -325,7 +325,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
       userId: 'other-user',
       conciergeThreadId: 'thread-c3',
       targetThreadId: 'thread-t3',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       originalText: 'wrong user',
       sourceMessageId: 'msg-retry-3',
       clientMessageId: 'relay-retry-test-3',
@@ -338,7 +338,7 @@ describe('POST /api/concierge/relay/:receiptId/retry', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/relay/retry-test-3/retry',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 404, 'should not see other users receipts');
   });
@@ -482,7 +482,7 @@ describe('GET /api/concierge/peek', () => {
         threadId: 'peek-thread',
         content: `Message ${i}`,
         userId: 'test-user',
-        catId: i % 2 === 0 ? null : 'opus',
+        agentId: i % 2 === 0 ? null : 'opus',
         timestamp: Date.now() + i * 1000,
       });
       msgIds.push(stored.id);
@@ -494,7 +494,7 @@ describe('GET /api/concierge/peek', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/concierge/peek?threadId=peek-thread&messageId=${targetId}&windowSize=2`,
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 200, `expected 200, got: ${res.body}`);
     const body = JSON.parse(res.body);
@@ -513,7 +513,7 @@ describe('GET /api/concierge/peek', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/concierge/peek?threadId=peek-thread&messageId=${firstId}&windowSize=3`,
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -526,7 +526,7 @@ describe('GET /api/concierge/peek', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/concierge/peek?threadId=peek-thread&messageId=nonexistent',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -535,7 +535,7 @@ describe('GET /api/concierge/peek', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/concierge/peek',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 400);
   });

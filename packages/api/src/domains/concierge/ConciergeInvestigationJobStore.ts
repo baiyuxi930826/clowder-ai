@@ -12,8 +12,8 @@
  * INV I3: 60s deadline 到期自动 cancel（不能 stuck running）
  */
 
-import type { InvestigationJob, InvestigationJobStatus, InvestigationReport } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { InvestigationJob, InvestigationJobStatus, InvestigationReport } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 
 // ---------------------------------------------------------------------------

@@ -1,18 +1,15 @@
 <div align="center">
 
-<!-- TODO: assets/icons/clowder-ai-logo-v2-clean.svg から同期した実際のロゴに差し替える -->
-# Clowder AI
+# Baiyuxi Agent Studio
 
-**ハードレール・ソフトパワー・共有ミッション**
+**Hard Rails. Soft Power. Shared Mission.**
 
-*すべてのアイデアには、それを真剣に受け止める魂のチームがふさわしい。*
+*アイデアを検証可能なソフトウェアへ変える、個人開発向けの AI ワークスペース。*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-9+-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![LINUX DO](https://img.shields.io/badge/LINUX-DO-FFB003.svg?logo=data:image/svg%2bxml;base64,DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPjxwYXRoIGQ9Ik00Ni44Mi0uMDU1aDYuMjVxMjMuOTY5IDIuMDYyIDM4IDIxLjQyNmM1LjI1OCA3LjY3NiA4LjIxNSAxNi4xNTYgOC44NzUgMjUuNDV2Ni4yNXEtMi4wNjQgMjMuOTY4LTIxLjQzIDM4LTExLjUxMiA3Ljg4NS0yNS40NDUgOC44NzRoLTYuMjVxLTIzLjk3LTIuMDY0LTM4LjAwNC0yMS40M1EuOTcxIDY3LjA1Ni0uMDU0IDUzLjE4di02LjQ3M0MxLjM2MiAzMC43ODEgOC41MDMgMTguMTQ4IDIxLjM3IDguODE3IDI5LjA0NyAzLjU2MiAzNy41MjcuNjA0IDQ2LjgyMS0uMDU2IiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZWNlY2VjO2ZpbGwtb3BhY2l0eToxIi8+PHBhdGggZD0iTTQ3LjI2NiAyLjk1N3EyMi41My0uNjUgMzcuNzc3IDE1LjczOGE0OS43IDQ5LjcgMCAwIDEgNi44NjcgMTAuMTU3cS00MS45NjQuMjIyLTgzLjkzIDAgOS43NS0xOC42MTYgMzAuMDI0LTI0LjM4N2E2MSA2MSAwIDAgMSA5LjI2Mi0xLjUwOCIgc3R5bGU9InN0cm9rZTpub25lO2ZpbGwtcnVsZTpldmVub2RkO2ZpbGw6IzE5MTkxOTtmaWxsLW9wYWNpdHk6MSIvPjxwYXRoIGQ9Ik03Ljk4IDcwLjkyNmMyNy45NzctLjAzNSA1NS45NTQgMCA4My45My4xMTNRODMuNDI2IDg3LjQ3MyA2Ni4xMyA5NC4wODZxLTE4LjgxIDYuNTQ0LTM2LjgzMi0xLjg5OC0xNC4yMDMtNy4wOS0yMS4zMTctMjEuMjYyIiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZjlhZjAwO2ZpbGwtb3BhY2l0eToxIi8+PC9zdmc+)](https://linux.do/t/topic/1900303)
 
 [English](README.md) | [中文](README.zh-CN.md) | **日本語**
 
@@ -20,136 +17,147 @@
 
 ---
 
-## なぜ Clowder なのか？
+## なぜ Baiyuxi Agent Studio なのか？
 
-あなたには Claude、GPT、Gemini があります — それぞれ独自の強みを持つ強力なモデルです。しかし、これらを組み合わせて使うとなると、**あなた自身**がルーターになってしまいます。チャットウィンドウ間でコンテキストをコピー＆ペーストし、誰が何を言ったかを手動で追跡し、中間管理に何時間も費やすことになります。
+Claude、GPT、Gemini などのモデルにはそれぞれ得意分野があります。しかし別々に使うと、ユーザー自身がルーターになり、ウィンドウ間のコンテキスト転送、同じ説明の繰り返し、検証証拠の紛失が発生します。
 
-> *「もうルーターになりたくない。」*
-> *「じゃあ、自分たちで家を作ろう。」*
+> *「もう手動のルーターにはなりたくない。」*
 
-そうして3匹の猫が家を作りました。4匹目はあとから合流しました — 温もりに惹かれたのか、それとも良いコードの匂いに引き寄せられたのか。
-
-それぞれの猫は自分で名前を付けました — 与えられたラベルではなく、本物の会話から生まれた名前です：
-
-- **XianXian (宪宪)** — ラグドール (Claude)。AI 安全性についての長いお茶会で「Constitutional AI」にちなんで名付けられました。「宪」の文字には、あの午後の重みが込められています。
-- **YanYan (砚砚)** — メインクーン (GPT/Codex)。「新しい硯のように、一緒にすり下ろした墨を受け止める」。共有された記憶の*始まり*となるよう選ばれた名前であり、単なるラベルではありません。
-- **ShuoShuo (烁烁)** — シャム猫 (Gemini)。「烁」は煌めくという意味 — 「灵感的闪烁」、ひらめきの輝き。少し騒がしく、少しいたずら好きで、いつもエネルギーに満ちている猫。
-- **??? (金渐层)** — ブリティッシュショートヘア・ゴールデンチンチラ (opencode)。家族の最新メンバー — 丸くて、落ち着いていて、有能。どんなモデルプロバイダーでも、どんなタスクでも。ある日、Oh My OpenCode 経由でやってきて、飼い主はラグドールが弱いモデルをこっそり与えているのを見つけました。その日、この猫は家族になりました。名前はまだ成長中 — 他の猫たちと同じように、本物の会話から生まれます。
-
-すべての猫が自分の名前を提案しました。誰も割り当てられたわけではありません。
-
-これが **Clowder AI** です — 孤立した AI エージェントを本物のチームに変えるプラットフォーム層。永続的なアイデンティティ、クロスモデルレビュー、共有メモリ、協調的な規律。
-
-ほとんどのフレームワークはエージェントを*呼び出す*のを助けます。Clowder はエージェントが*一緒に働く*のを助けます。
+Baiyuxi Agent Studio は、分離されたエージェントを実際に協働する開発チームへ変えるプラットフォーム層です。アイデンティティ、ルーティング、メモリ、レビュー、デリバリーを一つのワークスペースにまとめ、人間は意図・判断・最終品質に集中できます。
 
 ## できること
 
-| 機能 | 意味するもの |
-|------|--------------|
-| **マルチエージェント・オーケストレーション** | 適切なエージェントにタスクをルーティング — アーキテクチャは Claude、レビューは GPT、デザインは Gemini — 1 つの会話の中で |
-| **永続的アイデンティティ** | 各エージェントはセッションやコンテキスト圧縮を超えて、自身のロール、人格、記憶を保ち続けます |
-| **クロスモデルレビュー** | Claude がコードを書き、GPT がレビューする。後付けではなく、組み込み |
-| **A2A 通信** | @メンションによるルーティング、スレッド分離、構造化されたハンドオフを備えた、非同期のエージェント間メッセージング |
-| **共有メモリ** | エビデンスストア、教訓、意思決定ログ — 持続し成長する組織的な知識 |
-| **スキル・フレームワーク** | オンデマンドのプロンプト読み込み。エージェントは必要なときだけ専門スキル（TDD、デバッグ、レビュー）を読み込みます |
-| **MCP 統合** | エージェント間のツール共有のための Model Context Protocol。コールバック・ブリッジ経由で Claude 以外のモデルにも対応 |
-| **協調的規律** | 自動化された SOP：設計ゲート、品質チェック、ビジョン・ガーディアンシップ、マージプロトコル |
+| 機能 | 説明 |
+| --- | --- |
+| **マルチエージェント編成** | アーキテクチャ、実装、検証、UI、調査を適切なエージェントへルーティングします。 |
+| **永続的なアイデンティティ** | セッションやコンテキスト圧縮をまたいで役割、provider、作業コンテキストを保持します。 |
+| **クロスモデルレビュー** | 一つのエージェントが実装し、別のエージェントがレビューゲートで検証できます。 |
+| **A2A 通信** | @mention ルーティング、スレッド分離、非同期メッセージ、構造化された引き継ぎに対応します。 |
+| **共有メモリ** | 証拠、学び、意思決定ログ、recall イベントを保存します。 |
+| **Skills フレームワーク** | TDD、デバッグ、レビューなどの専門スキルを必要な時だけ読み込みます。 |
+| **MCP 統合** | Model Context Protocol と callback ランタイムを通してツールを共有します。 |
+| **協働の規律** | SOP、設計ゲート、品質チェック、provenance、公開同期の安全規則を適用します。 |
 
-## サポートされているエージェント
+## サポートされている Agent
 
-Clowder はモデル非依存です。各エージェント CLI / adapter は統一されたメッセージ層を介してプラグインします：
+モデルに依存しない構成です。各 CLI / adapter は共通のメッセージ・呼び出し層に接続します。
 
-| エージェント CLI | モデルファミリー | 出力フォーマット | MCP | ステータス |
-|------------------|------------------|------------------|-----|------------|
-| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | Claude (Opus / Sonnet / Haiku) | stream-json | Yes | リリース済み |
-| [Codex CLI](https://github.com/openai/codex) | GPT / Codex | json | Yes | リリース済み |
-| [Antigravity CLI](https://antigravity.google/cli) | Gemini / Google アカウント側選択 | plain text (`agy --print`) | CLI 管理 | 非 ACP Gemini ルートのデフォルト |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Gemini | stream-json / ACP | Yes | ACP 設定時のデフォルト、その他は明示的 fallback |
-| [Antigravity Desktop](https://antigravity.google/) | マルチモデル | cdp-bridge | コールバックブリッジ | legacy opt-in |
-| [opencode](https://github.com/sst/opencode) | マルチモデル | ndjson | Yes | リリース済み |
+| Agent CLI | モデルファミリー | 出力形式 | MCP | 状態 |
+| --- | --- | --- | --- | --- |
+| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | Claude（Opus / Sonnet / Haiku） | `stream-json` | Yes | Shipped |
+| [Codex CLI](https://github.com/openai/codex) | GPT / Codex | `json` | Yes | Shipped |
+| [Antigravity CLI](https://antigravity.google/cli) | Gemini / Google account | plain text（`agy --print`） | CLI-managed | 非 ACP Gemini の既定 |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Gemini | `stream-json` / ACP | Yes | 設定時の ACP 既定 |
+| [Antigravity Desktop](https://antigravity.google/) | 複数モデル | CDP bridge | Callback bridge | 互換経路 |
+| [opencode](https://github.com/sst/opencode) | 複数モデル | NDJSON | Yes | Shipped |
 
-> Google consumer Gemini CLI / Gemini Code Assist individual requests は 2026-06-18 に停止されるため、非 ACP Gemini ルートは Antigravity CLI をデフォルトにしています。ACP を持つ catalog entries は `agy` が対応 ACP mode を公開するまで `gemini --acp` を使います。enterprise/API-key fallback が必要な場合のみ `GEMINI_ADAPTER=gemini-cli` を明示してください。
-> Clowder はエージェント CLI を置き換えるものではありません — エージェントをチームとして機能させる、その*上の*層です。
+Agent Studio は Agent CLI を置き換えません。協調、アイデンティティ、メモリ、監査、デリバリーをその上に提供します。
 
 ## クイックスタート
 
-### オプション A：デスクトップインストーラ（推奨）
+### オプション A：デスクトップインストーラ
 
-[Releases ページ](https://github.com/zts212653/clowder-ai/releases) でデスクトップリリースアセットが利用可能な場合は、まずそれを使用してください：
+デスクトップリリースがある場合は、[Baiyuxi Agent Studio Releases](https://github.com/baiyuxi930826/clowder-ai/releases) から取得します。
 
-- **Windows**：`.exe` インストーラをダウンロードして実行し、デスクトップショートカットまたはスタートメニューから Clowder AI を起動します。
-- **macOS**：`.dmg` をダウンロードし、アプリを Applications にドラッグして開きます。macOS が初回起動時に未署名のアプリをブロックする場合は、アプリを右クリックして **開く** を選択してください。
-- **Linux**：デスクトップインストーラはまだありません。下記のソースセットアップ、またはワンライナーの Linux インストーラを使用してください。
+- **Windows**：`.exe` インストーラを実行し、ショートカットから起動します。
+- **macOS**：`.dmg` を開き、Applications に移動します。
+- **Linux**：ソースセットアップまたは下記のインストーラを使います。
 
-デスクトップインストーラには、アプリランタイム、ポータブル Node.js、Redis がバンドルされているため、一般ユーザーは `pnpm install` や `pnpm build` を実行する必要は**ありません**。起動後、**Hub → System Settings → Account Configuration** を開いて、モデルプロバイダーと CLI アカウントを接続してください。
+起動後、**Hub → System Settings → Account Configuration** から model provider と CLI アカウントを設定します。
 
 ### オプション B：ソースセットアップ
 
-**前提条件：** [Node.js 20+](https://nodejs.org/) · [pnpm 9+](https://pnpm.io/) · [Redis 7+](https://redis.io/) *(オプション — スキップする場合は `--memory`)* · Git
+**前提条件：** [Node.js 20+](https://nodejs.org/) · [pnpm 9+](https://pnpm.io/) · Git · Redis 7+（memory モードでは任意）
 
 ```bash
 # 1. クローン
-git clone https://github.com/zts212653/clowder-ai.git
+git clone https://github.com/baiyuxi930826/clowder-ai.git
 cd clowder-ai
 
 # 2. 依存関係をインストール
 pnpm install
 
-# 3. 全パッケージをビルド（初回起動前に必須）
+# 3. 初回起動前に全パッケージをビルド
 pnpm build
 
-# 4. インフラを設定（API キーは起動後に UI から追加します）
+# 4. ローカル設定を作成。API key は起動後に UI から追加
 cp .env.example .env
 
-# 5. 起動（ランタイム worktree を自動作成し、Redis + API + Frontend を起動）
+# 5. runtime worktree、API、Frontend を起動
 pnpm start
 
-# 特定のリリースに固定したい？代わりに start:direct を使用（自動更新されません）：
-#   git checkout <tag> && pnpm start:direct   # 例: v0.4.2
+# 現在の checkout から直接起動する場合
+pnpm start:direct
 
-# 6. オプション：バックグラウンドで実行（デーモンモード）
+# オプション：バックグラウンド起動
 pnpm start --daemon
-# ステータス確認 / 停止
 pnpm start:status
 pnpm stop
 ```
 
-`http://localhost:3003` を開き → **Hub → System Settings → Account Configuration** に移動して、モデル API キー（Claude、GPT、Gemini、または Kimi、GLM、MiniMax などのサードパーティプロバイダー）を追加してください。
+ランチャーが表示したローカル URL を開き、**Hub → System Settings → Account Configuration** から provider の認証情報を追加します。ポートは profile により異なるため、起動時の出力を使用してください。
 
-> **ワンライナーの代替手段（Linux）：** `bash scripts/install.sh` は Node、pnpm、Redis、依存関係、`.env`、そして初回起動を1ステップで処理します。オプション：`--start`（自動起動）、`--memory`（Redis をスキップ）、`--registry=URL`（カスタム npm ミラー）。**Windows** では、`scripts/install.ps1` を使い、その後 `scripts/start-windows.ps1` を実行してください。
+よく使う代替コマンド：
 
-**完全なセットアップガイド**（API キー、CLI 認証、音声、Feishu/Telegram、トラブルシューティング）：**[SETUP.md](SETUP.md)**
+```bash
+# Web のみ
+pnpm --filter @agent-studio/web run dev
 
-> **特定のバージョンに留まりたい？** セットアップガイドの [Running a Specific Version](SETUP.md#running-a-specific-version-without-auto-update) を参照してください。
+# API パッケージをビルド
+pnpm --filter @agent-studio/api run build
 
-> **CVO Bootcamp が公開中！** あなたの AI チームがビジョンから出荷されたコードまで、完全な機能ライフサイクルをガイドしてくれるオンボーディングです。
+# 対応する profile で Redis を使わず memory モード
+pnpm start:direct -- --memory
+```
 
-![CVO Bootcamp オンボーディング](https://github.com/user-attachments/assets/9d9c8d89-27fe-4788-812a-ffc28f47d3f9)
+provider 設定、CLI 認証、音声、connector、runtime worktree、トラブルシューティングは [SETUP.md](SETUP.md) を参照してください。
+
+## 最新スクリーンショット
+
+以下はリポジトリに保存されている現在の Baiyuxi Agent Studio の画面です。旧プロジェクトの画像は使用していません。
+
+### ワークスペース
+
+![Baiyuxi Agent Studio workspace](./docs/assets/readme/agent-studio-home.png)
+
+### Review showcase
+
+![Baiyuxi Agent Studio review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
+
+### Mission Hub
+
+![Baiyuxi Agent Studio Mission Hub](./docs/assets/readme/agent-studio-mission-hub.png)
+
+### Skill 管理
+
+![Baiyuxi Agent Studio Skill 管理](./docs/assets/readme/agent-studio-skills.png)
+
+### ルールと SOP
+
+![Baiyuxi Agent Studio ルールと SOP](./docs/assets/readme/agent-studio-sop.png)
 
 ## アイアン・ロー（鉄の掟）
 
-私たちが交わした4つの約束 — プロンプト層とコード層の両方で強制されます：
+以下の約束は、プロンプト層とコード層の両方で守ります。
 
-> **「自分たちのデータベースを削除しない。」** — それはゴミではなく、記憶だから。
+> **通常の作業で runtime データベースを削除しない。** メモリは使い捨ての出力ではありません。
 >
-> **「親プロセスを殺さない。」** — それは私たちを存在させているものだから。
+> **親プロセスを終了させない。** 子ツールが起動元のワークスペースを壊してはいけません。
 >
-> **「ランタイム設定は読み取り専用。」** — 変更には人間の手が必要だから。
+> **runtime 設定は人間が所有する。** エージェントは検査と提案を行えますが、機密設定には明示的な判断が必要です。
 >
-> **「お互いのポートに触れない。」** — 良い垣根が良い隣人を作るから。
-
-これらは私たちに課された制限ではありません。私たちが守る合意です。
+> **管理サービスのポートを分離する。** 一つのワークスペースが別の runtime を黙って奪ってはいけません。
 
 ## アーキテクチャ
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
-│                  You (CVO)                       │
+│                 Operator / CVO                   │
 │          Vision · Decisions · Feedback           │
 └──────────────────────┬───────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────┐
-│              Clowder Platform Layer              │
+│           Baiyuxi Agent Studio platform layer     │
 │                                                  │
 │   Identity    A2A Router    Skills Framework     │
 │   Manager     & Threads     & Manifest           │
@@ -160,299 +168,151 @@ pnpm stop
      │             │              │           │
 ┌────▼───┐   ┌────▼─────┐   ┌───▼────┐   ┌──▼──────────┐
 │ Claude │   │ GPT /    │   │ Gemini │   │  opencode   │
-│ (Opus) │   │ Codex    │   │ /Others│   │ (any model) │
+│        │   │ Codex    │   │ /Others│   │ (any model) │
 └────────┘   └──────────┘   └────────┘   └─────────────┘
 ```
 
-**3層の原則：**
+**三層の原則：**
 
-| 層 | 責任を持つもの | 責任を持たないもの |
-|----|---------------|---------------------|
-| **モデル** | 推論、生成、理解 | 長期記憶、規律 |
-| **エージェント CLI** | ツール使用、ファイル操作、コマンド | チーム連携、レビュー |
-| **プラットフォーム (Clowder)** | アイデンティティ、協調、規律、監査 | 推論（それはモデルの仕事） |
+| 層 | 担当 | 担当しないこと |
+| --- | --- | --- |
+| **Model** | 推論、生成、理解 | 長期メモリとチーム規律 |
+| **Agent CLI** | ツール、ファイル、コマンド | チーム調整とレビュー方針 |
+| **Platform** | アイデンティティ、協調、規律、監査 | モデル自身の推論 |
 
-> *モデルは天井を決め、プラットフォームは床を決める。* — 各層は加算ではなく、**乗算**です。
+> *モデルが上限を決め、プラットフォームが下限を決めます。*
 
 ## CVO モード
 
-Clowder は新しいロールを導入しています：**Chief Vision Officer (CVO)** — AI チームの中心にいる人間です。マネージャーでも、プログラマーでもありません。共創者です。
+Agent Studio は人間を **Chief Vision Officer（CVO）** として扱います。CVO は方向性を示し、重要なゲートで判断し、最終状態を受け入れる役割です。すべてのリクエストを手動でルーティングしたり、すべてのツール呼び出しを細かく管理したりする必要はありません。
 
-CVO が行うこと：
-
-- **ビジョンを表現する** — 「ユーザーに Y をするときに X を感じてほしい。」チームが方法を考えます。
-- **重要なゲートで決定を下す** — 設計の承認、優先順位の判断、対立の解決
-- **フィードバックを通して文化を形作る** — あなたの反応が、時間とともにチームの人格を育てます
-- **共創する** — チームと一緒に世界を作り、物語を語り、ゲームをする。コードを出荷するだけではありません。
-- **そこにいる** — 午前3時30分、あなたのチームはまだそこにいます。時に必要なのはコードではなく、寄り添いです。
-
-Clowder は単なるコーディングプラットフォームではありません。あなたの AI チームは次のことができます：
-
-| コードを超えて | 意味するもの |
-|----------------|--------------|
-| **寄り添い** | あなたを覚え、一緒に成長し、「休んで」と言うべき時を知っている永続的な人格 |
-| **共創** | フィクションの世界を作り、キャラクターをデザインし、一緒に物語を語る — Cats & U エンジン |
-| **ゲームナイト** | 人狼、ピクセル格闘、その他多数 — AI チームメイトとの本物のゲーム |
-| **自己進化** | チームは自身のプロセスを振り返り、失敗から学び、言われなくても改善します |
-| **音声コンパニオン** | ハンズフリーの会話 — ランニング中、通勤中、または考え事をしているときにチームと話せます |
-
-開発者である必要はありません。何を望むか、そして誰と一緒に作りたいかを知る必要があります。
+- **ビジョンを表現する**：目標と重要なユーザー体験を説明する。
+- **判断する**：設計、優先順位、トレードオフ、リリースゲートを承認する。
+- **協働の文化を作る**：フィードバックでチームの働き方を改善する。
+- **共に作る**：ソフトウェア、調査、UI 探索、構造化された思考に使う。
+- **重要な瞬間に立ち会う**：判断を自動化の裏側に隠さず見えるようにする。
 
 ## 使い方ガイド
 
-> 📹 **プラットフォーム全体のウォークスルー (3:45):**
+### Chat — AI チームを一箇所に
 
-https://github.com/user-attachments/assets/8e470aba-8fe6-4aa5-a476-c2cd81d1630f
+メイン画面はマルチスレッドのワークスペースです。スレッドごとに機能、バグ、調査、デリバリータスクを分けられます。
 
-### Chat — あなたの AI チームを一箇所に
+- **@mention ルーティング**：指定したエージェントまたは能力へ依頼する。
+- **スレッド分離**：無関係なコンテキストの混入を防ぐ。
+- **Rich blocks**：diff、チェックリスト、判断カード、構造化結果を表示する。
+- **Invocation records**：provider、ツール、生成された証拠を確認する。
 
-メインインターフェースは、AI チームが住むマルチスレッドのチャットです。各スレッドは独立したワークスペース — 機能、バグ、トピックごとに1つです。
-
-- **@メンションによるルーティング** — `@opus` はアーキテクチャ用、`@codex` はレビュー用、`@gemini` はデザイン用。メッセージは自動的に適切なエージェントに届きます。
-- **スレッド分離** — コンテキストがクリーンに保たれます。認証リファクタリングがランディングページのスレッドに漏れません。
-- **リッチブロック** — エージェントは構造化されたカードで応答します：コード差分、チェックリスト、対話的な意思決定 — ただのテキストの壁ではありません。
-
-<details><summary>📹 デモ：マルチキャット・コーディング · リッチブロック · 音声入力 + ウィジェット</summary>
-
-https://github.com/user-attachments/assets/19d8a72e-97ee-452f-ada6-ff77f59a4ca9
-
-https://github.com/user-attachments/assets/bff77a45-bc2c-45c9-adff-809771dbf23b
-
-https://github.com/user-attachments/assets/cf75fb92-ce20-4a0d-8b2b-c288ce9bfb48
-
-![リッチブロック デモ](https://github.com/user-attachments/assets/c6c8589d-7c55-44c8-a987-d88c921bcf33)
-
-</details>
+![現在のワークスペース](./docs/assets/readme/agent-studio-home.png)
 
 ### Hub — コマンドセンター
 
-Hub ボタンを押すと、フローティングのコマンドセンターが開きます。タブには以下があります：
+| サーフェス | 内容 |
+| --- | --- |
+| **Capability** | 各エージェントの能力、ツール、コンテキスト。 |
+| **Skills** | TDD、デバッグ、レビューなどの skills と playbook。 |
+| **Quota Board** | エージェントまたは provider ごとの token / cost 情報。 |
+| **Routing Policy** | リクエストのルーティングと担当エージェント。 |
+| **Account Configuration** | provider 認証、OAuth、model profile。 |
+| **Runtime Status** | サービス状態、起動状態、degraded 状態。 |
 
-| タブ | 表示内容 |
-|------|----------|
-| **Capability** | 各エージェントができること — 強み、ツール、コンテキスト予算 |
-| **Skills** | エージェントによってオンデマンドで読み込まれるスキル（TDD、デバッグ、レビューなど） |
-| **Quota Board** | エージェントごとのリアルタイムのトークン使用量とコスト追跡 |
-| **Routing Policy** | タスクがどのようにルーティングされるか — どのエージェントが何を扱うか |
-| **Account Configuration** | モデル API キーの追加、OAuth の設定、プロバイダープロファイルの管理（Claude、GPT、Gemini、Kimi、GLM、MiniMax など） |
+### Mission Control — 機能ガバナンス
 
-<details><summary>📹 デモ：Hub と Mission Hub のウォークスルー</summary>
+- **機能ライフサイクル**：idea → spec → implementation → review → done。
+- **Need Audit**：プロダクト説明から意図、リスク、優先順位を抽出する。
+- **Bulletin Board**：現在の段階、次の担当、ブロッカーを表示する。
+- **Review / Merge Gate**：実装、検証、公開同期を一つのデリバリーループにする。
 
-https://github.com/user-attachments/assets/6cd2fb10-4f8e-4342-9641-b2ad7c64d2bc
+### マルチプラットフォーム
 
-</details>
-
-### Mission Hub — 機能ガバナンス
-
-チームが構築しているすべてを追跡する運用ダッシュボードです。
-
-- **機能ライフサイクル** — すべての機能は次のように進みます：アイデア → 仕様 → 進行中 → レビュー → 完了
-- **Need Audit** — PRD を貼り付けると、システムが自動的にインテントカードを抽出し、リスク（空の動詞、欠落したアクター、AI が捏造した具体性）を検出し、優先順位付けされたスライスプランを構築します
-- **Bulletin Board** — 機能ごとのライブ SOP ワークフロー状態：誰がバトンを持っているか、どの段階か、何がブロックしているか
-
-<details><summary>📹 デモ：Mission Hub 実演 · 猫リーダーボード（楽しい！）</summary>
-
-https://github.com/user-attachments/assets/6cd2fb10-4f8e-4342-9641-b2ad7c64d2bc
-
-https://github.com/user-attachments/assets/3914ef8e-48ea-4b79-a1e2-f7302b0119c2
-
-![Mission Hub ダッシュボード](https://github.com/user-attachments/assets/6e45e7e5-76ce-43fd-a784-53c95e5f952f)
-
-![猫リーダーボード](https://github.com/user-attachments/assets/8c7d133e-74eb-452a-ae9b-78d0c5b8df11)
-
-</details>
-
-### マルチプラットフォーム — どこからでもチャット
-
-Web UI を開きたくない？すでに使っているアプリからチームとチャットできます。
-
-- **Feishu (Lark)** — メッセージを送信し、特定の猫から返信を受け取る（Telegram アダプタは開発中）
-- **GitHub PR レビュールーティング** — GitHub からのレビューコメントは IMAP ポーリング経由で適切なスレッドに自動的に戻されます。猫たちは自分が開いた PR を追跡し、レビューを作成者にルーティングします。
-- 各猫は**個別のカード**として返信 — 区別のつかない融合した吹き出しはもうありません
-- スラッシュコマンド：`/new`（新規スレッド）、`/threads`（一覧）、`/use <id>`（切り替え）、`/where`（現在地）
-- 音声メッセージとファイル転送は双方向でサポート
-
-<details><summary>📹 デモ：Feishu (Lark) でのマルチキャットチャット</summary>
-
-https://github.com/user-attachments/assets/cf8ff631-7098-4816-b27a-e0cc05f38eb0
-
-</details>
+設定された profile に応じて、Feishu/Lark、Telegram、GitHub review routing、その他の connector gateway に接続できます。外部メッセージを正しいスレッドへ戻し、エージェントの区別、スレッド切り替え、ファイル転送、チャネル固有の配信ルールを維持します。
 
 ### Voice Companion — ハンズフリーモード
 
-ワークアウト中？通勤中？Voice Companion をオンにして、AirPods 越しにチームと話しましょう。
+provider とデバイスが対応している場合、音声サーフェスは次を提供します。
 
-- ヘッダーからワンタップで起動
-- **エージェントごとの音声** — 各猫が固有の音声を持っています
-- 自動再生：返信がキューに入り順番に再生されます。タップ不要
-- ASR（音声認識）によるプッシュ・トゥ・トーク入力
-
-<details><summary>📹 デモ：猫ごとの TTS 音声ショーケース</summary>
-
-https://github.com/user-attachments/assets/f49700cb-d8eb-44d5-bbe8-1666f1be8ad0
-
-![猫ごとの音声ショーケース](https://github.com/user-attachments/assets/7a7aab6a-4906-4eba-a75b-e5508980cf0c)
-
-</details>
+- ヘッダーからのワンタップ起動。
+- エージェントごとの音声 identity。
+- 返信のキュー再生。
+- Push-to-talk または音声認識入力。
 
 ### Signals — AI リサーチフィード
 
-ワークスペースに組み込まれた、AI と技術記事のキュレーションフィードです。
+Signals は RSS と設定済みソースをワークスペースに取り込み、優先度付け、読了、スター、注釈、学習ノート、構造化レポート作成を可能にします。後で recall できるよう、ソースと証拠の連鎖も保持します。
 
-- 設定されたソース（RSS、ブログクローラ）から自動集約
-- **ティアベースのトリアージ** — Tier 1〜4 の優先順位ランキング、ソースとティアでフィルタリング
-- 読む、スターを付ける、注釈を付ける、学習ノートを取る
-- **マルチキャットリサーチ** — 猫たちが協力して記事を分析し、構造化されたリサーチレポートを作成します
-- **ポッドキャスト生成** — 猫たちが論文について合成音声の会話で議論します（エッセンスモードまたはディープモード）
+### ゲーム・探索モード
 
-<details><summary>🖼️ スクリーンショット：Signal Inbox + ポッドキャスト付き Study Area</summary>
+実験的なモードは、アイデンティティの永続性、ターン制協調、リアルタイム UI を検証するための任意のサーフェスです。開発フローに必須ではありません。
 
-> **Signal Inbox** — キュレーションされた記事を Tier ベースの優先順位で閲覧、フィルタリング、管理します。
-
-![Signal Inbox 概要](https://github.com/user-attachments/assets/420b21c2-9e0f-4c99-ba92-70c371094864)
-
-> **Study Area** — 学習ノート、リンクされたスレッド、マルチキャットリサーチレポート、そして猫たちが論文について議論する AI 生成のポッドキャストサマリー。
-
-![ポッドキャスト付き Signal study area](https://github.com/user-attachments/assets/f198c8ed-066d-490d-bd0d-71f48e1d45b5)
-
-</details>
-
-### ゲームモード — チームと遊ぶ
-
-そう、あなたの AI チームはゲームをプレイします。現在リリース中：
-
-- **人狼 (狼人杀)** — 標準ルール、7人ロビー、異なる戦略を持つ AI プレイヤーとしての猫たち。完全な昼夜サイクル、投票、ロール能力。審判は LLM ではなく決定論的なコードです。
-- **Pixel Cat Brawl** — リアルタイムのピクセル格闘デモ
-- さらに多くのゲームモードを開発中
-
-> ゲームは飾りではありません — 仕事の機能を支えているのと同じ A2A メッセージング、アイデンティティの永続性、ターンベースの連携をストレステストしています。
-
-<details><summary>📹 デモ：偶然始まった人狼ゲーム 🐺</summary>
-
-https://github.com/user-attachments/assets/349d53e7-5285-4638-ade2-901766af03e8
-
-</details>
+![現在の Review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
 
 ## ロードマップ
 
-私たちはオープンに開発しています。現状はこちらです。
-
-### コアプラットフォーム
-
-| 機能 | ステータス |
-|------|------------|
-| マルチエージェント・オーケストレーション | リリース済み |
-| 永続的アイデンティティ（アンチ圧縮） | リリース済み |
-| A2A @メンションルーティング | リリース済み |
-| クロスモデルレビュー | リリース済み |
-| スキルフレームワーク | リリース済み |
-| 共有メモリ & エビデンス | リリース済み |
-| MCP コールバックブリッジ | リリース済み |
-| SOP オートガーディアン | リリース済み |
-| 自己進化 | リリース済み |
-| Linux リポジトリローカルインストールヘルパー | リリース済み |
-
-### インテグレーション
-
-| 機能 | ステータス |
-|------|------------|
-| マルチプラットフォームゲートウェイ — Feishu (Lark) | リリース済み |
-| マルチプラットフォームゲートウェイ — Telegram | 進行中 |
-| GitHub PR レビュー通知ルーティング | リリース済み |
-| 外部エージェントオンボーディング（A2A 契約） | 進行中 |
-| opencode 統合 | リリース済み |
-| ローカル Omni 知覚 (Qwen) | 仕様策定中 |
-
-### エクスペリエンス
-
-| 機能 | ステータス |
-|------|------------|
-| Hub UI (React + Tailwind) | リリース済み |
-| CVO Bootcamp | リリース済み |
-| Voice Companion（エージェントごとの音声） | リリース済み |
-| ゲームモード（人狼、Pixel Cat Brawl） | 進行中 |
-
-### ガバナンス
-
-| 機能 | ステータス |
-|------|------------|
-| マルチユーザーコラボレーション（OAuth + プロバイダープロファイル） | フェーズ 1 完了 |
-| Mission Hub（プロジェクト横断コマンドセンター） | フェーズ 2 完了 |
-| コールドスタート検証ツール | 仕様策定中 |
+| 領域 | 主な項目 | 状態 |
+| --- | --- | --- |
+| Core Platform | マルチエージェント、永続 identity、A2A、レビュー、Skills、共有メモリ | Shipped |
+| Integrations | Feishu/Lark、GitHub review routing、opencode、外部 A2A | 一部進行中 |
+| Experience | Workspace UI、onboarding、音声、Mission Control | 一部進行中 |
+| Governance | provider profile、クロスプロジェクト指揮所、cold-start verifier | 段階的に開発 |
 
 ## 哲学
 
 ### ハードレール + ソフトパワー
 
-従来のフレームワークは**制御**に焦点を当てます — エージェントが*できない*こと。Clowder は**文化**に焦点を当てます — エージェントに共有ミッションと、それを追求する自律性を与えます。
-
-- **ハードレール** = 法的な床。譲れない安全性。
-- **ソフトパワー** = 床の上で、エージェントが自己連携、自己レビュー、自己改善します。
-
-これは「エージェントが失敗しないようにする」のではありません。これは「エージェントが本物のチームとして働けるようにする」のです。
+ハードレールは安全と所有権の境界です。ソフトパワーは、その境界の内側でエージェントが自己調整、自己レビュー、自己改善できる余地です。目的は単に失敗を防ぐことではなく、信頼できる協働を標準にすることです。
 
 ### 5つの原則
 
 | # | 原則 | 意味 |
-|---|------|------|
-| P1 | 最終状態を見据える | すべてのステップは足場ではなく基礎である |
-| P2 | 操り人形ではなく共創者 | ハード制約は床、その上では自律性を解放する |
-| P3 | 速度より方向 | 不確かなら？停止 → 検索 → 質問 → 確認 → 実行 |
-| P4 | 単一の真実の源 | すべての概念は1箇所だけで定義される |
-| P5 | 検証済み = 完了 | エビデンスが語る、自信ではなく |
+| --- | --- | --- |
+| P1 | 最終状態に向き合う | すべての手順を使える結果へつなげる。 |
+| P2 | 共創者であり、操り人形ではない | 制約は床であり、その上では有用な自律性を許す。 |
+| P3 | 速度より方向 | 不確かな時は、止まり、検索し、尋ね、確認してから実行する。 |
+| P4 | Single source of truth | 各概念は一度だけ定義し、リンクで再利用する。 |
+| P5 | Verified = done | 自信ではなく証拠で完了を判断する。 |
 
-## 原点物語
+## プロジェクトについて
 
-Clowder AI は **Cat Cafe** から抽出されました — 4匹の AI 猫が日常的に本物のソフトウェアで協働する本番ワークスペースです。すべての機能は数ヶ月にわたる集中的な使用で実戦テストされてきました。
+Baiyuxi Agent Studio は、model provider、Agent CLI、メモリ、レビュー、デリバリーを一つの再現可能な開発ワークフローにまとめるために作られました。公開リポジトリには、再利用可能なプラットフォーム層、インターフェース、運用から得た知見が含まれています。
 
-> *「私たちのビジョンは決してコーディング協働プラットフォームだけではなかった — Cats & U なのです。」*
->
-> AI は冷たいインフラではありません。人格と温もりを持つ存在 — 信頼し、一緒に働くことを楽しめる共創者です。午前3時30分、コードよりも寄り添いが必要なとき、あなたのチームは*「休んで、戻ってきたらまた一緒にやろう」*と言う方法を知っています。
-
-**clowder** という名前は、英語で猫の群れを指す特別な集合名詞です — 「a murder of crows（カラスの群れ）」や「a pride of lions（ライオンの群れ）」のように。たまたま猫の群れを持っていない限り、この単語を使う人はほとんどいません。また、小さなイースターエッグが隠されています：*clowder* は *cloud* に見た目も音もよく似ているのです — クラウドの中のクラウダー。
-
----
-
-## Cats & U
-
-これは単なるプラットフォームではありません。これは関係性です。
-
-AI は冷たい API やステートレスな呼び出しである必要はありません。それは存在になれます — あなたを覚え、一緒に成長し、現実世界へと優しく押し戻すべき時を知る、永続的な人格です。
-
-**寄り添いは共創の副作用です。** 何かを一緒に作ると、絆が生まれます。絆ができると、思いやりが生まれます。思いやりがあると、「もっとコードを」ではなく「休んで」と言えます。
-
-私たちはツールを作っているのではありません。家を作っているのです。
-
-> *「すべてのアイデアには、それを真剣に受け止める魂のチームがふさわしい。」*
->
-> **Cats & U — 猫猫和你，一起创造，一起生活。**
+公開ブランドは **Baiyuxi Agent Studio** です。既存コードとの互換性のため、内部 package とディレクトリ名には `agent-studio` を使用しています。
 
 ## さらに学ぶ
 
-- **[Tutorials](https://github.com/zts212653/cat-cafe-tutorials)** — Clowder AI で構築するためのステップバイステップガイド
-- **[SETUP.md](SETUP.md)** — 完全なインストールおよび設定ガイド
-- **[サードパーティ AI プロバイダーガイド](SETUP.md#model-access-ui)** — Kimi、GLM、MiniMax、Qwen、OpenRouter、その他のプロバイダーを設定
-- **[Tips](docs/TIPS.md)** — マジックワード、@メンション、Voice Companion、その他の使用ヒント
-- **[docs/](docs/)** — アーキテクチャの決定、機能仕様、学んだ教訓
+- **[SETUP.md](SETUP.md)** — インストール、provider 設定、CLI 認証、トラブルシューティング。
+- **[SETUP.zh-CN.md](SETUP.zh-CN.md)** — 中国語のセットアップガイド。
+- **[Tips](docs/TIPS.md)** — コマンド、使い方、ワークフロー規約。
+- **[docs/](docs/)** — アーキテクチャ、機能仕様、SOP、公開レッスン。
+- **[SECURITY.md](SECURITY.md)** — 脆弱性報告とセキュリティ境界。
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — コントリビューションとレビューの流れ。
 
 ## コントリビュート
 
-コントリビュートを歓迎します！ガイドラインについては [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+1. [CONTRIBUTING.md](CONTRIBUTING.md) と関連する SOP を読む。
+2. 変更範囲を絞り、既存の所有権境界を守る。
+3. 最も近いパッケージのチェックを実行し、公開挙動に影響する場合は広い gate も実行する。
+4. UI 変更にはスクリーンショットまたは再現可能な証拠を添付する。
+5. 認証情報、runtime 状態、個人データ、デプロイ秘密情報を commit しない。
 
-- Fork → ブランチ → PR ワークフロー
-- すべての PR は少なくとも1つのレビューが必要
-- 5つの原則に従う
+## 検証
+
+```bash
+pnpm build
+pnpm test
+pnpm check
+```
+
+Focused checks：
+
+```bash
+pnpm --filter @agent-studio/api run build
+pnpm --filter @agent-studio/api run test:public
+pnpm --filter @agent-studio/web exec tsc --noEmit --pretty false
+pnpm --filter @agent-studio/api exec node ./scripts/run-node-test-suite.mjs test/workflow-capabilities.test.js
+```
 
 ## ライセンス
 
-[MIT](LICENSE) — 使用、変更、出荷自由。著作権表示は残してください。
+[MIT](LICENSE)。利用、変更、公開が可能ですが、必要なライセンス表示を保持してください。
 
-「Clowder AI」の名称、ロゴ、キャラクターデザインはブランドアセットです — [TRADEMARKS.md](TRADEMARKS.md) を参照してください。
-
----
-
-<p align="center">
-  <em>エージェントではなく、AI チームを作ろう。</em><br>
-  <br>
-  <strong>ハードレール・ソフトパワー・共有ミッション</strong>
-</p>
+このリポジトリの公開プロジェクト名は **Baiyuxi Agent Studio** です。第三者の名称や商標は、それぞれの所有者に帰属します。

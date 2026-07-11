@@ -3,10 +3,10 @@
  * F032: Dynamic reviewer selection
  *
  * Current roster has 2 peer-reviewers:
- *   opus (ragdoll) and codex (maine-coon)
+ *   opus (lead-architect) and codex (code-reviewer)
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
@@ -16,7 +16,7 @@ let resolveReviewer, canReview, _getAvailableReviewers;
 describe('reviewer-matcher', () => {
   beforeEach(async () => {
     // Dynamic import to get fresh module
-    const mod = await import('../dist/domains/cats/services/collaboration/reviewer-matcher.js');
+    const mod = await import('../dist/domains/agents/services/collaboration/reviewer-matcher.js');
     resolveReviewer = mod.resolveReviewer;
     canReview = mod.canReview;
     _getAvailableReviewers = mod.getAvailableReviewers;
@@ -24,7 +24,7 @@ describe('reviewer-matcher', () => {
 
   describe('resolveReviewer', () => {
     it('selects different-family reviewer for opus', async () => {
-      // opus is ragdoll, should get codex (maine-coon, peer-reviewer)
+      // opus is lead-architect, should get codex (code-reviewer, peer-reviewer)
       const result = await resolveReviewer({ author: 'opus' });
 
       assert.equal(result.reviewer, 'codex');
@@ -32,7 +32,7 @@ describe('reviewer-matcher', () => {
     });
 
     it('selects different-family reviewer for codex', async () => {
-      // codex is maine-coon, should get opus (ragdoll, peer-reviewer)
+      // codex is code-reviewer, should get opus (lead-architect, peer-reviewer)
       const result = await resolveReviewer({ author: 'codex' });
 
       assert.equal(result.reviewer, 'opus');
@@ -63,7 +63,7 @@ describe('reviewer-matcher', () => {
     });
 
     it('allows different-family peer-reviewer', () => {
-      // codex (maine-coon) reviewing opus (ragdoll)
+      // codex (code-reviewer) reviewing opus (lead-architect)
       const result = canReview('codex', 'opus');
       assert.equal(result.canReview, true);
       assert.equal(result.reason, 'OK');
@@ -76,12 +76,12 @@ describe('reviewer-matcher', () => {
     });
   });
 
-  describe('unavailable cats', () => {
+  describe('unavailable agents', () => {
     it('handles missing author in roster gracefully', async () => {
-      // unknown cat not in roster
-      const result = await resolveReviewer({ author: 'unknown-cat' });
+      // unknown agent not in roster
+      const result = await resolveReviewer({ author: 'unknown-agent' });
 
-      // Should return default cat without error
+      // Should return default agent without error
       assert.ok(result.reviewer);
       assert.equal(result.isDegraded, false);
     });

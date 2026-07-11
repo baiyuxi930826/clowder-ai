@@ -51,49 +51,49 @@ export function ImportProjectModal({ onClose, onImported }: ImportProjectModalPr
         className="w-full max-w-md rounded-xl bg-[var(--console-card-bg)] p-6 shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 text-base font-bold text-cafe">导入项目</h2>
+        <h2 className="mb-4 text-base font-bold text-studio">导入项目</h2>
 
         <div className="space-y-3">
           <label className="block">
-            <span className="text-xs font-medium text-cafe-secondary">项目名称 *</span>
+            <span className="text-xs font-medium text-studio-secondary">项目名称 *</span>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. studio-flow"
-              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-cafe focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-studio focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-cafe-secondary">项目路径 *</span>
+            <span className="text-xs font-medium text-studio-secondary">项目路径 *</span>
             <input
               type="text"
               value={sourcePath}
               onChange={(e) => setSourcePath(e.target.value)}
               placeholder="/home/user/studio-flow"
-              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-cafe focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-studio focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-cafe-secondary">Backlog 路径</span>
+            <span className="text-xs font-medium text-studio-secondary">Backlog 路径</span>
             <input
               type="text"
               value={backlogPath}
               onChange={(e) => setBacklogPath(e.target.value)}
-              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-cafe focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-studio focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-cafe-secondary">描述</span>
+            <span className="text-xs font-medium text-studio-secondary">描述</span>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="简要描述"
-              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-cafe focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="mt-1 w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-3 py-2 text-sm text-studio focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
           </label>
         </div>
@@ -108,7 +108,7 @@ export function ImportProjectModal({ onClose, onImported }: ImportProjectModalPr
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-[var(--console-shell-bg)] px-4 py-1.5 text-xs font-medium text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+            className="rounded-lg bg-[var(--console-shell-bg)] px-4 py-1.5 text-xs font-medium text-studio-secondary hover:bg-[var(--console-hover-bg)]"
           >
             取消
           </button>
@@ -116,7 +116,7 @@ export function ImportProjectModal({ onClose, onImported }: ImportProjectModalPr
             type="button"
             onClick={() => void handleSubmit()}
             disabled={submitting}
-            className="rounded-lg bg-[var(--mc-accent)] px-4 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
+            className="rounded-lg bg-[var(--mc-accent)] px-4 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
           >
             {submitting ? '导入中...' : '导入'}
           </button>

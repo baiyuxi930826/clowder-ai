@@ -12,7 +12,7 @@ export function SettingsSecondaryButton({ onClick, disabled, children }: Setting
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="shrink-0 rounded-full border border-[var(--console-border-soft)] bg-[var(--console-card-bg)] px-4 py-1.5 text-xs font-semibold text-cafe transition hover:bg-[var(--console-hover-bg)] disabled:cursor-not-allowed disabled:opacity-50"
+      className="shrink-0 rounded-full border border-[var(--console-border-soft)] bg-[var(--console-card-bg)] px-4 py-1.5 text-xs font-semibold text-studio transition hover:bg-[var(--console-hover-bg)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>

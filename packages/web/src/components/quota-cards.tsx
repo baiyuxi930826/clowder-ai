@@ -87,9 +87,9 @@ export interface PoolGroup {
 }
 
 const CODEX_POOL_DISPLAY: Record<string, string> = {
-  'codex-main': '缅因猫 Codex + GPT-5.2',
-  'codex-spark': '缅因猫 Spark',
-  'codex-review': '缅因猫 代码审查',
+  'codex-main': 'Owen（验证与审查） Codex',
+  'codex-spark': 'Owen（验证与审查） Spark',
+  'codex-review': 'Owen（验证与审查）',
   'codex-overflow': '溢出额度',
 };
 
@@ -151,7 +151,7 @@ export function degradationHint(poolId: string | undefined, utilization: number)
     case 'claude-weekly-all':
       return 'Opus 额度紧张，建议降级 Sonnet 或推迟重活';
     case 'claude-weekly-sonnet':
-      return 'Sonnet 额度也紧张，考虑切到缅因猫';
+      return 'Sonnet 额度也紧张，考虑切到Owen（验证与审查）';
     case 'codex-main':
       return '编码额度紧张，建议切到 @spark';
     case 'codex-spark':
@@ -173,7 +173,7 @@ function ProgressBar({ percent, utilization }: { percent: number; utilization: n
   const clamped = Math.max(0, Math.min(100, percent));
   const color = barColor(utilization);
   return (
-    <div className="w-full h-1.5 bg-cafe-surface rounded-full overflow-hidden">
+    <div className="w-full h-1.5 bg-studio-surface rounded-full overflow-hidden">
       <div className={`h-full rounded-full ${color}`} style={{ width: `${clamped}%` }} />
     </div>
   );
@@ -190,10 +190,10 @@ export function QuotaPoolRow({ item }: { item: CodexUsageItem }) {
           <span className={`text-sm ${dot}`} aria-hidden="true">
             {'\u25CF'}
           </span>
-          <span className="text-sm text-cafe-secondary truncate">{item.label}</span>
+          <span className="text-sm text-studio-secondary truncate">{item.label}</span>
         </div>
         <span
-          className={`text-sm font-semibold whitespace-nowrap ${utilization >= 80 ? 'text-conn-red-text' : 'text-cafe'}`}
+          className={`text-sm font-semibold whitespace-nowrap ${utilization >= 80 ? 'text-conn-red-text' : 'text-studio'}`}
         >
           {formatPercent(item)}
         </span>
@@ -205,7 +205,7 @@ export function QuotaPoolRow({ item }: { item: CodexUsageItem }) {
         />
       </div>
       {(item.resetsText || item.resetsAt) && (
-        <div className="mt-0.5 ml-5 text-xs text-cafe-muted">
+        <div className="mt-0.5 ml-5 text-xs text-studio-muted">
           {item.resetsText ?? `resets ${new Date(item.resetsAt!).toLocaleString()}`}
         </div>
       )}

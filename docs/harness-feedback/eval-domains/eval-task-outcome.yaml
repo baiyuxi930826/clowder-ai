@@ -5,7 +5,7 @@ systemThreadId: thread_eval_task_outcome
 evalCat:
   catId: opus-47
   handle: "@opus47"
-  model: claude-opus-4-7
+  model: gpt-5.4
 frequency: daily
 sourceAdapter: task-outcome-eval
 threadPolicy:

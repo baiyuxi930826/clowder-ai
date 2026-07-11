@@ -42,7 +42,7 @@ printf 'fake node ${version}\\n'
 }
 
 test('node runtime guard rejects Node 26 and accepts Node 24', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'cat-cafe-node-guard-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'agent-studio-node-guard-'));
   try {
     const node26 = fakeNode(join(tmp, 'node26', 'bin'), '26.0.0');
     const node24 = fakeNode(join(tmp, 'node24', 'bin'), '24.16.0');
@@ -66,7 +66,7 @@ printf 'ok'
 });
 
 test('node runtime guard finds Homebrew node@24 before unsupported current node', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'cat-cafe-node-guard-brew-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'agent-studio-node-guard-brew-'));
   try {
     fakeNode(join(tmp, 'current', 'bin'), '26.0.0');
     const expected = fakeNode(join(tmp, 'brew', 'node@24', 'bin'), '24.16.0');
@@ -101,7 +101,7 @@ find_supported_node_runtime
 });
 
 test('node runtime guard re-execs to pinned Node 24 when current Node 25 is otherwise supported', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'cat-cafe-node-guard-pin-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'agent-studio-node-guard-pin-'));
   try {
     fakeNode(join(tmp, 'current', 'bin'), '25.9.0');
     const expected = fakeNode(join(tmp, 'brew', 'node@24', 'bin'), '24.16.0');
@@ -147,7 +147,7 @@ test('preinstall node runtime check fails fast on Node 26 with install guidance'
     encoding: 'utf8',
     env: {
       ...process.env,
-      CAT_CAFE_TEST_NODE_VERSION: '26.0.0',
+      AGENT_STUDIO_TEST_NODE_VERSION: '26.0.0',
       NODE_ENV: undefined, // clear so production-install guard doesn't fire first
     },
   });
@@ -163,7 +163,7 @@ test('preinstall node runtime check accepts Node 24', () => {
     encoding: 'utf8',
     env: {
       ...process.env,
-      CAT_CAFE_TEST_NODE_VERSION: '24.16.0',
+      AGENT_STUDIO_TEST_NODE_VERSION: '24.16.0',
       NODE_ENV: undefined, // clear so production-install guard doesn't fire first
     },
   });
@@ -178,7 +178,7 @@ test('preinstall guard rejects NODE_ENV=production with fix instructions', () =>
     cwd: resolve(import.meta.dirname, '..'),
     encoding: 'utf8',
     env: {
-      CAT_CAFE_TEST_NODE_VERSION: '24.16.0',
+      AGENT_STUDIO_TEST_NODE_VERSION: '24.16.0',
       NODE_ENV: 'production',
     },
   });
@@ -193,7 +193,7 @@ test('preinstall guard rejects npm_config_production=true', () => {
     cwd: resolve(import.meta.dirname, '..'),
     encoding: 'utf8',
     env: {
-      CAT_CAFE_TEST_NODE_VERSION: '24.16.0',
+      AGENT_STUDIO_TEST_NODE_VERSION: '24.16.0',
       npm_config_production: 'true',
     },
   });
@@ -207,9 +207,9 @@ test('preinstall guard allows NODE_ENV=production when SKIP guard is set', () =>
     cwd: resolve(import.meta.dirname, '..'),
     encoding: 'utf8',
     env: {
-      CAT_CAFE_TEST_NODE_VERSION: '24.16.0',
+      AGENT_STUDIO_TEST_NODE_VERSION: '24.16.0',
       NODE_ENV: 'production',
-      CAT_CAFE_SKIP_NODE_RUNTIME_GUARD: '1',
+      AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD: '1',
     },
   });
 

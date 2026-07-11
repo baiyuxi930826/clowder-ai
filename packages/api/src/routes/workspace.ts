@@ -10,7 +10,7 @@
  * POST /api/workspace/linked-roots  — add a linked root (name + path)
  * DELETE /api/workspace/linked-roots — remove a linked root by id
  * POST /api/workspace/reveal         — open file in system file manager (Finder/Explorer)
- * POST /api/workspace/navigate       — F131: cat-initiated workspace panel navigation
+ * POST /api/workspace/navigate       — F131: agent-initiated workspace panel navigation
  *
  * Edit routes: see workspace-edit.ts
  */
@@ -21,13 +21,13 @@ import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { isAbsoluteFilesystemPath, normalizeWorkspaceRelativePath } from '@cat-cafe/shared/utils';
+import { isAbsoluteFilesystemPath, normalizeWorkspaceRelativePath } from '@agent-studio/shared/utils';
 import type { FastifyPluginAsync } from 'fastify';
 import {
   AuditEventTypes,
   type EventAuditLog,
   getEventAuditLog,
-} from '../domains/cats/services/orchestration/EventAuditLog.js';
+} from '../domains/agents/services/orchestration/EventAuditLog.js';
 import { guessMime, readWorkspaceFilePreview } from '../domains/workspace/workspace-file-read.js';
 import {
   addLinkedRoot,
@@ -135,73 +135,32 @@ interface WorkspaceSearchResult {
   contextAfter: string;
 }
 
-async function listWorkspaceFiles(root: string): Promise<string[]> {
-  // Use -prune to skip entire directory trees efficiently.
-  // Hidden dirs (.*) are pruned in one rule — covers .venv, .git, .claude,
-  // .next, .playwright-mcp, .idea, etc. without listing each one.
-  const { stdout } = await execFileAsync(
-    'find',
-    [
-      root,
-      '(',
-      '-name',
-      '.*',
-      '-not',
-      '-name',
-      '.',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'node_modules',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'dist',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'secrets',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '-type',
-      'f',
-      '-not',
-      '-name',
-      '.env*',
-      '-not',
-      '-name',
-      '*.pem',
-      '-not',
-      '-name',
-      '*.key',
-      '-not',
-      '-name',
-      'id_rsa*',
-      '-print',
-    ],
-    { timeout: 5000, maxBuffer: 10 * 1024 * 1024 },
-  );
+function shouldPruneSearchDir(name: string): boolean {
+  return name.startsWith('.') || name === 'node_modules' || name === 'dist' || name === 'secrets';
+}
 
-  return stdout
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b));
+function shouldSkipSearchFile(name: string): boolean {
+  return name.startsWith('.env') || name.endsWith('.pem') || name.endsWith('.key') || name.startsWith('id_rsa');
+}
+
+async function listWorkspaceFiles(root: string): Promise<string[]> {
+  const files: string[] = [];
+
+  async function walk(dir: string): Promise<void> {
+    const entries = await readdir(dir, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!shouldPruneSearchDir(entry.name)) await walk(fullPath);
+        continue;
+      }
+      if (entry.isFile() && !shouldSkipSearchFile(entry.name)) files.push(fullPath);
+    }
+  }
+
+  await walk(root);
+  return files.sort((a, b) => a.localeCompare(b));
 }
 
 function isContentSearchable(relPath: string): boolean {
@@ -750,7 +709,7 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRouteOpts> = async (ap
     }
   });
 
-  // POST /api/workspace/navigate — F131: cat-initiated workspace panel navigation
+  // POST /api/workspace/navigate — F131: agent-initiated workspace panel navigation
   app.post<{
     Body: {
       worktreeId?: string;
@@ -758,10 +717,10 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRouteOpts> = async (ap
       action?: 'reveal' | 'open' | 'knowledge-feed';
       line?: number;
       threadId?: string;
-      catId?: string;
+      agentId?: string;
     };
   }>('/api/workspace/navigate', async (request, reply) => {
-    const { worktreeId, path: filePath, action = 'reveal', line, threadId, catId } = request.body ?? {};
+    const { worktreeId, path: filePath, action = 'reveal', line, threadId, agentId } = request.body ?? {};
 
     // Phase H: knowledge-feed action switches workspace mode without requiring a file path
     // threadId is required to avoid broadcasting mode switch to all sessions
@@ -781,7 +740,7 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRouteOpts> = async (ap
             path: '',
             action,
             line: undefined,
-            catId,
+            agentId,
           },
         })
         .catch(() => {});
@@ -858,7 +817,7 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRouteOpts> = async (ap
           path: filePath,
           action,
           line,
-          catId,
+          agentId,
         },
       })
       .catch(() => {});

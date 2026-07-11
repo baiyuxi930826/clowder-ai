@@ -3,10 +3,10 @@ import type { VerdictHandoffPacket } from '../verdict-handoff.js';
 import type { CapabilityName } from './eval-capability-wakeup-adapter.js';
 
 /**
- * 砚砚 R8 P1 (a2a mirror) + R2 P1 + cloud R3 P2: when cat-mediated publish supplies
+ * 砚砚 R8 P1 (a2a mirror) + R2 P1 + cloud R3 P2: when agent-mediated publish supplies
  * submittedPacket, generator uses it as base (NOT regenerate). The build-from-trials
  * path enforces invariants via `buildCapabilityWakeupVerdictHandoff` — submittedPacket
- * path MUST mirror them, else cat-mediated publish degrades safety vs operator-regen.
+ * path MUST mirror them, else agent-mediated publish degrades safety vs operator-regen.
  *
  * Invariants enforced:
  * - input.domain.domainId === 'eval:capability-wakeup' (mirrors verdict.ts:20-22;
@@ -16,7 +16,7 @@ import type { CapabilityName } from './eval-capability-wakeup-adapter.js';
  * - submittedPacket.harnessUnderEval.featureId === domain.handoffTargetResolver.featureId
  * - submittedPacket.domainId === input.domain.domainId
  * - submittedPacket.harnessUnderEval.componentId === input.capability
- *   (R2: WITHOUT this, cat can publish `workspace-navigator` verdict bound to
+ *   (R2: WITHOUT this, agent can publish `workspace-navigator` verdict bound to
  *   `rich-messaging` evidence bundle — silently cross-contaminates Hub view)
  */
 export function assertSubmittedPacketMatches(
@@ -48,14 +48,14 @@ export function assertSubmittedPacketMatches(
       `submitted_packet_evidence_mismatch: packet.harnessUnderEval.componentId=${submitted.harnessUnderEval.componentId} vs input.capability=${capability}`,
     );
   }
-  // cloud R4 P2 (real finding): cat-controlled strings rendered into single-line markdown bullets
+  // cloud R4 P2 (real finding): agent-controlled strings rendered into single-line markdown bullets
   // allow `value\n- snapshot:forged` injection — Hub read-model would parse the spoofed bullet as
-  // real evidence. `formatLiveVerdictMarkdown` exposes 3 cat-controlled fields:
+  // real evidence. `formatLiveVerdictMarkdown` exposes 3 agent-controlled fields:
   //   • phenomenon (line ~270)
   //   • ownerAsk.requestedAction (line ~272)
   //   • evidencePacket.metricRefs[] (line ~280)
   // snapshotRefs/attributionRefs are overwritten by tool-resolved bundle refs (live-verdict.ts:113-114),
-  // so they're not cat-controlled at render time and need no guard here.
+  // so they're not agent-controlled at render time and need no guard here.
   // The publish-verdict handler has a global newline guard, but this exported generator can be called
   // directly — defense in depth at the gate, not at the handler.
   assertNoNewline(submitted.phenomenon, 'phenomenon');

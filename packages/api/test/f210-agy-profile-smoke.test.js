@@ -15,7 +15,7 @@ describe('F210 AGY profile E2E smoke runner', () => {
     );
     assert.equal(new Set(targets.map((target) => target.profileId)).size, 3);
     assert.equal(new Set(targets.map((target) => target.marker)).size, 3);
-    assert.ok(targets.every((target) => target.marker.startsWith('CAT_CAFE_AGY_PROFILE_SMOKE_OK_')));
+    assert.ok(targets.every((target) => target.marker.startsWith('AGENT_STUDIO_AGY_PROFILE_SMOKE_OK_')));
   });
 
   test('summarizes a profile run as passed only when the marker and verified model both match', () => {
@@ -23,13 +23,13 @@ describe('F210 AGY profile E2E smoke runner', () => {
     const result = summarizeAgyProfileSmokeEvents(target, [
       {
         type: 'text',
-        catId: target.catId,
+        agentId: target.agentId,
         content: ` ${target.marker} `,
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: true },
       },
       {
         type: 'done',
-        catId: target.catId,
+        agentId: target.agentId,
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: true },
       },
     ]);
@@ -45,13 +45,13 @@ describe('F210 AGY profile E2E smoke runner', () => {
     const result = summarizeAgyProfileSmokeEvents(target, [
       {
         type: 'text',
-        catId: target.catId,
+        agentId: target.agentId,
         content: `${target.marker}\n\nReady when you are.`,
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: true },
       },
       {
         type: 'done',
-        catId: target.catId,
+        agentId: target.agentId,
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: true },
       },
     ]);
@@ -66,7 +66,7 @@ describe('F210 AGY profile E2E smoke runner', () => {
     const result = summarizeAgyProfileSmokeEvents(opus, [
       {
         type: 'text',
-        catId: opus.catId,
+        agentId: opus.agentId,
         content: opus.marker,
         metadata: {
           provider: 'google',
@@ -76,7 +76,7 @@ describe('F210 AGY profile E2E smoke runner', () => {
       },
       {
         type: 'done',
-        catId: opus.catId,
+        agentId: opus.agentId,
         metadata: {
           provider: 'google',
           model: `${gemini31.modelLabel} (antigravity-cli profile)`,
@@ -95,14 +95,14 @@ describe('F210 AGY profile E2E smoke runner', () => {
     const result = summarizeAgyProfileSmokeEvents(target, [
       {
         type: 'error',
-        catId: target.catId,
+        agentId: target.agentId,
         error:
-          'Antigravity CLI profile is not authenticated. Run `agy` with the same HOME/profile and complete login before unattended Clowder AI use.',
+          'Antigravity CLI profile is not authenticated. Run `agy` with the same HOME/profile and complete login before unattended Baiyuxi Agent Studio use.',
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: false },
       },
       {
         type: 'done',
-        catId: target.catId,
+        agentId: target.agentId,
         metadata: { provider: 'google', model: `${target.modelLabel} (antigravity-cli profile)`, modelVerified: false },
       },
     ]);

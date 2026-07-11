@@ -8,7 +8,7 @@ code_anchors:
   - packages/api/src/infrastructure/harness-eval/attribution.ts
   - packages/api/src/infrastructure/harness-eval/eval-domain-registry.ts
   - packages/api/src/infrastructure/harness-eval/verdict-handoff.ts
-  - packages/api/src/infrastructure/harness-eval/eval-cat-invocation.ts
+  - packages/api/src/infrastructure/harness-eval/eval-agent-invocation.ts
   - packages/api/src/infrastructure/harness-eval/legacy-task-cleanup.ts
   - packages/api/src/infrastructure/harness-eval/reeval-closure.ts
   - packages/api/src/infrastructure/harness-eval/eval-a2a-adapter.ts

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import type { BuiltinAccountClient, ProfileItem } from './hub-accounts.types';
 import type { CodexUsageItem, QuotaResponse } from './quota-cards';
 
@@ -33,12 +33,12 @@ function uniqueTags(tags: string[]): string[] {
   return [...new Set(tags.filter(Boolean))];
 }
 
-function memberTag(cat: CatData): string {
-  return cat.mentionPatterns[0] ?? `@${cat.id}`;
+function memberTag(agent: AgentData): string {
+  return agent.mentionPatterns[0] ?? `@${agent.id}`;
 }
 
-function fallbackAccountRef(cat: CatData): string | null {
-  switch (cat.clientId) {
+function fallbackAccountRef(agent: AgentData): string | null {
+  switch (agent.clientId) {
     case 'anthropic':
       return 'claude';
     case 'openai':
@@ -56,11 +56,11 @@ function fallbackAccountRef(cat: CatData): string | null {
   }
 }
 
-function memberTagsForAccount(cats: CatData[], accountId: string): string[] {
+function memberTagsForAccount(agents: AgentData[], accountId: string): string[] {
   return uniqueTags(
-    cats
-      .filter((cat) => {
-        const boundAccountRef = cat.accountRef?.trim() || fallbackAccountRef(cat);
+    agents
+      .filter((agent) => {
+        const boundAccountRef = agent.accountRef?.trim() || fallbackAccountRef(agent);
         return boundAccountRef === accountId;
       })
       .map(memberTag),
@@ -103,7 +103,7 @@ function builtinEmptyText(accountId: string): string {
 export function buildAccountQuotaGroups(
   quota: QuotaResponse | null,
   profiles: ProfileItem[],
-  cats: CatData[],
+  agents: AgentData[],
 ): AccountQuotaPoolGroup[] {
   const oauthProfiles = profiles.filter((profile) => profile.authType === 'oauth');
 
@@ -111,7 +111,7 @@ export function buildAccountQuotaGroups(
     id: profile.id,
     title: profile.displayName || BUILTIN_CLIENT_LABELS[profile.clientId ?? 'anthropic'],
     items: builtinQuotaItems(profile.id, quota),
-    memberTags: memberTagsForAccount(cats, profile.id),
+    memberTags: memberTagsForAccount(agents, profile.id),
     emptyText: builtinEmptyText(profile.id),
   }));
 
@@ -121,11 +121,11 @@ export function buildAccountQuotaGroups(
       id: profile.id,
       title: profile.displayName,
       items: [],
-      memberTags: memberTagsForAccount(cats, profile.id),
+      memberTags: memberTagsForAccount(agents, profile.id),
       emptyText: '按账单周期计费，暂不展示官方用量',
     }));
 
-  const antigravityMemberTags = uniqueTags(cats.filter((cat) => cat.clientId === 'antigravity').map(memberTag));
+  const antigravityMemberTags = uniqueTags(agents.filter((agent) => agent.clientId === 'antigravity').map(memberTag));
   const antigravityPools: AccountQuotaPool[] =
     antigravityMemberTags.length > 0 || (quota?.antigravity?.usageItems.length ?? 0) > 0
       ? [

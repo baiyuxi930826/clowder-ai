@@ -1,7 +1,7 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { ChatMessage, Thread } from '../stores/chat-types';
 
-const DB_NAME = 'cat-cafe-offline';
+const DB_NAME = 'agent-studio-offline';
 /**
  * F183 Phase D AC-D1 — bump this when the bubble identity contract or
  * persisted record shape changes (e.g., ADR-033 stable-key reshuffle,
@@ -17,10 +17,10 @@ const MAX_SNAPSHOT_MESSAGES = 50;
  *  authoritative-refreshes after mount (overwrites with server truth). */
 export interface PersistedThreadActiveState {
   hasActiveInvocation: boolean;
-  activeInvocations: Record<string, { catId: string; mode: string; startedAt?: number }>;
+  activeInvocations: Record<string, { agentId: string; mode: string; startedAt?: number }>;
 }
 
-interface CatCafeOfflineDB extends DBSchema {
+interface AgentStudioOfflineDB extends DBSchema {
   threads: {
     key: string;
     value: { id: string; threads: Thread[]; updatedAt: number };
@@ -45,11 +45,11 @@ interface CatCafeOfflineDB extends DBSchema {
   };
 }
 
-let dbPromise: Promise<IDBPDatabase<CatCafeOfflineDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<AgentStudioOfflineDB>> | null = null;
 
-function getDB(): Promise<IDBPDatabase<CatCafeOfflineDB>> {
+function getDB(): Promise<IDBPDatabase<AgentStudioOfflineDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<CatCafeOfflineDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<AgentStudioOfflineDB>(DB_NAME, DB_VERSION, {
       upgrade(db, oldVersion) {
         // F183 Phase D AC-D1 — schema-version invalidation. When a client
         // with a prior DB_VERSION opens at the new version, drop every
@@ -108,7 +108,7 @@ function stripPersistMarkers(m: ChatMessage): ChatMessage {
 export async function saveThreadMessages(threadId: string, messages: ChatMessage[], hasMore: boolean): Promise<void> {
   const db = await getDB();
   // Skip isStreaming placeholders — they're in-progress UI state, not durable history.
-  // Persisting them causes ghost bubbles on reload when catInvocations is empty (F164 bug).
+  // Persisting them causes ghost bubbles on reload when agentInvocations is empty (F164 bug).
   const persistable = messages.filter((m) => !m.isStreaming).map(stripPersistMarkers);
   const trimmed = persistable.slice(-MAX_SNAPSHOT_MESSAGES);
   await db.put('thread-messages', {

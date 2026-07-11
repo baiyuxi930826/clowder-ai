@@ -12,7 +12,7 @@
 
 import { guideTransitions } from '../../infrastructure/telemetry/instruments.js';
 import type { SocketManager } from '../../infrastructure/websocket/index.js';
-import type { GuideStateV1, GuideStatus, IThreadStore } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStateV1, GuideStatus, IThreadStore } from '../agents/services/stores/ports/ThreadStore.js';
 import type { GuideStateBridge } from './GuideSessionRepository.js';
 import {
   applyTransition,
@@ -121,9 +121,9 @@ export class GuideLifecycleService {
     status: GuideStatus;
     currentStep?: number;
     userId: string;
-    catId?: string | null;
+    agentId?: string | null;
   }): Promise<LifecycleResult> {
-    const { threadId, guideId, status, currentStep, userId, catId } = params;
+    const { threadId, guideId, status, currentStep, userId, agentId } = params;
 
     const thread = await this.store.get(threadId);
     if (!thread) return { ok: false, code: 404, error: 'Thread not found' };
@@ -150,8 +150,8 @@ export class GuideLifecycleService {
       }
       return this.persistOffer(
         threadId,
-        { guideId, userId, offeredBy: catId },
-        { guideId, threadId, catId },
+        { guideId, userId, offeredBy: agentId },
+        { guideId, threadId, agentId },
         '[F155] guide state created: offered',
       );
     }
@@ -162,7 +162,7 @@ export class GuideLifecycleService {
       if (rejection) return rejection;
       return this.persistOffer(
         threadId,
-        { guideId, userId, offeredBy: catId },
+        { guideId, userId, offeredBy: agentId },
         { guideId, threadId },
         '[F155] guide state replaced (previous was terminal)',
       );
@@ -172,7 +172,7 @@ export class GuideLifecycleService {
     if (existingTerminal && status === 'offered') {
       return this.persistOffer(
         threadId,
-        { guideId, userId, offeredBy: catId },
+        { guideId, userId, offeredBy: agentId },
         { guideId, threadId },
         '[F155] guide re-offered after terminal state',
       );

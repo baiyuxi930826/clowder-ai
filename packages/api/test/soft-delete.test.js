@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { messageActionsRoutes } from '../dist/routes/message-actions.js';
 
 function createMockSocketManager() {
@@ -30,7 +30,7 @@ function seedMessages(store) {
     msgs.push(
       store.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `message ${i}`,
         mentions: ['opus'],
         timestamp: 1000 + i,
@@ -527,9 +527,9 @@ describe('Authorization: DELETE /api/messages/:id', () => {
     const socketManager = createMockSocketManager();
     // Add a message from a different user
     const catMsg = messageStore.append({
-      userId: 'cat-opus',
-      catId: 'opus',
-      content: 'cat reply',
+      userId: 'agent-opus',
+      agentId: 'opus',
+      content: 'agent reply',
       mentions: [],
       timestamp: 2000,
       threadId: 'thread-sd',
@@ -542,7 +542,7 @@ describe('Authorization: DELETE /api/messages/:id', () => {
     await app.register(messageActionsRoutes, { messageStore, socketManager, threadStore });
     await app.ready();
 
-    // user-1 is thread creator, deleting cat-opus's message
+    // user-1 is thread creator, deleting agent-opus's message
     const res = await app.inject({
       method: 'DELETE',
       url: `/api/messages/${catMsg.id}`,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameNarratorDriver, TIME_BUDGETS } from '../dist/domains/cats/services/game/GameNarratorDriver.js';
+import { GameNarratorDriver, TIME_BUDGETS } from '../dist/domains/agents/services/game/GameNarratorDriver.js';
 
 // ---------------------------------------------------------------------------
 // Helpers: build a minimal GameRuntime stub matching the shared types
@@ -33,12 +33,12 @@ function makeRuntime(overrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'spark', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'spark', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
       { seatId: 'P7', actorType: 'human', actorId: 'you', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'night_wolf',
@@ -100,7 +100,7 @@ function makeOrchestrator() {
   };
 }
 
-function makeWakeCat() {
+function makeWakeAgent() {
   const calls = [];
   const fn = async (params) => {
     calls.push(params);
@@ -161,21 +161,21 @@ describe('GameNarratorDriver', () => {
   let runtime;
   let gameStore;
   let orchestrator;
-  let wakeCat;
+  let wakeAgent;
   let actionNotifier;
 
   beforeEach(() => {
     runtime = makeRuntime();
     gameStore = makeGameStore(runtime, { stopAfterCalls: 4 });
     orchestrator = makeOrchestrator();
-    wakeCat = makeWakeCat();
+    wakeAgent = makeWakeAgent();
     actionNotifier = makeActionNotifier();
   });
 
   // --- Night phase ---
 
-  it('night phase: posts narrative, wakes wolf cats, and waits for phase settlement', async () => {
-    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeCat, actionNotifier });
+  it('night phase: posts narrative, wakes wolf agents, and waits for phase settlement', async () => {
+    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
 
     // Let the async loop run one iteration (night_wolf) then stop
@@ -190,11 +190,11 @@ describe('GameNarratorDriver', () => {
       'should post wolf open narrative',
     );
 
-    // Should have woken the two wolf cats (P1=opus, P2=codex)
-    const wokeIds = wakeCat.calls.map((c) => c.catId);
+    // Should have woken the two wolf agents (P1=opus, P2=codex)
+    const wokeIds = wakeAgent.calls.map((c) => c.agentId);
     assert.ok(wokeIds.includes('opus'), 'should wake opus (wolf)');
     assert.ok(wokeIds.includes('codex'), 'should wake codex (wolf)');
-    assert.equal(wakeCat.calls.length, 2, 'should wake exactly 2 wolves');
+    assert.equal(wakeAgent.calls.length, 2, 'should wake exactly 2 wolves');
 
     // Should have called waitForAllActions with wolf seatIds
     assert.equal(actionNotifier.calls.waitForAllActions.length, 1);
@@ -204,47 +204,47 @@ describe('GameNarratorDriver', () => {
   });
 
   it('night phase: sends first-wake briefing on round 1', async () => {
-    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
     await new Promise((r) => setTimeout(r, 100));
 
     // On round 1 + night phase, should use buildFirstWakeBriefing → contains role info
-    for (const call of wakeCat.calls) {
-      assert.ok(call.briefing.length > 0, `briefing for ${call.catId} should not be empty`);
-      assert.ok(call.briefing.includes('狼人'), `briefing for ${call.catId} should mention role`);
+    for (const call of wakeAgent.calls) {
+      assert.ok(call.briefing.length > 0, `briefing for ${call.agentId} should not be empty`);
+      assert.ok(call.briefing.includes('狼人'), `briefing for ${call.agentId} should mention role`);
     }
   });
 
   it('night phase: sends resume briefing on round > 1', async () => {
     const rt = makeRuntime({ round: 2, currentPhase: 'night_wolf' });
     const gs = makeGameStore(rt, { stopAfterCalls: 4 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
     await new Promise((r) => setTimeout(r, 100));
 
-    for (const call of wakeCat.calls) {
-      assert.ok(call.briefing.length > 0, `resume briefing for ${call.catId} should not be empty`);
+    for (const call of wakeAgent.calls) {
+      assert.ok(call.briefing.length > 0, `resume briefing for ${call.agentId} should not be empty`);
     }
   });
 
   it('night phase: skips roles with no alive seats', async () => {
-    // Kill all wolves → wolf phase should have no wakeCat calls
+    // Kill all wolves → wolf phase should have no wakeAgent calls
     const rt = makeRuntime({
       currentPhase: 'night_wolf',
       seats: makeRuntime().seats.map((s) => (s.role === 'wolf' ? { ...s, alive: false } : s)),
     });
     const gs = makeGameStore(rt, { stopAfterCalls: 1 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
     await new Promise((r) => setTimeout(r, 100));
 
-    assert.equal(wakeCat.calls.length, 0, 'should not wake any cats when all wolves are dead');
+    assert.equal(wakeAgent.calls.length, 0, 'should not wake any agents when all wolves are dead');
   });
 
   // --- Day discuss phase ---
@@ -253,7 +253,7 @@ describe('GameNarratorDriver', () => {
     const rt = makeRuntime({ currentPhase: 'day_discuss' });
     // loop-top(1) + dawn narrative(1) + 7 seats × (freshCheck + narrative)(14) = 16
     const gs = makeGameStore(rt, { stopAfterCalls: 16 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 300));
     driver.stopLoop('game-001');
@@ -267,8 +267,8 @@ describe('GameNarratorDriver', () => {
     );
 
     // All 7 alive seats should be woken in seat order
-    assert.equal(wakeCat.calls.length, 7, 'should wake all 7 alive players');
-    const wakeOrder = wakeCat.calls.map((c) => c.catId);
+    assert.equal(wakeAgent.calls.length, 7, 'should wake all 7 alive players');
+    const wakeOrder = wakeAgent.calls.map((c) => c.agentId);
     assert.deepEqual(wakeOrder, ['opus', 'codex', 'gemini', 'gpt52', 'spark', 'sonnet', 'you']);
 
     // Should call waitForAction for each seat (sequential discuss)
@@ -281,7 +281,7 @@ describe('GameNarratorDriver', () => {
   it('discuss phase: posts per-seat narrative prompts', async () => {
     const rt = makeRuntime({ currentPhase: 'day_discuss' });
     const gs = makeGameStore(rt, { stopAfterCalls: 16 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 300));
     driver.stopLoop('game-001');
@@ -303,7 +303,7 @@ describe('GameNarratorDriver', () => {
   it('vote phase: wakes all voters and waits for all actions (parallel)', async () => {
     const rt = makeRuntime({ currentPhase: 'day_vote' });
     const gs = makeGameStore(rt, { stopAfterCalls: 3 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
@@ -317,7 +317,7 @@ describe('GameNarratorDriver', () => {
     );
 
     // All 7 alive seats should be woken
-    assert.equal(wakeCat.calls.length, 7, 'should wake all 7 voters');
+    assert.equal(wakeAgent.calls.length, 7, 'should wake all 7 voters');
 
     // Should call waitForAllActions (parallel wait, not sequential waitForAction)
     assert.equal(actionNotifier.calls.waitForAllActions.length, 1, 'should use waitForAllActions (parallel)');
@@ -334,7 +334,7 @@ describe('GameNarratorDriver', () => {
     const rt = makeRuntime({ createdAt: Date.now() - 31 * 60_000 });
     // Return playing runtime forever (timeout should break the loop)
     const gs = makeGameStore(rt, { stopAfterCalls: 100 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
@@ -345,7 +345,7 @@ describe('GameNarratorDriver', () => {
       narratives.some((n) => n.includes('30 分钟')),
       'should post global timeout narrative',
     );
-    assert.equal(wakeCat.calls.length, 0, 'should not wake any cats after timeout');
+    assert.equal(wakeAgent.calls.length, 0, 'should not wake any agents after timeout');
   });
 
   // --- Lifecycle ---
@@ -353,7 +353,7 @@ describe('GameNarratorDriver', () => {
   it('stopLoop aborts the running game loop', async () => {
     // Use a store that keeps returning 'playing' forever
     const gs = makeGameStore(runtime, { stopAfterCalls: 100 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 100));
     driver.stopLoop('game-001');
@@ -365,7 +365,7 @@ describe('GameNarratorDriver', () => {
 
   it('stopAllLoops aborts all running game loops', async () => {
     const gs = makeGameStore(runtime, { stopAfterCalls: 100 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 50));
     driver.stopAllLoops();
@@ -388,7 +388,7 @@ describe('GameNarratorDriver', () => {
       updateGame: async () => {},
       endGame: async () => {},
     };
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     const count = await driver.recoverActiveGames();
     assert.equal(count, 2, 'should return count of recovered games');
 
@@ -399,7 +399,7 @@ describe('GameNarratorDriver', () => {
   // --- Narrative events structure ---
 
   it('narrative events have correct structure (type, scope, payload)', async () => {
-    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
@@ -418,7 +418,7 @@ describe('GameNarratorDriver', () => {
   });
 
   it('postNarrative broadcasts game state via orchestrator', async () => {
-    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
@@ -435,7 +435,7 @@ describe('GameNarratorDriver', () => {
     const rt = makeRuntime();
     const initialVersion = rt.version;
     const gs = makeGameStore(rt, { stopAfterCalls: 4 });
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
     driver.stopLoop('game-001');
@@ -454,7 +454,7 @@ describe('GameNarratorDriver', () => {
     const driver = new GameNarratorDriver({
       gameStore,
       orchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier,
       messageStore,
       socketManager,
@@ -467,7 +467,7 @@ describe('GameNarratorDriver', () => {
 
     assert.ok(messageStore.appended.length > 0, 'should persist narrative into thread history');
     assert.equal(messageStore.appended[0].userId, 'system');
-    assert.equal(messageStore.appended[0].catId, 'system');
+    assert.equal(messageStore.appended[0].agentId, 'system');
     assert.ok(
       socketManager.broadcasts.some((b) => b.event === 'game:narrative'),
       'should emit game:narrative',
@@ -497,7 +497,7 @@ describe('GameNarratorDriver', () => {
     const driver = new GameNarratorDriver({
       gameStore: gs,
       orchestrator: settlingOrchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier: timeoutNotifier,
     });
 
@@ -514,7 +514,7 @@ describe('GameNarratorDriver', () => {
       'should call forceSettle (not tick) for phase advancement',
     );
     assert.equal(settlingOrchestrator.tickCalls.length, 0, 'should NOT use tick for night action settlement');
-    assert.equal(wakeCat.calls.length, 2, 'should not wake wolves twice');
+    assert.equal(wakeAgent.calls.length, 2, 'should not wake wolves twice');
   });
 
   it('night phase posts close narrative as system message after forceSettle', async () => {
@@ -530,7 +530,7 @@ describe('GameNarratorDriver', () => {
     const driver = new GameNarratorDriver({
       gameStore: gs,
       orchestrator: settlingOrchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier,
       messageStore,
       socketManager,
@@ -585,7 +585,7 @@ describe('GameNarratorDriver', () => {
     const driver = new GameNarratorDriver({
       gameStore: gs,
       orchestrator: settlingOrchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier: raceNotifier,
     });
 
@@ -626,7 +626,7 @@ describe('GameNarratorDriver', () => {
     const driver = new GameNarratorDriver({
       gameStore: gs,
       orchestrator: tickingOrchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier,
     });
 
@@ -644,11 +644,11 @@ describe('GameNarratorDriver', () => {
       getGame: async () => ({ ...runtime, status: 'ended' }),
       listActiveGames: async () => [],
     };
-    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeCat, actionNotifier });
+    const driver = new GameNarratorDriver({ gameStore: gs, orchestrator, wakeAgent, actionNotifier });
     driver.startLoop('game-001');
     await new Promise((r) => setTimeout(r, 200));
 
-    assert.equal(wakeCat.calls.length, 0, 'should not wake cats when game is ended');
+    assert.equal(wakeAgent.calls.length, 0, 'should not wake agents when game is ended');
     assert.ok(actionNotifier.calls.cleanup.includes('game-001'), 'cleanup called on exit');
   });
 });

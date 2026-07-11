@@ -12,9 +12,9 @@ describe('POST → GET /api/messages roundtrip', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { messagesRoutes } = await import('../../dist/routes/messages.js');
     const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');
@@ -34,17 +34,17 @@ describe('POST → GET /api/messages roundtrip', () => {
   });
 
   it('messages stored via append() are returned by GET', async () => {
-    // Simulate what AgentRouter does: store user msg + cat reply
+    // Simulate what AgentRouter does: store user msg + agent reply
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'hello @opus',
       mentions: ['opus'],
       timestamp: 1000,
     });
     messageStore.append({
       userId: 'default-user',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello human',
       mentions: [],
       timestamp: 2000,
@@ -57,7 +57,7 @@ describe('POST → GET /api/messages roundtrip', () => {
     assert.equal(body.messages[0].type, 'user');
     assert.equal(body.messages[0].content, 'hello @opus');
     assert.equal(body.messages[1].type, 'assistant');
-    assert.equal(body.messages[1].catId, 'opus');
+    assert.equal(body.messages[1].agentId, 'opus');
     assert.equal(body.messages[1].content, 'hello human');
     assert.equal(body.hasMore, false);
   });
@@ -67,7 +67,7 @@ describe('POST → GET /api/messages roundtrip', () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 100,
@@ -103,7 +103,7 @@ describe('POST → GET /api/messages roundtrip', () => {
   it('response format matches frontend ChatMessage interface', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'review done',
       mentions: [],
       timestamp: 5000,
@@ -113,10 +113,10 @@ describe('POST → GET /api/messages roundtrip', () => {
     const body = JSON.parse(res.body);
     const msg = body.messages[0];
 
-    // Frontend ChatMessage expects: id, type, catId?, content, timestamp
+    // Frontend ChatMessage expects: id, type, agentId?, content, timestamp
     assert.ok(typeof msg.id === 'string', 'id should be string');
     assert.ok(['user', 'assistant'].includes(msg.type), 'type should be user|assistant');
-    assert.equal(msg.catId, 'codex');
+    assert.equal(msg.agentId, 'codex');
     assert.equal(msg.content, 'review done');
     assert.ok(typeof msg.timestamp === 'number', 'timestamp should be number');
     assert.ok(typeof body.hasMore === 'boolean', 'hasMore should be boolean');

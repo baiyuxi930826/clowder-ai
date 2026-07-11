@@ -1,5 +1,5 @@
 /**
- * F200 HW-4 根因① — route-parallel per-cat pending FIFO for result-merge.
+ * F200 HW-4 根因① — route-parallel per-agent pending FIFO for result-merge.
  *
  * Audit Round 1 (砚砚): Claude/Opus parallel tool_result often carries no
  * result-side toolName / toolUseId / mcp: label. route-parallel.ts:693
@@ -9,7 +9,7 @@
  * FIFO fallback; parallel has none.
  *
  * Scenario A (core, AC-HW4-5): nameless tool_result must still merge via
- *   per-cat pending FIFO.
+ *   per-agent pending FIFO.
  * Scenario B (queue drift, 砚砚 review): an exact-match (toolName-bearing)
  *   result must SPLICE its name out of the FIFO, not just shift the head,
  *   else a later nameless result mis-pairs.
@@ -18,13 +18,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createMockService(catId, messages) {
+function createMockService(agentId, messages) {
   return {
     async *invoke() {
       for (const m of messages) {
-        yield { ...m, catId, timestamp: Date.now() };
+        yield { ...m, agentId, timestamp: Date.now() };
       }
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -85,9 +85,9 @@ const SEARCH_RESULT_TEXT = [
   '  type: feature',
 ].join('\n');
 
-describe('F200 HW-4 根因①: route-parallel per-cat pending FIFO', () => {
-  it('Scenario A: nameless tool_result still merges _f200Candidates via per-cat FIFO', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+describe('F200 HW-4 根因①: route-parallel per-agent pending FIFO', () => {
+  it('Scenario A: nameless tool_result still merges _f200Candidates via per-agent FIFO', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const updateSummaryCalls = [];
     const toolEventLog = {
       append: async () => {},
@@ -123,7 +123,7 @@ describe('F200 HW-4 根因①: route-parallel per-cat pending FIFO', () => {
   });
 
   it('Scenario B: exact-match result splices its name out of FIFO, nameless follower pairs the right tool', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const updateSummaryCalls = [];
     const toolEventLog = {
       append: async () => {},
@@ -159,7 +159,7 @@ describe('F200 HW-4 根因①: route-parallel per-cat pending FIFO', () => {
   });
 
   it('Scenario C: same-name repeat — exact result splices by toolUseId, not first same-name (砚砚 R1-2)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const updateSummaryCalls = [];
     const toolEventLog = {
       append: async () => {},

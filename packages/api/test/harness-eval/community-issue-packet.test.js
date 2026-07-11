@@ -34,12 +34,12 @@ function makeVerdict(overrides = {}) {
     rootCauseHypothesis: {
       summary: 'Route-serial guard fires before ack timeout, causing premature ball drops',
       confidence: 'medium',
-      alternatives: ['Increased parallel sessions diluting cat attention'],
+      alternatives: ['Increased parallel sessions diluting agent attention'],
     },
     verdict: 'fix',
     ownerAsk: {
       targetFeatureId: 'F167',
-      targetOwnerCatId: 'opus47',
+      targetOwnerAgentId: 'opus47',
       requestedAction: 'Increase ack timeout from 30s to 60s in route-serial guard',
     },
     acceptanceReevalPlan: {
@@ -141,7 +141,7 @@ describe('SanitizedIssuePacket', () => {
       assert.ok(!JSON.stringify(sanitized).includes('trace-abc123'));
     });
 
-    it('replaces ownerCatId with role label', () => {
+    it('replaces ownerAgentId with role label', () => {
       const verdict = parseVerdictHandoffPacket(makeVerdict());
       const sanitized = sanitizeVerdictForExport(verdict, 'my-instance');
       assert.ok(!JSON.stringify(sanitized).includes('opus47'));
@@ -185,7 +185,7 @@ describe('SanitizedIssuePacket', () => {
           },
           ownerAsk: {
             targetFeatureId: 'F167',
-            targetOwnerCatId: 'opus47',
+            targetOwnerAgentId: 'opus47',
             requestedAction: 'Fix F167 ack timeout in route-serial guard',
           },
           counterarguments: ['F167 module may need complete rework'],
@@ -202,7 +202,7 @@ describe('SanitizedIssuePacket', () => {
           phenomenon: 'thread_eval_a2a shows anomalous ball drop pattern',
           ownerAsk: {
             targetFeatureId: 'F167',
-            targetOwnerCatId: 'opus47',
+            targetOwnerAgentId: 'opus47',
             requestedAction: 'Check thread_eval_memory for corroborating data',
           },
         }),
@@ -232,9 +232,9 @@ describe('SanitizedIssuePacket', () => {
       assert.ok(!sanitized.id.includes(verdict.id), `ID should not contain internal verdict ID`);
     });
 
-    // ---- R2 P1-1: cat identity scrub + harnessComponent scrub ----
+    // ---- R2 P1-1: agent identity scrub + harnessComponent scrub ----
 
-    it('scrubs ownerCatId from free-text fields', () => {
+    it('scrubs ownerAgentId from free-text fields', () => {
       const verdict = parseVerdictHandoffPacket(
         makeVerdict({
           phenomenon: 'opus47 reported anomalous ball drop pattern',
@@ -248,7 +248,7 @@ describe('SanitizedIssuePacket', () => {
       );
       const sanitized = sanitizeVerdictForExport(verdict, 'my-instance');
       const json = JSON.stringify(sanitized);
-      assert.ok(!json.includes('opus47'), `should not contain cat identity, got: ${json}`);
+      assert.ok(!json.includes('opus47'), `should not contain agent identity, got: ${json}`);
     });
 
     it('scrubs internal identifiers from harnessComponent fields', () => {
@@ -284,9 +284,9 @@ describe('SanitizedIssuePacket', () => {
       assert.ok(!json.includes('metric:activation'), 'should not contain colon-format metric refs');
     });
 
-    // ---- R3 P1-1: non-owner cat identity leak ----
+    // ---- R3 P1-1: non-owner agent identity leak ----
 
-    it('scrubs non-owner cat identities from free-text fields', () => {
+    it('scrubs non-owner agent identities from free-text fields', () => {
       const verdict = parseVerdictHandoffPacket(
         makeVerdict({
           phenomenon: 'gpt52 flagged anomalous pattern while opus47 was investigating',
@@ -300,11 +300,11 @@ describe('SanitizedIssuePacket', () => {
       );
       const sanitized = sanitizeVerdictForExport(verdict, 'my-instance');
       const json = JSON.stringify(sanitized);
-      assert.ok(!json.includes('gpt52'), 'should not contain non-owner cat identity gpt52');
-      assert.ok(!json.includes('opus47'), 'should not contain owner cat identity opus47');
-      assert.ok(!json.includes('sonnet'), 'should not contain cat identity sonnet');
-      assert.ok(!json.includes('codex'), 'should not contain cat identity codex');
-      assert.ok(!json.includes('gemini25'), 'should not contain cat identity gemini25');
+      assert.ok(!json.includes('gpt52'), 'should not contain non-owner agent identity gpt52');
+      assert.ok(!json.includes('opus47'), 'should not contain owner agent identity opus47');
+      assert.ok(!json.includes('sonnet'), 'should not contain agent identity sonnet');
+      assert.ok(!json.includes('codex'), 'should not contain agent identity codex');
+      assert.ok(!json.includes('gemini25'), 'should not contain agent identity gemini25');
     });
 
     // ---- R3 P1-2: colon-format ref with embedded feature ID (partial scrub) ----
@@ -370,7 +370,7 @@ describe('SanitizedIssuePacket', () => {
     const sanitized = sanitizeVerdictForExport(verdict, 'my-instance');
     const json = JSON.stringify(sanitized);
     assert.ok(!json.includes('F167'), 'dailyTrend keys/window should not contain feature IDs');
-    assert.ok(!json.includes('opus47'), 'dailyTrend keys should not contain cat identities');
+    assert.ok(!json.includes('opus47'), 'dailyTrend keys should not contain agent identities');
     // Values (numbers) should be preserved
     assert.ok(json.includes('0.18'), 'numeric values should be preserved');
     assert.ok(json.includes('42'), 'numeric values should be preserved');

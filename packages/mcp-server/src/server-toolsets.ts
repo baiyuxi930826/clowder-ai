@@ -34,7 +34,7 @@ type ToolDef = {
 };
 
 /**
- * F061: CAT_CAFE_READONLY=true → whitelist-only tool registration.
+ * F061: AGENT_STUDIO_READONLY=true → whitelist-only tool registration.
  * Used by Antigravity's persistent MCP registration where callback credentials
  * are unavailable. Bridge handles writes; LS only gets read-only tools.
  *
@@ -43,59 +43,59 @@ type ToolDef = {
  */
 export const READONLY_ALLOWED_TOOLS = new Set([
   // Evidence & knowledge (local SQLite, no credentials needed)
-  // F193 Phase D AC-D1: cat_cafe_reflect tool removed (deprecated in F152 era)
-  'cat_cafe_search_evidence',
-  'cat_cafe_run_perspective',
-  'cat_cafe_graph_resolve', // F188 Phase F AC-F1
-  'cat_cafe_list_recent', // F188 Phase F AC-F2
-  'cat_cafe_get_rich_block_rules',
-  'cat_cafe_read_file_slice',
+  // F193 Phase D AC-D1: agent_studio_reflect tool removed (deprecated in F152 era)
+  'agent_studio_search_evidence',
+  'agent_studio_run_perspective',
+  'agent_studio_graph_resolve', // F188 Phase F AC-F1
+  'agent_studio_list_recent', // F188 Phase F AC-F2
+  'agent_studio_get_rich_block_rules',
+  'agent_studio_read_file_slice',
   // Session chain (read-only API calls, no callback creds needed)
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_list_external_runtime_sessions',
-  'cat_cafe_read_external_runtime_session',
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_events',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_list_external_runtime_sessions',
+  'agent_studio_read_external_runtime_session',
   // Signals (read-only)
   'signal_list_inbox',
   'signal_get_article',
   'signal_search',
   'signal_list_studies',
   // Shell exec (F061 Bug-F workaround — read-only whitelist enforced at tool level)
-  'cat_cafe_shell_exec',
+  'agent_studio_shell_exec',
   // F207 Phase B0: finance fact queries are read-only and credential-safe at wrapper boundary.
-  'cat_cafe_finance_query',
+  'agent_studio_finance_query',
 ]);
 
 /**
  * F178 Phase C: Tools unlocked when agent-key credentials are available in
  * READONLY mode. These are the KD-8 allowlist — callback-authenticated write
- * tools that persistent agents (Bengal) need. File/shell mutators stay blocked.
+ * tools that persistent agents (Andy) need. File/shell mutators stay blocked.
  */
 export const AGENT_KEY_TOOLS = new Set([
-  'cat_cafe_post_message',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_create_rich_block',
-  'cat_cafe_get_thread_context',
-  'cat_cafe_list_threads',
-  'cat_cafe_register_external_runtime_session',
+  'agent_studio_post_message',
+  'agent_studio_cross_post_message',
+  'agent_studio_create_rich_block',
+  'agent_studio_get_thread_context',
+  'agent_studio_list_threads',
+  'agent_studio_register_external_runtime_session',
   // F223: first-party Hub UX actions are callback-authenticated writes that
   // persistent agent-key MCP clients need when invocation credentials are absent.
-  'cat_cafe_workspace_navigate',
-  'cat_cafe_preview_open',
+  'agent_studio_workspace_navigate',
+  'agent_studio_preview_open',
   // F227: teleport is a callback-authenticated navigation write
-  'cat_cafe_teleport',
+  'agent_studio_teleport',
   // F227 Task 7: backfill is a callback-authenticated write (populates Event Memory)
-  'cat_cafe_backfill_events',
+  'agent_studio_backfill_events',
   // F227 (cloud P2): list_events is a callback-backed READ — callbackGet fails closed
   // without invocation/agent-key creds, so it belongs with the creds-gated tools, NOT
   // the credential-free readonly whitelist (where it'd be visible-but-unusable).
-  'cat_cafe_list_events',
+  'agent_studio_list_events',
   // #699: Message lookup by ID
-  'cat_cafe_get_message',
-  // F192 Phase H AC-H4 (砚砚 R9 P1): shared-MCP cats can publish verdicts.
-  'cat_cafe_publish_verdict',
+  'agent_studio_get_message',
+  // F192 Phase H AC-H4 (砚砚 R9 P1): shared-MCP agents can publish verdicts.
+  'agent_studio_publish_verdict',
 ]);
 
 /**
@@ -103,7 +103,7 @@ export const AGENT_KEY_TOOLS = new Set([
  * for fable-5 cowork adapter. Strict 10-tool whitelist for Phase 0
  * "messages + memory only". DOES NOT union with READONLY/AGENT_KEY (mode has
  * highest precedence). Any value other than 'fable-phase0' for
- * CAT_CAFE_DESKTOP_MODE → fail-fast on server startup (codex adjustment §3:
+ * AGENT_STUDIO_DESKTOP_MODE → fail-fast on server startup (codex adjustment §3:
  * fail loudly, not silently empty whitelist).
  *
  * Design doc: docs/discussions/2026-06-13-fable-cowork-adapter-phase0.md
@@ -112,17 +112,17 @@ export const AGENT_KEY_TOOLS = new Set([
  */
 export const DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS = new Set([
   // collab — 5 项消息能力
-  'cat_cafe_post_message',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_get_thread_context',
-  'cat_cafe_list_threads',
-  'cat_cafe_get_message',
+  'agent_studio_post_message',
+  'agent_studio_cross_post_message',
+  'agent_studio_get_thread_context',
+  'agent_studio_list_threads',
+  'agent_studio_get_message',
   // memory — 5 项冷启动需要
-  'cat_cafe_search_evidence',
-  'cat_cafe_graph_resolve',
-  'cat_cafe_list_recent',
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_digest',
+  'agent_studio_search_evidence',
+  'agent_studio_graph_resolve',
+  'agent_studio_list_recent',
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_digest',
 ]);
 
 const KNOWN_DESKTOP_MODES = new Set(['fable-phase0']);
@@ -138,10 +138,10 @@ export interface ToolsetEnv {
  * tests may pass a fixture env to avoid module-cache games.
  */
 export function parseToolsetEnv(env: NodeJS.ProcessEnv = process.env): ToolsetEnv {
-  const desktopMode = env.CAT_CAFE_DESKTOP_MODE?.trim();
+  const desktopMode = env.AGENT_STUDIO_DESKTOP_MODE?.trim();
   return {
-    readonly: env.CAT_CAFE_READONLY === 'true',
-    hasAgentKey: !!(env.CAT_CAFE_AGENT_KEY_SECRET || env.CAT_CAFE_AGENT_KEY_FILE || env.CAT_CAFE_AGENT_KEY_FILES),
+    readonly: env.AGENT_STUDIO_READONLY === 'true',
+    hasAgentKey: !!(env.AGENT_STUDIO_AGENT_KEY_SECRET || env.AGENT_STUDIO_AGENT_KEY_FILE || env.AGENT_STUDIO_AGENT_KEY_FILES),
     desktopMode: desktopMode || undefined,
   };
 }
@@ -162,7 +162,7 @@ export function applyReadonlyFilter(
   if (env.desktopMode) {
     if (!KNOWN_DESKTOP_MODES.has(env.desktopMode)) {
       throw new Error(
-        `Unknown CAT_CAFE_DESKTOP_MODE: "${env.desktopMode}". Valid modes: ${[...KNOWN_DESKTOP_MODES].join(', ')}`,
+        `Unknown AGENT_STUDIO_DESKTOP_MODE: "${env.desktopMode}". Valid modes: ${[...KNOWN_DESKTOP_MODES].join(', ')}`,
       );
     }
     if (env.desktopMode === 'fable-phase0') {
@@ -175,12 +175,12 @@ export function applyReadonlyFilter(
 
 // Tool source arrays — module-load static, ENV-independent.
 // Build* functions below apply the env-aware filter at register time
-// (not module load), so unknown CAT_CAFE_DESKTOP_MODE fails fast at startup.
+// (not module load), so unknown AGENT_STUDIO_DESKTOP_MODE fails fast at startup.
 const COLLAB_TOOL_SOURCES: readonly ToolDef[] = [
   ...callbackTools,
   ...externalRuntimeSessionCallbackTools,
   ...hubActionTools,
-  ...eventMemoryTools, // F227: cat_cafe_teleport
+  ...eventMemoryTools, // F227: agent_studio_teleport
   ...publishVerdictTools, // F192 Phase H AC-H4
   ...richBlockRulesTools,
   ...gameActionTools,

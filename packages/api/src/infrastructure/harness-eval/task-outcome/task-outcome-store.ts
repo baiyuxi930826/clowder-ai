@@ -3,7 +3,7 @@
  *
  * Episodes are the evaluation unit. Signals (permission cancel, magic word,
  * A1 world truth, proxy) are appended to episodes as they occur.
- * Verdicts are set by eval cat after analysis.
+ * Verdicts are set by eval agent after analysis.
  *
  * Schema:
  *   episodes(episodeId PK, trigger, threadId, participants JSON, artifacts JSON,
@@ -17,7 +17,7 @@ import { type TaskOutcomeVerdict, TERMINAL_DONE_STATES } from './task-outcome-ep
 // ---- Public types ----
 
 export interface CreateEpisodeInput {
-  trigger: 'user_ask' | 'task_created' | 'cat_initiated';
+  trigger: 'user_ask' | 'task_created' | 'agent_initiated';
   threadId: string;
   participants: string[];
   artifacts?: string[];
@@ -219,7 +219,7 @@ export class TaskOutcomeEpisodeStore {
 
   /**
    * Episodes that are in a terminal done state but have no verdict yet.
-   * These are candidates for eval cat analysis.
+   * These are candidates for eval agent analysis.
    */
   listNeedingVerdict(limit = 50): StoredEpisode[] {
     const placeholders = TERMINAL_DONE_STATES.map(() => '?').join(', ');
@@ -231,6 +231,10 @@ export class TaskOutcomeEpisodeStore {
       )
       .all(...TERMINAL_DONE_STATES, limit) as Array<Record<string, unknown>>;
     return rows.map((r) => this.rowToEpisode(r));
+  }
+
+  close(): void {
+    this.db.close();
   }
 
   /**

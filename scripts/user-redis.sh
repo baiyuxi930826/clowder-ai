@@ -13,8 +13,8 @@ set -euo pipefail
 # Env overrides:
 #   USER_REDIS_PORT (default: 6401)
 #   USER_REDIS_PROFILE (default: user)
-#   USER_REDIS_DATA_DIR (default: ~/.cat-cafe/redis-user)
-#   USER_REDIS_BACKUP_DIR (default: ~/.cat-cafe/redis-backups/user)
+#   USER_REDIS_DATA_DIR (default: ~/.agent-studio/redis-user)
+#   USER_REDIS_BACKUP_DIR (default: ~/.agent-studio/redis-backups/user)
 #   USER_REDIS_DBFILE (default: dump.rdb)
 
 ACTION="${1:-status}"
@@ -26,8 +26,8 @@ source "$SCRIPT_DIR/lib/redis-rdb-first.sh"
 
 PORT="${USER_REDIS_PORT:-6401}"
 PROFILE="${USER_REDIS_PROFILE:-user}"
-DATA_DIR="${USER_REDIS_DATA_DIR:-$HOME/.cat-cafe/redis-${PROFILE}}"
-BACKUP_DIR="${USER_REDIS_BACKUP_DIR:-$HOME/.cat-cafe/redis-backups/${PROFILE}}"
+DATA_DIR="${USER_REDIS_DATA_DIR:-$HOME/.agent-studio/redis-${PROFILE}}"
+BACKUP_DIR="${USER_REDIS_BACKUP_DIR:-$HOME/.agent-studio/redis-backups/${PROFILE}}"
 DBFILE="${USER_REDIS_DBFILE:-dump.rdb}"
 PIDFILE="${DATA_DIR}/redis-${PORT}.pid"
 LOGFILE="${DATA_DIR}/redis-${PORT}.log"
@@ -120,7 +120,7 @@ start() {
   fi
 
   backup_snapshot "pre-start"
-  cat_cafe_redis_start_daemon \
+  agent_studio_redis_start_daemon \
     --port "$PORT" \
     --bind 127.0.0.1 \
     --dir "$DATA_DIR" \
@@ -160,7 +160,7 @@ stop() {
 }
 
 usage() {
-  cat <<EOF
+  sed -n '1,$p' <<EOF
 Usage: ./scripts/user-redis.sh <start|stop|status|backup|restore> [args]
 
 Examples:

@@ -4,10 +4,35 @@
 
 /* Design tokens live in theme-tokens.css (imported via layout.tsx) */
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    "Plus Jakarta Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   color: var(--text-primary);
   background: var(--bg-app);
+  letter-spacing: 0;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--studio-accent) 22%, transparent);
+  color: var(--studio-text);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--studio-accent) 78%, white 22%);
+  outline-offset: 2px;
 }
 
 /* === Mobile PWA: safe-area insets for notched devices === */
@@ -137,7 +162,7 @@ body {
   }
 }
 
-/* F229 PR-A3a: 猫猫球动画 */
+/* F229 PR-A3a: concierge orb animation */
 /* V4: idle 态慢呼吸（4s，scale 1→1.04→1） */
 @keyframes concierge-breathe {
   0%,
@@ -161,7 +186,7 @@ body {
   }
 }
 
-/* V8: reduced-motion — 静态化猫猫球动画（重定义 keyframes 为 no-op） */
+/* V8: reduced-motion — 静态化 concierge orb 动画（重定义 keyframes 为 no-op） */
 @media (prefers-reduced-motion: reduce) {
   @keyframes concierge-breathe {
     0%,
@@ -188,13 +213,13 @@ body {
   --notice-label: var(--notice-info-label);
   --notice-icon: var(--notice-info-icon);
   --notice-border: var(--notice-info-border);
-  --notice-surface: var(--cafe-surface);
+  --notice-surface: var(--studio-surface);
 }
 [data-notice-tone="warning"] {
   --notice-label: var(--notice-warning-label);
   --notice-icon: var(--notice-warning-icon);
   --notice-border: var(--notice-warning-border);
-  --notice-surface: var(--cafe-surface);
+  --notice-surface: var(--studio-surface);
 }
 [data-notice-tone="error"] {
   --notice-label: var(--notice-error-label);
@@ -263,21 +288,21 @@ body {
 
 /* Werewolf Cute Theme → werewolf-theme.css */
 
-/* F097/F056: CLI/Thinking table overrides — inherit cat-msg-inset-text
+/* F097/F056: CLI/Thinking table overrides — inherit agent-msg-inset-text
  * so light-mode dark-inset and dark-mode dark-inset both get readable text.
- * Falls back to cafe neutrals when --cat-msg-inset-text is unset. */
+ * Falls back to studio neutrals when --agent-msg-inset-text is unset. */
 .cli-output-md thead {
   background: rgba(255, 255, 255, 0.06);
 }
 .cli-output-md th {
   border-color: rgba(255, 255, 255, 0.12);
-  color: var(--cat-msg-inset-text, var(--cafe-text-secondary));
+  color: var(--agent-msg-inset-text, var(--studio-text-secondary));
 }
 .cli-output-md td {
   border-color: rgba(255, 255, 255, 0.08);
-  color: var(--cat-msg-inset-text, var(--cafe-text-muted));
+  color: var(--agent-msg-inset-text, var(--studio-text-muted));
 }
 .cli-output-md code {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--cat-msg-inset-text, var(--cafe-text-secondary));
+  color: var(--agent-msg-inset-text, var(--studio-text-secondary));
 }

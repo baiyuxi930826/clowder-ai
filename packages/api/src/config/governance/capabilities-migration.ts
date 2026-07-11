@@ -11,14 +11,14 @@
 
 import { lstat, readlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import type { CapabilitiesConfig, MountRuleEntry } from '@cat-cafe/shared';
-import { DEFAULT_MOUNT_RULES, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import type { CapabilitiesConfig, MountRuleEntry } from '@agent-studio/shared';
+import { DEFAULT_MOUNT_RULES, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 
 /**
  * Check if a path is a valid symlink pointing to a specific skill in the source.
  * Returns true if symlink exists and resolves to the expected skill directory.
  * F228: validates exact skill target, not just any path under skillsSource —
- * prevents `.claude/skills/foo -> cat-cafe-skills/bar` from being accepted for `foo`.
+ * prevents `.claude/skills/foo -> agent-studio-skills/bar` from being accepted for `foo`.
  */
 async function isValidSkillSymlink(linkPath: string, skillsSource: string, skillName: string): Promise<boolean> {
   try {
@@ -67,7 +67,7 @@ async function populateSkillMountPaths(
   skillsSource: string,
 ): Promise<void> {
   for (const cap of config.capabilities) {
-    if (cap.type !== 'skill' || cap.source !== 'cat-cafe' || cap.pluginId || cap.mountPaths !== undefined) continue;
+    if (cap.type !== 'skill' || cap.source !== 'agent-studio' || cap.pluginId || cap.mountPaths !== undefined) continue;
     // Disabled skills get empty mountPaths — don't backfill stale symlinks (P2 data invariant)
     if ((cap.globalEnabled ?? cap.enabled) === false) {
       cap.mountPaths = [];
@@ -94,7 +94,7 @@ async function populateSkillMountPaths(
  *
  * @param projectRoot - Project root directory
  * @param config - Current config (v1 or v2)
- * @param skillsSource - Path to cat-cafe-skills/ source directory
+ * @param skillsSource - Path to agent-studio-skills/ source directory
  * @returns Migrated v2 config (or original if already v2)
  */
 export async function migrateCapabilitiesV1ToV2(

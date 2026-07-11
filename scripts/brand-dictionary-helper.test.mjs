@@ -41,9 +41,9 @@ describe('brand-dictionary-helper', () => {
       assert.equal(result.classification, 'manual-port');
     });
 
-    it('classifies cat-cafe-skills/** as manual-port', async () => {
+    it('classifies agent-studio-skills/** as manual-port', async () => {
       const { classifyPath } = await import(HELPER_PATH);
-      const result = classifyPath('cat-cafe-skills/opensource-ops/SKILL.md');
+      const result = classifyPath('agent-studio-skills/opensource-ops/SKILL.md');
       assert.equal(result.classification, 'manual-port');
     });
   });
@@ -57,7 +57,7 @@ describe('brand-dictionary-helper', () => {
 
     it('classifies pet.json under concierge as brand-sensitive', async () => {
       const { classifyPath } = await import(HELPER_PATH);
-      const result = classifyPath('packages/web/public/concierge/skins/ragdoll-v1/pet.json');
+      const result = classifyPath('packages/web/public/concierge/skins/studio-mark-v1/pet.json');
       assert.equal(result.classification, 'brand-sensitive');
     });
   });
@@ -112,13 +112,13 @@ describe('brand-dictionary-helper', () => {
       assert.ok(first.homePatterns.length > 0);
     });
 
-    it('includes product.primary with Clowder AI variants', async () => {
+    it('includes product.primary with Baiyuxi Agent Studio variants', async () => {
       const { getHomeTerms } = await import(HELPER_PATH);
       const terms = getHomeTerms();
       const primary = terms.find((t) => t.id === 'product.primary');
       assert.ok(primary, 'product.primary term should exist');
-      assert.ok(primary.homePatterns.includes('Clowder AI'));
-      assert.ok(primary.homePatterns.includes('Clowder AI'));
+      assert.ok(primary.homePatterns.includes('Baiyuxi Agent Studio'));
+      assert.ok(primary.homePatterns.includes('Baiyuxi Agent Studio'));
     });
 
     it('includes l4.redis_sanctum with production data boundary', async () => {
@@ -184,7 +184,7 @@ describe('brand-dictionary-helper', () => {
       assert.ok(lines.some((l) => l.includes('sop-definitions')));
       assert.ok(lines.some((l) => l.includes('desktop')));
       assert.ok(lines.some((l) => l.includes('guides')));
-      assert.ok(lines.some((l) => l.includes('cat-cafe-skills')));
+      assert.ok(lines.some((l) => l.includes('agent-studio-skills')));
     });
   });
 });

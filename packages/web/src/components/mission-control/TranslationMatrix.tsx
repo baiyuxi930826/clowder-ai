@@ -1,6 +1,6 @@
 'use client';
 
-import type { IntentCard, TriageBucket } from '@cat-cafe/shared';
+import type { IntentCard, TriageBucket } from '@agent-studio/shared';
 import { useMemo, useState } from 'react';
 import { BucketBadge, SourceBadge } from './TriageBadge';
 
@@ -38,7 +38,7 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
     <div className="space-y-3">
       {/* Summary */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4 text-xs text-cafe-secondary">
+        <div className="flex items-center gap-4 text-xs text-studio-secondary">
           <span>
             {triaged}/{cards.length} triaged
           </span>
@@ -48,7 +48,7 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
         <button
           type="button"
           onClick={onCreateCard}
-          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)]"
+          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)]"
         >
           + 新建 Intent Card
         </button>
@@ -63,8 +63,8 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
             onClick={() => setBucketFilter(f.value)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               bucketFilter === f.value
-                ? 'bg-[var(--mc-accent)] text-[var(--cafe-surface)]'
-                : 'bg-[var(--console-hover-bg)] text-cafe-secondary hover:bg-[var(--console-border-soft)]'
+                ? 'bg-[var(--mc-accent)] text-[var(--studio-surface)]'
+                : 'bg-[var(--console-hover-bg)] text-studio-secondary hover:bg-[var(--console-border-soft)]'
             }`}
           >
             {f.label}
@@ -74,13 +74,13 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
 
       {/* Table */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg bg-[var(--console-shell-bg)] p-8 text-center text-sm text-cafe-secondary">
+        <div className="rounded-lg bg-[var(--console-shell-bg)] p-8 text-center text-sm text-studio-secondary">
           {cards.length === 0 ? '尚无 Intent Cards。点击上方按钮开始需求翻译。' : '当前筛选无结果。'}
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--console-hover-bg)] text-micro font-semibold uppercase text-cafe-secondary">
+            <thead className="bg-[var(--console-hover-bg)] text-micro font-semibold uppercase text-studio-secondary">
               <tr>
                 <th className="px-3 py-2">甲方原文</th>
                 <th className="px-3 py-2">Intent Card</th>
@@ -97,8 +97,8 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
                     selectedCardId === card.id ? 'bg-[var(--console-hover-bg)]' : 'bg-[var(--console-card-bg)]'
                   }`}
                 >
-                  <td className="max-w-[200px] truncate px-3 py-2 text-cafe">{card.originalText || '—'}</td>
-                  <td className="max-w-[200px] truncate px-3 py-2 text-cafe-secondary">
+                  <td className="max-w-[200px] truncate px-3 py-2 text-studio">{card.originalText || '—'}</td>
+                  <td className="max-w-[200px] truncate px-3 py-2 text-studio-secondary">
                     {card.actor} → {card.goal}
                   </td>
                   <td className="px-3 py-2">
@@ -108,7 +108,7 @@ export function TranslationMatrix({ cards, selectedCardId, onSelectCard, onCreat
                     {card.triage ? (
                       <BucketBadge bucket={card.triage.bucket} />
                     ) : (
-                      <span className="text-micro text-cafe-muted">未评估</span>
+                      <span className="text-micro text-studio-muted">未评估</span>
                     )}
                   </td>
                 </tr>

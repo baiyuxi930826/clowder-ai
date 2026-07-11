@@ -32,7 +32,7 @@ describe('POST /api/task-outcome/magic-word — F227 归一 deprecation', () => 
     const res = await app.inject({
       method: 'POST',
       url: '/api/task-outcome/magic-word',
-      payload: { word: '脚手架', catId: 'opus', threadId: 'thread_dep' },
+      payload: { word: '脚手架', agentId: 'opus', threadId: 'thread_dep' },
     });
     assert.equal(res.statusCode, 410);
     assert.equal(res.json().error, 'deprecated');
@@ -42,11 +42,11 @@ describe('POST /api/task-outcome/magic-word — F227 归一 deprecation', () => 
   });
 
   it('does not write a signal even when an active episode already exists', async () => {
-    const ep = store.createEpisode({ trigger: 'cat_initiated', threadId: 'thread_dep2', participants: ['opus'] });
+    const ep = store.createEpisode({ trigger: 'agent_initiated', threadId: 'thread_dep2', participants: ['opus'] });
     const res = await app.inject({
       method: 'POST',
       url: '/api/task-outcome/magic-word',
-      payload: { word: '绕路了', catId: 'opus', threadId: 'thread_dep2' },
+      payload: { word: '绕路了', agentId: 'opus', threadId: 'thread_dep2' },
     });
     assert.equal(res.statusCode, 410);
     // The pre-existing episode must remain signal-free (route wrote nothing).

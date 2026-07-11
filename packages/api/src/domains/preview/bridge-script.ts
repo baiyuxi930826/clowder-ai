@@ -5,10 +5,10 @@
  */
 
 export const BRIDGE_SCRIPT = `
-<script data-cat-cafe-bridge="true">
+<script data-agent-studio-bridge="true">
 (function() {
-  if (window.__catCafeBridge) return;
-  window.__catCafeBridge = true;
+  if (window.__agentStudioBridge) return;
+  window.__agentStudioBridge = true;
 
   // --- Console patching ---
   var origConsole = {
@@ -32,7 +32,7 @@ export const BRIDGE_SCRIPT = `
         }
         parent.postMessage({
           type: 'console',
-          source: 'cat-cafe-bridge',
+          source: 'agent-studio-bridge',
           level: level,
           args: args,
           timestamp: Date.now()
@@ -50,7 +50,7 @@ export const BRIDGE_SCRIPT = `
   window.addEventListener('error', function(e) {
     parent.postMessage({
       type: 'console',
-      source: 'cat-cafe-bridge',
+      source: 'agent-studio-bridge',
       level: 'error',
       args: [e.message + ' at ' + (e.filename || '') + ':' + (e.lineno || 0)],
       timestamp: Date.now()
@@ -59,7 +59,7 @@ export const BRIDGE_SCRIPT = `
 
   // --- Screenshot handler ---
   window.addEventListener('message', function(e) {
-    if (!e.data || e.data.type !== 'screenshot-request' || e.data.source !== 'cat-cafe-preview') return;
+    if (!e.data || e.data.type !== 'screenshot-request' || e.data.source !== 'agent-studio-preview') return;
     try {
       var html = document.documentElement.outerHTML;
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + document.documentElement.scrollWidth + '" height="' + document.documentElement.scrollHeight + '">' +
@@ -75,14 +75,14 @@ export const BRIDGE_SCRIPT = `
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         parent.postMessage({
           type: 'screenshot-result',
-          source: 'cat-cafe-bridge',
+          source: 'agent-studio-bridge',
           dataUrl: canvas.toDataURL('image/png')
         }, '*');
       };
       img.onerror = function() {
         parent.postMessage({
           type: 'screenshot-error',
-          source: 'cat-cafe-bridge',
+          source: 'agent-studio-bridge',
           error: 'SVG foreignObject rendering failed'
         }, '*');
       };
@@ -90,7 +90,7 @@ export const BRIDGE_SCRIPT = `
     } catch(e) {
       parent.postMessage({
         type: 'screenshot-error',
-        source: 'cat-cafe-bridge',
+        source: 'agent-studio-bridge',
         error: e.message || 'Screenshot failed'
       }, '*');
     }

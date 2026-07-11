@@ -6,18 +6,18 @@ import { describe, expect, it } from 'vitest';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(testDir, '..', '..', '..');
-const catHueInjectorPath = resolve(webRoot, 'src', 'components', 'CatHueInjector.tsx');
+const agentHueInjectorPath = resolve(webRoot, 'src', 'components', 'AgentHueInjector.tsx');
 const tailwindConfigPath = resolve(webRoot, 'tailwind.config.js');
 
 describe('kimi theme regression', () => {
-  it('CatHueInjector generates tokens dynamically for ALL cats (no hardcoded slug map)', () => {
-    const src = readFileSync(catHueInjectorPath, 'utf8');
-    // Post-Option B: no hardcoded CAT_ID_TO_SLUG mapping — all cats get tokens via cat.id
-    expect(src).not.toMatch(/CAT_ID_TO_SLUG/);
-    // Dynamic injection uses cat.id directly as CSS key
-    expect(src).toContain('cat.id');
+  it('AgentHueInjector generates tokens dynamically for ALL agents (no hardcoded slug map)', () => {
+    const src = readFileSync(agentHueInjectorPath, 'utf8');
+    // Post-Option B: no hardcoded AGENT_ID_TO_SLUG mapping — all agents get tokens via agent.id
+    expect(src).not.toMatch(/AGENT_ID_TO_SLUG/);
+    // Dynamic injection uses agent.id directly as CSS key
+    expect(src).toContain('agent.id');
     expect(src).toContain('hexToOklch');
-    // No legacy compat layer needed — runtime catId is already the short name
+    // No legacy compat layer needed — runtime agentId is already the short name
     expect(src).not.toMatch(/legacyAlias/);
     // No hardcoded old purple hex
     expect(src).not.toContain('#7c3aed');

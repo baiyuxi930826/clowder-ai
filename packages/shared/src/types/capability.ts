@@ -1,7 +1,7 @@
 /**
  * Capability Types — F041 统一能力模型
  *
- * 三猫的 MCP server 配置归一为统一内部表示。
+ * Agent 能力通道的 MCP server 配置归一为统一内部表示。
  * 配置编排器从此格式生成三种 CLI 配置 (.mcp.json / .codex/config.toml / .gemini/settings.json)。
  */
 
@@ -13,7 +13,7 @@ export type McpTransport = 'stdio' | 'streamableHttp';
 
 /** MCP server descriptor — 统一内部模型 */
 export interface McpServerDescriptor {
-  /** MCP server name (e.g. 'cat-cafe', 'filesystem') */
+  /** MCP server name (e.g. 'agent-studio', 'filesystem') */
   name: string;
   /** Transport type (default: 'stdio'). TD104: 'streamableHttp' for URL-based servers. */
   transport?: McpTransport;
@@ -33,15 +33,15 @@ export interface McpServerDescriptor {
   enabled: boolean;
   /** Optional working directory */
   workingDir?: string;
-  /** Origin: Clowder AI's own MCP or user-configured external */
-  source: 'cat-cafe' | 'external';
+  /** Origin: Baiyuxi Agent Studio's own MCP or user-configured external */
+  source: 'agent-studio' | 'external';
 }
 
-/** Per-cat override for a capability */
-export interface CatCapabilityOverride {
-  /** Cat ID */
-  catId: string;
-  /** Whether enabled for this cat (overrides global) */
+/** Per-agent override for a capability */
+export interface AgentCapabilityOverride {
+  /** Agent ID */
+  agentId: string;
+  /** Whether enabled for this agent (overrides global) */
   enabled: boolean;
 }
 
@@ -59,12 +59,12 @@ export interface CapabilityEntry {
    * Migration: startup fills this from `enabled` for skill entries that lack it.
    */
   globalEnabled?: boolean;
-  /** Per-cat overrides (only stores differences from global; MCP only — not applicable to skills) */
-  overrides?: CatCapabilityOverride[];
+  /** Per-agent overrides (only stores differences from global; MCP only — not applicable to skills) */
+  overrides?: AgentCapabilityOverride[];
   /** MCP server descriptor (only for type: 'mcp') */
   mcpServer?: Omit<McpServerDescriptor, 'name' | 'enabled' | 'source'>;
   /** Source origin */
-  source: 'cat-cafe' | 'external';
+  source: 'agent-studio' | 'external';
   /**
    * F228: Mount point IDs where this skill is actually mounted in the current project.
    * Only for type: 'skill'. Values are mount point IDs from mountRules (e.g. 'claude', 'codex').
@@ -106,7 +106,7 @@ export interface CapabilityBoardMcpServer {
   envKeys?: string[];
 }
 
-/** Root schema for .cat-cafe/capabilities.json */
+/** Root schema for .agent-studio/capabilities.json */
 export interface CapabilitiesConfig {
   /** Schema version (v2 adds mountRules/defaultMountRules/skillsSync) */
   version: 1 | 2;
@@ -137,12 +137,12 @@ export interface CapabilitiesConfig {
 export interface CapabilityBoardItem {
   id: string;
   type: 'mcp' | 'skill' | 'limb';
-  source: 'cat-cafe' | 'external';
+  source: 'agent-studio' | 'external';
   enabled: boolean;
   /** F228: Global enabled for skills (mirrors CapabilityEntry.globalEnabled in board response) */
   globalEnabled?: boolean;
-  /** Per-cat effective state (global + overrides resolved) */
-  cats: Record<string, boolean>;
+  /** Per-agent effective state (global + overrides resolved) */
+  agents: Record<string, boolean>;
   /** Description if available */
   description?: string;
   /** Skill trigger keywords (from SKILL.md frontmatter) */
@@ -175,19 +175,19 @@ export interface McpToolInfo {
   description?: string;
 }
 
-/** Cat family grouping for the capability board UI */
-export interface CatFamily {
-  /** Breed ID (e.g. 'ragdoll') */
+/** Agent family grouping for the capability board UI */
+export interface AgentFamily {
+  /** Role ID (e.g. 'lead-architect') */
   id: string;
-  /** Display name (e.g. '布偶猫') */
+  /** Display name (e.g. 'Ethan（任务主控与实现）') */
   name: string;
-  /** All catIds belonging to this family */
-  catIds: string[];
+  /** All agentIds belonging to this family */
+  agentIds: string[];
 }
 
 /** Skill mount health summary */
 export interface SkillHealthSummary {
-  /** All Cat Cafe skills correctly symlinked to all mount points */
+  /** All Agent Studio skills correctly symlinked to all mount points */
   allMounted: boolean;
   /** Source dir and capabilities.json skill sets are consistent */
   registrationConsistent: boolean;
@@ -200,12 +200,12 @@ export interface SkillHealthSummary {
 /** Full GET /api/capabilities response (F041 re-open: includes family + project metadata) */
 export interface CapabilityBoardResponse {
   items: CapabilityBoardItem[];
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   /** The resolved project path this response pertains to */
   projectPath: string;
   /** All known project paths (main project + governance registry entries) for multi-project selector */
   knownProjectPaths?: string[];
-  /** Skill mount health (only for cat-cafe skills) */
+  /** Skill mount health (only for agent-studio skills) */
   skillHealth?: SkillHealthSummary;
   /** F070: Governance health for this project */
   governanceHealth?: GovernanceHealthSummary;
@@ -291,7 +291,7 @@ export interface DispatchExecutionDigest {
   readonly userId: string;
   readonly projectPath: string;
   readonly threadId: string;
-  readonly catId: string;
+  readonly agentId: string;
   readonly missionPack: DispatchMissionPack;
   readonly completedAt: number;
   readonly summary: string;
@@ -351,7 +351,7 @@ export interface McpDeleteParams {
   projectPath?: string;
 }
 
-/** Audit log entry (.cat-cafe/audit.jsonl) */
+/** Audit log entry (.agent-studio/audit.jsonl) */
 export interface CapabilityAuditEntry {
   timestamp: string;
   userId: string;
@@ -368,18 +368,18 @@ export interface CapabilityPatchRequest {
   /** Capability type — required to disambiguate same-name MCP/skill entries */
   capabilityType: 'mcp' | 'skill' | 'limb';
   /** Optional source discriminator for same-name capability rows returned by GET. */
-  source?: 'cat-cafe' | 'external';
+  source?: 'agent-studio' | 'external';
   /** Optional plugin discriminator for plugin-owned same-name rows returned by GET. */
   pluginId?: string;
   /**
    * Scope of the toggle:
    * - 'global': toggle global enabled state (for skills: propagates to all projects)
    * - 'project': toggle project-level mount (for skills: only affects mountPaths + symlinks, not enabled)
-   * - 'cat': per-cat override (MCP only — rejected for skills since file-level symlinks can't differentiate cats)
+   * - 'agent': per-agent override (MCP only — rejected for skills since file-level symlinks can't differentiate agents)
    */
-  scope: 'global' | 'project' | 'cat';
-  /** Required when scope is 'cat' */
-  catId?: string;
+  scope: 'global' | 'project' | 'agent';
+  /** Required when scope is 'agent' */
+  agentId?: string;
   /**
    * F228: Target mount point for per-mount-point toggle (skill scope='project' only).
    * When set, only the specified mount point's symlink is created/removed.

@@ -8,8 +8,8 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
 const SHORT_TTL = 1000; // 1s for testing
 const T0 = 100_000;
@@ -30,7 +30,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -146,11 +146,11 @@ describe('QueueProcessor zombie defense (F118 D4)', () => {
       userId: 'u1',
       content: 'hello',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
-    // Simulate zombie slot blocking the same cat
+    // Simulate zombie slot blocking the same agent
     /** @type {any} */ (processor).processingSlots.set('t1:opus', T0);
     deps.invocationTracker.has.mock.mockImplementation(() => false);
 

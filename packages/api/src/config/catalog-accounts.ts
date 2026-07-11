@@ -1,20 +1,20 @@
 /**
- * clowder-ai#340 — Accounts read/write layer
+ * baiyuxi-agent-studio#340 — Accounts read/write layer
  *
- * Storage: {projectRoot}/.cat-cafe/accounts.json (project-local by default).
- * Override: CAT_CAFE_GLOBAL_CONFIG_ROOT env → uses that root instead.
+ * Storage: {projectRoot}/.agent-studio/accounts.json (project-local by default).
+ * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.
  *
  * Migrations (once per process per source):
  *   1. Legacy provider-profiles.json → accounts.json
- *   2. Project cat-catalog.json.accounts → accounts.json
+ *   2. Project agent-catalog.json.accounts → accounts.json
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
-import type { AccountConfig } from '@cat-cafe/shared';
+import type { AccountConfig } from '@agent-studio/shared';
 import { assertSafeTestConfigRoot } from './test-config-write-guard.js';
 
-const CONFIG_SUBDIR = '.cat-cafe';
+const CONFIG_SUBDIR = '.agent-studio';
 const ACCOUNTS_FILENAME = 'accounts.json';
 const BUILTIN_ACCOUNT_REFS = new Set([
   'claude',
@@ -43,11 +43,15 @@ const INSTALLER_ACCOUNT_REFS = new Set([
   'installer-managed',
 ]);
 
+function activeHomeDir(): string {
+  return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
+}
+
 function resolveGlobalRoot(projectRoot?: string): string {
-  const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  const envRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   if (envRoot) return resolve(envRoot);
   if (projectRoot) return resolve(projectRoot);
-  return homedir();
+  return activeHomeDir();
 }
 
 function assertSafeCatalogWrite(projectRoot: string | undefined, source: string): void {
@@ -200,7 +204,7 @@ function collectRootCatalogAccountKeys(value: unknown, refs: Set<string>): void 
 
 function readProjectAccountRefs(projectRoot: string): Set<string> {
   const refs = new Set<string>();
-  const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'cat-catalog.json');
+  const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'agent-catalog.json');
   if (!existsSync(catalogPath)) return refs;
   try {
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf-8'));
@@ -297,7 +301,7 @@ function migrateLegacyFrom(
     const displayName = normalizeDisplayName(typeof p.displayName === 'string' ? p.displayName : undefined);
     const baseUrl = normalizeBaseUrl(typeof p.baseUrl === 'string' ? p.baseUrl : undefined);
     const models = normalizeModels(Array.isArray(p.models) ? p.models.map(String) : undefined);
-    // clowder-ai#340: protocol not migrated — derived at runtime from well-known account IDs.
+    // baiyuxi-agent-studio#340: protocol not migrated — derived at runtime from well-known account IDs.
     const account: AccountConfig = {
       authType: inferLegacyAuthType(p),
       ...(displayName ? { displayName } : {}),
@@ -400,7 +404,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
   const key = resolve(projectRoot);
   if (migratedProjects.has(key)) return;
   try {
-    const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'cat-catalog.json');
+    const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'agent-catalog.json');
     if (!existsSync(catalogPath)) return;
     const raw = readFileSync(catalogPath, 'utf-8');
     const catalog = JSON.parse(raw);
@@ -411,7 +415,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
       skipConflicts: true,
     });
 
-    // clowder-ai#340: project catalog.accounts is intentionally left untouched.
+    // baiyuxi-agent-studio#340: project catalog.accounts is intentionally left untouched.
     // Runtime only reads global accounts.json, so the project section is
     // inert — keeping it provides free rollback compatibility and avoids
     // unnecessary writes to the project catalog file.
@@ -427,7 +431,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
   }
 }
 
-// ── Homedir legacy migration (picks up secrets written by pre-clowder-ai#340 installer without --project-dir) ──
+// ── Homedir legacy migration (picks up secrets written by pre-baiyuxi-agent-studio#340 installer without --project-dir) ──
 
 const migratedHomedirLegacy = new Set<string>();
 
@@ -440,7 +444,7 @@ function migrateHomedirLegacyProviderProfiles(projectRoot?: string): void {
   const resolvedTarget = resolve(globalRoot);
   const migrationKey = projectScopedMigrationKey(resolvedTarget, projectRoot);
   if (migratedHomedirLegacy.has(migrationKey)) return;
-  const home = homedir();
+  const home = activeHomeDir();
   if (resolvedTarget === resolve(home)) {
     // Global root IS homedir — already covered by migrateLegacyProviderProfiles.
     migratedHomedirLegacy.add(migrationKey);
@@ -464,7 +468,7 @@ function migrateHomedirLegacyProviderProfiles(projectRoot?: string): void {
   }
 }
 
-// ── Homedir credentials.json migration (pre-clowder-ai#340 credentials written directly to homedir) ──
+// ── Homedir credentials.json migration (pre-baiyuxi-agent-studio#340 credentials written directly to homedir) ──
 
 const migratedHomedirCredentials = new Set<string>();
 
@@ -473,7 +477,7 @@ function migrateHomedirCredentials(projectRoot?: string): void {
   const resolvedTarget = resolve(globalRoot);
   const migrationKey = projectScopedMigrationKey(resolvedTarget, projectRoot);
   if (migratedHomedirCredentials.has(migrationKey)) return;
-  const home = homedir();
+  const home = activeHomeDir();
   if (resolvedTarget === resolve(home)) {
     migratedHomedirCredentials.add(migrationKey);
     return;
@@ -537,7 +541,7 @@ function migrateHomedirCredentials(projectRoot?: string): void {
 function ensureMigrated(projectRoot: string): void {
   // #506 source-owned intake: keep legacy homedir migrations for upgrades,
   // but allow new installs / opensource profile to opt out explicitly.
-  const skipHomedirMigration = process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION === '1';
+  const skipHomedirMigration = process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION === '1';
   if (!skipHomedirMigration) {
     // Keep the original "credentials first" ordering so skip-existing semantics
     // still prefer imported secrets before legacy profile migration runs.

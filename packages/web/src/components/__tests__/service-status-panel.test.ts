@@ -227,7 +227,7 @@ describe('ServiceStatusPanel', () => {
     const toggle = container.querySelector('.settings-resource-toggle') as HTMLButtonElement;
     expect(toggle).toBeTruthy();
     expect(toggle.title).toBe('停止服务');
-    expect(toggle.className).toContain('cafe-accent');
+    expect(toggle.className).toContain('studio-accent');
 
     const trashBtn = Array.from(container.querySelectorAll('button')).find((b) => b.title === '卸载');
     expect(trashBtn).toBeFalsy();

@@ -2,7 +2,7 @@
  * F128 ProposalCard frontend tests (AC-F6 / AC-F7 / AC-F8).
  *
  * Covers: render, edit-on-approve payload, reject, approved/rejected state flip,
- * the `cat-cafe:proposal-updated` CustomEvent → status sync,
+ * the `agent-studio:proposal-updated` CustomEvent → status sync,
  * pin-on-approve toggle (AC-F7), and auto-navigate to new thread (AC-F8).
  */
 
@@ -203,12 +203,12 @@ describe('ProposalCard', () => {
     expect(sentBody.title).toBe('edited title');
   });
 
-  it('cat-cafe:proposal-updated CustomEvent flips status without refetching', async () => {
+  it('agent-studio:proposal-updated CustomEvent flips status without refetching', async () => {
     await render();
     expect(container.textContent).not.toContain('已批准');
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent('cat-cafe:proposal-updated', {
+        new CustomEvent('agent-studio:proposal-updated', {
           detail: { proposalId: PROPOSAL_ID, status: 'approved', createdThreadId: 'thread_socket' },
         }),
       );

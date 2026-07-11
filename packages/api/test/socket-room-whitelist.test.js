@@ -17,8 +17,8 @@ describe('Socket join_room whitelist', () => {
   const accepted = [
     'thread:abc123',
     'thread:default',
-    'worktree:cat-cafe',
-    'worktree:cat-cafe-runtime',
+    'worktree:agent-studio',
+    'worktree:agent-studio-runtime',
     'preview:global',
     'workspace:global',
     'user:user-abc',

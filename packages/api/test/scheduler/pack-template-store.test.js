@@ -20,8 +20,8 @@ describe('PackTemplateStore', () => {
   });
 
   const validDef = {
-    templateId: 'pack:quant-cats:morning-digest',
-    packId: 'quant-cats',
+    templateId: 'pack:quant-agents:morning-digest',
+    packId: 'quant-agents',
     label: 'Morning Digest',
     description: 'Summarize overnight market moves',
     category: 'signal',
@@ -37,7 +37,7 @@ describe('PackTemplateStore', () => {
     const got = store.get(validDef.templateId);
     assert.ok(got);
     assert.equal(got.templateId, validDef.templateId);
-    assert.equal(got.packId, 'quant-cats');
+    assert.equal(got.packId, 'quant-agents');
     assert.equal(got.builtinTemplateRef, 'web-digest');
   });
 
@@ -78,7 +78,7 @@ describe('PackTemplateStore', () => {
     store.install(validDef);
     store.install({
       ...validDef,
-      templateId: 'pack:quant-cats:evening-report',
+      templateId: 'pack:quant-agents:evening-report',
       label: 'Evening Report',
     });
     store.install({
@@ -88,9 +88,9 @@ describe('PackTemplateStore', () => {
       label: 'Other Task',
     });
 
-    const qcTemplates = store.listByPack('quant-cats');
+    const qcTemplates = store.listByPack('quant-agents');
     assert.equal(qcTemplates.length, 2);
-    assert.ok(qcTemplates.every((t) => t.packId === 'quant-cats'));
+    assert.ok(qcTemplates.every((t) => t.packId === 'quant-agents'));
   });
 
   test('listAll returns all templates', () => {

@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * F229 PR-A3a: conciergeStore — 猫猫球前台猫前端状态
+ * F229 PR-A3a: conciergeStore — concierge orb frontend state
  *
  * 核心设计（micro-spec §1）：
  *   ballState = 纯投影函数，永远不进 store（INV-2）
  *   所有可见状态由 projectBallState(inputs) 派生，零存储、零同步、零失同步
  *
  * A3a delta: panelOpen: boolean → surfaceState: 'collapsed' | 'toolbar' | 'bubble'
- *   三层展开：点猫 collapsed→toolbar，点能力钮 toolbar→bubble，Esc bubble→toolbar→collapsed
+ *   三层展开：点智能体 collapsed→toolbar，点能力钮 toolbar→bubble，Esc bubble→toolbar→collapsed
  *   listening 条件从 panelOpen+inputFocused → surfaceState==='bubble'+inputFocused
  *
  * 懒接线（INV-9）：
@@ -16,8 +16,8 @@
  *   失败 → error 态 + 可手动重试，不自动重试风暴
  */
 
-import type { ConciergeConfig } from '@cat-cafe/shared';
-import { CONCIERGE_CONFIG_DEFAULTS } from '@cat-cafe/shared';
+import type { ConciergeConfig } from '@agent-studio/shared';
+import { CONCIERGE_CONFIG_DEFAULTS } from '@agent-studio/shared';
 import { create } from 'zustand';
 import { apiFetch } from '@/utils/api-client';
 
@@ -25,7 +25,7 @@ import { apiFetch } from '@/utils/api-client';
 // 公共类型
 // ---------------------------------------------------------------------------
 
-/** 三层展开状态机（A3a）: collapsed=猫收起 | toolbar=工具栏展开 | bubble=对话气泡 */
+/** 三层展开状态机（A3a）: collapsed=智能体收起 | toolbar=工具栏展开 | bubble=对话气泡 */
 export type SurfaceState = 'collapsed' | 'toolbar' | 'bubble';
 
 /**
@@ -63,7 +63,7 @@ export interface ConciergeInputs {
  *
  * 无副作用，同 inputs 重复调用输出恒等（INV-4）。
  */
-export function projectBallState(i: ConciergeInputs): import('@cat-cafe/shared').ConciergeBallState | 'hidden' {
+export function projectBallState(i: ConciergeInputs): import('@agent-studio/shared').ConciergeBallState | 'hidden' {
   if (!i.enabled || i.muted) return 'hidden';
   if (i.invocationStatus === 'error') return 'error';
   if (i.pendingConfirmationCount > 0) return 'needs-confirmation';
@@ -82,9 +82,9 @@ interface ConciergeStoreState extends ConciergeInputs {
   // Config (loaded from /api/concierge/config)
   displayName: string;
   personaTone: string;
-  dutyCatProfileId: string;
+  dutyAgentProfileId: string;
   proactivePolicy: 'ambient' | 'quiet-badge';
-  skin: 'yarn-ball' | 'ragdoll-v1';
+  skin: 'yarn-ball' | 'studio-mark-v1';
 
   // Thread
   threadId: string | null;
@@ -107,7 +107,7 @@ interface ConciergeStoreState extends ConciergeInputs {
   setMuted: (muted: boolean) => Promise<void>;
   /**
    * A3a: Three-state surface transition.
-   * collapsed→toolbar (click cat) | toolbar→bubble (click ability btn) | any→collapsed (Esc/nav)
+   * collapsed→toolbar (click agent) | toolbar→bubble (click ability btn) | any→collapsed (Esc/nav)
    * Clearing semantics:
    *   'bubble' → clears unseenResultCount (scroll-to-bottom semantic)
    *   'collapsed'|'toolbar' → clears inputFocused (prevent stale listening state)
@@ -125,11 +125,11 @@ interface ConciergeStoreState extends ConciergeInputs {
   /** Called before relay dispatch: pendingRelayCount+1 (ball enters handoff). R-review P1 fix. */
   onRelayDispatching: () => void;
   /** Called when relay dispatch HTTP succeeds: pendingRelayCount-1, exit handoff → idle.
-   *  Does NOT increment unseenResultCount — found badge waits for the target cat's
+   *  Does NOT increment unseenResultCount — found badge waits for the target agent's
    *  actual reply message arriving in the concierge thread (Phase B message detection).
-   *  Spec §0: "目标猫回报 = concierge thread 收到普通消息 = found badge". */
+   *  Spec §0: "目标智能体回报 = concierge thread 收到普通消息 = found badge". */
   onRelayDispatched: () => void;
-  /** Called when target cat's reply message arrives in concierge thread (Phase B).
+  /** Called when target agent's reply message arrives in concierge thread (Phase B).
    *  Decrements pendingRelayCount + increments unseenResultCount → found badge. */
   onRelayReceived: () => void;
   /** Called when relay dispatch fails: pendingRelayCount-1 only (no unseen increment). */
@@ -175,7 +175,7 @@ export const useConciergeStore = create<ConciergeStoreState>((set, get) => ({
   // Config
   displayName: DEFAULTS.displayName,
   personaTone: DEFAULTS.personaTone,
-  dutyCatProfileId: '',
+  dutyAgentProfileId: '',
   proactivePolicy: DEFAULTS.proactivePolicy,
   skin: DEFAULTS.skin,
 
@@ -210,7 +210,7 @@ export const useConciergeStore = create<ConciergeStoreState>((set, get) => ({
         muted: config.muted,
         displayName: config.displayName,
         personaTone: config.personaTone,
-        dutyCatProfileId: config.dutyCatProfileId,
+        dutyAgentProfileId: config.dutyAgentProfileId,
         proactivePolicy: config.proactivePolicy,
         skin: config.skin,
         ballPosition: config.ballPosition ?? null,
@@ -292,10 +292,10 @@ export const useConciergeStore = create<ConciergeStoreState>((set, get) => ({
   onRelayDispatching: () => set((s) => ({ pendingRelayCount: s.pendingRelayCount + 1 })),
 
   // R-review R3: dispatch success exits handoff → idle (NOT found).
-  // Spec §0: found badge waits for target cat's cross_post reply, not dispatch ACK.
+  // Spec §0: found badge waits for target agent's cross_post reply, not dispatch ACK.
   onRelayDispatched: () => set((s) => ({ pendingRelayCount: Math.max(0, s.pendingRelayCount - 1) })),
 
-  // Phase B: called when target cat's reply actually arrives in concierge thread.
+  // Phase B: called when target agent's reply actually arrives in concierge thread.
   onRelayReceived: () => {
     const { pendingRelayCount, unseenResultCount } = get();
     set({

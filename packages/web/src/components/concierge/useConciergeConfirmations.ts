@@ -7,7 +7,7 @@
  * INV C3: confirmed/cancelled state survives page refresh.
  */
 
-import type { ConfirmationStatus } from '@cat-cafe/shared';
+import type { ConfirmationStatus } from '@agent-studio/shared';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 

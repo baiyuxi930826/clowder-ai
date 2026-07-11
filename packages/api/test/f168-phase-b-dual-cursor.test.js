@@ -66,7 +66,7 @@ function makeIssueCommentRouter({ failRoute = false } = {}) {
       return {
         kind: 'notified',
         threadId: tracking.threadId,
-        catId: tracking.catId,
+        agentId: tracking.agentId,
         messageId: 'msg-1',
         content: 'stub notification',
       };
@@ -118,7 +118,7 @@ function makeTask(overrides = {}) {
     status: 'active',
     subjectKey: 'issue:owner/repo#42',
     threadId: 'thread-1',
-    ownerCatId: 'cat1',
+    ownerAgentId: 'cat1',
     userId: 'user1',
     automationState: {},
     ...overrides,
@@ -581,12 +581,12 @@ describe('IssueCommentTaskSpec: with eventLog — dual-cursor', () => {
     const comments = [
       {
         id: 10,
-        author: 'owner-cat',
+        author: 'owner-agent',
         authorAssociation: 'OWNER',
         body: 'triage note',
         createdAt: '2026-01-01T00:00:00Z',
       },
-      { id: 20, author: 'owner-cat', authorAssociation: 'OWNER', body: 'follow up', createdAt: '2026-01-01T01:00:00Z' },
+      { id: 20, author: 'owner-agent', authorAssociation: 'OWNER', body: 'follow up', createdAt: '2026-01-01T01:00:00Z' },
     ];
     const { spec } = makeBaseSpec({ taskStore, router, comments, extra: { eventLog: deduplicatingEventLog } });
 
@@ -1110,12 +1110,12 @@ describe('IssueCommentTaskSpec: one-time delivery cursor seed before collection 
 // ---------------------------------------------------------------------------
 // F168 Phase B dead-code cleanup (PR-3): execute() guard for null/undefined routing metadata
 // Dead semantic fallbacks removed: ?? '' at lines :442/:443/:465
-// R13+R14 ensure auto-registered tasks always have ownerCatId and userId set.
+// R13+R14 ensure auto-registered tasks always have ownerAgentId and userId set.
 // The old ?? '' silently passed empty strings, masking misconfigured tasks.
-// After cleanup: null ownerCatId or undefined userId → warn + skip, not silent empty-string call.
+// After cleanup: null ownerAgentId or undefined userId → warn + skip, not silent empty-string call.
 // ---------------------------------------------------------------------------
-describe('F168 dead-code cleanup: execute() guard — null/undefined ownerCatId / userId', () => {
-  it('execute: null ownerCatId must warn and NOT call route() (dead ?? "" removed, F168 PR-3)', async () => {
+describe('F168 dead-code cleanup: execute() guard — null/undefined ownerAgentId / userId', () => {
+  it('execute: null ownerAgentId must warn and NOT call route() (dead ?? "" removed, F168 PR-3)', async () => {
     const warnCalls = [];
     const taskStore = makeTaskStore();
     const router = makeIssueCommentRouter();
@@ -1123,7 +1123,7 @@ describe('F168 dead-code cleanup: execute() guard — null/undefined ownerCatId 
       makeTask({
         id: 'task-null-catid',
         subjectKey: 'issue:owner/repo#99',
-        ownerCatId: null, // simulates pre-R13 task missing ownerCatId
+        ownerAgentId: null, // simulates pre-R13 task missing ownerAgentId
         userId: 'user-ok',
       }),
     );
@@ -1146,9 +1146,9 @@ describe('F168 dead-code cleanup: execute() guard — null/undefined ownerCatId 
     assert.strictEqual(
       router.calls.length,
       0,
-      'route() must NOT be called when ownerCatId is null — guard must return early',
+      'route() must NOT be called when ownerAgentId is null — guard must return early',
     );
-    assert.ok(warnCalls.length > 0, 'warn() must be called when ownerCatId is null');
+    assert.ok(warnCalls.length > 0, 'warn() must be called when ownerAgentId is null');
   });
 
   it('execute: undefined userId must warn and NOT call route() (dead ?? "" removed, F168 PR-3)', async () => {
@@ -1159,7 +1159,7 @@ describe('F168 dead-code cleanup: execute() guard — null/undefined ownerCatId 
       makeTask({
         id: 'task-no-userid',
         subjectKey: 'issue:owner/repo#98',
-        ownerCatId: 'opus',
+        ownerAgentId: 'opus',
         userId: undefined, // simulates pre-R13 task missing userId
       }),
     );

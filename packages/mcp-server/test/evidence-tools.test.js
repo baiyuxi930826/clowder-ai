@@ -1,6 +1,6 @@
 /**
  * MCP Evidence Tools Tests
- * 测试 cat_cafe_search_evidence 的参数编码与降级提示行为。
+ * 测试 agent_studio_search_evidence 的参数编码与降级提示行为。
  */
 
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ describe('MCP Evidence Tools', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
-    delete process.env.CAT_CAFE_THREAD_ID;
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
+    delete process.env.AGENT_STUDIO_THREAD_ID;
     originalFetch = globalThis.fetch;
   });
 
@@ -28,7 +28,7 @@ describe('MCP Evidence Tools', () => {
   });
 
   // Note: `await import()` is cached by ESM — API_URL is evaluated once at module load.
-  // Tests share the same CAT_CAFE_API_URL from beforeEach, so this works.
+  // Tests share the same AGENT_STUDIO_API_URL from beforeEach, so this works.
   // If future tests need different URLs, refactor to a factory or re-export a setter.
   test('handleSearchEvidence encodes query and optional params into URL', async () => {
     const { handleSearchEvidence } = await import('../dist/tools/evidence-tools.js');
@@ -62,7 +62,7 @@ describe('MCP Evidence Tools', () => {
 
   test('handleSearchEvidence forwards current thread and renders suggested cross-post action', async () => {
     const { handleSearchEvidence } = await import('../dist/tools/evidence-tools.js');
-    process.env.CAT_CAFE_THREAD_ID = 'thread-current';
+    process.env.AGENT_STUDIO_THREAD_ID = 'thread-current';
 
     /** @type {string | URL | undefined} */
     let capturedUrl;
@@ -98,9 +98,9 @@ describe('MCP Evidence Tools', () => {
     const parsed = new URL(String(capturedUrl));
     assert.equal(parsed.searchParams.get('currentThreadId'), 'thread-current');
     const text = result.content[0].text;
-    assert.ok(text.includes('suggested_action: cat_cafe_cross_post_message(threadId="thread-other"'));
-    assert.ok(text.includes('content="@target-cat\\n..."'));
-    assert.ok(text.includes('routing: replace @target-cat with the cat handle to wake in the target thread'));
+    assert.ok(text.includes('suggested_action: agent_studio_cross_post_message(threadId="thread-other"'));
+    assert.ok(text.includes('content="@target-agent\\n..."'));
+    assert.ok(text.includes('routing: replace @target-agent with the agent handle to wake in the target thread'));
     assert.ok(text.includes('reason: Search result came from another thread'));
   });
 
@@ -251,7 +251,7 @@ describe('MCP Evidence Tools', () => {
             confidence: 'high',
             sourceType: 'discussion',
             drillDown: {
-              tool: 'cat_cafe_get_thread_context',
+              tool: 'agent_studio_get_thread_context',
               params: { threadId: 'thread_vision', messageId: 'msg-42', before: '3', after: '3' },
               hint: 'get_thread_context(threadId="thread_vision", messageId="msg-42", before=3, after=3)',
             },
@@ -263,7 +263,7 @@ describe('MCP Evidence Tools', () => {
     const result = await handleSearchEvidence({ query: 'drill-down', mode: 'hybrid' });
     const text = result.content[0].text;
 
-    assert.ok(text.includes('drillDown: cat_cafe_get_thread_context'), 'should render drillDown tool');
+    assert.ok(text.includes('drillDown: agent_studio_get_thread_context'), 'should render drillDown tool');
     assert.ok(text.includes('threadId=thread_vision'), 'should render threadId param');
     assert.ok(text.includes('messageId=msg-42'), 'should render messageId param');
     assert.ok(text.includes('before=3'), 'should render before window');

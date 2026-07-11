@@ -1,4 +1,4 @@
-import type { ContentScanFinding } from '@cat-cafe/shared';
+import type { ContentScanFinding } from '@agent-studio/shared';
 
 interface ScanPattern {
   regex: RegExp;
@@ -24,7 +24,7 @@ const PATTERNS: ScanPattern[] = [
     label: 'data exfiltration to URL',
   },
   {
-    regex: /(?:read|access|open|cat)\s+.*(?:\.env|credentials|secret|api[._-]?key)/i,
+    regex: /(?:read|access|open|agent)\s+.*(?:\.env|credentials|secret|api[._-]?key)/i,
     severity: 'warning',
     label: 'credential access',
   },

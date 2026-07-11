@@ -15,7 +15,7 @@
  *  - case.reported side-effect: sets lastPublicCommentAt to event.at.
  */
 
-import type { CommunityEvent, CommunityObjectProjection, CommunityObjectState } from '@cat-cafe/shared';
+import type { CommunityEvent, CommunityObjectProjection, CommunityObjectState } from '@agent-studio/shared';
 import type { ICommunityEventLog } from './CommunityEventLog.js';
 import type { ICommunityObjectStore } from './CommunityObjectStore.js';
 import { parseLinkedIssues } from './community-link-parser.js';

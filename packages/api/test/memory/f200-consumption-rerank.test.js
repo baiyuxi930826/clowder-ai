@@ -93,8 +93,8 @@ describe('F200 consumption rerank integration', () => {
       'exact-story',
       'lesson',
       'observed',
-      '醋醋喵诞生记：大缅因猫醋意 max 与一张头像的标准 PR 流程',
-      '这就是醋醋喵 story 的原案。',
+      '协作头像诞生记：Code Reviewer 头像标准 PR 流程',
+      '这就是协作头像 story 的原案。',
     );
     insertDoc('popular-max', 'feature', 'observed', 'M4 Max TTS 调研', '常被读取的泛化资料');
     insertMetric('exact-story', 0, 30, 90);
@@ -103,7 +103,7 @@ describe('F200 consumption rerank integration', () => {
     insertBaseline('lesson', 0.1);
 
     const results = [getDoc('exact-story'), getDoc('popular-max')];
-    applyConsumptionRerank(results, db, undefined, '大缅因猫醋意 max');
+    applyConsumptionRerank(results, db, undefined, 'Code Reviewer 头像标准 PR');
 
     assert.equal(results[0].anchor, 'exact-story', 'exact named-story match must not be demoted by consumption prior');
   });

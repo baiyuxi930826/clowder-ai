@@ -4,7 +4,7 @@
  * Pure-function tests — no I/O, no Redis, no file system.
  * Validates hook event → AgentMessage transforms + terminal detection.
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -12,7 +12,7 @@ import {
   extractSessionIdFromHookEntries,
   hookEntriesToAgentMessages,
   isHookTerminalEvent,
-} from '../dist/domains/cats/services/agents/providers/HookSidechannelConsumer.js';
+} from '../dist/domains/agents/services/agents/providers/HookSidechannelConsumer.js';
 
 // ---------------------------------------------------------------------------
 // hookEntriesToAgentMessages — Stop event
@@ -26,11 +26,11 @@ test('hook consumer: Stop event → text AgentMessage with full reply', () => {
       last_assistant_message: 'Hello world',
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0].type, 'text');
   assert.equal(msgs[0].content, 'Hello world');
-  assert.equal(msgs[0].catId, 'opus');
+  assert.equal(msgs[0].agentId, 'opus');
   assert.equal(typeof msgs[0].timestamp, 'number');
 });
 
@@ -42,7 +42,7 @@ test('hook consumer: Stop event with empty message → text with empty content',
       last_assistant_message: '',
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'sonnet' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'sonnet' });
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0].type, 'text');
   assert.equal(msgs[0].content, '');
@@ -56,7 +56,7 @@ test('hook consumer: Stop event without last_assistant_message field → skipped
       // missing last_assistant_message
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 0);
 });
 
@@ -76,13 +76,13 @@ test('hook consumer: PostToolUse event → tool_use AgentMessage', () => {
       duration_ms: 150,
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0].type, 'tool_use');
   assert.equal(msgs[0].toolName, 'Read');
   assert.deepEqual(msgs[0].toolInput, { file_path: '/foo/bar.ts' });
   assert.equal(msgs[0].toolUseId, 'tu_001');
-  assert.equal(msgs[0].catId, 'opus');
+  assert.equal(msgs[0].agentId, 'opus');
 });
 
 test('hook consumer: PostToolUse with missing tool_name → skipped', () => {
@@ -97,7 +97,7 @@ test('hook consumer: PostToolUse with missing tool_name → skipped', () => {
       duration_ms: 50,
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 0);
 });
 
@@ -131,7 +131,7 @@ test('hook consumer: mixed PostToolUse + Stop → correct order', () => {
       last_assistant_message: 'Done!',
     },
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 3);
   assert.equal(msgs[0].type, 'tool_use');
   assert.equal(msgs[0].toolName, 'Bash');
@@ -149,12 +149,12 @@ test('hook consumer: unknown event type → skipped', () => {
     42,
     'string',
   ];
-  const msgs = hookEntriesToAgentMessages(entries, { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages(entries, { agentId: 'opus' });
   assert.equal(msgs.length, 0);
 });
 
 test('hook consumer: empty entries → empty messages', () => {
-  const msgs = hookEntriesToAgentMessages([], { catId: 'opus' });
+  const msgs = hookEntriesToAgentMessages([], { agentId: 'opus' });
   assert.equal(msgs.length, 0);
 });
 

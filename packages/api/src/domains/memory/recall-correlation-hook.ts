@@ -9,11 +9,11 @@ const MEMORY_TOOLS = new Set(['search_evidence', 'graph_resolve', 'list_recent']
 
 export async function triggerRecallCorrelation(
   db: Database.Database,
-  events: Array<Partial<RawEvent> & Pick<RawEvent, 'invocationId' | 'catId' | 'toolName' | 'timestamp'>>,
+  events: Array<Partial<RawEvent> & Pick<RawEvent, 'invocationId' | 'agentId' | 'toolName' | 'timestamp'>>,
   invocationId: string,
-  catId: string,
+  agentId: string,
 ): Promise<void> {
-  const invEvents = events.filter((e) => e.invocationId === invocationId && e.catId === catId);
+  const invEvents = events.filter((e) => e.invocationId === invocationId && e.agentId === agentId);
   if (!invEvents.some((e) => MEMORY_TOOLS.has(e.toolName))) return;
 
   const memoryEvents = invEvents.filter((e) => MEMORY_TOOLS.has(e.toolName));
@@ -63,7 +63,7 @@ export async function triggerRecallCorrelation(
 
     if (threadId) {
       const aggregator = new TrajectoryAggregator(db);
-      const trajectory = aggregator.aggregate(invocationId, threadId, catId, fullEvents);
+      const trajectory = aggregator.aggregate(invocationId, threadId, agentId, fullEvents);
       if (trajectory) aggregator.persist(trajectory);
     }
   }

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { resolveFrontendBaseUrl } from '../config/frontend-origin.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { ImageExporter } from '../services/ImageExporter.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
@@ -31,7 +31,7 @@ export const threadExportRoutes: FastifyPluginAsync<ThreadExportRoutesOptions> =
     // Identity required
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     // Validate threadId format

@@ -1,10 +1,10 @@
 /**
- * F203 Phase I — OpenCode (金渐层) Native L0 Guard Tests
+ * F203 Phase I — OpenCode (Nora) Native L0 Guard Tests
  *
  * Covers AC-I1 through AC-I7:
  * - AC-I2: opencode-config-template outputs `instructions` array
  * - AC-I3: OpenCodeAgentService.injectsL0Natively() → true
- * - AC-I5: golden-chinchilla workflow triggers exist in compiled L0
+ * - AC-I5: tooling-engineer workflow triggers exist in compiled L0
  * - AC-I6: runtime config merge does not break permission/plugin/compaction
  * - AC-I7 ①②: compile + config chain
  * - AC-I7 ③: instructions-only config content (no provider block)
@@ -16,11 +16,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, test } from 'node:test';
-import { OpenCodeAgentService } from '../dist/domains/cats/services/agents/providers/OpenCodeAgentService.js';
+import { OpenCodeAgentService } from '../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js';
 import {
   generateOpenCodeRuntimeConfig,
   writeOpenCodeRuntimeConfig,
-} from '../dist/domains/cats/services/agents/providers/opencode-config-template.js';
+} from '../dist/domains/agents/services/agents/providers/opencode-config-template.js';
 
 const projectRoot = resolve(import.meta.dirname, '../../..');
 const projectOpenCodeConfigPath = join(projectRoot, 'opencode.json');
@@ -37,7 +37,7 @@ const projectRuntimeInvariantOptions = hasProjectOpenCodeRuntimeFiles
 
 describe('F203 Phase I — OpenCodeAgentService L0 marker', () => {
   test('injectsL0Natively() returns true', () => {
-    const service = new OpenCodeAgentService({ catId: 'opencode', model: 'anthropic/claude-opus-4-6' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', model: 'anthropic/claude-opus-4-6' });
     assert.strictEqual(
       service.injectsL0Natively(),
       true,
@@ -116,39 +116,39 @@ describe('F203 Phase I — opencode-config-template instructions', () => {
   });
 });
 
-// ── AC-I5: golden-chinchilla workflow triggers ──
+// ── AC-I5: tooling-engineer workflow triggers ──
 
-describe('F203 Phase I — golden-chinchilla workflow triggers', () => {
+describe('F203 Phase I — tooling-engineer workflow triggers', () => {
   // This test uses the compile CLI to verify workflow is not empty
-  test('opencode catId compiles with workflow triggers (not fallback empty)', async () => {
+  test('opencode agentId compiles with workflow triggers (not fallback empty)', async () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
-    const l0 = await compileL0({ catId: 'opencode' });
+    const l0 = await compileL0({ agentId: 'opencode' });
 
-    assert.ok(l0.includes('金渐层家族治理'), 'must contain golden-chinchilla governance section');
+    assert.ok(l0.includes('Nora家族治理'), 'must contain tooling-engineer governance section');
     assert.ok(l0.includes('OMOC Sisyphus'), 'must mention OMOC orchestration boundary');
-    assert.ok(!l0.includes('（无 per-breed 触发点配置）'), 'must NOT fall back to empty triggers');
+    assert.ok(!l0.includes('（无 per-role 触发点配置）'), 'must NOT fall back to empty triggers');
   });
 
   test('opencode L0 contains identity block', async () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
-    const l0 = await compileL0({ catId: 'opencode' });
+    const l0 = await compileL0({ agentId: 'opencode' });
 
-    assert.ok(l0.includes('金渐层'), 'must contain 金渐层 identity');
+    assert.ok(l0.includes('Nora'), 'must contain Nora identity');
     assert.ok(l0.includes('@opencode'), 'must contain @opencode mention');
   });
 
   test('opencode L0 contains teammate roster', async () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
-    const l0 = await compileL0({ catId: 'opencode' });
+    const l0 = await compileL0({ agentId: 'opencode' });
 
     assert.ok(l0.includes('队友名册'), 'must contain teammate roster section');
     // opencode should not list itself in roster
-    assert.ok(!l0.includes('| 金渐层'), 'opencode must not appear in its own roster');
+    assert.ok(!l0.includes('| Nora'), 'opencode must not appear in its own roster');
   });
 
   test('opencode L0 contains governance', async () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
-    const l0 = await compileL0({ catId: 'opencode' });
+    const l0 = await compileL0({ agentId: 'opencode' });
 
     assert.ok(l0.includes('家规'), 'must contain governance section');
     assert.ok(l0.includes('Rule 0'), 'must contain Rule 0');
@@ -187,7 +187,7 @@ describe('F203 Phase I — OpenCode runtime invariants (AC-I6)', () => {
     const content = readFileSync(projectOpenCodeInstructionsPath, 'utf8');
 
     assert.ok(content.includes('question'), 'OPENCODE.md must document question tool deny');
-    assert.ok(content.includes('cat_cafe_create_rich_block'), 'OPENCODE.md must document rich block alternative');
+    assert.ok(content.includes('agent_studio_create_rich_block'), 'OPENCODE.md must document rich block alternative');
   });
 });
 
@@ -196,7 +196,7 @@ describe('F203 Phase I — OpenCode runtime invariants (AC-I6)', () => {
 describe('F203 Phase I — instructions-only config content verification', () => {
   test('writeOpenCodeInstructionsOnlyConfig writes ONLY schema + instructions (no provider)', async () => {
     const { writeOpenCodeInstructionsOnlyConfig } = await import(
-      '../dist/domains/cats/services/agents/providers/opencode-config-template.js'
+      '../dist/domains/agents/services/agents/providers/opencode-config-template.js'
     );
     const { mkdtempSync, rmSync, readFileSync: readFs } = await import('node:fs');
     const { tmpdir } = await import('node:os');
@@ -222,8 +222,8 @@ describe('F203 Phase I — instructions-only config content verification', () =>
 
 describe('F203 Phase I — buildEnv auth preservation (pointer tests)', () => {
   test('OC_INSTRUCTIONS_ONLY_ENV constant is exported', async () => {
-    const mod = await import('../dist/domains/cats/services/agents/providers/OpenCodeAgentService.js');
-    assert.strictEqual(mod.OC_INSTRUCTIONS_ONLY_ENV, 'CAT_CAFE_OC_INSTRUCTIONS_ONLY');
+    const mod = await import('../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js');
+    assert.strictEqual(mod.OC_INSTRUCTIONS_ONLY_ENV, 'AGENT_STUDIO_OC_INSTRUCTIONS_ONLY');
     // Real runtime auth test: opencode-agent-service.test.js
     // "F203-I: OPENCODE_CONFIG + OC_INSTRUCTIONS_ONLY preserves ANTHROPIC_API_KEY"
     // — walks service.invoke() → buildEnv() → spawnFn with preserved auth.
@@ -233,18 +233,18 @@ describe('F203 Phase I — buildEnv auth preservation (pointer tests)', () => {
 describe('F203 Phase I — compile fail-closed (AC-I7 ⑤)', () => {
   test('throwing l0CompilerFn aborts invocation with fail-closed error', async () => {
     // This test verifies the fail-closed contract: if L0 compilation fails,
-    // invoke-single-cat must throw, not proceed with a naked invocation.
-    const { hasL0CompilerSeam } = await import('../dist/domains/cats/services/types.js');
+    // invoke-single-agent must throw, not proceed with a naked invocation.
+    const { hasL0CompilerSeam } = await import('../dist/domains/agents/services/types.js');
 
     // A service with a deliberately-failing compiler
     const failingService = {
-      catId: 'opencode',
+      agentId: 'opencode',
       l0CompilerFn: async () => {
         throw new Error('deliberate L0 compile failure for test');
       },
       injectsL0Natively: () => true,
       async *invoke() {
-        yield { type: 'done', catId: 'opencode', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opencode', timestamp: Date.now() };
       },
     };
 
@@ -252,19 +252,19 @@ describe('F203 Phase I — compile fail-closed (AC-I7 ⑤)', () => {
     assert.ok(hasL0CompilerSeam(failingService), 'failing service must be recognized by type guard');
     // Verify the compiler actually throws
     await assert.rejects(
-      failingService.l0CompilerFn({ catId: 'opencode' }),
+      failingService.l0CompilerFn({ agentId: 'opencode' }),
       /deliberate L0 compile failure/,
       'compiler must throw as expected',
     );
   });
 
   test('hasL0CompilerSeam returns false for services without l0CompilerFn', async () => {
-    const { hasL0CompilerSeam } = await import('../dist/domains/cats/services/types.js');
+    const { hasL0CompilerSeam } = await import('../dist/domains/agents/services/types.js');
 
     const plainService = {
-      catId: 'opencode',
+      agentId: 'opencode',
       async *invoke() {
-        yield { type: 'done', catId: 'opencode', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opencode', timestamp: Date.now() };
       },
     };
 

@@ -13,7 +13,7 @@ function ThinkingChevron({ expanded, color }: { expanded: boolean; color?: strin
       height="12"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color || 'var(--cat-msg-inset-text)'}
+      stroke={color || 'var(--agent-msg-inset-text)'}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -39,7 +39,7 @@ function BrainIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
       className="flex-shrink-0"
-      style={{ color: 'var(--cat-msg-inset-text)' }}
+      style={{ color: 'var(--agent-msg-inset-text)' }}
     >
       <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
       <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
@@ -61,14 +61,14 @@ export function ThinkingContent({
   label = 'Thinking',
   defaultExpanded = false,
   expandInExport = true,
-  breedColor,
+  accentColor,
 }: {
   content: string;
   className?: string;
   label?: string;
   defaultExpanded?: boolean;
   expandInExport?: boolean;
-  breedColor?: string;
+  accentColor?: string;
 }) {
   const isExport =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('export') === 'true';
@@ -88,14 +88,14 @@ export function ThinkingContent({
       return;
     }
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
     }
   }, [expanded]);
   const previewLength = 60;
   const preview = content.length > previewLength ? `${content.slice(0, previewLength)}…` : content;
 
   return (
-    <div className="mt-2 mb-1 overflow-hidden" style={{ backgroundColor: 'var(--cat-msg-inset)', borderRadius: 10 }}>
+    <div className="mt-2 mb-1 overflow-hidden" style={{ backgroundColor: 'var(--agent-msg-inset)', borderRadius: 10 }}>
       <button
         type="button"
         onClick={() => {
@@ -103,26 +103,26 @@ export function ThinkingContent({
           setExpanded((v) => !v);
         }}
         className="w-full flex items-center gap-2 text-xs font-mono transition-colors"
-        style={{ padding: '8px 12px', backgroundColor: 'var(--cat-msg-inset)' }}
+        style={{ padding: '8px 12px', backgroundColor: 'var(--agent-msg-inset)' }}
       >
-        <span style={{ color: breedColor || 'var(--cat-msg-inset-text)' }}>
-          <ThinkingChevron expanded={expanded} color={breedColor} />
+        <span style={{ color: accentColor || 'var(--agent-msg-inset-text)' }}>
+          <ThinkingChevron expanded={expanded} color={accentColor} />
         </span>
         <BrainIcon />
-        <span className="font-medium" style={{ color: 'var(--cat-msg-inset-text)' }}>
+        <span className="font-medium" style={{ color: 'var(--agent-msg-inset-text)' }}>
           {label}
         </span>
         {!expanded && (
-          <span className="truncate max-w-[240px]" style={{ color: 'var(--cat-msg-inset-text)' }}>
+          <span className="truncate max-w-[240px]" style={{ color: 'var(--agent-msg-inset-text)' }}>
             {preview}
           </span>
         )}
       </button>
       {expanded && (
-        <div style={{ backgroundColor: 'var(--cat-msg-inset)' }}>
+        <div style={{ backgroundColor: 'var(--agent-msg-inset)' }}>
           <div style={{ height: 1, backgroundColor: DIVIDER }} />
           <div
-            style={{ padding: '8px 12px 10px 12px', color: 'var(--cat-msg-inset-text)' }}
+            style={{ padding: '8px 12px 10px 12px', color: 'var(--agent-msg-inset-text)' }}
             className="text-xs leading-relaxed cli-output-md"
           >
             <MarkdownContent content={content} className={className} />

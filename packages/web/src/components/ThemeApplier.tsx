@@ -10,11 +10,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useCafeTheme } from '@/hooks/useCafeTheme';
+import { useStudioTheme } from '@/hooks/useStudioTheme';
 import { applyThemeCSS, getActiveTheme, restoreFromServer, useThemeStore } from '@/stores/themeStore';
 
 export function ThemeApplier() {
-  const { theme, setTheme } = useCafeTheme();
+  const { theme, setTheme } = useStudioTheme();
   const active = useThemeStore((s) => getActiveTheme(s));
   const recoveryAttempted = useRef(false);
 
@@ -24,7 +24,7 @@ export function ThemeApplier() {
     recoveryAttempted.current = true;
     let hasLocal = false;
     try {
-      hasLocal = typeof window !== 'undefined' && !!localStorage.getItem('cat-cafe:themes');
+      hasLocal = typeof window !== 'undefined' && !!localStorage.getItem('agent-studio:themes');
     } catch {
       /* localStorage denied (sandboxed / private context) — treat as empty */
     }

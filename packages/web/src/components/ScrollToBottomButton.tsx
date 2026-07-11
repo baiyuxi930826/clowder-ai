@@ -2,11 +2,19 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-const CHAT_LAYOUT_CHANGED_EVENT = 'catcafe:chat-layout-changed';
+const CHAT_LAYOUT_CHANGED_EVENT = 'agentstudio:chat-layout-changed';
 
 function isAtBottom(el: HTMLElement, thresholdPx: number): boolean {
   const distance = el.scrollHeight - el.clientHeight - el.scrollTop;
   return distance <= thresholdPx;
+}
+
+function scrollContainerToBottom(el: HTMLElement, behavior: ScrollBehavior) {
+  const top = Math.max(0, el.scrollHeight - el.clientHeight);
+  if (typeof el.scrollTo === 'function') {
+    el.scrollTo({ top, behavior });
+  }
+  el.scrollTop = top;
 }
 
 export function ScrollToBottomButton({
@@ -84,15 +92,21 @@ export function ScrollToBottomButton({
   }, [update, recomputeSignal]);
 
   const handleClick = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messagesEndRef]);
+    const scrollEl = scrollContainerRef.current;
+    if (scrollEl) {
+      scrollContainerToBottom(scrollEl, 'smooth');
+      setVisible(false);
+      window.requestAnimationFrame(update);
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messagesEndRef, scrollContainerRef, update]);
 
   const classes = useMemo(
     () =>
       'absolute bottom-3 right-8 z-20 ' +
-      'rounded-full border border-cafe bg-cafe-surface/90 shadow-sm ' +
-      'px-3 py-1.5 text-xs text-cafe-secondary ' +
-      'hover:bg-cafe-surface hover:border-cafe transition-colors',
+      'rounded-full border border-studio bg-studio-surface/90 shadow-sm ' +
+      'px-3 py-1.5 text-xs text-studio-secondary ' +
+      'hover:bg-studio-surface hover:border-studio transition-colors',
     [],
   );
 

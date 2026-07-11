@@ -6,13 +6,13 @@
  * POST .../:draftId/publish                — user edits + publish to GitHub
  * POST .../:draftId/cancel                 — cancel draft
  *
- * All routes require user auth via X-Cat-Cafe-User.
+ * All routes require user auth via X-Agent-Studio-User.
  */
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { ICommunityIssueDraftStore } from '../domains/cats/services/stores/ports/CommunityIssueDraftStore.js';
-import type { IFrustrationIssueStore } from '../domains/cats/services/stores/ports/FrustrationIssueStore.js';
+import type { ICommunityIssueDraftStore } from '../domains/agents/services/stores/ports/CommunityIssueDraftStore.js';
+import type { IFrustrationIssueStore } from '../domains/agents/services/stores/ports/FrustrationIssueStore.js';
 import { sanitize } from '../domains/community/CommunityIssueSanitizer.js';
 import { createDraftFromFrustrationIssue } from '../domains/community/FrustrationIssueSourceAdapter.js';
 import type { IGitHubIssuePublisher } from '../domains/community/GitHubIssuePublisher.js';

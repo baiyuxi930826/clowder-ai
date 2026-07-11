@@ -21,19 +21,19 @@
 
 | 平台 | 推荐路径 | 说明 |
 |------|----------|------|
-| Windows | 从 [Releases](https://github.com/zts212653/clowder-ai/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
-| macOS | 从 [Releases](https://github.com/zts212653/clowder-ai/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
+| Windows | 从 [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
+| macOS | 从 [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
 | Linux | 源码安装或 `bash scripts/install.sh` | 暂时没有桌面 AppImage |
 
 启动桌面应用后，进入 **Hub → 系统配置 → 账号配置**，连接 provider API key 和 CLI 账号。安装包负责准备本地运行时，但不会替你完成第三方 provider 登录。
 
-如果你要开发 Clowder、运行指定分支，或者你的平台暂时没有桌面安装包，再走下面的源码安装。
+如果你要开发 Baiyuxi Agent Studio、运行指定分支，或者你的平台暂时没有桌面安装包，再走下面的源码安装。
 
 ### 源码安装
 
 ```bash
 # 1. 克隆
-git clone https://github.com/zts212653/clowder-ai.git
+git clone https://github.com/baiyuxi930826/clowder-ai.git
 cd clowder-ai
 
 # 2. 安装依赖
@@ -51,11 +51,11 @@ pnpm start
 #   pnpm start:direct
 ```
 
-如果要给记忆系统开启本地语义 rerank，请在 Console 设置里安装并启用 **Embedding** 服务。安装器会在 `~/.cat-cafe/embed-venv` 创建与你平台匹配的后端（Apple Silicon 用 MLX，其它平台用 fastembed/ONNX 或 `sentence-transformers`）。在 Windows 上，当 Console 记录该服务已安装且已启用后，`pnpm start` / `pnpm start:direct` 会自动拉起 `scripts/services/embed-server.ps1`；如果你在 Console 里卸载或禁用该服务，就不会自动启动。
+如果要给记忆系统开启本地语义 rerank，请在 Console 设置里安装并启用 **Embedding** 服务。安装器会在 `~/.agent-studio/embed-venv` 创建与你平台匹配的后端（Apple Silicon 用 MLX，其它平台用 fastembed/ONNX 或 `sentence-transformers`）。在 Windows 上，当 Console 记录该服务已安装且已启用后，`pnpm start` / `pnpm start:direct` 会自动拉起 `scripts/services/embed-server.ps1`；如果你在 Console 里卸载或禁用该服务，就不会自动启动。
 
-`pnpm start` 使用**运行时 worktree** 架构：首次运行时自动创建隔离的 `../cat-cafe-runtime` worktree，同步到 `origin/main`，构建，启动 Redis，然后启动前端（端口 3003）+ API（端口 3004）。这样你的开发目录保持干净。
+`pnpm start` 使用**运行时 worktree** 架构：首次运行时自动创建隔离的 `../agent-studio-runtime` worktree，同步到 `origin/main`，构建，启动 Redis，然后启动前端（端口 3003）+ API（端口 3004）。这样你的开发目录保持干净。
 
-> **提示：** 如果 `pnpm start` 因为 `../cat-cafe-runtime` 已存在而失败，改用 `pnpm start:direct` — 直接在当前目录启动，不创建 worktree。也可以自定义路径：`CAT_CAFE_RUNTIME_DIR=../my-runtime pnpm start`。
+> **提示：** 如果 `pnpm start` 因为 `../agent-studio-runtime` 已存在而失败，改用 `pnpm start:direct` — 直接在当前目录启动，不创建 worktree。也可以自定义路径：`AGENT_STUDIO_RUNTIME_DIR=../my-runtime pnpm start`。
 
 打开 `http://localhost:3003`，开始和你的团队对话。
 
@@ -63,12 +63,12 @@ pnpm start
 
 ## `pnpm start` 的工作原理（运行时 Worktree）
 
-Clowder 使用**运行时 worktree** 保持开发目录干净：
+Baiyuxi Agent Studio 使用**运行时 worktree** 保持开发目录干净：
 
 ```
 your-projects/
 ├── clowder-ai/             # 你的开发目录（feature 分支、编辑）
-└── cat-cafe-runtime/       # 自动创建的运行时 worktree（跟踪 origin/main）
+└── agent-studio-runtime/       # 自动创建的运行时 worktree（跟踪 origin/main）
 ```
 
 | 命令 | 作用 |
@@ -76,7 +76,7 @@ your-projects/
 | `pnpm start` | 初始化（首次）→ 同步到 origin/main → 构建 → 启动 Redis + API + 前端 |
 | `pnpm start --memory` | 同上，但跳过 Redis（纯内存，重启数据丢失） |
 | `pnpm start --quick` | 同上，但跳过重编译（用已有 `dist/`） |
-| `pnpm start --daemon` | 同上，但后台运行（日志输出到 `cat-cafe-daemon.log`） |
+| `pnpm start --daemon` | 同上，但后台运行（日志输出到 `agent-studio-daemon.log`） |
 | `pnpm start:direct` | 跳过 worktree — 从当前 checkout 启动，不自动更新（[详情](#运行指定版本不自动更新)） |
 | `pnpm stop` | 停止后台 daemon |
 | `pnpm start:status` | 查看 daemon 是否在运行 |
@@ -84,9 +84,9 @@ your-projects/
 | `pnpm runtime:sync` | 只同步 worktree 到 origin/main（不启动） |
 | `pnpm runtime:status` | 显示 worktree 路径、分支、HEAD、ahead/behind |
 
-首次运行自动创建 `../cat-cafe-runtime`。后续运行做 fast-forward 同步后启动。
+首次运行自动创建 `../agent-studio-runtime`。后续运行做 fast-forward 同步后启动。
 
-> **自定义运行时路径：** 设置 `CAT_CAFE_RUNTIME_DIR` 使用不同位置：`CAT_CAFE_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+> **自定义运行时路径：** 设置 `AGENT_STUDIO_RUNTIME_DIR` 使用不同位置：`AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 
 ## 运行指定版本（不自动更新）
 
@@ -94,11 +94,11 @@ your-projects/
 
 ### 方式一：Checkout 到某个 Release Tag
 
-Clowder 在 [Releases 页面](https://github.com/zts212653/clowder-ai/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
+Baiyuxi Agent Studio 在 [Releases 页面](https://github.com/baiyuxi930826/clowder-ai/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
 
 ```bash
 # 1. 克隆（或用你已有的 clone）
-git clone https://github.com/zts212653/clowder-ai.git
+git clone https://github.com/baiyuxi930826/clowder-ai.git
 cd clowder-ai
 
 # 2. 切换到你想要的版本
@@ -152,17 +152,17 @@ pnpm start --daemon --quick
 pnpm start:status
 
 # 查看日志
-tail -f cat-cafe-daemon.log
+tail -f agent-studio-daemon.log
 
 # 停止
 pnpm stop
 ```
 
-Daemon 模式将日志输出到项目根目录（或运行时 worktree 根目录）的 `cat-cafe-daemon.log`。PID 文件（`~/.cat-cafe/daemon.pid`）用于追踪运行中的进程。
+Daemon 模式将日志输出到项目根目录（或运行时 worktree 根目录）的 `agent-studio-daemon.log`。PID 文件（`~/.agent-studio/daemon.pid`）用于追踪运行中的进程。
 
 > **其他后台运行方式**（如果你不想用 `--daemon`）：
-> - **tmux / screen**：`tmux new -s cat-cafe` → `pnpm start` → 按 `Ctrl+B D` 脱离
-> - **nohup**：`nohup pnpm start > cat-cafe.log 2>&1 &`
+> - **tmux / screen**：`tmux new -s agent-studio` → `pnpm start` → 按 `Ctrl+B D` 脱离
+> - **nohup**：`nohup pnpm start > agent-studio.log 2>&1 &`
 > - **systemd**（Linux 生产环境）：创建 service 文件 — 见下方
 
 <details>
@@ -171,7 +171,7 @@ Daemon 模式将日志输出到项目根目录（或运行时 worktree 根目录
 ```ini
 # /etc/systemd/system/clowder-ai.service
 [Unit]
-Description=Clowder AI (Cat Café)
+Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
 
 [Service]
@@ -206,7 +206,7 @@ sudo journalctl -u clowder-ai -f
 REDIS_URL=redis://localhost:6399
 ```
 
-`pnpm start` 会自动启动 Redis（端口 6399）。数据持久化在 `~/.cat-cafe/redis-dev/`。
+`pnpm start` 会自动启动 Redis（端口 6399）。数据持久化在 `~/.agent-studio/redis-dev/`。
 
 **没有 Redis？** 用 `pnpm start --memory` 启动纯内存模式（重启后数据丢失 — 试玩够用了）。
 
@@ -246,7 +246,7 @@ NEXT_PUBLIC_API_URL=http://localhost:3004
 
 ### 成员配置
 
-给团队成员（猫猫）绑定特定的 provider：
+给团队成员（智能体）绑定特定的 provider：
 
 1. 进入 **Hub → 成员协作 → 总览**
 2. 每个成员可以绑定账号配置中的一个 provider 账号
@@ -256,13 +256,13 @@ NEXT_PUBLIC_API_URL=http://localhost:3004
 
 ## 可选功能
 
-只要有模型访问 + Redis（或 `--memory` 模式），Clowder 就能开箱即用。以下功能全是可选的。
+只要有模型访问 + Redis（或 `--memory` 模式），Baiyuxi Agent Studio 就能开箱即用。以下功能全是可选的。
 
 ### 设计工具（Pencil MCP）
 
 设计任务、UI 迭代、截图、设计转代码等工作流需要在编辑器（VS Code、Cursor 或 Antigravity）中安装 [Pencil](https://marketplace.visualstudio.com/items?itemName=highagency.pencildev)。
 
-不装 Pencil：Clowder 照常运行，编码任务不受影响，设计任务退化为纯文本指导。
+不装 Pencil：Baiyuxi Agent Studio 照常运行，编码任务不受影响，设计任务退化为纯文本指导。
 
 **自动配置：** 能力编排器会自动检测你的 Pencil 安装，按以下顺序扫描：
 
@@ -285,7 +285,7 @@ NEXT_PUBLIC_API_URL=http://localhost:3004
 
 ### 语音输入 / 输出
 
-解放双手跟猫猫对话。需要本地 ASR/TTS 服务。
+解放双手跟智能体对话。需要本地 ASR/TTS 服务。
 
 ```bash
 ASR_ENABLED=1
@@ -309,8 +309,8 @@ NEXT_PUBLIC_LLM_POSTPROCESS_URL=http://localhost:9878
 
 **启动语音服务：**
 ```bash
-# TTS（文字转语音）— 需要 Python 3，自动创建 venv 到 ~/.cat-cafe/tts-venv
-./scripts/tts-server.sh                    # 默认: Qwen3-TTS（三猫声线）
+# TTS（文字转语音）— 需要 Python 3，自动创建 venv 到 ~/.agent-studio/tts-venv
+./scripts/tts-server.sh                    # 默认: Qwen3-TTS（团队声线）
 TTS_PROVIDER=edge-tts ./scripts/tts-server.sh  # edge-tts 备选（无需 GPU）
 
 # ASR（语音转文字）— 需要 Python 3 + ffmpeg
@@ -328,14 +328,14 @@ ANTHROPIC_PROXY_ENABLED=1          # 默认: 0（关闭）
 ANTHROPIC_PROXY_PORT=9877          # 代理监听端口
 ```
 
-在 `.cat-cafe/proxy-upstreams.json` 中配置上游：
+在 `.agent-studio/proxy-upstreams.json` 中配置上游：
 ```json
 { "my-gateway": "https://your-gateway.example.com/api" }
 ```
 
 ### 飞书接入
 
-在飞书里直接跟猫猫团队聊天。需要创建一个飞书自建应用。
+在飞书里直接跟智能体团队聊天。需要创建一个飞书自建应用。
 
 **第 1 步 — 创建飞书应用：**
 前往 [飞书开放平台](https://open.feishu.cn/app) → 创建自建应用。
@@ -371,7 +371,7 @@ FEISHU_VERIFICATION_TOKEN=xxx    # 在事件订阅页面获取
 
 > **状态：进行中** — 适配器代码已存在，但尚未在生产环境部署/验证。
 
-在 Telegram 里跟猫猫聊天。需要通过 @BotFather 创建一个 bot。
+在 Telegram 里跟智能体聊天。需要通过 @BotFather 创建一个 bot。
 
 ```bash
 TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
@@ -379,7 +379,7 @@ TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
 
 ### GitHub PR Review 通知
 
-当 GitHub review 邮件到达时自动通知（轮询 IMAP）。Review 评论自动路由到对应的猫和线程。
+当 GitHub review 邮件到达时自动通知（轮询 IMAP）。Review 评论自动路由到对应的智能体和线程。
 
 ```bash
 # QQ 邮箱示例
@@ -405,15 +405,15 @@ GITHUB_MCP_PAT=ghp_...
 ```
 
 **路由机制（三层）：**
-1. **PR 注册**（首选）：猫猫在开 PR 时通过 `register_pr_tracking` MCP 工具注册。收到 review 邮件后，直接路由到该猫的线程。
-2. **标题标签**（备选）：如果没有注册记录，系统从 PR 标题中查找猫名标签（如 `[宪宪🐾]`），路由到该猫的 Review 收件箱。
-3. **分诊**（兜底）：如果无法识别猫，review 进入分诊线程等待手动分配。
+1. **PR 注册**（首选）：智能体在开 PR 时通过 `register_pr_tracking` MCP 工具注册。收到 review 邮件后，直接路由到该智能体的线程。
+2. **标题标签**（备选）：如果没有注册记录，系统从 PR 标题中查找智能体名标签（如 `[宪宪]`），路由到该智能体的 Review 收件箱。
+3. **分诊**（兜底）：如果无法识别智能体，review 进入分诊线程等待手动分配。
 
 Review 内容通过 GitHub API（使用 `GITHUB_MCP_PAT`）获取，自动提取严重等级（P0/P1/P2 标签）。
 
 ### Web Push 通知
 
-浏览器推送通知 — 猫猫需要你注意时会提醒。
+浏览器推送通知 — 智能体需要你注意时会提醒。
 
 ```bash
 VAPID_PUBLIC_KEY=...
@@ -429,11 +429,11 @@ VAPID_SUBJECT=mailto:you@example.com
 
 每个项目有自己的 `evidence.sqlite` 文件（首次启动自动创建），支持 FTS5 全文检索。数据留在你的机器上。
 
-猫猫通过 `search_evidence` 和 `reflect` MCP 工具查询这个存储。开箱即用，无需配置。
+智能体通过 `search_evidence` 和 `reflect` MCP 工具查询这个存储。开箱即用，无需配置。
 
 ## Agent CLI 配置
 
-每个 Agent CLI（Claude Code、Codex、Gemini CLI）有自己的配置。Clowder 提供项目级 MCP server 配置，将 agent 连接到平台：
+每个 Agent CLI（Claude Code、Codex、Gemini CLI）有自己的配置。Baiyuxi Agent Studio 提供项目级 MCP server 配置，将 agent 连接到平台：
 
 - **Claude Code**：读取 `.mcp.json` 获取 MCP 服务器，`CLAUDE.md` 获取项目指令
 - **Codex CLI**：读取 `.codex/config.toml` 获取 MCP 服务器，`AGENTS.md` 获取项目指令
@@ -441,7 +441,7 @@ VAPID_SUBJECT=mailto:you@example.com
 
 ### Codex CLI — "困在箱子里"修复
 
-如果 Codex（缅因猫/砚砚）报告无法访问文件或工具，可能是因为在沙箱模式中运行。在**用户级** Codex 配置（`~/.codex/config.toml`）中添加以下设置：
+如果 Codex（Owen/砚砚）报告无法访问文件或工具，可能是因为在沙箱模式中运行。在**用户级** Codex 配置（`~/.codex/config.toml`）中添加以下设置：
 
 ```toml
 approval_policy = "on-request"         # 危险操作前询问
@@ -496,7 +496,7 @@ pnpm start:direct       # 直接启动 dev server（跳过 worktree）
 # === Daemon 管理 ===
 pnpm stop               # 停止后台 daemon
 pnpm start:status       # 查看 daemon 是否在运行
-                        # 查看日志: tail -f cat-cafe-daemon.log
+                        # 查看日志: tail -f agent-studio-daemon.log
 
 # === 运行时 Worktree ===
 pnpm runtime:init       # 创建运行时 worktree（仅首次）
@@ -543,7 +543,7 @@ pnpm threads:autosave:status           # 查看自动保存状态
 pnpm threads:autosave:uninstall        # 移除自动保存定时任务
 
 # === Alpha Worktree（预发布测试）===
-pnpm alpha:init         # 创建 alpha worktree（../cat-cafe-alpha）
+pnpm alpha:init         # 创建 alpha worktree（../agent-studio-alpha）
 pnpm alpha:sync         # 同步 alpha worktree 到 origin/main
 pnpm alpha:start        # 启动 alpha 环境（端口 3011/3012）
 pnpm alpha:status       # 查看 alpha worktree 状态
@@ -590,7 +590,7 @@ API 自动接受以下来源的请求：
 - `localhost` / `127.0.0.1`（任意端口）
 - 你设置的 `FRONTEND_URL`
 
-如果你是直接通过局域网 / Tailscale IP 打开 Cat Cafe（例如 `http://192.168.x.x:3003` 或 `http://100.x.x.x:3003`），还需要在 `.env` 里加上：
+如果你是直接通过局域网 / Tailscale IP 打开 Agent Studio（例如 `http://192.168.x.x:3003` 或 `http://100.x.x.x:3003`），还需要在 `.env` 里加上：
 
 ```bash
 API_SERVER_HOST=0.0.0.0
@@ -602,9 +602,9 @@ CORS_ALLOW_PRIVATE_NETWORK=true
 ## 常见问题
 
 **`pnpm start` 报 "target path exists" 错误？**
-- 运行时 worktree 路径 `../cat-cafe-runtime` 已被其他项目或目录占用
+- 运行时 worktree 路径 `../agent-studio-runtime` 已被其他项目或目录占用
 - **快速解决：** 改用 `pnpm start:direct`，跳过 worktree 直接在当前目录启动
-- **替代方案：** 自定义运行时路径：`CAT_CAFE_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+- **替代方案：** 自定义运行时路径：`AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 - 不需要 Redis 的话：`pnpm start:direct -- --memory`
 
 **Redis 启动不了？**

@@ -1,87 +1,87 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
 import { useThreadLiveness } from '@/hooks/useThreadScopedSelectors';
-import { catColorVar } from '@/lib/cat-slug';
-import type { CatInvocationInfo } from '@/stores/chat-types';
+import { agentColorVar } from '@/lib/agent-slug';
+import type { AgentInvocationInfo } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 import { useToastStore } from '@/stores/toastStore';
 import { apiFetch } from '@/utils/api-client';
 import { ForceResetDialog } from './ForceResetDialog';
-import { deriveActiveCats } from './status-helpers';
+import { deriveActiveAgents } from './status-helpers';
 
-type ActiveInvocationSlots = Record<string, { catId: string; mode: string; startedAt?: number }>;
+type ActiveInvocationSlots = Record<string, { agentId: string; mode: string; startedAt?: number }>;
 
 interface ThreadExecutionBarProps {
   threadId?: string;
 }
 
-/** F122B AC-B8+B9: Per-cat execution status bar with stop controls.
- *  B8/B9 polish: cat names use formatCatName() — "品种（variant）" format, colors from cat-config. */
+/** F122B AC-B8+B9: Per-agent execution status bar with stop controls.
+ *  B8/B9 polish: agent names use formatAgentName() — "品种（variant）" format, colors from agent-config. */
 export function ThreadExecutionBar({ threadId }: ThreadExecutionBarProps) {
   const currentThreadId = useChatStore((s) => s.currentThreadId);
   const effectiveThreadId = threadId ?? currentThreadId;
   const {
     activeInvocations,
-    catInvocations,
-    catStatuses,
+    agentInvocations,
+    agentStatuses,
     hasActive: hasActiveInvocation,
     intentMode,
-    targetCats,
+    targetAgents,
   } = useThreadLiveness(effectiveThreadId);
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const [, setTick] = useState(0);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
-  const activeCats = deriveActiveCats({
-    targetCats,
+  const activeAgents = deriveActiveAgents({
+    targetAgents,
     activeInvocations,
     hasActiveInvocation,
     intentMode,
-  }).map((catId) => ({ catId, startedAt: getStartedAt(catId, activeInvocations, catInvocations) }));
+  }).map((agentId) => ({ agentId, startedAt: getStartedAt(agentId, activeInvocations, agentInvocations) }));
 
-  // Build display info from cat-config (dynamic, not hardcoded)
-  const catDisplayMap = useMemo(() => {
+  // Build display info from agent-config (dynamic, not hardcoded)
+  const agentDisplayMap = useMemo(() => {
     const map = new Map<string, { label: string; color: string }>();
-    for (const { catId } of activeCats) {
-      const cat = getCatById(catId);
-      if (cat) {
-        map.set(catId, {
-          label: formatCatName(cat),
-          color: catColorVar(cat.id, 'primary'),
+    for (const { agentId } of activeAgents) {
+      const agent = getAgentById(agentId);
+      if (agent) {
+        map.set(agentId, {
+          label: formatAgentName(agent),
+          color: agentColorVar(agent.id, 'primary'),
         });
       } else {
-        map.set(catId, { label: catId, color: 'var(--cafe-accent)' });
+        map.set(agentId, { label: agentId, color: 'var(--studio-accent)' });
       }
     }
     return map;
-  }, [activeCats, getCatById]);
+  }, [activeAgents, getAgentById]);
 
-  // Auto-update elapsed time every second when cats are active
+  // Auto-update elapsed time every second when agents are active
   useEffect(() => {
-    if (activeCats.length === 0) return;
+    if (activeAgents.length === 0) return;
     const interval = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(interval);
-  }, [activeCats.length]);
+  }, [activeAgents.length]);
 
-  const handleStopCat = useCallback(
-    async (catId: string) => {
+  const handleStopAgent = useCallback(
+    async (agentId: string) => {
       if (!effectiveThreadId) return;
-      await apiFetch(`/api/threads/${effectiveThreadId}/cancel/${catId}`, { method: 'POST' });
+      await apiFetch(`/api/threads/${effectiveThreadId}/cancel/${agentId}`, { method: 'POST' });
     },
     [effectiveThreadId],
   );
 
   const handleStopAll = useCallback(async () => {
     if (!effectiveThreadId) return;
-    await Promise.all(activeCats.map(({ catId }) => handleStopCat(catId)));
-  }, [effectiveThreadId, activeCats, handleStopCat]);
+    await Promise.all(activeAgents.map(({ agentId }) => handleStopAgent(agentId)));
+  }, [effectiveThreadId, activeAgents, handleStopAgent]);
 
-  // F220 Phase 3: 升级态判定 — 任一活跃猫疑似卡死（liveness warning）→ 入口上浮变醒目。
-  const stalled = activeCats.some(({ catId }) => {
-    const s = catStatuses[catId];
+  // F220 Phase 3: 升级态判定 — 任一活跃角色疑似卡死（liveness warning）→ 入口上浮变醒目。
+  const stalled = activeAgents.some(({ agentId }) => {
+    const s = agentStatuses[agentId];
     return s === 'suspected_stall' || s === 'alive_but_silent';
   });
 
@@ -103,30 +103,30 @@ export function ThreadExecutionBar({ threadId }: ThreadExecutionBarProps) {
     }
   }, [effectiveThreadId]);
 
-  if (activeCats.length === 0) return null;
+  if (activeAgents.length === 0) return null;
 
   return (
     <div className="console-divider-b">
       <div className="flex items-center gap-2 px-4 py-1.5 text-xs">
-        <span className="text-cafe-muted font-medium shrink-0">执行中</span>
-        {activeCats.map(({ catId, startedAt }) => {
-          const info = catDisplayMap.get(catId) ?? { label: catId, color: 'var(--cafe-accent)' };
+        <span className="text-studio-muted font-medium shrink-0">执行中</span>
+        {activeAgents.map(({ agentId, startedAt }) => {
+          const info = agentDisplayMap.get(agentId) ?? { label: agentId, color: 'var(--studio-accent)' };
           return (
-            <CatStatusChip
-              key={catId}
-              catId={catId}
+            <AgentStatusChip
+              key={agentId}
+              agentId={agentId}
               label={info.label}
               color={info.color}
               startedAt={startedAt}
-              onStop={handleStopCat}
+              onStop={handleStopAgent}
             />
           );
         })}
-        {activeCats.length > 1 && (
+        {activeAgents.length > 1 && (
           <button
             type="button"
             onClick={handleStopAll}
-            className="ml-auto text-xs text-cafe-muted hover:text-conn-red-text transition-colors shrink-0"
+            className="ml-auto text-xs text-studio-muted hover:text-conn-red-text transition-colors shrink-0"
           >
             全部停止
           </button>
@@ -193,7 +193,7 @@ function ForceResetEntry({ escalated, onClick }: { escalated: boolean; onClick: 
         data-testid="force-reset-entry"
         data-escalated="false"
         onClick={onClick}
-        className="flex items-center gap-1.5 w-full pt-1.5 border-t border-dashed border-cafe text-xs text-cafe-muted hover:text-cafe-secondary transition-colors"
+        className="flex items-center gap-1.5 w-full pt-1.5 border-t border-dashed border-studio text-xs text-studio-muted hover:text-studio-secondary transition-colors"
       >
         <TriangleAlertIcon className="w-3 h-3 opacity-70" />
         卡住了？强制重置
@@ -203,31 +203,31 @@ function ForceResetEntry({ escalated, onClick }: { escalated: boolean; onClick: 
 }
 
 function getStartedAt(
-  catId: string,
+  agentId: string,
   activeInvocations: ActiveInvocationSlots,
-  catInvocations: Record<string, CatInvocationInfo>,
+  agentInvocations: Record<string, AgentInvocationInfo>,
 ) {
-  const slot = Object.values(activeInvocations).find((inv) => inv.catId === catId);
+  const slot = Object.values(activeInvocations).find((inv) => inv.agentId === agentId);
   if (typeof slot?.startedAt === 'number') return slot.startedAt;
 
-  const invocationStartedAt = catInvocations[catId]?.startedAt;
+  const invocationStartedAt = agentInvocations[agentId]?.startedAt;
   if (typeof invocationStartedAt === 'number') return invocationStartedAt;
 
   return Date.now();
 }
 
-function CatStatusChip({
-  catId,
+function AgentStatusChip({
+  agentId,
   label,
   color,
   startedAt,
   onStop,
 }: {
-  catId: string;
+  agentId: string;
   label: string;
   color: string;
   startedAt: number;
-  onStop: (catId: string) => void;
+  onStop: (agentId: string) => void;
 }) {
   const elapsed = Math.floor((Date.now() - startedAt) / 1000);
   const minutes = Math.floor(elapsed / 60);
@@ -235,15 +235,15 @@ function CatStatusChip({
   const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
   return (
-    <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cafe-surface/50">
+    <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-studio-surface/50">
       <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: color }} />
-      <span className="text-cafe-secondary font-medium">{label}</span>
-      <span className="text-cafe-muted tabular-nums">{timeStr}</span>
+      <span className="text-studio-secondary font-medium">{label}</span>
+      <span className="text-studio-muted tabular-nums">{timeStr}</span>
       <button
         type="button"
-        onClick={() => onStop(catId)}
-        className="ml-0.5 text-cafe-muted hover:text-conn-red-text transition-colors"
-        aria-label={`Stop ${catId}`}
+        onClick={() => onStop(agentId)}
+        className="ml-0.5 text-studio-muted hover:text-conn-red-text transition-colors"
+        aria-label={`Stop ${agentId}`}
       >
         <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path

@@ -5,7 +5,7 @@
  * - DTO add/query basics
  * - maxSpans cap eviction
  * - maxAgeMs TTL eviction
- * - Query filtering (traceId, invocationId, catId)
+ * - Query filtering (traceId, invocationId, agentId)
  * - Stats reporting
  * - Clear
  */
@@ -67,13 +67,13 @@ test('LocalTraceStore: query by invocationId matches attribute', () => {
   assert.equal(results[0].attributes.invocationId, 'hmac-inv-1');
 });
 
-test('LocalTraceStore: query by catId matches agent.id attribute', () => {
+test('LocalTraceStore: query by agentId matches agent.id attribute', () => {
   const store = new LocalTraceStore({ maxSpans: 100 });
-  store.add(makeDTO({ attributes: { 'agent.id': 'ragdoll' } }));
-  store.add(makeDTO({ attributes: { 'agent.id': 'maine-coon' } }));
-  store.add(makeDTO({ attributes: { 'agent.id': 'ragdoll' } }));
+  store.add(makeDTO({ attributes: { 'agent.id': 'lead-architect' } }));
+  store.add(makeDTO({ attributes: { 'agent.id': 'code-reviewer' } }));
+  store.add(makeDTO({ attributes: { 'agent.id': 'lead-architect' } }));
 
-  const results = store.query({ catId: 'ragdoll' });
+  const results = store.query({ agentId: 'lead-architect' });
   assert.equal(results.length, 2);
 });
 
@@ -146,16 +146,16 @@ test('LocalTraceStore: clear removes all spans', () => {
   assert.deepEqual(store.query({}), []);
 });
 
-test('LocalTraceStore: combined filter (traceId + catId)', () => {
+test('LocalTraceStore: combined filter (traceId + agentId)', () => {
   const store = new LocalTraceStore({ maxSpans: 100 });
-  store.add(makeDTO({ traceId: 't1', attributes: { 'agent.id': 'ragdoll' } }));
-  store.add(makeDTO({ traceId: 't1', attributes: { 'agent.id': 'maine-coon' } }));
-  store.add(makeDTO({ traceId: 't2', attributes: { 'agent.id': 'ragdoll' } }));
+  store.add(makeDTO({ traceId: 't1', attributes: { 'agent.id': 'lead-architect' } }));
+  store.add(makeDTO({ traceId: 't1', attributes: { 'agent.id': 'code-reviewer' } }));
+  store.add(makeDTO({ traceId: 't2', attributes: { 'agent.id': 'lead-architect' } }));
 
-  const results = store.query({ traceId: 't1', catId: 'ragdoll' });
+  const results = store.query({ traceId: 't1', agentId: 'lead-architect' });
   assert.equal(results.length, 1);
   assert.equal(results[0].traceId, 't1');
-  assert.equal(results[0].attributes['agent.id'], 'ragdoll');
+  assert.equal(results[0].attributes['agent.id'], 'lead-architect');
 });
 
 test('LocalTraceStore: default config uses 10k maxSpans and 24h maxAge', () => {

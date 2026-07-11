@@ -13,7 +13,7 @@
 export type SeatId = `P${number}`;
 
 /** Who occupies a seat */
-export type ActorType = 'human' | 'cat' | 'system';
+export type ActorType = 'human' | 'agent' | 'system';
 
 /** Event visibility scope */
 export type EventScope = 'public' | `seat:${SeatId}` | `faction:${string}` | 'judge' | 'god';

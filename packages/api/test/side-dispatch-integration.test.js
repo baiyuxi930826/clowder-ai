@@ -13,11 +13,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 
-const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-  '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+  '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
 );
 
 // ── Helpers ──
@@ -36,7 +36,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -64,7 +64,7 @@ function enqueueEntry(queue, overrides = {}) {
     threadId: 't1',
     userId: 'u1',
     content: 'hello',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     source: 'user',
     ...overrides,
@@ -72,10 +72,10 @@ function enqueueEntry(queue, overrides = {}) {
   return queue.enqueue(entry);
 }
 
-// ── AC-A1: Concurrent different-cat invocations in same thread ──
+// ── AC-A1: Concurrent different-agent invocations in same thread ──
 
-describe('AC-A1: concurrent different-cat invocations (InvocationTracker + QueueProcessor)', () => {
-  it('tracker allows two different cats concurrently; QueueProcessor slot mutex is independent', async () => {
+describe('AC-A1: concurrent different-agent invocations (InvocationTracker + QueueProcessor)', () => {
+  it('tracker allows two different agents concurrently; QueueProcessor slot mutex is independent', async () => {
     const deps = stubDeps();
     const processor = new QueueProcessor(deps);
 
@@ -94,7 +94,7 @@ describe('AC-A1: concurrent different-cat invocations (InvocationTracker + Queue
 
     // QueueProcessor: completing opus slot doesn't pause codex slot
     // Enqueue codex entry ONLY — opus has nothing queued
-    enqueueEntry(deps.queue, { targetCats: ['codex'] });
+    enqueueEntry(deps.queue, { targetAgents: ['codex'] });
     await processor.onInvocationComplete('t1', 'opus', 'canceled');
     // opus slot gets paused (canceled + queue has entries for thread)
     // but this is expected — the key test is codex is NOT paused
@@ -102,10 +102,10 @@ describe('AC-A1: concurrent different-cat invocations (InvocationTracker + Queue
   });
 });
 
-// ── AC-A3: Same cat serialization ──
+// ── AC-A3: Same agent serialization ──
 
-describe('AC-A3: same cat same thread serializes (tracker → QueueProcessor)', () => {
-  it('tracker aborts previous invocation for same cat', () => {
+describe('AC-A3: same agent same thread serializes (tracker → QueueProcessor)', () => {
+  it('tracker aborts previous invocation for same agent', () => {
     const tracker = new InvocationTracker();
     const ctrl1 = tracker.start('t1', 'opus', 'u1', ['opus']);
     const ctrl2 = tracker.start('t1', 'opus', 'u1', ['opus']);
@@ -113,7 +113,7 @@ describe('AC-A3: same cat same thread serializes (tracker → QueueProcessor)', 
     assert.equal(ctrl2.signal.aborted, false, 'new opus alive');
   });
 
-  it('QueueProcessor same-cat entries serialize (mutex blocks second entry)', async () => {
+  it('QueueProcessor same-agent entries serialize (mutex blocks second entry)', async () => {
     let resolveExecution;
     const slowDeps = stubDeps({
       router: {
@@ -121,7 +121,7 @@ describe('AC-A3: same cat same thread serializes (tracker → QueueProcessor)', 
           await new Promise((r) => {
             resolveExecution = r;
           });
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
@@ -129,9 +129,9 @@ describe('AC-A3: same cat same thread serializes (tracker → QueueProcessor)', 
     const processor = new QueueProcessor(slowDeps);
 
     // Two opus entries
-    const e1 = enqueueEntry(slowDeps.queue, { content: 'first opus', targetCats: ['opus'] });
+    const e1 = enqueueEntry(slowDeps.queue, { content: 'first opus', targetAgents: ['opus'] });
     slowDeps.queue.backfillMessageId('t1', 'u1', e1.id, 'msg-1');
-    const e2 = enqueueEntry(slowDeps.queue, { content: 'second opus', targetCats: ['opus'] });
+    const e2 = enqueueEntry(slowDeps.queue, { content: 'second opus', targetAgents: ['opus'] });
     slowDeps.queue.backfillMessageId('t1', 'u1', e2.id, 'msg-2');
 
     // Start first
@@ -149,8 +149,8 @@ describe('AC-A3: same cat same thread serializes (tracker → QueueProcessor)', 
 
 // ── AC-A5: Backward compatibility ──
 
-describe('AC-A5: backward compatibility — single-cat execution unchanged', () => {
-  it('single cat execute-then-complete cycle works', async () => {
+describe('AC-A5: backward compatibility — single-agent execution unchanged', () => {
+  it('single agent execute-then-complete cycle works', async () => {
     const deps = stubDeps();
     const processor = new QueueProcessor(deps);
 
@@ -163,7 +163,7 @@ describe('AC-A5: backward compatibility — single-cat execution unchanged', () 
     assert.equal(deps.invocationTracker.has('t1', 'opus'), false);
 
     // Queue auto-dequeue still works
-    enqueueEntry(deps.queue, { targetCats: ['opus'] });
+    enqueueEntry(deps.queue, { targetAgents: ['opus'] });
     await processor.onInvocationComplete('t1', 'opus', 'succeeded');
     // Should have auto-dequeued (no queued entries left with stub router)
   });
@@ -192,10 +192,10 @@ describe('AC-A6: WorklistRegistry parentInvocationId isolation', () => {
     const entry1 = registerWorklist('t1', ['opus'], 3, 'inv-opus-1');
     const entry2 = registerWorklist('t1', ['codex'], 3, 'inv-codex-1');
 
-    // Push to opus worklist (callerCatId='opus' matches entry1.list[0])
+    // Push to opus worklist (callerAgentId='opus' matches entry1.list[0])
     pushToWorklist('t1', ['gemini'], 'opus', 'inv-opus-1');
 
-    // Opus worklist has the pushed cat
+    // Opus worklist has the pushed agent
     const w1 = getWorklist('t1', 'inv-opus-1');
     assert.equal(w1?.list.length, 2); // ['opus', 'gemini']
     assert.ok(w1?.list.includes('gemini'), 'gemini pushed to opus worklist');
@@ -222,9 +222,9 @@ describe('AC-A7: QueueProcessor slot-aware — opus completion dequeues only opu
     const deps = stubDeps();
     const processor = new QueueProcessor(deps);
 
-    // Enqueue entries for both cats
-    enqueueEntry(deps.queue, { content: 'opus follow-up', targetCats: ['opus'] });
-    enqueueEntry(deps.queue, { content: 'codex work', targetCats: ['codex'] });
+    // Enqueue entries for both agents
+    enqueueEntry(deps.queue, { content: 'opus follow-up', targetAgents: ['opus'] });
+    enqueueEntry(deps.queue, { content: 'codex work', targetAgents: ['codex'] });
 
     // Complete opus → should try to auto-dequeue
     await processor.onInvocationComplete('t1', 'opus', 'succeeded');
@@ -246,7 +246,7 @@ describe('AC-A8: QueueProcessor broadcasts carry invocationId', () => {
     const processor = new QueueProcessor(deps);
 
     // Enqueue and process
-    const entry = enqueueEntry(deps.queue, { targetCats: ['opus'] });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['opus'] });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
     await processor.processNext('t1', 'u1');
 
@@ -263,7 +263,7 @@ describe('AC-A8: QueueProcessor broadcasts carry invocationId', () => {
 // ── AC-A9: MultiMention uses SlotTracker (InvocationTracker) ──
 
 describe('AC-A9: InvocationTracker used as unified SlotTracker', () => {
-  it('multi-mention scenario: main + side cats tracked independently', () => {
+  it('multi-mention scenario: main + side agents tracked independently', () => {
     const tracker = new InvocationTracker();
 
     // Main invocation targets opus
@@ -278,7 +278,7 @@ describe('AC-A9: InvocationTracker used as unified SlotTracker', () => {
 
     // Active slots lists both
     const slots = tracker.getActiveSlots('t1');
-    assert.deepEqual(slots.map((s) => s.catId).sort(), ['codex', 'opus']);
+    assert.deepEqual(slots.map((s) => s.agentId).sort(), ['codex', 'opus']);
 
     // Cancel main → side survives
     tracker.cancel('t1', 'opus', 'u1');
@@ -289,7 +289,7 @@ describe('AC-A9: InvocationTracker used as unified SlotTracker', () => {
     tracker.cancel('t1', 'codex', 'u1');
   });
 
-  it('delivery mode uses slot-specific has() — idle target cat gets immediate even when other cat active (P1-1)', () => {
+  it('delivery mode uses slot-specific has() — idle target agent gets immediate even when other agent active (P1-1)', () => {
     // Scenario: opus is active in thread, user sends message targeting codex.
     // Bug: thread-level has(threadId) returns true → queues the message.
     // Expected: slot-level has(threadId, 'codex') returns false → immediate delivery.

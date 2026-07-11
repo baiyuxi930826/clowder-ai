@@ -9,15 +9,15 @@
  * cognitive complexity in check.
  */
 
-import type { CatId, ProposalApproveOverrides, ReportingMode, ThreadProposal } from '@cat-cafe/shared';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { AgentId, ProposalApproveOverrides, ReportingMode, ThreadProposal } from '@agent-studio/shared';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { validateProjectPath } from '../utils/project-path.js';
 
-/** Parsed approve-body overrides (preferredCats arrives as plain strings from zod). */
+/** Parsed approve-body overrides (preferredAgents arrives as plain strings from zod). */
 export interface ApproveOverridesInput {
   title?: string | undefined;
   parentThreadId?: string | undefined;
-  preferredCats?: string[] | undefined;
+  preferredAgents?: string[] | undefined;
   initialMessage?: string | null | undefined;
   projectPath?: string | undefined;
   reportingMode?: ReportingMode | undefined;
@@ -26,7 +26,7 @@ export interface ApproveOverridesInput {
 export interface ResolvedApproveOverrides {
   finalTitle: string;
   finalParentThreadId: string;
-  finalPreferredCats: CatId[];
+  finalPreferredAgents: AgentId[];
   finalInitialMessage: string | undefined;
   finalProjectPath: string;
   finalReportingMode: ReportingMode;
@@ -65,14 +65,14 @@ export async function resolveApproveOverrides(
     reparentedThread = parent;
   }
 
-  const finalPreferredCats = (overrides.preferredCats ?? proposal.preferredCats) as CatId[];
+  const finalPreferredAgents = (overrides.preferredAgents ?? proposal.preferredAgents) as AgentId[];
   const finalInitialMessage = resolveInitialMessage(proposal.initialMessage, overrides.initialMessage);
   const finalReportingMode = overrides.reportingMode ?? proposal.reportingMode ?? 'final-only';
 
   // F128 projectPath priority: explicit override (validated, fail-loud 400) > re-parent
   // inheritance (new parent's ownership) > the proposal's projectPath (set at propose time).
   // Validation runs BEFORE the claim so a bad path never leaves the proposal stuck in
-  // `approving`, and a cat/user who thinks they pinned a repo never silently lands in `default`.
+  // `approving`, and a agent/user who thinks they pinned a repo never silently lands in `default`.
   let finalProjectPath = proposal.projectPath;
   if (overrides.projectPath !== undefined) {
     const validatedProjectPath = await validateProjectPath(overrides.projectPath);
@@ -93,14 +93,14 @@ export async function resolveApproveOverrides(
     resolved: {
       finalTitle,
       finalParentThreadId,
-      finalPreferredCats,
+      finalPreferredAgents,
       finalInitialMessage,
       finalProjectPath,
       finalReportingMode,
       finalizeOverrides: {
         title: finalTitle,
         parentThreadId: finalParentThreadId,
-        preferredCats: finalPreferredCats,
+        preferredAgents: finalPreferredAgents,
         initialMessage: finalInitialMessage === undefined ? null : finalInitialMessage,
         // Sync the proposal audit record to the final ownership so the persisted proposal
         // doesn't keep a stale projectPath after an approve-time re-home.

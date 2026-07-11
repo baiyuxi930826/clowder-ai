@@ -5,7 +5,7 @@ import { GameLobby } from '../GameLobby';
 
 Object.assign(globalThis as Record<string, unknown>, { React });
 
-const mockCats: React.ComponentProps<typeof GameLobby>['cats'] = [
+const mockAgents: React.ComponentProps<typeof GameLobby>['agents'] = [
   {
     id: 'opus',
     displayName: '宪宪',
@@ -44,7 +44,7 @@ const mockCats: React.ComponentProps<typeof GameLobby>['cats'] = [
 function render(props: Partial<React.ComponentProps<typeof GameLobby>> = {}): string {
   const merged: React.ComponentProps<typeof GameLobby> = {
     mode: 'player',
-    cats: mockCats,
+    agents: mockAgents,
     onConfirm: () => {},
     onCancel: () => {},
     ...props,
@@ -78,11 +78,11 @@ describe('GameLobby', () => {
     expect(html).toContain('12人局');
   });
 
-  it('renders cat toggles', () => {
+  it('renders agent toggles', () => {
     const html = render();
-    expect(html).toContain('data-testid="cat-toggle-opus"');
-    expect(html).toContain('data-testid="cat-toggle-sonnet"');
-    expect(html).toContain('data-testid="cat-toggle-codex"');
+    expect(html).toContain('data-testid="agent-toggle-opus"');
+    expect(html).toContain('data-testid="agent-toggle-sonnet"');
+    expect(html).toContain('data-testid="agent-toggle-codex"');
     expect(html).toContain('宪宪');
   });
 
@@ -100,21 +100,21 @@ describe('GameLobby', () => {
 
   it('shows seat count info', () => {
     const html = render();
-    // Default 7-player, player mode = 6 cat seats needed
+    // Default 7-player, player mode = 6 agent seats needed
     expect(html).toContain('席位');
   });
 
-  // Default selection is empty — button starts disabled until user picks cats
+  // Default selection is empty — button starts disabled until user picks agents
   it('starts with empty selection (click to add)', () => {
-    const html = render({ cats: mockCats });
-    // Confirm button should be disabled — no cats selected yet
+    const html = render({ agents: mockAgents });
+    // Confirm button should be disabled — no agents selected yet
     expect(html).toContain('disabled=""');
     expect(html).toContain('点击添加');
   });
 
-  it('disables start when zero cats available', () => {
-    // With no cats at all, can't start
-    const html = render({ cats: [] });
+  it('disables start when zero agents available', () => {
+    // With no agents at all, can't start
+    const html = render({ agents: [] });
     // Confirm button should be disabled
     expect(html).toContain('disabled=""');
   });

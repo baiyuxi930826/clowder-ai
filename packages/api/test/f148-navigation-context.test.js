@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 const { extractBatonContext, summarizeActiveTasks, formatNavigationHeader } = await import(
-  '../dist/domains/cats/services/agents/routing/navigation-context.js'
+  '../dist/domains/agents/services/agents/routing/navigation-context.js'
 );
 
 describe('extractBatonContext', () => {
   const messages = [
-    { id: 'm1', catId: 'codex', content: '我在干活，你别动', timestamp: 1000, userId: 'u1' },
-    { id: 'm2', catId: 'codex', content: '@opus 帮我看看这个\n还有别的问题', timestamp: 2000, userId: 'u1' },
-    { id: 'm3', catId: null, content: '@opus 你觉得呢？', timestamp: 3000, userId: 'user1' },
+    { id: 'm1', agentId: 'codex', content: '我在干活，你别动', timestamp: 1000, userId: 'u1' },
+    { id: 'm2', agentId: 'codex', content: '@opus 帮我看看这个\n还有别的问题', timestamp: 2000, userId: 'u1' },
+    { id: 'm3', agentId: null, content: '@opus 你觉得呢？', timestamp: 3000, userId: 'user1' },
   ];
 
-  it('finds last @ mention directed at target cat', () => {
+  it('finds last @ mention directed at target agent', () => {
     const baton = extractBatonContext(messages, 'opus');
     assert.equal(baton.fromMessageId, 'm3');
     assert.equal(baton.fromSpeaker, 'user');
@@ -24,10 +24,10 @@ describe('extractBatonContext', () => {
     assert.ok(baton.mentionExcerpt.includes('帮我看看'));
   });
 
-  it('identifies cat speaker by catId', () => {
+  it('identifies agent speaker by agentId', () => {
     const baton = extractBatonContext(messages.slice(0, 2), 'opus');
     assert.equal(baton.fromSpeaker, 'codex');
-    assert.equal(baton.fromSpeakerDisplay, '缅因猫');
+    assert.equal(baton.fromSpeakerDisplay, 'Code Reviewer');
   });
 
   it('identifies human speaker as "user"', () => {
@@ -50,8 +50,8 @@ describe('extractBatonContext', () => {
 
   it('does not false-positive on code keyword "await" (P2 fix)', () => {
     const msgs = [
-      { id: 'm30', catId: 'codex', content: 'await doWork()', timestamp: 1000, userId: 'u1' },
-      { id: 'm31', catId: 'codex', content: '@opus 帮看下', timestamp: 2000, userId: 'u1' },
+      { id: 'm30', agentId: 'codex', content: 'await doWork()', timestamp: 1000, userId: 'u1' },
+      { id: 'm31', agentId: 'codex', content: '@opus 帮看下', timestamp: 2000, userId: 'u1' },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.equal(baton.staleHoldWarning, false);
@@ -63,14 +63,14 @@ describe('extractBatonContext', () => {
   });
 
   it('handles @ in middle of content', () => {
-    const msgs = [{ id: 'm10', catId: null, content: '看看这个 @opus 帮忙', timestamp: 5000, userId: 'u2' }];
+    const msgs = [{ id: 'm10', agentId: null, content: '看看这个 @opus 帮忙', timestamp: 5000, userId: 'u2' }];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton !== null);
     assert.equal(baton.fromMessageId, 'm10');
   });
 
-  it('ignores @ for other cats', () => {
-    const msgs = [{ id: 'm20', catId: null, content: '@codex 帮忙', timestamp: 6000, userId: 'u3' }];
+  it('ignores @ for other agents', () => {
+    const msgs = [{ id: 'm20', agentId: null, content: '@codex 帮忙', timestamp: 6000, userId: 'u3' }];
     const baton = extractBatonContext(msgs, 'opus');
     assert.equal(baton, null);
   });
@@ -79,7 +79,7 @@ describe('extractBatonContext', () => {
     const msgs = [
       {
         id: 'm40',
-        catId: 'codex',
+        agentId: 'codex',
         content: '@opus 我内部在想这个方案不太行',
         timestamp: 1000,
         userId: 'u1',
@@ -94,7 +94,7 @@ describe('extractBatonContext', () => {
 
   it('preserves excerpt for non-stream messages', () => {
     const msgs = [
-      { id: 'm41', catId: 'codex', content: '@opus 帮我看看这个', timestamp: 1000, userId: 'u1', origin: 'callback' },
+      { id: 'm41', agentId: 'codex', content: '@opus 帮我看看这个', timestamp: 1000, userId: 'u1', origin: 'callback' },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton.mentionExcerpt.includes('帮我看看'));
@@ -102,8 +102,8 @@ describe('extractBatonContext', () => {
 
   it('does not false-positive on work status "我在想怎么做" (P2-R2)', () => {
     const msgs = [
-      { id: 'm50', catId: 'codex', content: '我在想这个怎么做，先看下日志', timestamp: 1000, userId: 'u1' },
-      { id: 'm51', catId: 'codex', content: '@opus 帮看下', timestamp: 2000, userId: 'u1' },
+      { id: 'm50', agentId: 'codex', content: '我在想这个怎么做，先看下日志', timestamp: 1000, userId: 'u1' },
+      { id: 'm51', agentId: 'codex', content: '@opus 帮看下', timestamp: 2000, userId: 'u1' },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.equal(baton.staleHoldWarning, false, '"我在想怎么做" is work status, not hold');
@@ -111,8 +111,8 @@ describe('extractBatonContext', () => {
 
   it('does not false-positive on "正在review" (P2-R2)', () => {
     const msgs = [
-      { id: 'm52', catId: 'codex', content: '正在review代码', timestamp: 1000, userId: 'u1' },
-      { id: 'm53', catId: 'codex', content: '@opus 看完了帮忙合入', timestamp: 2000, userId: 'u1' },
+      { id: 'm52', agentId: 'codex', content: '正在review代码', timestamp: 1000, userId: 'u1' },
+      { id: 'm53', agentId: 'codex', content: '@opus 看完了帮忙合入', timestamp: 2000, userId: 'u1' },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.equal(baton.staleHoldWarning, false, '"正在review" is work status, not hold');
@@ -120,16 +120,16 @@ describe('extractBatonContext', () => {
 
   it('ignores stream-origin hold for stale-hold detection (cloud P2)', () => {
     const msgs = [
-      { id: 'm60', catId: 'codex', content: '别动，等我看完这段代码', timestamp: 1000, userId: 'u1', origin: 'stream' },
-      { id: 'm61', catId: 'codex', content: '@opus 帮我看看', timestamp: 2000, userId: 'u1', origin: 'callback' },
+      { id: 'm60', agentId: 'codex', content: '别动，等我看完这段代码', timestamp: 1000, userId: 'u1', origin: 'stream' },
+      { id: 'm61', agentId: 'codex', content: '@opus 帮我看看', timestamp: 2000, userId: 'u1', origin: 'callback' },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.equal(baton.staleHoldWarning, false, 'stream thinking hold should not trigger stale warning');
   });
 
-  it('finds baton via canonical mentions field (alias @宪宪 → catId opus)', () => {
+  it('finds baton via canonical mentions field (alias @宪宪 → agentId opus)', () => {
     const msgs = [
-      { id: 'm70', catId: null, content: '@宪宪 帮我看看这个', timestamp: 1000, userId: 'u1', mentions: ['opus'] },
+      { id: 'm70', agentId: null, content: '@宪宪 帮我看看这个', timestamp: 1000, userId: 'u1', mentions: ['opus'] },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton !== null, 'mentions.includes("opus") should match even without @opus in text');
@@ -138,7 +138,7 @@ describe('extractBatonContext', () => {
 
   it('finds baton when mentions metadata present but no @ in text', () => {
     const msgs = [
-      { id: 'm71', catId: 'codex', content: '帮我看看这个 PR', timestamp: 2000, userId: 'u1', mentions: ['opus'] },
+      { id: 'm71', agentId: 'codex', content: '帮我看看这个 PR', timestamp: 2000, userId: 'u1', mentions: ['opus'] },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton !== null, 'should find baton from mentions even without any @ in content');
@@ -147,7 +147,7 @@ describe('extractBatonContext', () => {
 
   it('falls back to regex when mentions is empty array (safeParseMentions legacy)', () => {
     const msgs = [
-      { id: 'm80', catId: 'codex', content: '@opus 帮我看看', timestamp: 1000, userId: 'u1', mentions: [] },
+      { id: 'm80', agentId: 'codex', content: '@opus 帮我看看', timestamp: 1000, userId: 'u1', mentions: [] },
     ];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton !== null, 'empty mentions[] must fall back to regex, not silently miss @opus');
@@ -158,7 +158,7 @@ describe('extractBatonContext', () => {
     const msgs = [
       {
         id: 'm90',
-        catId: null,
+        agentId: null,
         content: '@opus @gemini 帮我看看这个',
         timestamp: 1000,
         userId: 'u1',
@@ -178,7 +178,7 @@ describe('extractBatonContext', () => {
     const msgs = [
       {
         id: 'm92',
-        catId: null,
+        agentId: null,
         content: '@宪宪 帮我看看这个',
         timestamp: 1000,
         userId: 'u1',
@@ -198,7 +198,7 @@ describe('extractBatonContext', () => {
     const msgs = [
       {
         id: 'm93',
-        catId: null,
+        agentId: null,
         content: '@opus @烁烁 一起验收',
         timestamp: 1000,
         userId: 'u1',
@@ -214,12 +214,12 @@ describe('extractBatonContext', () => {
     assert.ok(baton.mentionExcerpt.includes('验收'));
   });
 
-  it('strips inline @mentions when target cat is not first (P3)', () => {
+  it('strips inline @mentions when target agent is not first (P3)', () => {
     const msgs = [
       {
         id: 'm91',
-        catId: 'codex',
-        content: '@gemini @opus 验收一下猫粮',
+        agentId: 'codex',
+        content: '@gemini @opus 验收一下智能体粮',
         timestamp: 2000,
         userId: 'u1',
         mentions: ['gemini', 'opus'],
@@ -235,7 +235,7 @@ describe('extractBatonContext', () => {
   });
 
   it('shows co-creator instead of internal userId for human speaker display (Bug: default-user leak)', () => {
-    const msgs = [{ id: 'm100', catId: null, content: '@opus 帮我看看', timestamp: 1000, userId: 'default-user' }];
+    const msgs = [{ id: 'm100', agentId: null, content: '@opus 帮我看看', timestamp: 1000, userId: 'default-user' }];
     const baton = extractBatonContext(msgs, 'opus');
     assert.ok(baton !== null);
     assert.equal(
@@ -249,7 +249,7 @@ describe('extractBatonContext', () => {
     const msgs = [
       {
         id: 'm110',
-        catId: null,
+        agentId: null,
         content: '@opus CI pipeline failed',
         timestamp: 1000,
         userId: 'system',
@@ -265,8 +265,8 @@ describe('extractBatonContext', () => {
     const holdPhrases = ['别动，我来', '你等等', '稍等一下', 'hold on', 'wait for me'];
     for (const phrase of holdPhrases) {
       const msgs = [
-        { id: 'h0', catId: 'codex', content: phrase, timestamp: 1000, userId: 'u1' },
-        { id: 'h1', catId: 'codex', content: '@opus 好了你来', timestamp: 2000, userId: 'u1' },
+        { id: 'h0', agentId: 'codex', content: phrase, timestamp: 1000, userId: 'u1' },
+        { id: 'h1', agentId: 'codex', content: '@opus 好了你来', timestamp: 2000, userId: 'u1' },
       ];
       const baton = extractBatonContext(msgs, 'opus');
       assert.equal(baton.staleHoldWarning, true, `"${phrase}" should trigger stale hold`);
@@ -277,11 +277,11 @@ describe('extractBatonContext', () => {
 describe('summarizeActiveTasks', () => {
   it('returns top 3 non-done tasks sorted by recency', () => {
     const tasks = [
-      { id: 't1', title: 'Fix Redis bug', status: 'todo', ownerCatId: 'opus', updatedAt: 1000 },
-      { id: 't2', title: 'Review PR #900', status: 'in-progress', ownerCatId: 'codex', updatedAt: 3000 },
-      { id: 't3', title: 'Write tests', status: 'done', ownerCatId: 'opus', updatedAt: 4000 },
-      { id: 't4', title: 'Deploy v2', status: 'todo', ownerCatId: null, updatedAt: 2000 },
-      { id: 't5', title: 'Phase F plan', status: 'in-progress', ownerCatId: 'opus', updatedAt: 5000 },
+      { id: 't1', title: 'Fix Redis bug', status: 'todo', ownerAgentId: 'opus', updatedAt: 1000 },
+      { id: 't2', title: 'Review PR #900', status: 'in-progress', ownerAgentId: 'codex', updatedAt: 3000 },
+      { id: 't3', title: 'Write tests', status: 'done', ownerAgentId: 'opus', updatedAt: 4000 },
+      { id: 't4', title: 'Deploy v2', status: 'todo', ownerAgentId: null, updatedAt: 2000 },
+      { id: 't5', title: 'Phase F plan', status: 'in-progress', ownerAgentId: 'opus', updatedAt: 5000 },
     ];
     const result = summarizeActiveTasks(tasks);
     assert.equal(result.length, 3);
@@ -298,7 +298,7 @@ describe('summarizeActiveTasks', () => {
       id: `t${i}`,
       title: `Task ${i}`,
       status: 'todo',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
       updatedAt: i * 1000,
     }));
     assert.equal(summarizeActiveTasks(tasks).length, 3);
@@ -316,7 +316,7 @@ describe('formatNavigationHeader', () => {
         mentionExcerpt: '帮我看看这个 PR 的 Redis 改动',
         staleHoldWarning: false,
       },
-      tasks: [{ id: 't1', title: 'Fix Redis', status: 'in-progress', ownerCatId: 'opus' }],
+      tasks: [{ id: 't1', title: 'Fix Redis', status: 'in-progress', ownerAgentId: 'opus' }],
     });
     assert.ok(header.includes('codex'));
     assert.ok(header.includes('帮我看看'));
@@ -379,7 +379,7 @@ describe('formatNavigationHeader', () => {
   it('shows task owner as 未分配 when null', () => {
     const header = formatNavigationHeader({
       baton: null,
-      tasks: [{ id: 't1', title: 'Deploy', status: 'todo', ownerCatId: null }],
+      tasks: [{ id: 't1', title: 'Deploy', status: 'todo', ownerAgentId: null }],
     });
     assert.ok(header.includes('未分配'));
   });

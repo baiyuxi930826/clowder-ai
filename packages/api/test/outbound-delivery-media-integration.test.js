@@ -330,7 +330,7 @@ describe('OutboundDeliveryHook — media delivery integration', () => {
       },
       adapters: new Map([['weixin', mockAdapter]]),
       log: { info() {}, warn() {}, error() {}, debug() {} },
-      resolveVoiceBlocks: async (blocks, _catId) => {
+      resolveVoiceBlocks: async (blocks, _agentId) => {
         resolverCalled = true;
         return blocks.map((b) =>
           b.kind === 'audio' && 'text' in b && !('url' in b && b.url)

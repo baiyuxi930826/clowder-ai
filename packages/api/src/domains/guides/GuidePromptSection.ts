@@ -38,13 +38,13 @@ function buildPreviewLines(id: string, name: string, threadId: string | undefine
   const previewSteps =
     status === 'offered'
       ? [
-          `1. 调用 cat_cafe_update_guide_state(threadId="${threadId}", guideId="${id}", status="awaiting_choice")`,
+          `1. 调用 agent_studio_update_guide_state(threadId="${threadId}", guideId="${id}", status="awaiting_choice")`,
           '2. 用以下步骤概览回复用户：',
           ...stepTips.map((t) => `   ${t}`),
           '3. 在最后问用户是否要开始引导',
         ]
       : [
-          '1. 不要再次调用 cat_cafe_update_guide_state（当前已经是 awaiting_choice）',
+          '1. 不要再次调用 agent_studio_update_guide_state（当前已经是 awaiting_choice）',
           '2. 用以下步骤概览回复用户：',
           ...stepTips.map((t) => `   ${t}`),
           '3. 在最后问用户是否要开始引导',
@@ -93,11 +93,11 @@ function buildNewOfferLines(id: string, name: string, estimatedTime: string, thr
     `🧭 Guide Matched:${threadPart} id=${id} name=${name} time=${estimatedTime}`,
     '你必须按以下步骤回复（严格遵守）：',
     '1. 写一句简短的话告知用户你找到了引导流程',
-    '2. 调用 cat_cafe_create_rich_block，block 参数传入以下 JSON 字符串：',
+    '2. 调用 agent_studio_create_rich_block，block 参数传入以下 JSON 字符串：',
     blockJson,
-    `3. 调用 cat_cafe_update_guide_state(threadId="${threadId}", guideId="${id}", status="offered")（必须在 rich block 之后）`,
+    `3. 调用 agent_studio_update_guide_state(threadId="${threadId}", guideId="${id}", status="offered")（必须在 rich block 之后）`,
     '4. 禁止直接给出教程或步骤列表',
-    '5. 禁止调用 cat_cafe_start_guide（等用户在选项卡中选择后再启动）',
+    '5. 禁止调用 agent_studio_start_guide（等用户在选项卡中选择后再启动）',
     '',
   ];
 }
@@ -107,7 +107,7 @@ function buildNewOfferLines(id: string, name: string, estimatedTime: string, thr
 // ---------------------------------------------------------------------------
 
 /**
- * Build guide-related prompt lines for a single cat invocation.
+ * Build guide-related prompt lines for a single agent invocation.
  * Returns empty array when no guide injection is needed.
  */
 export function buildGuidePromptLines(candidate: GuidePromptInput, threadId: string | undefined): string[] {
@@ -133,7 +133,7 @@ export function buildGuidePromptLines(candidate: GuidePromptInput, threadId: str
   if (status === 'active') {
     return [
       `🧭 Guide Active:${threadPart} id=${id} name=${name}`,
-      '引导进行中。回答与引导相关的问题，不要重发选项卡。用户要退出时调用 cat_cafe_guide_control(action="exit")。',
+      '引导进行中。回答与引导相关的问题，不要重发选项卡。用户要退出时调用 agent_studio_guide_control(action="exit")。',
       '',
     ];
   }

@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
 import { collect, createMockProcess, emitDareEvents, envelope } from './helpers/dare-test-utils.js';
 
-const { DareAgentService } = await import('../dist/domains/cats/services/agents/providers/DareAgentService.js');
+const { DareAgentService } = await import('../dist/domains/agents/services/agents/providers/DareAgentService.js');
 
 describe('DARE L1 acceptance contract', () => {
   test('session lifecycle: emits session_init and final done with session metadata', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new DareAgentService({ catId: 'dare', spawnFn, model: 'test/model' });
+    const service = new DareAgentService({ agentId: 'dare', spawnFn, model: 'test/model' });
 
     const pending = collect(service.invoke('hello'));
     emitDareEvents(proc, [
@@ -35,7 +35,7 @@ describe('DARE L1 acceptance contract', () => {
   test('event completeness: maps required headless events to AgentMessage semantics', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new DareAgentService({ catId: 'dare', spawnFn, model: 'test/model' });
+    const service = new DareAgentService({ agentId: 'dare', spawnFn, model: 'test/model' });
 
     const pending = collect(service.invoke('map events'));
     emitDareEvents(proc, [
@@ -77,7 +77,7 @@ describe('DARE L1 acceptance contract', () => {
 
     try {
       const service = new DareAgentService({
-        catId: 'dare',
+        agentId: 'dare',
         spawnFn,
         adapter: 'openrouter',
         model: 'test/model',
@@ -86,8 +86,8 @@ describe('DARE L1 acceptance contract', () => {
       const pending = collect(
         service.invoke('auth test', {
           callbackEnv: {
-            CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-            CAT_CAFE_INVOCATION_ID: 'inv-l1',
+            AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+            AGENT_STUDIO_INVOCATION_ID: 'inv-l1',
           },
         }),
       );
@@ -104,8 +104,8 @@ describe('DARE L1 acceptance contract', () => {
 
       const spawnOpts = spawnFn.mock.calls[0].arguments[2];
       assert.equal(spawnOpts.env.OPENROUTER_API_KEY, 'sk-openrouter-test');
-      assert.equal(spawnOpts.env.CAT_CAFE_API_URL, 'http://127.0.0.1:3004');
-      assert.equal(spawnOpts.env.CAT_CAFE_INVOCATION_ID, 'inv-l1');
+      assert.equal(spawnOpts.env.AGENT_STUDIO_API_URL, 'http://127.0.0.1:3004');
+      assert.equal(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID, 'inv-l1');
     } finally {
       if (oldOpenrouter === undefined) delete process.env.OPENROUTER_API_KEY;
       else process.env.OPENROUTER_API_KEY = oldOpenrouter;
@@ -117,7 +117,7 @@ describe('DARE L1 acceptance contract', () => {
   test('error recovery: abnormal CLI exit still yields sanitized error and final done', async () => {
     const proc = createMockProcess(9);
     const spawnFn = mock.fn(() => proc);
-    const service = new DareAgentService({ catId: 'dare', spawnFn, model: 'test/model' });
+    const service = new DareAgentService({ agentId: 'dare', spawnFn, model: 'test/model' });
 
     const pending = collect(service.invoke('crash test'));
     proc.stderr.write('raw secret error\n');
@@ -140,7 +140,7 @@ describe('DARE L1 acceptance contract', () => {
     process.env.CLI_TIMEOUT_MS = '20';
 
     try {
-      const service = new DareAgentService({ catId: 'dare', spawnFn, model: 'test/model' });
+      const service = new DareAgentService({ agentId: 'dare', spawnFn, model: 'test/model' });
       const messages = await collect(service.invoke('timeout please'));
 
       const timeoutError = messages.find((m) => m.type === 'error' && m.error?.includes('超时'));
@@ -155,7 +155,7 @@ describe('DARE L1 acceptance contract', () => {
   test('resume contract: sessionId passthrough uses --session-id alias', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new DareAgentService({ catId: 'dare', spawnFn, model: 'test/model' });
+    const service = new DareAgentService({ agentId: 'dare', spawnFn, model: 'test/model' });
 
     const pending = collect(service.invoke('resume me', { sessionId: 'sess-resume-1' }));
     emitDareEvents(proc, [

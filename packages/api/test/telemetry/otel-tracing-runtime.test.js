@@ -91,8 +91,8 @@ provider.register();
 test('F153 runtime: cli_session span is produced with correct parent', async () => {
   exporter.reset();
 
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const parentSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
 
   const proc = createMockProcess({ exitCode: 0 });
   const spawnFn = createMockSpawnFn(proc);
@@ -118,9 +118,9 @@ test('F153 runtime: cli_session span is produced with correct parent', async () 
   parentSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
 
-  assert.ok(cliSpan, 'Should produce a cat_cafe.cli_session span');
+  assert.ok(cliSpan, 'Should produce a agent_studio.cli_session span');
   assert.equal(
     cliSpan.parentSpanContext.spanId,
     parentSpan.spanContext().spanId,
@@ -131,8 +131,8 @@ test('F153 runtime: cli_session span is produced with correct parent', async () 
 test('F153 runtime: cli_session span has correct attributes', async () => {
   exporter.reset();
 
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const parentSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
 
   const proc = createMockProcess({ exitCode: 0, pid: 99999 });
   const spawnFn = createMockSpawnFn(proc);
@@ -156,7 +156,7 @@ test('F153 runtime: cli_session span has correct attributes', async () => {
   parentSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
   assert.ok(cliSpan, 'Should find cli_session span');
 
   const attrs = cliSpan.attributes;
@@ -170,8 +170,8 @@ test('F153 runtime: cli_session span has correct attributes', async () => {
 test('F153 runtime: cli_session span status OK on clean exit', async () => {
   exporter.reset();
 
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const parentSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
 
   const proc = createMockProcess({ exitCode: 0 });
   const spawnFn = createMockSpawnFn(proc);
@@ -184,7 +184,7 @@ test('F153 runtime: cli_session span status OK on clean exit', async () => {
   parentSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
   assert.ok(cliSpan, 'Should find cli_session span');
   assert.equal(cliSpan.status.code, SpanStatusCode.OK, 'Status should be OK on clean exit');
 });
@@ -192,8 +192,8 @@ test('F153 runtime: cli_session span status OK on clean exit', async () => {
 test('F153 runtime: cli_session span status ERROR on non-zero exit', async () => {
   exporter.reset();
 
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const parentSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
 
   const proc = createMockProcess({ exitCode: 1 });
   const spawnFn = createMockSpawnFn(proc);
@@ -206,7 +206,7 @@ test('F153 runtime: cli_session span status ERROR on non-zero exit', async () =>
   parentSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
   assert.ok(cliSpan, 'Should find cli_session span');
   assert.equal(cliSpan.status.code, SpanStatusCode.ERROR, 'Status should be ERROR on non-zero exit');
   assert.ok(cliSpan.status.message.includes('exit code 1'), 'Error message should include exit code');
@@ -225,15 +225,15 @@ test('F153 runtime: no cli_session span when parentSpan is not provided', async 
   await promise;
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
   assert.equal(cliSpan, undefined, 'Should NOT produce cli_session span without parentSpan');
 });
 
 test('F153 runtime: redactor-safe attribute keys are used (not dotted)', async () => {
   exporter.reset();
 
-  const tracer = trace.getTracer('cat-cafe-api-test');
-  const parentSpan = tracer.startSpan('cat_cafe.invocation');
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
 
   const proc = createMockProcess({ exitCode: 0 });
   const spawnFn = createMockSpawnFn(proc);
@@ -257,12 +257,12 @@ test('F153 runtime: redactor-safe attribute keys are used (not dotted)', async (
   parentSpan.end();
 
   const spans = exporter.getFinishedSpans();
-  const cliSpan = spans.find((s) => s.name === 'cat_cafe.cli_session');
+  const cliSpan = spans.find((s) => s.name === 'agent_studio.cli_session');
   assert.ok(cliSpan, 'Should find cli_session span');
 
   const attrKeys = Object.keys(cliSpan.attributes);
-  assert.ok(!attrKeys.includes('cat_cafe.invocation_id'), 'Must not use dotted cat_cafe.invocation_id');
-  assert.ok(!attrKeys.includes('cat_cafe.cli_session_id'), 'Must not use dotted cat_cafe.cli_session_id');
+  assert.ok(!attrKeys.includes('agent_studio.invocation_id'), 'Must not use dotted agent_studio.invocation_id');
+  assert.ok(!attrKeys.includes('agent_studio.cli_session_id'), 'Must not use dotted agent_studio.cli_session_id');
   assert.ok(attrKeys.includes('invocationId'), 'Must use camelCase invocationId');
   assert.ok(attrKeys.includes('sessionId'), 'Must use camelCase sessionId');
 });

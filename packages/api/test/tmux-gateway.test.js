@@ -3,7 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
 import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
 
-describe('TmuxGateway', () => {
+function hasTmux() {
+  try {
+    execFileSync('tmux', ['-V'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const describeTmux = hasTmux() ? describe : describe.skip;
+
+describeTmux('TmuxGateway', () => {
   const TEST_WORKTREE = `test-gw-${Date.now()}`;
   let gateway;
 
@@ -15,13 +26,13 @@ describe('TmuxGateway', () => {
     await gateway.destroyServer(TEST_WORKTREE);
   });
 
-  it('socketName returns catcafe-prefixed name', () => {
-    assert.equal(gateway.socketName('foo'), 'catcafe-foo');
+  it('socketName returns agentstudio-prefixed name', () => {
+    assert.equal(gateway.socketName('foo'), 'agentstudio-foo');
   });
 
   it('ensureServer creates tmux server and returns socket name', async () => {
     const sock = await gateway.ensureServer(TEST_WORKTREE);
-    assert.equal(sock, `catcafe-${TEST_WORKTREE}`);
+    assert.equal(sock, `agentstudio-${TEST_WORKTREE}`);
   });
 
   it('createPane creates a pane and returns pane ID', async () => {

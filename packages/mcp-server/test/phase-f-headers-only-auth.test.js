@@ -3,7 +3,7 @@
  *
  * Lives in mcp-server because it tests mcp-server's callbackPost/callbackGet
  * directly. Cloud Codex P2 (PR #1388): API tests must not depend on
- * mcp-server/dist (clean-workspace `pnpm --filter @cat-cafe/api test`
+ * mcp-server/dist (clean-workspace `pnpm --filter @agent-studio/api test`
  * would module-not-found).
  */
 
@@ -24,9 +24,9 @@ describe('F174 Phase F (AC-F2): callbackPost/Get headers-only auth', () => {
         json: async () => ({}),
       };
     };
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
     try {
       const { callbackPost } = await import('../dist/tools/callback-tools.js');
       await callbackPost('/api/callbacks/post-message', { content: 'hello' });
@@ -51,9 +51,9 @@ describe('F174 Phase F (AC-F2): callbackPost/Get headers-only auth', () => {
         json: async () => ({}),
       };
     };
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
     try {
       const { callbackGet } = await import('../dist/tools/callback-tools.js');
       await callbackGet('/api/callbacks/list-threads', { limit: '20' });

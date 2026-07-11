@@ -1,12 +1,12 @@
 'use client';
 
-import type { GameEvent } from '@cat-cafe/shared';
+import type { GameEvent } from '@agent-studio/shared';
 import { useEffect, useRef } from 'react';
 
 interface EventFlowProps {
   events: GameEvent[];
-  /** Map actorId → enriched display name (e.g. "布偶猫(opus)") for chat bubbles */
-  catDisplayNames?: Record<string, string>;
+  /** Map actorId → enriched display name (e.g. "Ethan（任务主控与实现）(opus)") for chat bubbles */
+  agentDisplayNames?: Record<string, string>;
   /** Map seatId → actorId (e.g. "P1" → "opus") for resolving speech events */
   seatToActor?: Record<string, string>;
 }
@@ -65,7 +65,7 @@ function getAnnounceCardStyle(type: string): string {
   return 'border-ww-subtle text-ww-muted';
 }
 
-export function EventFlow({ events, catDisplayNames, seatToActor }: EventFlowProps) {
+export function EventFlow({ events, agentDisplayNames, seatToActor }: EventFlowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,10 +110,10 @@ export function EventFlow({ events, catDisplayNames, seatToActor }: EventFlowPro
         const seatId = String(event.payload.seatId ?? '');
         // Resolve actorId: payload may have it directly, or map from seatId
         const rawActorId = String(event.payload.actorId ?? event.payload.senderName ?? seatToActor?.[seatId] ?? seatId);
-        // Human players have userId as actorId — show "co-creator" instead of raw userId
-        const isHuman = !catDisplayNames?.[rawActorId] && rawActorId !== seatId && rawActorId !== 'system';
+        // Human players have userId as actorId. Show Baiyuxi instead of raw userId.
+        const isHuman = !agentDisplayNames?.[rawActorId] && rawActorId !== seatId && rawActorId !== 'system';
         const actorId = isHuman ? 'owner' : rawActorId;
-        const displayName = isHuman ? 'co-creator' : (catDisplayNames?.[rawActorId] ?? rawActorId) || seatId || '???';
+        const displayName = isHuman ? 'Baiyuxi' : (agentDisplayNames?.[rawActorId] ?? rawActorId) || seatId || '???';
         const content = String(event.payload.content ?? event.payload.message ?? event.payload.text ?? '');
         const isLastWords = event.type === 'last_words';
         const isNightThought = event.type === 'night_thought';

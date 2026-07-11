@@ -1,5 +1,5 @@
 /**
- * F34: TTS Hook — synthesize and play cat voice audio.
+ * F34: TTS Hook — synthesize and play agent voice audio.
  *
  * Uses module-level singletons for Audio + AbortController so that
  * multiple hook instances (one per ChatMessage) share a single playback.
@@ -97,7 +97,7 @@ function playAudio(url: string, messageId: string): void {
   });
 }
 
-function synthesize(messageId: string, text: string, catId?: string): void {
+function synthesize(messageId: string, text: string, agentId?: string): void {
   // Toggle off if already playing this message
   if (store.activeMessageId === messageId && store.state === 'playing') {
     stopPlayback();
@@ -121,7 +121,7 @@ function synthesize(messageId: string, text: string, catId?: string): void {
   apiFetch('/api/tts/synthesize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, catId }),
+    body: JSON.stringify({ text, agentId }),
     signal: controller.signal,
   })
     .then((res) => {
@@ -158,7 +158,7 @@ function synthesize(messageId: string, text: string, catId?: string): void {
 
 export interface UseTtsReturn {
   state: TtsState;
-  synthesize: (messageId: string, text: string, catId?: string) => void;
+  synthesize: (messageId: string, text: string, agentId?: string) => void;
   stop: () => void;
   activeMessageId: string | null;
 }
@@ -167,7 +167,7 @@ export function useTts(): UseTtsReturn {
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const stableSynthesize = useCallback(
-    (messageId: string, text: string, catId?: string) => synthesize(messageId, text, catId),
+    (messageId: string, text: string, agentId?: string) => synthesize(messageId, text, agentId),
     [],
   );
 

@@ -13,9 +13,9 @@ const mockClearAllActiveInvocations = vi.fn(() => {
   mockSetHasActiveInvocation(false);
 });
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 
@@ -29,19 +29,19 @@ const mockGetThreadState: ReturnType<
       messages: Array<{
         id: string;
         type: string;
-        catId?: string;
+        agentId?: string;
         content: string;
         isStreaming?: boolean;
         timestamp: number;
       }>;
-      activeInvocations?: Record<string, { catId: string; mode: string }>;
+      activeInvocations?: Record<string, { agentId: string; mode: string }>;
     }
   >
 > = vi.fn(() => ({
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -52,7 +52,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -65,9 +65,9 @@ const storeState = {
   setHasActiveInvocation: mockSetHasActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
 
@@ -81,7 +81,7 @@ const storeState = {
   resetThreadInvocationState: mockResetThreadInvocationState,
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
   currentThreadId: 'thread-1',
 };
 
@@ -127,9 +127,9 @@ describe('useAgentMessages loading lifecycle', () => {
     mockSetHasActiveInvocation.mockClear();
     mockClearAllActiveInvocations.mockClear();
     mockSetIntentMode.mockClear();
-    mockSetCatStatus.mockClear();
-    mockClearCatStatuses.mockClear();
-    mockSetCatInvocation.mockClear();
+    mockSetAgentStatus.mockClear();
+    mockClearAgentStatuses.mockClear();
+    mockSetAgentInvocation.mockClear();
     mockSetMessageUsage.mockClear();
 
     mockAddMessageToThread.mockClear();
@@ -158,7 +158,7 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: true,
       });
     });
@@ -166,7 +166,7 @@ describe('useAgentMessages loading lifecycle', () => {
     expect(mockSetLoading).toHaveBeenCalledWith(false);
     expect(mockSetHasActiveInvocation).toHaveBeenCalledWith(false);
     expect(mockSetIntentMode).toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).toHaveBeenCalled();
+    expect(mockClearAgentStatuses).toHaveBeenCalled();
   });
 
   it('clears hasActiveInvocation on error with isFinal', () => {
@@ -177,7 +177,7 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         error: 'something broke',
         isFinal: true,
       });
@@ -200,7 +200,7 @@ describe('useAgentMessages loading lifecycle', () => {
       {
         id: 'bg-msg-1',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'partial',
         isStreaming: true,
         timestamp: Date.now(),
@@ -214,7 +214,7 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
       });
     });
 
@@ -233,7 +233,7 @@ describe('useAgentMessages loading lifecycle', () => {
       {
         id: 'msg-new',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'delta',
         isStreaming: true,
         timestamp: Date.now(),
@@ -257,7 +257,7 @@ describe('useAgentMessages loading lifecycle', () => {
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'partial',
         });
       });
@@ -297,7 +297,7 @@ describe('useAgentMessages loading lifecycle', () => {
             {
               id: 'bg-stream-1',
               type: 'assistant',
-              catId: 'opus',
+              agentId: 'opus',
               content: 'running',
               isStreaming: true,
               timestamp: Date.now(),
@@ -316,7 +316,7 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'active stream chunk',
       });
     });
@@ -333,14 +333,14 @@ describe('useAgentMessages loading lifecycle', () => {
     expect(mockSetLoading).not.toHaveBeenCalledWith(false);
     expect(mockSetHasActiveInvocation).not.toHaveBeenCalledWith(false);
     expect(mockSetIntentMode).not.toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
     expect(mockSetStreaming).not.toHaveBeenCalled();
   });
 
-  it('stopping a background thread derives catId from the TARGET thread slots', () => {
+  it('stopping a background thread derives agentId from the TARGET thread slots', () => {
     const cancelInvocation = vi.fn();
     storeState.activeInvocations = {
-      'inv-active': { catId: 'codex', mode: 'execute' },
+      'inv-active': { agentId: 'codex', mode: 'execute' },
     };
 
     mockGetThreadState.mockImplementation(((tid?: string) => {
@@ -349,13 +349,13 @@ describe('useAgentMessages loading lifecycle', () => {
           messages: [] as Array<{
             id: string;
             type: string;
-            catId?: string;
+            agentId?: string;
             content: string;
             isStreaming?: boolean;
             timestamp: number;
           }>,
           activeInvocations: {
-            'inv-bg': { catId: 'dare', mode: 'execute' },
+            'inv-bg': { agentId: 'dare', mode: 'execute' },
           },
         };
       }
@@ -363,13 +363,13 @@ describe('useAgentMessages loading lifecycle', () => {
         messages: [] as Array<{
           id: string;
           type: string;
-          catId?: string;
+          agentId?: string;
           content: string;
           isStreaming?: boolean;
           timestamp: number;
         }>,
         activeInvocations: {
-          'inv-active': { catId: 'codex', mode: 'execute' },
+          'inv-active': { agentId: 'codex', mode: 'execute' },
         },
       };
     }) as unknown as typeof mockGetThreadState);
@@ -399,7 +399,7 @@ describe('useAgentMessages loading lifecycle', () => {
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'partial',
         });
       });
@@ -438,7 +438,7 @@ describe('useAgentMessages loading lifecycle', () => {
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'thread-1 partial',
         });
       });
@@ -448,7 +448,7 @@ describe('useAgentMessages loading lifecycle', () => {
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'thread-2 partial',
         });
       });
@@ -483,7 +483,7 @@ describe('useAgentMessages loading lifecycle', () => {
       act(() => {
         captured?.handleAgentMessage({
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'partial',
         });
       });
@@ -498,7 +498,7 @@ describe('useAgentMessages loading lifecycle', () => {
       mockSetLoading.mockClear();
       mockSetHasActiveInvocation.mockClear();
       mockSetIntentMode.mockClear();
-      mockClearCatStatuses.mockClear();
+      mockClearAgentStatuses.mockClear();
 
       act(() => {
         vi.advanceTimersByTime(5 * 60 * 1000);
@@ -509,7 +509,7 @@ describe('useAgentMessages loading lifecycle', () => {
       expect(mockSetLoading).not.toHaveBeenCalled();
       expect(mockSetHasActiveInvocation).not.toHaveBeenCalled();
       expect(mockSetIntentMode).not.toHaveBeenCalled();
-      expect(mockClearCatStatuses).not.toHaveBeenCalled();
+      expect(mockClearAgentStatuses).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -520,7 +520,7 @@ describe('useAgentMessages loading lifecycle', () => {
       {
         id: 'bg-msg-err',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'partial',
         isStreaming: true,
         timestamp: Date.now(),
@@ -534,7 +534,7 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         error: 'failed',
       });
     });
@@ -542,7 +542,7 @@ describe('useAgentMessages loading lifecycle', () => {
     expect(mockSetStreaming).toHaveBeenCalledWith('bg-msg-err', false);
   });
 
-  it('system_info context_health without parsed catId falls back to msg.catId', () => {
+  it('system_info context_health without parsed agentId falls back to msg.agentId', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
@@ -561,18 +561,18 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: payload,
       });
     });
 
-    expect(mockSetCatInvocation).toHaveBeenCalledWith(
+    expect(mockSetAgentInvocation).toHaveBeenCalledWith(
       'opus',
       expect.objectContaining({
         contextHealth: expect.objectContaining({ usedTokens: 10, windowTokens: 200000 }),
       }),
     );
-    expect(mockSetCatInvocation).not.toHaveBeenCalledWith(undefined, expect.anything());
+    expect(mockSetAgentInvocation).not.toHaveBeenCalledWith(undefined, expect.anything());
   });
 
   it('consumes system_info rate_limit silently (no raw JSON system bubble)', () => {
@@ -582,7 +582,7 @@ describe('useAgentMessages loading lifecycle', () => {
 
     const payload = JSON.stringify({
       type: 'rate_limit',
-      catId: 'opus',
+      agentId: 'opus',
       utilization: 0.87,
       resetsAt: '2026-02-28T12:00:00Z',
     });
@@ -590,13 +590,13 @@ describe('useAgentMessages loading lifecycle', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: payload,
       });
     });
 
     expect(mockAddMessage).not.toHaveBeenCalled();
-    expect(mockSetCatInvocation).toHaveBeenCalledWith(
+    expect(mockSetAgentInvocation).toHaveBeenCalledWith(
       'opus',
       expect.objectContaining({
         rateLimit: expect.objectContaining({ utilization: 0.87, resetsAt: '2026-02-28T12:00:00Z' }),
@@ -611,20 +611,20 @@ describe('useAgentMessages loading lifecycle', () => {
 
     const payload = JSON.stringify({
       type: 'compact_boundary',
-      catId: 'opus',
+      agentId: 'opus',
       preTokens: 42000,
     });
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: payload,
       });
     });
 
     expect(mockAddMessage).not.toHaveBeenCalled();
-    expect(mockSetCatInvocation).toHaveBeenCalledWith(
+    expect(mockSetAgentInvocation).toHaveBeenCalledWith(
       'opus',
       expect.objectContaining({
         compactBoundary: expect.objectContaining({ preTokens: 42000 }),

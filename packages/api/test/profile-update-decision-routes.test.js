@@ -19,8 +19,8 @@ describe('profile-update decision routes (approve / reject)', () => {
   let socketEvents;
   let clearedL0;
 
-  const seedPrimer = (content, catId = 'codex') => {
-    writeFileSync(join(profileDir, 'relationship', `${catId}-primer.md`), content, 'utf8');
+  const seedPrimer = (content, agentId = 'codex') => {
+    writeFileSync(join(profileDir, 'relationship', `${agentId}-primer.md`), content, 'utf8');
     return writeMod.hashContent(content);
   };
 
@@ -28,14 +28,14 @@ describe('profile-update decision routes (approve / reject)', () => {
     store.create({
       sourceThreadId: 'thread_1',
       sourceInvocationId: 'inv_1',
-      sourceCatId: 'codex',
+      sourceAgentId: 'codex',
       targetLayer: 'primer',
       targetPath: join('relationship', 'codex-primer.md'),
       beforeContent: 'OLD',
       baseContentHash: writeMod.hashContent('OLD'),
       afterContent: 'NEW',
       rationale: 'landy likes blue',
-      signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+      signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
       createdBy: 'alice',
       ...over,
     });
@@ -45,7 +45,7 @@ describe('profile-update decision routes (approve / reject)', () => {
       method: 'POST',
       url: `/api/profile-updates/${proposalId}/approve`,
       headers: userId
-        ? { 'x-cat-cafe-user': userId, 'content-type': 'application/json' }
+        ? { 'x-agent-studio-user': userId, 'content-type': 'application/json' }
         : { 'content-type': 'application/json' },
       payload: {},
     });
@@ -54,7 +54,7 @@ describe('profile-update decision routes (approve / reject)', () => {
     app.inject({
       method: 'POST',
       url: `/api/profile-updates/${proposalId}/reject`,
-      headers: { 'x-cat-cafe-user': userId, 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': userId, 'content-type': 'application/json' },
       payload: body,
     });
 
@@ -62,16 +62,16 @@ describe('profile-update decision routes (approve / reject)', () => {
     app.inject({
       method: 'GET',
       url: `/api/profile-updates/${proposalId}`,
-      headers: userId ? { 'x-cat-cafe-user': userId } : {},
+      headers: userId ? { 'x-agent-studio-user': userId } : {},
     });
 
   beforeEach(async () => {
     profileDir = mkdtempSync(join(tmpdir(), 'f231-route-'));
     mkdirSync(join(profileDir, 'relationship'), { recursive: true });
     routeMod = await import('../dist/routes/profile-update-decision-routes.js');
-    writeMod = await import('../dist/domains/cats/services/profile/writeProfileUpdate.js');
-    StoreMod = await import('../dist/domains/cats/services/stores/ports/ProfileUpdateProposalStore.js');
-    MutexMod = await import('../dist/domains/cats/services/agents/invocation/SessionMutex.js');
+    writeMod = await import('../dist/domains/agents/services/profile/writeProfileUpdate.js');
+    StoreMod = await import('../dist/domains/agents/services/stores/ports/ProfileUpdateProposalStore.js');
+    MutexMod = await import('../dist/domains/agents/services/agents/invocation/SessionMutex.js');
 
     store = new StoreMod.InMemoryProfileUpdateProposalStore();
     socketEvents = [];
@@ -87,7 +87,7 @@ describe('profile-update decision routes (approve / reject)', () => {
       lock: new MutexMod.SessionMutex(),
       profileDir,
       socketManager,
-      clearL0Cache: (catId) => clearedL0.push(catId),
+      clearL0Cache: (agentId) => clearedL0.push(agentId),
     });
     await app.ready();
   });
@@ -191,7 +191,7 @@ describe('profile-update decision routes (approve / reject)', () => {
       lock: new MutexMod.SessionMutex(),
       profileDir,
       socketManager: { emitToUser() {} },
-      clearL0Cache: (catId) => clearedL0.push(catId),
+      clearL0Cache: (agentId) => clearedL0.push(agentId),
       approveProfileUpdate: async () => ({
         ok: false,
         reason: 'write_failed',

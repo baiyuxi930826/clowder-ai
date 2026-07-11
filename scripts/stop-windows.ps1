@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Clowder AI (Cat Cafe) - Windows Stop Script
+  Baiyuxi Agent Studio (Agent Studio) - Windows Stop Script
 
 .DESCRIPTION
-  Stops Cat Cafe services (API, Frontend, Redis) by port.
+  Stops Agent Studio services (API, Frontend, Redis) by port.
 
 .EXAMPLE
   .\scripts\stop-windows.ps1
@@ -20,9 +20,9 @@ if ($ScriptDir) {
     . (Join-Path $ScriptDir "install-windows-helpers.ps1")
 }
 $ProjectRoot = if ($ScriptDir) { Split-Path -Parent $ScriptDir } else { $null }
-$RunDir = if ($ProjectRoot) { Join-Path $ProjectRoot ".cat-cafe/run/windows" } else { $null }
+$RunDir = if ($ProjectRoot) { Join-Path $ProjectRoot ".agent-studio/run/windows" } else { $null }
 
-Write-Host "Cat Cafe - Stopping services" -ForegroundColor Cyan
+Write-Host "Agent Studio - Stopping services" -ForegroundColor Cyan
 Write-Host "============================="
 
 # Load .env for port config
@@ -76,17 +76,17 @@ function Get-ProcessCommandLine {
     }
 }
 
-function Test-ClowderOwnedProcess {
-    param([int]$ProcessId, [string]$ClowderProjectRoot)
-    if (-not $ClowderProjectRoot) {
+function Test-AgentStudioOwnedProcess {
+    param([int]$ProcessId, [string]$AgentStudioProjectRoot)
+    if (-not $AgentStudioProjectRoot) {
         return $false
     }
     $commandLine = Get-ProcessCommandLine -ProcessId $ProcessId
     if (-not $commandLine) {
         return $false
     }
-    $normalizedRoot = $ClowderProjectRoot.TrimEnd('\', '/') + '\'
-    return ($commandLine -like "*$normalizedRoot*") -or ($commandLine -like "*$ClowderProjectRoot`"*") -or ($commandLine -like "*$ClowderProjectRoot'*")
+    $normalizedRoot = $AgentStudioProjectRoot.TrimEnd('\', '/') + '\'
+    return ($commandLine -like "*$normalizedRoot*") -or ($commandLine -like "*$AgentStudioProjectRoot`"*") -or ($commandLine -like "*$AgentStudioProjectRoot'*")
 }
 
 function Stop-PortProcess {
@@ -97,9 +97,9 @@ function Stop-PortProcess {
         $stopped = $false
         foreach ($conn in $connections) {
             $isManagedPid = $managedPid -and ($conn.OwningProcess -eq $managedPid)
-            $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ClowderProjectRoot $ProjectRoot)
-            if (-not $isClowderOwned) {
-                Write-Warn "Skipping non-Clowder $Name listener on port $Port (PID $($conn.OwningProcess))"
+            $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -AgentStudioProjectRoot $ProjectRoot)
+            if (-not $isAgentStudioOwned) {
+                Write-Warn "Skipping non-Baiyuxi Agent Studio $Name listener on port $Port (PID $($conn.OwningProcess))"
                 continue
             }
             Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
@@ -109,7 +109,7 @@ function Stop-PortProcess {
             Remove-Item $PidFile -ErrorAction SilentlyContinue
             Write-Ok "Stopped $Name (port $Port)"
         } else {
-            Write-Warn "$Name (port $Port) - no Clowder-owned listener found"
+            Write-Warn "$Name (port $Port) - no Baiyuxi Agent Studio-owned listener found"
         }
     } else {
         Write-Warn "$Name (port $Port) - not running"
@@ -141,15 +141,15 @@ if ($configuredRedisUrl -and -not (Test-LocalRedisUrl -RedisUrl $configuredRedis
             $ownedRedisConnections = @()
             foreach ($conn in $redisConnections) {
                 $isManagedPid = $managedRedisPid -and ($conn.OwningProcess -eq $managedRedisPid)
-                $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ClowderProjectRoot $ProjectRoot)
-                if (-not $isClowderOwned) {
-                    Write-Warn "Skipping non-Clowder Redis listener on port $RedisPort (PID $($conn.OwningProcess))"
+                $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -AgentStudioProjectRoot $ProjectRoot)
+                if (-not $isAgentStudioOwned) {
+                    Write-Warn "Skipping non-Baiyuxi Agent Studio Redis listener on port $RedisPort (PID $($conn.OwningProcess))"
                     continue
                 }
                 $ownedRedisConnections += $conn
             }
             if ($ownedRedisConnections.Count -eq 0) {
-                Write-Warn "Redis (port $RedisPort) - no Clowder-owned listener found"
+                Write-Warn "Redis (port $RedisPort) - no Baiyuxi Agent Studio-owned listener found"
             } else {
                 $shutdownUrl = if ($configuredRedisUrl) { $configuredRedisUrl } else { "redis://localhost:$RedisPort" }
                 if (Test-RedisReachable -RedisUrl $shutdownUrl) {

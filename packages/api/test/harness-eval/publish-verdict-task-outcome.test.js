@@ -20,8 +20,8 @@ function seedRegistryAndDirs() {
     `domainId: eval:task-outcome
 displayName: Task Outcome Eval
 systemThreadId: thread_eval_task_outcome
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus-47"
   model: claude-opus-4-7
 frequency: daily
@@ -33,7 +33,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F192
-  ownerCatId: opus
+  ownerAgentId: opus
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -48,7 +48,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
   baseMs = Date.now();
   const store = new TaskOutcomeEpisodeStore(taskOutcomeDbPath);
   const ep = store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId: 'thread-task',
     participants: ['gpt52'],
   });
@@ -58,12 +58,13 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
       type: 'proposal_reject',
       proposalId: 'prop-1',
       proposalType: 'thread',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       threadId: 'thread-task',
       timestamp: new Date(baseMs + 1_000).toISOString(),
     },
   });
   store.updateTerminalState(ep.episodeId, 'completed');
+  store.close();
 
   const eventStore = new EventMemoryStore(join(root, 'event-memory.sqlite'));
   await eventStore.initialize();
@@ -71,7 +72,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-task',
       messageId: 'msg-1',
       timestamp: baseMs + 2_000,
@@ -82,6 +83,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
     },
     'you',
   );
+  eventStore.close();
   return { baseMs, episodeId: ep.episodeId, taskOutcomeDbPath };
 }
 
@@ -101,7 +103,7 @@ function buildPacket(overrides = {}) {
     dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'task outcome', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F192', targetOwnerCatId: 'opus', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F192', targetOwnerAgentId: 'opus', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-10T03:00:00.000Z', closureCondition: 'stable' },
     counterarguments: ['none'],
     ...overrides,
@@ -119,7 +121,7 @@ function buildMockGitPublisher(isoName, commitSha, prNumber) {
       );
       await (await opts.stage(iso)).afterPublish?.();
       rmSync(iso, { recursive: true, force: true });
-      return { commitSha, prUrl: `https://github.com/zts212653/clowder-ai/pull/${prNumber}` };
+      return { commitSha, prUrl: `https://github.com/baiyuxi930826/clowder-ai/pull/${prNumber}` };
     },
   };
 }
@@ -143,7 +145,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket(),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -155,7 +157,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
 
     assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
     assert.equal(result.commitSha, 'task-sha-1234');
-    assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9001');
+    assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/clowder-ai/pull/9001');
     assert.equal(result.verdictPath, 'docs/harness-feedback/verdicts/vhp-task-outcome-e2e-test.md');
     assert.equal(result.bundleDir, 'docs/harness-feedback/bundles/vhp-task-outcome-e2e-test');
   });
@@ -176,7 +178,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-configured-db' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -206,7 +208,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-writeback' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -227,6 +229,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       false,
       'written-back episode should no longer appear in needingVerdict',
     );
+    store.close();
   });
 
   it('does not write episode verdicts when publish fails after staging', async () => {
@@ -256,7 +259,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-writeback-publish-fail' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -271,6 +274,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.status, 500);
     assert.equal(result.error, 'git_or_gh_failed');
     assert.equal(store.getEpisode(seeded.episodeId)?.verdict, null);
+    store.close();
   });
 
   it('rejects episode verdict writeback for non-terminal episodes', async () => {
@@ -279,10 +283,11 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     const invalidVerdictId = `vhp-task-outcome-e2e-writeback-invalid-${Math.random().toString(36).slice(2, 8)}`;
     const store = new TaskOutcomeEpisodeStore(customTaskOutcomeDbPath);
     const activeEpisode = store.createEpisode({
-      trigger: 'cat_initiated',
+      trigger: 'agent_initiated',
       threadId: 'thread-task',
       participants: ['gpt52'],
     });
+    store.close();
     const generator = createTaskOutcomeGeneratorAdapter();
     const mockGitPublisher = buildMockGitPublisher('task-outcome-writeback-invalid-iso', 'unreachable', 9004);
 
@@ -296,7 +301,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: invalidVerdictId }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -310,7 +315,9 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.status, 400);
     assert.equal(result.error, 'invalid_episode_verdict_writeback');
     assert.match(result.detail, /terminalState='in_progress'/);
-    assert.equal(store.getEpisode(activeEpisode.episodeId)?.verdict, null);
+    const assertionStore = new TaskOutcomeEpisodeStore(customTaskOutcomeDbPath);
+    assert.equal(assertionStore.getEpisode(activeEpisode.episodeId)?.verdict, null);
+    assertionStore.close();
   });
 
   it('rejects episode verdict writeback for episodes outside the selected window', async () => {
@@ -330,7 +337,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: invalidVerdictId }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -346,5 +353,6 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.error, 'invalid_episode_verdict_writeback');
     assert.match(result.detail, /is not in the selected task-outcome window/);
     assert.equal(store.getEpisode(seeded.episodeId)?.verdict, null);
+    store.close();
   });
 });

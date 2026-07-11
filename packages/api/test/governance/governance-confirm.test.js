@@ -8,22 +8,22 @@ import { GovernanceBootstrapService } from '../../dist/config/governance/governa
 import { GOVERNANCE_PACK_VERSION, MANAGED_BLOCK_START } from '../../dist/config/governance/governance-pack.js';
 
 describe('governance confirm flow', () => {
-  let catCafeRoot;
+  let agentStudioRoot;
   let externalProject;
 
   beforeEach(async () => {
-    catCafeRoot = await mkdtemp(join(tmpdir(), 'cat-cafe-root-'));
+    agentStudioRoot = await mkdtemp(join(tmpdir(), 'agent-studio-root-'));
     externalProject = await mkdtemp(join(tmpdir(), 'external-project-'));
-    await mkdir(join(catCafeRoot, 'cat-cafe-skills'), { recursive: true });
+    await mkdir(join(agentStudioRoot, 'agent-studio-skills'), { recursive: true });
   });
 
   afterEach(async () => {
-    await rm(catCafeRoot, { recursive: true, force: true });
+    await rm(agentStudioRoot, { recursive: true, force: true });
     await rm(externalProject, { recursive: true, force: true });
   });
 
   it('confirm triggers bootstrap and registers project', async () => {
-    const service = new GovernanceBootstrapService(catCafeRoot);
+    const service = new GovernanceBootstrapService(agentStudioRoot);
     const report = await service.bootstrap(externalProject, { dryRun: false });
 
     assert.ok(report.actions.length > 0);
@@ -42,7 +42,7 @@ describe('governance confirm flow', () => {
   });
 
   it('confirm is idempotent — second confirm does not break', async () => {
-    const service = new GovernanceBootstrapService(catCafeRoot);
+    const service = new GovernanceBootstrapService(agentStudioRoot);
     await service.bootstrap(externalProject, { dryRun: false });
     const report2 = await service.bootstrap(externalProject, { dryRun: false });
 
@@ -51,7 +51,7 @@ describe('governance confirm flow', () => {
   });
 
   it('health shows healthy after confirm', async () => {
-    const service = new GovernanceBootstrapService(catCafeRoot);
+    const service = new GovernanceBootstrapService(agentStudioRoot);
     await service.bootstrap(externalProject, { dryRun: false });
 
     const registry = service.getRegistry();

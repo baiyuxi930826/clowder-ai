@@ -5,7 +5,7 @@
  * of select configuration keys without server restart.
  */
 
-import { clearBudgetCache } from './cat-budgets.js';
+import { clearBudgetCache } from './agent-budgets.js';
 import { configEventBus, createChangeSetId } from './config-event-bus.js';
 
 export type ConfigSnapshotPath = readonly [string, ...string[]];
@@ -25,13 +25,13 @@ const CONFIG_KEY_DEFINITIONS: Record<string, ConfigKeyDefinition> = {
     riskLevel: 'standard',
   },
   'cli.codexSandboxMode': {
-    envKey: 'CAT_CODEX_SANDBOX_MODE',
+    envKey: 'AGENT_CODEX_SANDBOX_MODE',
     snapshotPath: ['cli', 'codexSandboxMode'],
     validate: (value) => ['read-only', 'workspace-write', 'danger-full-access'].includes(value),
     riskLevel: 'high',
   },
   'cli.codexApprovalPolicy': {
-    envKey: 'CAT_CODEX_APPROVAL_POLICY',
+    envKey: 'AGENT_CODEX_APPROVAL_POLICY',
     snapshotPath: ['cli', 'codexApprovalPolicy'],
     validate: (value) => ['untrusted', 'on-failure', 'on-request', 'never'].includes(value),
     riskLevel: 'high',
@@ -43,7 +43,7 @@ const CONFIG_KEY_DEFINITIONS: Record<string, ConfigKeyDefinition> = {
     riskLevel: 'standard',
   },
   'codex.execution.model': {
-    envKey: 'CAT_CODEX_EXEC_MODEL',
+    envKey: 'AGENT_CODEX_EXEC_MODEL',
     snapshotPath: ['codexExecution', 'model'],
     validate: (value) => value.trim().length > 0,
     riskLevel: 'high',
@@ -55,7 +55,7 @@ const CONFIG_KEY_DEFINITIONS: Record<string, ConfigKeyDefinition> = {
     riskLevel: 'high',
   },
   'codex.execution.passModelArg': {
-    envKey: 'CAT_CODEX_PASS_MODEL_ARG',
+    envKey: 'AGENT_CODEX_PASS_MODEL_ARG',
     snapshotPath: ['codexExecution', 'passModelArg'],
     validate: (value) => ['true', 'false'].includes(value),
     riskLevel: 'high',

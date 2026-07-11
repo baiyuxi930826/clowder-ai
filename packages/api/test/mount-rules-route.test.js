@@ -4,7 +4,7 @@ import { lstat, mkdir, mkdtemp, readFile, readlink, realpath, rm, symlink, write
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import Fastify from 'fastify';
 import {
   readCapabilitiesConfig,
@@ -16,7 +16,7 @@ import { mountRulesRoutes } from '../dist/routes/mount-rules.js';
 import { mountSkillSymlinks } from '../dist/skills/skill-manage.js';
 import { syncAll } from '../dist/skills/skill-sync-all.js';
 import { syncProject } from '../dist/skills/skill-sync-engine.js';
-import { resolveCatCafeSkillsSource } from '../dist/utils/skill-source.js';
+import { resolveAgentStudioSkillsSource } from '../dist/utils/skill-source.js';
 
 function resolveRepoRoot() {
   return execFileSync('git', ['rev-parse', '--show-toplevel'], {
@@ -59,7 +59,7 @@ function sleep(ms) {
 }
 
 async function resolveRepoSkillsDir() {
-  return resolveCatCafeSkillsSource();
+  return resolveAgentStudioSkillsSource();
 }
 
 function expectedSymlinkTarget(linkPath, sourcePath) {
@@ -421,7 +421,7 @@ describe('Mount Rules Route (F228)', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
       ],
@@ -490,7 +490,7 @@ describe('Mount Rules Route (F228)', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude', 'codex'],
         },
       ],
@@ -517,7 +517,7 @@ describe('Mount Rules Route (F228)', () => {
         resolve(join(skillsSource, skillName)),
         'remaining provider should stay mounted',
       );
-      const persisted = JSON.parse(await readFile(join(canonicalProjectDir, '.cat-cafe/capabilities.json'), 'utf-8'));
+      const persisted = JSON.parse(await readFile(join(canonicalProjectDir, '.agent-studio/capabilities.json'), 'utf-8'));
       const cap = persisted.capabilities.find((entry) => entry.id === skillName);
       assert.deepEqual(cap.mountPaths, ['claude']);
       assert.equal(cap.enabled, true);
@@ -556,9 +556,9 @@ describe('Mount Rules Route (F228)', () => {
       },
     };
 
-    await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
+    await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
     await writeFile(
-      join(mainDir, '.cat-cafe/governance-registry.json'),
+      join(mainDir, '.agent-studio/governance-registry.json'),
       `${JSON.stringify(
         {
           entries: [
@@ -573,15 +573,15 @@ describe('Mount Rules Route (F228)', () => {
     );
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['codex'] }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['codex'] }],
     });
     await writeCapabilitiesConfig(inheritedProjectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['codex'] }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['codex'] }],
     });
     await writeCapabilitiesConfig(ownRulesProjectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['codex'] }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['codex'] }],
     });
     await writeMountRules(ownRulesProjectDir, previousRules);
     await writeMountRules(legacyOwnRulesProjectDir, previousRules);
@@ -624,8 +624,8 @@ describe('Mount Rules Route (F228)', () => {
   it('syncAll silently skips stale registry entries without treating them as propagation failures', async () => {
     const mainDir = await mkdtemp(join(tmpdir(), 'mount-rules-route-stale-main-'));
     const stalePath = join(tmpdir(), 'mount-rules-route-stale-deleted-does-not-exist-xyz');
-    await mkdir(join(mainDir, '.cat-cafe'), { recursive: true });
-    const registryFile = join(mainDir, '.cat-cafe/governance-registry.json');
+    await mkdir(join(mainDir, '.agent-studio'), { recursive: true });
+    const registryFile = join(mainDir, '.agent-studio/governance-registry.json');
     await writeFile(
       registryFile,
       `${JSON.stringify({ entries: [{ projectPath: stalePath, packVersion: 'test', syncedAt: new Date().toISOString() }] }, null, 2)}\n`,
@@ -810,7 +810,7 @@ describe('Mount Rules Route (F228)', () => {
         url: '/api/mount-rules',
         headers: {
           'x-test-session-user': OWNER_ID,
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
           host: 'localhost:3003',
         },
         payload: { projectPath: projectDir, rules: newRules },
@@ -854,7 +854,7 @@ describe('Mount Rules Route (F228)', () => {
       });
 
       assert.equal(res.statusCode, 200);
-      assert.equal(await exists(join(projectDir, '.cat-cafe/capabilities.json')), true);
+      assert.equal(await exists(join(projectDir, '.agent-studio/capabilities.json')), true);
     } finally {
       if (prevOwner === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
       else process.env.DEFAULT_OWNER_USER_ID = prevOwner;
@@ -892,7 +892,7 @@ describe('Mount Rules Route (F228)', () => {
     // Write capabilities.json with an enabled plugin skill
     await writeCapabilitiesConfig(canonicalProjectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId }],
     });
 
     // Pre-mount the plugin skill under old provider (.claude/skills)
@@ -972,7 +972,7 @@ describe('Mount Rules Route (F228)', () => {
     );
     await writeCapabilitiesConfig(canonicalProjectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId }],
     });
 
     const oldClaudeLink = join(canonicalProjectDir, '.claude/skills', skillName);
@@ -1061,12 +1061,12 @@ describe('Mount Rules Route (F228)', () => {
   it('syncProject ignores config entries with path-traversal skill ids', async () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'mount-rules-invalid-id-'));
     const canonicalDir = await realpath(projectDir);
-    const skillsSource = await resolveCatCafeSkillsSource();
+    const skillsSource = await resolveAgentStudioSkillsSource();
 
     // Seed capabilities.json with a path-traversal cap.id
     await writeCapabilitiesConfig(canonicalDir, {
       version: 2,
-      capabilities: [{ id: '../../traversal-target', type: 'skill', source: 'cat-cafe', enabled: true }],
+      capabilities: [{ id: '../../traversal-target', type: 'skill', source: 'agent-studio', enabled: true }],
     });
 
     const rules = { ...DEFAULT_MOUNT_RULES };
@@ -1088,7 +1088,7 @@ describe('Mount Rules Route (F228)', () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'mount-symlink-dir-'));
     const canonicalDir = await realpath(projectDir);
     const outsideDir = await mkdtemp(join(tmpdir(), 'mount-outside-'));
-    const skillsSource = await resolveCatCafeSkillsSource();
+    const skillsSource = await resolveAgentStudioSkillsSource();
 
     // Make .claude/skills a symlink pointing outside the project
     await mkdir(join(canonicalDir, '.claude'), { recursive: true });
@@ -1120,7 +1120,7 @@ describe('Mount Rules Route (F228)', () => {
   it('syncProject does not freeze inherited global mountPaths into project config', async () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'mount-global-cascade-'));
     const canonicalDir = await realpath(projectDir);
-    const skillsSource = await resolveCatCafeSkillsSource();
+    const skillsSource = await resolveAgentStudioSkillsSource();
     const rules = { ...DEFAULT_MOUNT_RULES };
 
     try {
@@ -1135,7 +1135,7 @@ describe('Mount Rules Route (F228)', () => {
       // Project config must NOT have frozen mountPaths=['claude'] for tdd
       const config1 = await readCapabilitiesConfig(canonicalDir);
       const tddCap1 = config1?.capabilities.find(
-        (c) => c.id === 'tdd' && c.type === 'skill' && c.source === 'cat-cafe' && !c.pluginId,
+        (c) => c.id === 'tdd' && c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId,
       );
       assert.ok(
         !tddCap1?.mountPaths?.includes('claude'),
@@ -1173,7 +1173,7 @@ describe('Mount Rules Route (F228)', () => {
     await symlink(expectedSymlinkTarget(claudeLink, join(skillsSource, skillName)), claudeLink);
     await writeCapabilitiesConfig(canonicalProjectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
 
     const previousRules = {

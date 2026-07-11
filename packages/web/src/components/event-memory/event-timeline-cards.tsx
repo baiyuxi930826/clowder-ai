@@ -1,7 +1,7 @@
-import type { StoredEventMemory } from '@cat-cafe/shared';
+import type { StoredEventMemory } from '@agent-studio/shared';
 // biome-ignore lint/correctness/noUnusedImports: React needed for JSX in vitest env
 import React from 'react';
-import { CONF, catHue, TRIGGER_LABEL, timeAgo } from './event-timeline-format';
+import { CONF, agentHue, TRIGGER_LABEL, timeAgo } from './event-timeline-format';
 
 /**
  * F227 PR-2 — EventTimeline presentational pieces (card, spine row, filter chip).
@@ -47,36 +47,36 @@ export function EventCard({
       type="button"
       data-testid="event-card"
       onClick={() => onTeleport(event.threadId, event.messageId)}
-      className={`group block w-full text-left rounded-xl border border-cafe-subtle shadow-sm transition-colors hover:border-cafe-accent ${
+      className={`group block w-full text-left rounded-xl border border-studio-subtle shadow-sm transition-colors hover:border-studio-accent ${
         isHero ? 'p-3.5' : 'p-3'
       }`}
-      style={{ background: isHero ? 'var(--accent-50)' : 'var(--cafe-surface-elevated)' }}
+      style={{ background: isHero ? 'var(--accent-50)' : 'var(--studio-surface-elevated)' }}
     >
       <div className="flex items-center gap-1.5 mb-1.5">
         <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${conf.badge}`}>{event.type}</span>
-        <span className="text-micro text-cafe-muted">
+        <span className="text-micro text-studio-muted">
           {TRIGGER_LABEL[event.trigger] ?? event.trigger} · {conf.label}
         </span>
-        <span className="ml-auto text-micro text-cafe-muted whitespace-nowrap">{timeAgo(event.timestamp)}</span>
+        <span className="ml-auto text-micro text-studio-muted whitespace-nowrap">{timeAgo(event.timestamp)}</span>
       </div>
       <blockquote
-        className={`border-l-2 border-cafe-border bg-cafe-surface-sunken rounded-r-md px-2.5 py-1.5 text-cafe-black ${
+        className={`border-l-2 border-studio-border bg-studio-surface-sunken rounded-r-md px-2.5 py-1.5 text-studio-black ${
           isHero ? 'text-sm' : 'text-xs line-clamp-1 group-hover:line-clamp-none'
         }`}
       >
         {event.summary}
       </blockquote>
       <div className="flex items-center gap-2 mt-2">
-        <span className="flex items-center gap-1.5 text-micro text-cafe-secondary">
+        <span className="flex items-center gap-1.5 text-micro text-studio-secondary">
           <span
             className="grid h-[18px] w-[18px] place-items-center rounded-full text-micro font-bold text-white"
-            style={{ background: `oklch(0.6 0.13 ${catHue(event.cat)})` }}
+            style={{ background: `oklch(0.6 0.13 ${agentHue(event.agent)})` }}
           >
-            {event.cat.slice(0, 1).toUpperCase()}
+            {event.agent.slice(0, 1).toUpperCase()}
           </span>
-          拉闸 <b className="text-cafe-black font-semibold">{event.cat}</b>
+          拉闸 <b className="text-studio-black font-semibold">{event.agent}</b>
         </span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-lg border border-cafe-accent/30 bg-cafe-accent/10 px-2 py-1 text-micro font-semibold text-cafe-accent group-hover:bg-cafe-accent/20">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-lg border border-studio-accent/30 bg-studio-accent/10 px-2 py-1 text-micro font-semibold text-studio-accent group-hover:bg-studio-accent/20">
           <TeleportIcon /> 跳转
         </span>
       </div>
@@ -99,7 +99,7 @@ export function TimelineRow({
     <div className="relative pl-9">
       <span
         className={`absolute left-[18px] top-3 rounded-full border-[3px] z-10 ${conf.node} ${conf.size}`}
-        style={{ borderColor: 'var(--cafe-surface)' }}
+        style={{ borderColor: 'var(--studio-surface)' }}
         aria-hidden="true"
       />
       <EventCard event={event} variant={variant} onTeleport={onTeleport} />
@@ -124,13 +124,13 @@ export function Chip({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
         active
-          ? 'bg-cafe-accent/15 text-cafe-accent border border-cafe-accent/30'
-          : 'bg-cafe-surface-sunken text-cafe-secondary border border-transparent hover:bg-cafe-accent/5'
+          ? 'bg-studio-accent/15 text-studio-accent border border-studio-accent/30'
+          : 'bg-studio-surface-sunken text-studio-secondary border border-transparent hover:bg-studio-accent/5'
       }`}
     >
       {label}
       <span
-        className={`rounded-full px-1.5 text-micro font-bold ${active ? 'text-cafe-accent' : 'text-cafe-muted'}`}
+        className={`rounded-full px-1.5 text-micro font-bold ${active ? 'text-studio-accent' : 'text-studio-muted'}`}
         style={{ background: 'oklch(0 0 0 / 0.06)' }}
       >
         {count}
@@ -156,7 +156,7 @@ export function LoadMoreButton({
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="w-full rounded-lg border border-cafe-subtle bg-cafe-surface-elevated px-3 py-2 text-xs font-medium text-cafe-secondary transition-colors hover:border-cafe-accent hover:text-cafe-accent disabled:opacity-50"
+        className="w-full rounded-lg border border-studio-subtle bg-studio-surface-elevated px-3 py-2 text-xs font-medium text-studio-secondary transition-colors hover:border-studio-accent hover:text-studio-accent disabled:opacity-50"
       >
         {loading ? '加载中…' : '加载更多拉闸事件'}
       </button>

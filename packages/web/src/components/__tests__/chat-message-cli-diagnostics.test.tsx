@@ -1,8 +1,8 @@
-import type { CliDiagnostics } from '@cat-cafe/shared';
+import type { CliDiagnostics } from '@agent-studio/shared';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { primeCoCreatorConfigCache, resetCoCreatorConfigCacheForTest } from '@/hooks/useCoCreatorConfig';
 import type { ChatMessage as ChatMessageType } from '@/stores/chatStore';
 
@@ -39,8 +39,8 @@ vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/ConnectorBubble', () => ({ ConnectorBubble: () => null }));
 vi.mock('@/components/EvidencePanel', () => ({ EvidencePanel: () => null }));
@@ -53,20 +53,20 @@ vi.mock('@/components/rich/RichBlocks', () => ({ RichBlocks: () => null }));
 vi.mock('@/components/TtsPlayButton', () => ({ TtsPlayButton: () => null }));
 // Important: real CliDiagnosticsPanel so the data-testid attaches.
 
-const opusCat = (): CatData =>
+const opusAgent = (): AgentData =>
   ({
     id: 'opus',
-    displayName: '布偶猫',
-    breedId: 'ragdoll',
+    displayName: 'Ethan（任务主控与实现）',
+    roleId: 'lead-architect',
     color: { primary: '#FFD700', secondary: '#FFF8DC' },
-  }) as unknown as CatData;
+  }) as unknown as AgentData;
 
 function makeErrorMessage(extra: ChatMessageType['extra'] = {}): ChatMessageType {
   return {
     id: 'msg-err',
     type: 'system',
     variant: 'error',
-    catId: 'opus',
+    agentId: 'opus',
     content: 'Error: CLI 异常退出 (code: 1)',
     timestamp: Date.now(),
     extra,
@@ -78,7 +78,7 @@ function makeSystemInfoMessage(extra: ChatMessageType['extra'] = {}): ChatMessag
     id: 'msg-sys',
     type: 'system',
     variant: 'info',
-    catId: 'opus',
+    agentId: 'opus',
     content: 'OpenCode CLI 完成但无文字输出（见 cliDiagnostics 详情）',
     timestamp: Date.now(),
     extra,
@@ -90,7 +90,7 @@ describe('F212 Phase B — ChatMessage routes cliDiagnostics to folded panel', (
   let root: Root;
   let ChatMessage: React.FC<{
     message: ChatMessageType;
-    getCatById: (id: string) => CatData | undefined;
+    getAgentById: (id: string) => AgentData | undefined;
     hideDiagnosticsPanel?: boolean;
     dedupCount?: number;
   }>;
@@ -132,7 +132,7 @@ describe('F212 Phase B — ChatMessage routes cliDiagnostics to folded panel', (
       root.render(
         React.createElement(ChatMessage, {
           message,
-          getCatById: (id: string) => (id === 'opus' ? opusCat() : undefined),
+          getAgentById: (id: string) => (id === 'opus' ? opusAgent() : undefined),
         }),
       );
     });
@@ -273,7 +273,7 @@ describe('F212 Phase B — ChatMessage routes cliDiagnostics to folded panel', (
       root.render(
         React.createElement(ChatMessage, {
           message,
-          getCatById: (id: string) => (id === 'opus' ? opusCat() : undefined),
+          getAgentById: (id: string) => (id === 'opus' ? opusAgent() : undefined),
           hideDiagnosticsPanel: hide,
         }),
       );

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeWorkStats, parseGitLog } from '../../dist/domains/leaderboard/work-stats.js';
 
-const CAT_NAMES = { opus: '布偶猫', codex: '缅因猫', gemini: '暹罗猫', owner: 'co-creator' };
+const CAT_NAMES = { opus: 'Lead Architect', codex: 'Code Reviewer', gemini: 'Frontend Designer', owner: 'co-creator' };
 
 describe('parseGitLog', () => {
   it('parses pipe-delimited git log lines', () => {
@@ -57,23 +57,23 @@ describe('computeWorkStats', () => {
     'you@local': 'owner',
   };
 
-  it('counts total commits per cat', () => {
+  it('counts total commits per agent', () => {
     const result = computeWorkStats(entries, authorMap, CAT_NAMES);
-    assert.equal(result.commits[0].catId, 'opus');
+    assert.equal(result.commits[0].agentId, 'opus');
     assert.equal(result.commits[0].count, 2);
     assert.equal(result.commits[0].rank, 1);
   });
 
   it('identifies bug fixes from commit messages', () => {
     const result = computeWorkStats(entries, authorMap, CAT_NAMES);
-    const opusBugs = result.bugFixes.find((c) => c.catId === 'opus');
+    const opusBugs = result.bugFixes.find((c) => c.agentId === 'opus');
     assert.ok(opusBugs);
     assert.equal(opusBugs.count, 1); // "fix: resolve bug"
   });
 
   it('identifies reviews from commit messages', () => {
     const result = computeWorkStats(entries, authorMap, CAT_NAMES);
-    const codexReviews = result.reviews.find((c) => c.catId === 'codex');
+    const codexReviews = result.reviews.find((c) => c.agentId === 'codex');
     assert.ok(codexReviews);
     assert.equal(codexReviews.count, 1); // "review: F070"
   });

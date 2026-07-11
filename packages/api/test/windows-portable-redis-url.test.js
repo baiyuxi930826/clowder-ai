@@ -145,8 +145,8 @@ test('Windows installer persists Redis env changes after generating .env without
   assert.doesNotMatch(installScript, /Write-Step "Step \d+\/\d+ - Auth config"/, 'must not restore auth config step');
 });
 
-test('Windows installer keeps portable Redis inside the project .cat-cafe directory', () => {
-  assert.match(helpersScript, /Join-Path \$ProjectRoot "\.cat-cafe\\redis\\windows"/);
+test('Windows installer keeps portable Redis inside the project .agent-studio directory', () => {
+  assert.match(helpersScript, /Join-Path \$ProjectRoot "\.agent-studio\\redis\\windows"/);
   assert.match(helpersScript, /ArchiveDir = Join-Path \$[A-Za-z]+ "archives"/);
   assert.match(helpersScript, /Data = Join-Path \$[A-Za-z]+ "data"/);
   assert.match(helpersScript, /Logs = Join-Path \$[A-Za-z]+ "logs"/);
@@ -154,8 +154,8 @@ test('Windows installer keeps portable Redis inside the project .cat-cafe direct
 });
 
 test('Windows installer allows explicit Redis release API and archive URL overrides', () => {
-  assert.match(helpersScript, /\$redisReleaseApi = if \(\$env:CAT_CAFE_WINDOWS_REDIS_RELEASE_API\)/);
-  assert.match(helpersScript, /\$redisDownloadUrl = if \(\$env:CAT_CAFE_WINDOWS_REDIS_DOWNLOAD_URL\)/);
+  assert.match(helpersScript, /\$redisReleaseApi = if \(\$env:AGENT_STUDIO_WINDOWS_REDIS_RELEASE_API\)/);
+  assert.match(helpersScript, /\$redisDownloadUrl = if \(\$env:AGENT_STUDIO_WINDOWS_REDIS_DOWNLOAD_URL\)/);
   assert.match(helpersScript, /Invoke-RestMethod -Uri \$redisReleaseApi -Headers \$headers/);
   assert.match(helpersScript, /if \(\$redisDownloadUrl\) \{/);
   assert.match(

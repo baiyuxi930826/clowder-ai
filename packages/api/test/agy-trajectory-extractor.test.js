@@ -12,10 +12,10 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
 const { parseAgyStepFinalText, extractAgyFinalTextFromSteps, readAgyTrajectorySteps } = await import(
-  '../dist/domains/cats/services/agents/providers/agy-trajectory-extractor.js'
+  '../dist/domains/agents/services/agents/providers/agy-trajectory-extractor.js'
 );
 const { classifyAntigravityCliPlainText } = await import(
-  '../dist/domains/cats/services/agents/providers/antigravity-cli-event-parser.js'
+  '../dist/domains/agents/services/agents/providers/antigravity-cli-event-parser.js'
 );
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -164,7 +164,7 @@ function encodeLengthDelimited(fieldNum, content) {
 
 test('parseAgyStepTools extracts normal tool call', async () => {
   const { parseAgyStepTools } = await import(
-    '../dist/domains/cats/services/agents/providers/agy-trajectory-extractor.js'
+    '../dist/domains/agents/services/agents/providers/agy-trajectory-extractor.js'
   );
   // 拼接：[toolName, toolCallId, argumentsJson] 包裹在顶级 field 5 里面
   const innerBuf = Buffer.concat([
@@ -182,7 +182,7 @@ test('parseAgyStepTools extracts normal tool call', async () => {
 
 test('parseAgyStepTools extracts runCommand', async () => {
   const { parseAgyStepTools } = await import(
-    '../dist/domains/cats/services/agents/providers/agy-trajectory-extractor.js'
+    '../dist/domains/agents/services/agents/providers/agy-trajectory-extractor.js'
   );
   const runCommandBuf = Buffer.concat([encodeLengthDelimited(2, '/workspace'), encodeLengthDelimited(23, 'pnpm test')]);
   const buf = encodeLengthDelimited(28, runCommandBuf);
@@ -195,7 +195,7 @@ test('parseAgyStepTools extracts runCommand', async () => {
 
 test('parseAgyStepTools extracts toolResultOutput from large non-json string', async () => {
   const { parseAgyStepTools } = await import(
-    '../dist/domains/cats/services/agents/providers/agy-trajectory-extractor.js'
+    '../dist/domains/agents/services/agents/providers/agy-trajectory-extractor.js'
   );
   // 拼接：[toolName, toolCallId] 包裹在顶级 field 5 中，另外 [toolResultOutput] 包裹在顶级 field 14.4 中
   const metadataInner = Buffer.concat([
@@ -216,7 +216,7 @@ test('parseAgyStepTools extracts toolResultOutput from large non-json string', a
 
 test('parseAgyStepTools extracts real tool data from binary fixtures', async () => {
   const { parseAgyStepTools } = await import(
-    '../dist/domains/cats/services/agents/providers/agy-trajectory-extractor.js'
+    '../dist/domains/agents/services/agents/providers/agy-trajectory-extractor.js'
   );
 
   // 1. 测试 Step 350 (replace_file_content 调用)

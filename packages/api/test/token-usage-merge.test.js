@@ -1,13 +1,13 @@
 /**
  * F8 P2-2 regression: mergeTokenUsage should accumulate, not overwrite.
- * When the same catId appears twice in an A2A chain (opus→codex→opus),
+ * When the same agentId appears twice in an A2A chain (opus→codex→opus),
  * the second opus usage must add to the first, not replace it.
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { mergeTokenUsage } = await import('../dist/domains/cats/services/types.js');
+const { mergeTokenUsage } = await import('../dist/domains/agents/services/types.js');
 
 describe('F8: mergeTokenUsage', () => {
   it('returns incoming usage when existing is undefined', () => {

@@ -88,6 +88,10 @@ test('PLATFORM variable is set correctly in source-only mode', () => {
   const output = runSourceOnlySnippet(`
 printf '%s' "$PLATFORM"
 `);
+  if (process.platform === 'win32') {
+    assert.match(output, /^(MINGW|MSYS|CYGWIN)/);
+    return;
+  }
   const expected = process.platform === 'darwin' ? 'Darwin' : 'Linux';
   assert.equal(output, expected);
 });
@@ -276,7 +280,7 @@ test('darwin brew shellenv persisted to login profile after recovery', () => {
   );
   assert.match(
     installScriptText,
-    /brew.*shellenv.*Homebrew.*added by Clowder AI/,
+    /brew.*shellenv.*Homebrew.*added by Baiyuxi Agent Studio/,
     'must persist brew shellenv eval line with attribution comment',
   );
 });

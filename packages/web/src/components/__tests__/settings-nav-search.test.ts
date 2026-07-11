@@ -95,7 +95,7 @@ describe('SettingsNav search filtering', () => {
     expect(buttons[0].textContent).toContain('规则与 SOP');
   });
 
-  it('filters concierge keywords to the 前台猫 section', () => {
+  it('filters concierge keywords to the 前台 Agent section', () => {
     act(() => {
       root.render(
         React.createElement(SettingsNav, { activeSection: 'members', onSelect: vi.fn(), searchQuery: '悬浮球' }),
@@ -103,7 +103,7 @@ describe('SettingsNav search filtering', () => {
     });
     const buttons = Array.from(container.querySelectorAll('[data-active]'));
     expect(buttons).toHaveLength(1);
-    expect(buttons[0].textContent).toContain('前台猫');
+    expect(buttons[0].textContent).toContain('前台 Agent');
   });
 
   it('shows empty message when no match', () => {

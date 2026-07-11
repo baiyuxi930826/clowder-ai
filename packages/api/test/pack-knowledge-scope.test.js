@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
 const FIXTURES = join(import.meta.dirname, '__fixtures__');
-const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-cats');
+const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-agents');
 
 // ─── Evidence store with temp SQLite file ────────────────────────────
 
@@ -20,6 +20,7 @@ async function createTestStore() {
 
   const { SqliteEvidenceStore } = await import('../dist/domains/memory/SqliteEvidenceStore.js');
   const store = new SqliteEvidenceStore(dbPath);
+  stores.push(store);
   await store.initialize();
   return { store };
 }
@@ -27,6 +28,7 @@ async function createTestStore() {
 // ─── Temp directory management ───────────────────────────────────────
 
 const tmpDirs = [];
+const stores = [];
 
 async function createTmpDir() {
   const dir = await mkdtemp(join(tmpdir(), 'pack-knowledge-'));
@@ -35,6 +37,11 @@ async function createTmpDir() {
 }
 
 afterEach(async () => {
+  for (const store of stores) {
+    store.close?.();
+  }
+  stores.length = 0;
+
   for (const dir of tmpDirs) {
     await rm(dir, { recursive: true, force: true });
   }
@@ -50,15 +57,15 @@ describe('PackKnowledgeScope', () => {
     const scope = new PackKnowledgeScope(store);
 
     const knowledgeDir = join(VALID_PACK, 'knowledge');
-    const count = await scope.registerKnowledge('quant-cats', knowledgeDir);
+    const count = await scope.registerKnowledge('quant-agents', knowledgeDir);
 
     assert.ok(count > 0, 'Should register at least one knowledge file');
 
     // Verify the item was stored with pack_id
-    const item = await store.getByAnchor('pack:quant-cats:finance-basics');
+    const item = await store.getByAnchor('pack:quant-agents:finance-basics');
     assert.ok(item, 'Should find registered knowledge item');
     assert.equal(item.kind, 'pack-knowledge');
-    assert.equal(item.packId, 'quant-cats');
+    assert.equal(item.packId, 'quant-agents');
     assert.ok(item.title.length > 0, 'Should have a title');
   });
 
@@ -69,7 +76,7 @@ describe('PackKnowledgeScope', () => {
 
     // Register pack knowledge
     const knowledgeDir = join(VALID_PACK, 'knowledge');
-    await scope.registerKnowledge('quant-cats', knowledgeDir);
+    await scope.registerKnowledge('quant-agents', knowledgeDir);
 
     // Register a regular evidence item
     await store.upsert([
@@ -105,7 +112,7 @@ describe('PackKnowledgeScope', () => {
     const scope = new PackKnowledgeScope(store);
 
     const knowledgeDir = join(VALID_PACK, 'knowledge');
-    await scope.registerKnowledge('quant-cats', knowledgeDir);
+    await scope.registerKnowledge('quant-agents', knowledgeDir);
 
     const results = await store.search('finance', { kind: 'pack-knowledge' });
     assert.ok(results.length > 0, 'Should find pack knowledge');
@@ -114,8 +121,8 @@ describe('PackKnowledgeScope', () => {
       'All results should be pack-knowledge',
     );
     assert.ok(
-      results.every((r) => r.packId === 'quant-cats'),
-      'All results should belong to quant-cats pack',
+      results.every((r) => r.packId === 'quant-agents'),
+      'All results should belong to quant-agents pack',
     );
   });
 
@@ -125,17 +132,17 @@ describe('PackKnowledgeScope', () => {
     const scope = new PackKnowledgeScope(store);
 
     const knowledgeDir = join(VALID_PACK, 'knowledge');
-    await scope.registerKnowledge('quant-cats', knowledgeDir);
+    await scope.registerKnowledge('quant-agents', knowledgeDir);
 
     // Verify item exists
-    const before = await store.getByAnchor('pack:quant-cats:finance-basics');
+    const before = await store.getByAnchor('pack:quant-agents:finance-basics');
     assert.ok(before, 'Should exist before removal');
 
     // Remove
-    await scope.removeKnowledge('quant-cats');
+    await scope.removeKnowledge('quant-agents');
 
     // Verify item is gone
-    const after = await store.getByAnchor('pack:quant-cats:finance-basics');
+    const after = await store.getByAnchor('pack:quant-agents:finance-basics');
     assert.equal(after, null, 'Should be deleted after removal');
   });
 

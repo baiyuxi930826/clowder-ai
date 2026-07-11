@@ -67,7 +67,7 @@ esac
 
 test('redis RDB-first helper omits appenddirname for Redis 6 single-file AOF', () => {
   const helperPath = resolve(process.cwd(), '../../scripts/lib/redis-rdb-first.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-redis6-helper-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-redis6-helper-'));
   const redisDir = join(tempRoot, 'redis-data');
   mkdirSync(redisDir, { recursive: true });
   const { binDir, serverArgsLog } = createFakeRedisBin(tempRoot, {
@@ -83,7 +83,7 @@ test('redis RDB-first helper omits appenddirname for Redis 6 single-file AOF', (
 set -euo pipefail
 source "${helperPath}"
 PATH="${binDir}:$PATH"
-cat_cafe_redis_start_daemon \
+agent_studio_redis_start_daemon \
   --port 6398 \
   --bind 127.0.0.1 \
   --dir "${redisDir}" \
@@ -109,7 +109,7 @@ cat_cafe_redis_start_daemon \
 
 test('redis RDB-first helper keeps appenddirname for Redis 7 multipart AOF', () => {
   const helperPath = resolve(process.cwd(), '../../scripts/lib/redis-rdb-first.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-redis7-helper-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-redis7-helper-'));
   const redisDir = join(tempRoot, 'redis-data');
   mkdirSync(redisDir, { recursive: true });
   const { binDir, serverArgsLog } = createFakeRedisBin(tempRoot);
@@ -123,7 +123,7 @@ test('redis RDB-first helper keeps appenddirname for Redis 7 multipart AOF', () 
 set -euo pipefail
 source "${helperPath}"
 PATH="${binDir}:$PATH"
-cat_cafe_redis_start_daemon \
+agent_studio_redis_start_daemon \
   --port 6398 \
   --bind 127.0.0.1 \
   --dir "${redisDir}" \

@@ -1,12 +1,12 @@
 /**
- * F140 + clowder-ai#320: ConflictRouter — route merge conflict signals to the correct thread.
+ * F140 + baiyuxi-agent-studio#320: ConflictRouter — route merge conflict signals to the correct thread.
  *
  * #320: Reads from unified TaskStore instead of PrTrackingStore.
  */
-import type { ConnectorSource } from '@cat-cafe/shared';
-import { prSubjectKey } from '@cat-cafe/shared';
+import type { ConnectorSource } from '@agent-studio/shared';
+import { prSubjectKey } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { ConnectorDeliveryDeps } from './deliver-connector-message.js';
 import { deliverConnectorMessage } from './deliver-connector-message.js';
 
@@ -18,7 +18,7 @@ export interface ConflictSignal {
 }
 
 export type ConflictRouteResult =
-  | { kind: 'notified'; threadId: string; catId: string; messageId: string; content: string }
+  | { kind: 'notified'; threadId: string; agentId: string; messageId: string; content: string }
   | { kind: 'deduped'; reason: string }
   | { kind: 'skipped'; reason: string };
 
@@ -71,7 +71,7 @@ export class ConflictRouter {
 
   private async deliver(
     signal: ConflictSignal,
-    task: { id: string; threadId: string; ownerCatId: string | null; userId?: string },
+    task: { id: string; threadId: string; ownerAgentId: string | null; userId?: string },
     fingerprint: string,
   ): Promise<ConflictRouteResult> {
     const { taskStore, log } = this.opts;
@@ -87,7 +87,7 @@ export class ConflictRouter {
     const result = await deliverConnectorMessage(this.opts.deliveryDeps, {
       threadId: task.threadId,
       userId: task.userId ?? '',
-      catId: task.ownerCatId ?? '',
+      agentId: task.ownerAgentId ?? '',
       content,
       source,
     });
@@ -101,12 +101,12 @@ export class ConflictRouter {
       },
     });
 
-    log.info(`[ConflictRouter] CONFLICTING → ${task.ownerCatId} in thread ${task.threadId} (${fingerprint})`);
+    log.info(`[ConflictRouter] CONFLICTING → ${task.ownerAgentId} in thread ${task.threadId} (${fingerprint})`);
 
     return {
       kind: 'notified',
       threadId: task.threadId,
-      catId: task.ownerCatId ?? '',
+      agentId: task.ownerAgentId ?? '',
       messageId: result.messageId,
       content,
     };
@@ -126,8 +126,8 @@ export function buildConflictMessageContent(signal: ConflictSignal): string {
     '\ud83d\udd27 **自动处理**（KD-13: 全自动 + 事后通知）',
     `- 目标: ${signal.repoFullName}#${signal.prNumber}`,
     '- 操作: 在对应 worktree 执行 `git fetch origin main && git rebase origin/main`',
-    '- rebase 成功: push 并通知co-creator已自动解决',
-    '- rebase 冲突: 评估复杂度 → 简单则尝试解决 → 复杂则通知co-creator附冲突文件列表',
+    '- rebase 成功: push 并通知 Baiyuxi 已自动解决',
+    '- rebase 冲突: 评估复杂度 → 简单则尝试解决 → 复杂则通知 Baiyuxi 并附冲突文件列表',
   ];
   return lines.join('\n');
 }

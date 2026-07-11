@@ -4,7 +4,7 @@ import {
   discoverAntigravityLS,
   parsePortsJson,
   parseProcessesJson,
-} from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-ls-discovery.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-ls-discovery.js';
 
 describe('antigravity-ls-discovery', () => {
   const ENV_KEYS = ['ANTIGRAVITY_PORT', 'ANTIGRAVITY_CSRF_TOKEN', 'ANTIGRAVITY_TLS'];

@@ -7,9 +7,9 @@ import {
   isCapacityError,
   isNetworkError,
   transformTrajectorySteps,
-} from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-event-transformer.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-event-transformer.js';
 
-const catId = 'antigravity';
+const agentId = 'antigravity';
 const metadata = { provider: 'antigravity', model: 'gemini-3.1-pro' };
 
 // ── G1: Step Taxonomy ──────────────────────────────────────────────
@@ -113,7 +113,7 @@ describe('G3: transformer handles tool steps', () => {
         toolCall: { toolName: 'search_evidence', input: '{"query":"redis"}' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const toolMsg = msgs.find((m) => m.type === 'tool_use');
     assert.ok(toolMsg, 'should emit tool_use message');
     assert.equal(toolMsg.toolName, 'search_evidence');
@@ -127,7 +127,7 @@ describe('G3: transformer handles tool steps', () => {
         toolResult: { toolName: 'image_gen', success: false, error: 'quota exceeded' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsg = msgs.find((m) => m.type === 'error');
     assert.ok(errMsg, 'should emit error for failed tool');
     assert.match(errMsg.error, /image_gen.*quota exceeded/);
@@ -141,7 +141,7 @@ describe('G3: transformer handles tool steps', () => {
         toolResult: { toolName: 'search_evidence', success: true, output: 'Found 3 results' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const resultMsg = msgs.find((m) => m.type === 'tool_result');
     assert.ok(resultMsg, 'should emit tool_result for success');
     assert.equal(resultMsg.toolName, 'search_evidence');
@@ -153,7 +153,7 @@ describe('G3: transformer handles tool steps', () => {
 describe('G4: activity signals via system_info', () => {
   test('unknown step type without tool data emits nothing (silent skip)', () => {
     const steps = [{ type: 'CORTEX_STEP_TYPE_JETSKI_ACTION', status: 'IN_PROGRESS' }];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'unknown step without tool data should be silently skipped');
   });
 
@@ -165,7 +165,7 @@ describe('G4: activity signals via system_info', () => {
         toolCall: { toolName: 'web_search', input: '{}' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const sysMsg = msgs.find((m) => m.type === 'system_info');
     assert.ok(sysMsg, 'should emit system_info for tool call');
     const content = JSON.parse(sysMsg.content);
@@ -189,7 +189,7 @@ describe('G10: model_capacity error classification', () => {
         },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
 
     const warnMsg = msgs.find((m) => m.type === 'provider_signal');
     assert.ok(warnMsg, 'should emit provider_signal warning for capacity error');
@@ -217,7 +217,7 @@ describe('G10: model_capacity error classification', () => {
         errorMessage: { error: { modelErrorMessage: 'Rate limit exceeded for model gemini-3.1-pro' } },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const warnMsg = msgs.find((m) => m.type === 'provider_signal');
     assert.ok(warnMsg, 'should emit provider_signal for rate limit');
     const errMsg = msgs.find((m) => m.type === 'error');
@@ -238,7 +238,7 @@ describe('G10: model_capacity error classification', () => {
         },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const warnMsg = msgs.find((m) => m.type === 'provider_signal');
     assert.ok(warnMsg, 'quota-style capacity error should still emit provider_signal');
     const errMsg = msgs.find((m) => m.type === 'error');
@@ -256,7 +256,7 @@ describe('G10: model_capacity error classification', () => {
         errorMessage: { error: { userErrorMessage: 'The model produced an invalid tool call.' } },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsg = msgs.find((m) => m.type === 'error');
     assert.ok(errMsg);
     assert.equal(errMsg.errorCode, 'upstream_error');
@@ -272,7 +272,7 @@ describe('G10: model_capacity error classification', () => {
         errorMessage: { error: { userErrorMessage: 'The model produced an invalid tool call.' } },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsg = msgs.find((m) => m.type === 'error');
     assert.ok(errMsg);
     assert.equal(errMsg.errorCode, 'upstream_error');
@@ -290,14 +290,14 @@ describe('Transformer regression', () => {
       {
         type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
         status: 'CORTEX_STEP_STATUS_DONE',
-        plannerResponse: { response: 'meow from bengal' },
+        plannerResponse: { response: 'ready from visual-qa' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const textMsgs = msgs.filter((m) => m.type === 'text');
     assert.equal(textMsgs.length, 1);
-    assert.equal(textMsgs[0].content, 'meow from bengal');
-    assert.equal(textMsgs[0].catId, catId);
+    assert.equal(textMsgs[0].content, 'ready from visual-qa');
+    assert.equal(textMsgs[0].agentId, agentId);
   });
 
   test('prefers modifiedResponse over response', () => {
@@ -308,7 +308,7 @@ describe('Transformer regression', () => {
         plannerResponse: { response: 'original', modifiedResponse: 'modified' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const textMsg = msgs.find((m) => m.type === 'text');
     assert.equal(textMsg.content, 'modified');
   });
@@ -318,11 +318,11 @@ describe('Transformer regression', () => {
       {
         type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
         status: 'CORTEX_STEP_STATUS_DONE',
-        catCafeTextMode: 'replace',
+        agentStudioTextMode: 'replace',
         plannerResponse: { modifiedResponse: '第一段。插入一句。第二段。' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const textMsg = msgs.find((m) => m.type === 'text');
     assert.equal(textMsg.content, '第一段。插入一句。第二段。');
     assert.equal(textMsg.textMode, 'replace');
@@ -336,7 +336,7 @@ describe('Transformer regression', () => {
         plannerResponse: { response: 'hello', thinking: 'I should say hello' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.filter((m) => m.type === 'system_info').length, 1);
     const textMsg = msgs.find((m) => m.type === 'text');
     assert.equal(textMsg.content, 'hello');
@@ -350,7 +350,7 @@ describe('Transformer regression', () => {
         errorMessage: { error: { userErrorMessage: 'Agent execution terminated' } },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsgs = msgs.filter((m) => m.type === 'error');
     assert.equal(errMsgs.length, 1);
     assert.equal(errMsgs[0].error, '上游服务异常');
@@ -366,7 +366,7 @@ describe('Transformer regression', () => {
         plannerResponse: { stopReason: 'STOP_REASON_CLIENT_STREAM_ERROR' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsg = msgs.find((m) => m.type === 'error');
     assert.ok(errMsg);
     assert.equal(errMsg.errorCode, 'stream_error');
@@ -385,7 +385,7 @@ describe('Transformer regression', () => {
         errorMessage: { error: { modelErrorMessage: 'INVALID_ARGUMENT (code 400)' } },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errors = msgs.filter((m) => m.type === 'error');
     assert.equal(errors.length, 2);
   });
@@ -402,7 +402,7 @@ describe('F061 Phase 3: error taxonomy', () => {
         plannerResponse: { stopReason: 'STOP_REASON_CLIENT_STREAM_ERROR' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     for (const m of msgs) {
       if (m.error) assert.doesNotMatch(m.error, /STOP_REASON/);
       if (m.content && typeof m.content === 'string') assert.doesNotMatch(m.content, /STOP_REASON/);
@@ -442,7 +442,7 @@ describe('F061 Phase 3: error taxonomy', () => {
         },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const warnMsg = msgs.find((m) => m.type === 'provider_signal');
     assert.ok(warnMsg, 'network errors are transient → should emit provider_signal');
     const errMsg = msgs.find((m) => m.type === 'error');

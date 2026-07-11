@@ -5,12 +5,12 @@
  * POST /api/frustration-issues/:issueId/skip     — user dismisses the auto-issue
  * GET  /api/frustration-issues/pending           — list user's draft issues
  *
- * All routes require user auth via X-Cat-Cafe-User.
+ * All routes require user auth via X-Agent-Studio-User.
  */
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { IFrustrationIssueStore } from '../domains/cats/services/stores/ports/FrustrationIssueStore.js';
+import type { IFrustrationIssueStore } from '../domains/agents/services/stores/ports/FrustrationIssueStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 export interface FrustrationIssueRoutesOptions {

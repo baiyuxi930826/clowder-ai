@@ -1,8 +1,8 @@
-import type { CliDiagnostics, ReplyPreview, SchedulerMessageExtra } from '@cat-cafe/shared';
+import type { CliDiagnostics, ReplyPreview, SchedulerMessageExtra } from '@agent-studio/shared';
 
 // F212 Phase B: re-export so existing web imports (panel + tests) can pull the contract via the
-// canonical chat-types entry point without each consumer reaching into @cat-cafe/shared.
-export type { CliDiagnostics } from '@cat-cafe/shared';
+// canonical chat-types entry point without each consumer reaching into @agent-studio/shared.
+export type { CliDiagnostics } from '@agent-studio/shared';
 
 /** Content block types matching backend MessageContent */
 export interface TextContent {
@@ -128,7 +128,7 @@ export interface RichMediaGalleryBlock {
 }
 
 /** F34: Audio block for TTS playback.
- *  F34-b: `text` = voice message (cat "spoke" it). */
+ *  F34-b: `text` = voice message (agent "spoke" it). */
 export interface RichAudioBlock {
   id: string;
   kind: 'audio';
@@ -153,7 +153,7 @@ export interface InteractiveOption {
   id: string;
   label: string;
   emoji?: string;
-  /** SVG icon name from the café icon set — preferred over emoji */
+  /** SVG icon name from the studio icon set — preferred over emoji */
   icon?: string;
   description?: string;
   level?: number;
@@ -235,7 +235,7 @@ export interface ChatMessage {
   type: 'user' | 'assistant' | 'system' | 'summary' | 'connector';
   /** Visual variant for system messages */
   variant?: 'error' | 'info' | 'tool' | 'evidence' | 'a2a_followup' | 'governance_blocked';
-  catId?: string;
+  agentId?: string;
   content: string;
   /** F97: External connector source. Present when type='connector' */
   source?: ConnectorSourceData;
@@ -243,7 +243,7 @@ export interface ChatMessage {
   toolEvents?: ToolEvent[];
   metadata?: ChatMessageMetadata;
   timestamp: number;
-  /** F098-D: When a queued message was actually dequeued and delivered to a cat */
+  /** F098-D: When a queued message was actually dequeued and delivered to a agent */
   deliveredAt?: number;
   isStreaming?: boolean;
   summary?: {
@@ -261,8 +261,8 @@ export interface ChatMessage {
     /** F081: Stream identity for continuity / hydration reconcile.
      *  F194 Phase Z3: dual id —
      *    - `invocationId` is the parent/chain invocation id (liveness/queue/cancel/A2A scope, legacy)
-     *    - `turnInvocationId` is the per-cat-turn invocation id (bubble identity stable key — required
-     *      for same-parent multi-turn-same-cat bubbles to NOT merge; see砚砚 catch 2026-05-09 17:32)
+     *    - `turnInvocationId` is the per-agent-turn invocation id (bubble identity stable key — required
+     *      for same-parent multi-turn-same-agent bubbles to NOT merge; see砚砚 catch 2026-05-09 17:32)
      *  Frontend `getBubbleInvocationId` prefers `turnInvocationId` (fallback `invocationId` for legacy).
      *  F194 Phase Z11: when projection merges a stream record + a post_message callback into one
      *  canonical bubble (Z8 KD-27), the bubble origin becomes `callback`. ChatMessage then loses the
@@ -279,8 +279,8 @@ export interface ChatMessage {
       cliStdout?: string;
       speechContent?: string;
     };
-    /** F098-C1: Explicit target cats from post_message API */
-    targetCats?: string[];
+    /** F098-C1: Explicit target agents from post_message API */
+    targetAgents?: string[];
     /** #814: True when message originated from an explicit post_message callback (not stream duplicate) */
     isExplicitPost?: boolean;
     /** Scheduler presentation metadata (hidden trigger / ephemeral lifecycle toast) */
@@ -300,15 +300,15 @@ export interface ChatMessage {
     /**
      * F173 a2a-handoff bug fix: marker for system messages that must be
      * timestamp-ordered into the message list (not appended at end).
-     * a2a_handoff: routing pill (for example "缅因猫(codex) → 布偶猫(Opus 4.7)")
+     * a2a_handoff: routing pill (for example "codex → opus")
      * emitted by route-serial,
-     * which can arrive after the next cat's stream bubble due to WebSocket
+     * which can arrive after the next agent's stream bubble due to WebSocket
      * pipeline race; without marker it ends up visually after the bubble it
      * should precede.
      */
     systemKind?: 'a2a_routing' | 'context_briefing';
     /** Machine-readable A2A route metadata. The visible pill text is human-readable; this survives F5. */
-    a2aRouting?: { fromCatId?: string; targetCatId?: string; invocationId?: string };
+    a2aRouting?: { fromAgentId?: string; targetAgentId?: string; invocationId?: string };
   };
   /** F045: Extended thinking content, rendered as collapsible block inside assistant bubble */
   thinking?: string;
@@ -318,11 +318,11 @@ export interface ChatMessage {
   origin?: 'stream' | 'callback' | 'briefing';
   /** F35: Message visibility. undefined/public = visible to all */
   visibility?: 'public' | 'whisper';
-  /** F35: Whisper recipients (cat IDs). Only meaningful when visibility='whisper' */
+  /** F35: Whisper recipients (agent IDs). Only meaningful when visibility='whisper' */
   whisperTo?: string[];
   /** F35: Timestamp when whisper was revealed (made public) */
   revealedAt?: number;
-  /** F057-C2: Whether this message mentions the user (@user / @co-creator) */
+  /** F057-C2: Whether this message mentions the user (@user / @owner) */
   mentionsUser?: boolean;
   /** F121: ID of the message this is replying to */
   replyTo?: string;
@@ -352,14 +352,14 @@ export interface Thread {
   pinnedAt?: number | null;
   favorited?: boolean;
   favoritedAt?: number | null;
-  /** CLI stream visibility mode: play = 💭心里话 hidden cross-cat, debug = 💭心里话 shared cross-cat. 🧠Thinking (extended reasoning) is NEVER shared regardless of mode. */
+  /** CLI stream visibility mode: play = 💭心里话 hidden cross-agent, debug = 💭心里话 shared cross-agent. 🧠Thinking (extended reasoning) is NEVER shared regardless of mode. */
   thinkingMode?: 'debug' | 'play';
   /** UI bubble display override: thinking block expand/collapse. 'global' = follow config hub default. */
   bubbleThinking?: 'global' | 'expanded' | 'collapsed';
   /** UI bubble display override: CLI output block expand/collapse. 'global' = follow config hub default. */
   bubbleCli?: 'global' | 'expanded' | 'collapsed';
-  /** F32-b: Thread-level default cat preference */
-  preferredCats?: string[];
+  /** F32-b: Thread-level default agent preference */
+  preferredAgents?: string[];
   /** F049: workflow phase for mission-control dispatch */
   phase?: 'coding' | 'research' | 'brainstorm';
   /** F049 Phase2: reverse link to source backlog item */
@@ -385,7 +385,7 @@ export interface BootcampStateV1 {
   v: 1;
   phase: string;
   guideStep?: string | null;
-  leadCat?: string;
+  leadAgent?: string;
   selectedTaskId?: string;
   envCheck?: Record<string, { ok: boolean; version?: string; note?: string }>;
   advancedFeatures?: Record<string, 'available' | 'unavailable' | 'skipped'>;
@@ -406,8 +406,8 @@ export interface ConnectorHubStateV1 {
 export type ThreadRoutingScope = 'review' | 'architecture';
 
 export interface ThreadRoutingRule {
-  preferCats?: string[];
-  avoidCats?: string[];
+  preferAgents?: string[];
+  avoidAgents?: string[];
   reason?: string;
   expiresAt?: number;
 }
@@ -428,7 +428,7 @@ export interface ContextHealthData {
   measuredAt: number;
 }
 
-/** F26: Individual task item in a cat's execution plan */
+/** F26: Individual task item in a agent's execution plan */
 export interface TaskProgressItem {
   id: string;
   subject: string;
@@ -436,7 +436,7 @@ export interface TaskProgressItem {
   activeForm?: string;
 }
 
-/** F26: Task progress state for a cat's current invocation */
+/** F26: Task progress state for a agent's current invocation */
 export interface TaskProgressState {
   tasks: TaskProgressItem[];
   lastUpdate: number;
@@ -464,14 +464,14 @@ export interface CompactBoundaryTelemetry {
   preTokens?: number;
 }
 
-export interface CatInvocationInfo {
+export interface AgentInvocationInfo {
   sessionId?: string;
   /** Chain/parent invocation id (legacy SoT, liveness/queue/cancel scope). F194 Phase Z3 keeps
-   *  this for backward compat with hydration code that reads `catInvocations[catId].invocationId`. */
+   *  this for backward compat with hydration code that reads `agentInvocations[agentId].invocationId`. */
   invocationId?: string;
-  /** F194 Phase Z3 (砚砚 R P1-1): per-cat-turn invocation id, used for bubble identity stable key.
+  /** F194 Phase Z3 (砚砚 R P1-1): per-agent-turn invocation id, used for bubble identity stable key.
    *  Stamped into formal/live message `extra.stream.turnInvocationId` so frontend bubble dedup
-   *  uses the turn dimension (prevents same-parent multi-turn-same-cat bubble merge). */
+   *  uses the turn dimension (prevents same-parent multi-turn-same-agent bubble merge). */
   turnInvocationId?: string;
   durationMs?: number;
   startedAt?: number;
@@ -486,7 +486,7 @@ export interface CatInvocationInfo {
   sessionSeq?: number;
   /** F24 Phase B: Whether the session was just sealed (triggers UI indicator) */
   sessionSealed?: boolean;
-  /** F26: Real-time task progress from cat's tool usage */
+  /** F26: Real-time task progress from agent's tool usage */
   taskProgress?: TaskProgressState;
   /** F118 Phase C: Latest liveness warning snapshot */
   livenessWarning?: LivenessWarningSnapshot;
@@ -514,7 +514,7 @@ export interface TimeoutDiagnostics {
   rawArchivePath?: string;
 }
 
-export type CatStatusType =
+export type AgentStatusType =
   | 'spawning'
   | 'pending'
   | 'streaming'
@@ -532,14 +532,14 @@ export interface QueueEntry {
   messageId: string | null;
   mergedMessageIds: string[];
   source: 'user' | 'connector' | 'agent';
-  targetCats: string[];
+  targetAgents: string[];
   intent: string;
   status: 'queued' | 'processing';
   createdAt: number;
   /** F122B: auto-execute without waiting for steer */
   autoExecute?: boolean;
-  /** F122B: which cat initiated this entry (for A2A handoff display) */
-  callerCatId?: string;
+  /** F122B: which agent initiated this entry (for A2A handoff display) */
+  callerAgentId?: string;
   /** F175: dequeue priority */
   priority?: 'urgent' | 'normal';
   /** F175: source category for visual grouping */
@@ -595,17 +595,17 @@ export interface ThreadState {
   /** Whether the thread has an active invocation (broader than isLoading — stays true during A2A chains) */
   hasActiveInvocation: boolean;
   /** F108: Per-invocation slot tracking — key=invocationId, value=slot info */
-  activeInvocations: Record<string, { catId: string; mode: string; startedAt?: number }>;
+  activeInvocations: Record<string, { agentId: string; mode: string; startedAt?: number }>;
   intentMode: 'execute' | 'ideate' | null;
-  targetCats: string[];
-  catStatuses: Record<string, CatStatusType>;
-  /** F198 Phase C AC-C3: daemon detail text per catId, shown in status dot tooltip */
-  catStatusDetails: Record<string, string>;
-  catInvocations: Record<string, CatInvocationInfo>;
+  targetAgents: string[];
+  agentStatuses: Record<string, AgentStatusType>;
+  /** F198 Phase C AC-C3: daemon detail text per agentId, shown in status dot tooltip */
+  agentStatusDetails: Record<string, string>;
+  agentInvocations: Record<string, AgentInvocationInfo>;
   /** F101: Active game in this thread */
   currentGame: GameState | null;
   unreadCount: number;
-  /** F057-C2: Thread has an unread @user mention from a cat */
+  /** F057-C2: Thread has an unread @user mention from a agent */
   hasUserMention: boolean;
   lastActivity: number;
   /** F39: Message queue entries for this thread */
@@ -688,10 +688,10 @@ export const DEFAULT_THREAD_STATE: ThreadState = {
   hasDraft: false,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catStatusDetails: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentStatusDetails: {},
+  agentInvocations: {},
   currentGame: null,
   unreadCount: 0,
   hasUserMention: false,

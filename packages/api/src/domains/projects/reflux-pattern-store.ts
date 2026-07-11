@@ -1,8 +1,8 @@
 /**
  * F076: RefluxPatternStore — in-memory store for methodology experience capture
  */
-import type { CreateRefluxPatternInput, RefluxCategory, RefluxPattern } from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+import type { CreateRefluxPatternInput, RefluxCategory, RefluxPattern } from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export class RefluxPatternStore {
   private readonly patterns = new Map<string, RefluxPattern>();

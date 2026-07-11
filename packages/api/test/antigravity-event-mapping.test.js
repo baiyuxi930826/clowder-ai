@@ -3,9 +3,9 @@ import { describe, test } from 'node:test';
 import {
   classifyStep,
   transformTrajectorySteps,
-} from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-event-transformer.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-event-transformer.js';
 
-const catId = 'antigravity';
+const agentId = 'antigravity';
 const metadata = { provider: 'antigravity', model: 'gemini-3.1-pro' };
 
 // ── Bug-4: Step taxonomy v2 — silent skip + shape-based fallback ──
@@ -86,7 +86,7 @@ describe('classifyStep: native tool types via shape-based fallback', () => {
 describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () => {
   test('USER_INPUT emits no messages', () => {
     const steps = [{ type: 'CORTEX_STEP_TYPE_USER_INPUT', status: 'CORTEX_STEP_STATUS_DONE' }];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'USER_INPUT should produce no output');
   });
 
@@ -94,13 +94,13 @@ describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () =
     const steps = [
       { type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE', status: 'CORTEX_STEP_STATUS_DONE', plannerResponse: {} },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'empty PLANNER_RESPONSE should produce no output');
   });
 
   test('unknown step type without data emits no messages (no JSON leak)', () => {
     const steps = [{ type: 'CORTEX_STEP_TYPE_JETSKI_ACTION', status: 'IN_PROGRESS' }];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'unknown step without data should not leak JSON');
   });
 
@@ -112,7 +112,7 @@ describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () =
         metadata: { operation: 'write', path: 'docs/example.md' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const activity = msgs.find((m) => m.type === 'system_info');
     assert.ok(activity, 'CODE_ACTION should no longer be silently skipped as unknown_activity');
     assert.deepEqual(JSON.parse(activity.content), {
@@ -131,7 +131,7 @@ describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () =
         metadata: { operation: 'write', path: 'docs/example.md' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const error = msgs.find((m) => m.type === 'error');
     assert.ok(error, 'failed CODE_ACTION should not be silently skipped');
     assert.equal(error.errorCode, 'code_action_error');
@@ -150,7 +150,7 @@ describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () =
 
       assert.equal(classifyStep(step), 'tool_error');
 
-      const msgs = transformTrajectorySteps([step], catId, metadata);
+      const msgs = transformTrajectorySteps([step], agentId, metadata);
       const error = msgs.find((m) => m.type === 'error');
       assert.ok(error, 'canceled CODE_ACTION should not be emitted as normal activity');
       assert.equal(error.errorCode, 'code_action_error');
@@ -169,7 +169,7 @@ describe('transformer: USER_INPUT and empty PLANNER_RESPONSE emit nothing', () =
 
     assert.equal(classifyStep(step), 'tool_error');
 
-    const msgs = transformTrajectorySteps([step], catId, metadata);
+    const msgs = transformTrajectorySteps([step], agentId, metadata);
     const error = msgs.find((m) => m.type === 'error');
     assert.ok(error, 'failed CODE_ACTION toolResult should not be emitted as a normal tool result');
     assert.equal(error.errorCode, 'tool_error');
@@ -186,7 +186,7 @@ describe('transformer: native tool fallback emits tool messages', () => {
         toolCall: { toolName: 'grep_search', input: '{"query":"hello"}' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const toolMsg = msgs.find((m) => m.type === 'tool_use');
     assert.ok(toolMsg, 'should emit tool_use for GREP_SEARCH');
     assert.equal(toolMsg.toolName, 'grep_search');
@@ -205,7 +205,7 @@ describe('transformer: native tool fallback emits tool messages', () => {
         },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const activityMsg = msgs.find((m) => m.type === 'system_info');
     assert.ok(activityMsg, 'should emit activity for metadata.toolCall');
     assert.deepEqual(JSON.parse(activityMsg.content), { type: 'tool_activity', toolName: 'grep_search' });
@@ -228,7 +228,7 @@ describe('transformer: native tool fallback emits tool messages', () => {
         },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const toolMsg = msgs.find((m) => m.type === 'tool_use');
     assert.ok(toolMsg, 'should emit tool_use for mixed direct toolCall');
     assert.equal(toolMsg.toolName, 'grep_search');
@@ -277,7 +277,7 @@ describe('transformer: MCP_TOOL', () => {
         toolCall: { toolName: 'read_file', input: '{"path":"src/index.ts"}' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const toolMsg = msgs.find((m) => m.type === 'tool_use');
     assert.ok(toolMsg, 'should emit tool_use for MCP_TOOL');
     assert.equal(toolMsg.toolName, 'read_file');
@@ -291,7 +291,7 @@ describe('transformer: MCP_TOOL', () => {
         toolResult: { toolName: 'read_file', success: true, output: 'file contents here' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const resultMsg = msgs.find((m) => m.type === 'tool_result');
     assert.ok(resultMsg, 'should emit tool_result for MCP_TOOL');
     assert.equal(resultMsg.content, 'file contents here');
@@ -305,7 +305,7 @@ describe('transformer: MCP_TOOL', () => {
         toolResult: { toolName: 'write_file', success: false, error: 'permission denied' },
       },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const errMsg = msgs.find((m) => m.type === 'error');
     assert.ok(errMsg, 'should emit error for failed MCP_TOOL');
     assert.match(errMsg.error, /write_file.*permission denied/);
@@ -315,13 +315,13 @@ describe('transformer: MCP_TOOL', () => {
 describe('transformer: CHECKPOINT and EPHEMERAL_MESSAGE', () => {
   test('CHECKPOINT emits no messages', () => {
     const steps = [{ type: 'CORTEX_STEP_TYPE_CHECKPOINT', status: 'CORTEX_STEP_STATUS_DONE' }];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'checkpoint should produce no output');
   });
 
   test('EPHEMERAL_MESSAGE emits no messages', () => {
     const steps = [{ type: 'CORTEX_STEP_TYPE_EPHEMERAL_MESSAGE', status: 'IN_PROGRESS' }];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     assert.equal(msgs.length, 0, 'ephemeral message should produce no output');
   });
 
@@ -335,7 +335,7 @@ describe('transformer: CHECKPOINT and EPHEMERAL_MESSAGE', () => {
       },
       { type: 'CORTEX_STEP_TYPE_EPHEMERAL_MESSAGE', status: 'IN_PROGRESS' },
     ];
-    const msgs = transformTrajectorySteps(steps, catId, metadata);
+    const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const textMsgs = msgs.filter((m) => m.type === 'text');
     assert.equal(textMsgs.length, 1);
     assert.equal(textMsgs[0].content, 'Hello!');

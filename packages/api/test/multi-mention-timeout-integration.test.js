@@ -6,17 +6,17 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
-import './helpers/setup-cat-registry.js';
+import { createAgentId } from '@agent-studio/shared';
+import './helpers/setup-agent-registry.js';
 
 const { MultiMentionOrchestrator } = await import(
-  '../dist/domains/cats/services/agents/routing/MultiMentionOrchestrator.js'
+  '../dist/domains/agents/services/agents/routing/MultiMentionOrchestrator.js'
 );
 
 describe('Multi-Mention Timeout Integration', () => {
-  const opus = createCatId('opus');
-  const codex = createCatId('codex');
-  const gemini = createCatId('gemini');
+  const opus = createAgentId('opus');
+  const codex = createAgentId('codex');
+  const gemini = createAgentId('gemini');
 
   /** @type {InstanceType<typeof MultiMentionOrchestrator>} */
   let orch;
@@ -48,8 +48,8 @@ describe('Multi-Mention Timeout Integration', () => {
     const result = orch.getResult(req.id);
     assert.equal(result.responses.length, 2);
 
-    const codexResp = result.responses.find((r) => r.catId === codex);
-    const geminiResp = result.responses.find((r) => r.catId === gemini);
+    const codexResp = result.responses.find((r) => r.agentId === codex);
+    const geminiResp = result.responses.find((r) => r.agentId === gemini);
     assert.equal(codexResp?.status, 'received');
     assert.equal(codexResp?.content, 'Looks good!');
     assert.equal(geminiResp?.status, 'timeout');

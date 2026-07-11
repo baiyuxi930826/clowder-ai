@@ -32,7 +32,7 @@ done
 
 declare -a ROOTS=(
   "$PWD"
-  "$HOME/.cat-cafe"
+  "$HOME/.agent-studio"
   "/opt/homebrew/var/db/redis"
 )
 
@@ -53,7 +53,7 @@ for tm in "${TM_ROOTS[@]}"; do
 done
 
 declare -a dumps=()
-TMP_FILE="$(mktemp -t cat-cafe-dumps.XXXXXX)"
+TMP_FILE="$(mktemp -t agent-studio-dumps.XXXXXX)"
 cleanup() {
   rm -f "$TMP_FILE"
 }

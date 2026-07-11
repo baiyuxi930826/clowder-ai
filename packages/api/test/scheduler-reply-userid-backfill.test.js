@@ -23,11 +23,11 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'scheduler-reply-userid-backfill');
 
-    const messageModule = await import('../dist/domains/cats/services/stores/redis/RedisMessageStore.js');
-    const invocationModule = await import('../dist/domains/cats/services/stores/redis/RedisInvocationRecordStore.js');
-    const threadModule = await import('../dist/domains/cats/services/stores/redis/RedisThreadStore.js');
+    const messageModule = await import('../dist/domains/agents/services/stores/redis/RedisMessageStore.js');
+    const invocationModule = await import('../dist/domains/agents/services/stores/redis/RedisInvocationRecordStore.js');
+    const threadModule = await import('../dist/domains/agents/services/stores/redis/RedisThreadStore.js');
     const backfillModule = await import('../dist/infrastructure/scheduler/scheduler-reply-userid-backfill.js');
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
 
     RedisMessageStore = messageModule.RedisMessageStore;
     RedisInvocationRecordStore = invocationModule.RedisInvocationRecordStore;
@@ -62,13 +62,13 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
     await cleanupPrefixedRedisKeys(redis, ['msg:*', 'invoc:*', 'idemp:*', 'threads:*', 'migration:*']);
   });
 
-  it('backfills historical scheduler-triggered cat replies to the real thread owner', async () => {
+  it('backfills historical scheduler-triggered agent replies to the real thread owner', async () => {
     const thread = await threadStore.create('real-user-123', 'scheduler backfill');
     const now = Date.now();
 
     const triggerMessage = await messageStore.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] 发今天的 AI 新闻',
       mentions: [],
       timestamp: now,
@@ -79,7 +79,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
     const createResult = await invocationRecordStore.create({
       threadId: thread.id,
       userId: 'scheduler',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'scheduler-trigger-1',
     });
@@ -96,8 +96,8 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
 
     const hiddenReply = await messageStore.append({
       userId: 'scheduler',
-      catId: 'opus',
-      content: '这是旧的猫回复',
+      agentId: 'opus',
+      content: '这是旧的智能体回复',
       mentions: [],
       timestamp: now + 1,
       threadId: thread.id,
@@ -119,7 +119,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
     assert.equal(result.repairedInvocations, 1);
 
     const after = await messageStore.getByThread(thread.id, 50, 'real-user-123');
-    assert.equal(after.length, 2, 'after backfill both trigger and cat reply are visible');
+    assert.equal(after.length, 2, 'after backfill both trigger and agent reply are visible');
     assert.equal(after[1].id, hiddenReply.id);
     assert.equal(after[1].userId, 'real-user-123');
 
@@ -133,7 +133,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
 
     const triggerMessage = await messageStore.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] eval:a2a daily run',
       mentions: [],
       timestamp: now,
@@ -143,7 +143,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
 
     const hiddenStreamReply = await messageStore.append({
       userId: 'scheduler',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'eval:a2a daily eval result from route-serial stream',
       mentions: [],
       timestamp: now + 1,
@@ -187,7 +187,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
     const now = Date.now();
     const triggerMessage = await messageStore.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] eval:a2a daily run',
       mentions: [],
       timestamp: now,
@@ -197,7 +197,7 @@ describe('scheduler reply userid backfill', { skip: redisIsolationSkipReason(RED
 
     const hiddenStreamReply = await messageStore.append({
       userId: 'scheduler',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'eval:a2a result persisted under scheduler scope',
       mentions: [],
       timestamp: now + 1,

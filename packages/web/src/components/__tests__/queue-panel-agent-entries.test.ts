@@ -1,6 +1,6 @@
 /**
  * F122B AC-B7: QueuePanel renders agent-sourced entries with handoff format.
- * Agent entries show: paw icon + "callerCat → targetCat" + "自动" tag + purple bg.
+ * Agent entries show: status icon + "callerAgent → targetAgent" + "自动" tag + purple bg.
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -31,7 +31,7 @@ const USER_ENTRY: QueueEntry = {
   messageId: 'm1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,
@@ -45,12 +45,12 @@ const AGENT_ENTRY: QueueEntry = {
   messageId: 'm2',
   mergedMessageIds: [],
   source: 'agent',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW + 1,
   autoExecute: true,
-  callerCatId: 'codex',
+  callerAgentId: 'codex',
 };
 
 describe('QueuePanel agent entry rendering (F122B AC-B7)', () => {

@@ -170,7 +170,7 @@ describe('ConfigEventBus', () => {
     });
 
     it('emits config:change with source=env after successful PATCH', async () => {
-      const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-event-bus-'));
+      const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-event-bus-'));
       const envFilePath = resolve(tempRoot, '.env');
       writeFileSync(envFilePath, 'PREVIEW_GATEWAY_PORT=4100\n', 'utf8');
 
@@ -184,7 +184,7 @@ describe('ConfigEventBus', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
         payload: {
           updates: [{ name: 'PREVIEW_GATEWAY_PORT', value: '4200' }],
         },
@@ -205,7 +205,7 @@ describe('ConfigEventBus', () => {
     });
 
     it('does not emit when patching the same value (no-op)', async () => {
-      const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-event-bus-noop-'));
+      const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-event-bus-noop-'));
       const envFilePath = resolve(tempRoot, '.env');
       writeFileSync(envFilePath, 'PREVIEW_GATEWAY_PORT=4100\n', 'utf8');
 
@@ -222,7 +222,7 @@ describe('ConfigEventBus', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
         payload: {
           updates: [{ name: 'PREVIEW_GATEWAY_PORT', value: '4100' }],
         },

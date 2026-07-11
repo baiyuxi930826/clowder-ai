@@ -23,7 +23,7 @@ export function DecisionIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
-/** Phase: flag / milestone - add a tiny ear-like notch at the top */
+/** Phase: flag / milestone */
 export function PhaseIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg
@@ -36,7 +36,6 @@ export function PhaseIcon({ className = 'w-4 h-4' }: IconProps) {
       className={className}
     >
       <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-      <path d="M16 2l1 1-1 1" /> {/* Tiny ear notch decoration */}
       <line x1="4" y1="22" x2="4" y2="15" />
     </svg>
   );
@@ -59,7 +58,7 @@ export function DiscussionIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
-/** Commit: git-commit circle with a tiny paw dot in center */
+/** Commit: git-commit circle with a tiny center dot */
 export function CommitIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg
@@ -72,7 +71,7 @@ export function CommitIcon({ className = 'w-4 h-4' }: IconProps) {
       className={className}
     >
       <circle cx="12" cy="12" r="4" />
-      <circle cx="12" cy="12" r="0.5" fill="currentColor" /> {/* Tiny center dot for 'paw' feel */}
+      <circle cx="12" cy="12" r="0.5" fill="currentColor" />
       <line x1="1.05" y1="12" x2="7" y2="12" />
       <line x1="17.01" y1="12" x2="22.96" y2="12" />
     </svg>

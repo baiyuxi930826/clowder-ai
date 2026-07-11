@@ -4,7 +4,7 @@
 import type { Metadata, Viewport } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { BrakeModal } from '@/components/BrakeModal';
-import { CatHueInjector } from '@/components/CatHueInjector';
+import { AgentHueInjector } from '@/components/AgentHueInjector';
 import { GuideOverlay } from '@/components/GuideOverlay';
 import { SessionBootstrap } from '@/components/SessionBootstrap';
 import { ThemeApplier } from '@/components/ThemeApplier';
@@ -22,8 +22,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Clowder AI',
-  description: 'Your AI team collaboration space',
+  title: 'Baiyuxi Agent Studio',
+  description: 'Baiyuxi personal development-team agent workspace',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Clowder AI',
+    title: 'Baiyuxi Agent Studio',
   },
 };
 
@@ -45,8 +45,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <link rel="stylesheet" href="/vendor/app/theme-tokens.css" />
-        <link rel="stylesheet" href="/vendor/app/cat-persona-tokens.css" />
-        <link rel="stylesheet" href="/vendor/app/cat-persona-derived.css" />
+        <link rel="stylesheet" href="/vendor/app/agent-persona-tokens.css" />
+        <link rel="stylesheet" href="/vendor/app/agent-persona-derived.css" />
         <link rel="stylesheet" href="/vendor/app/connector-tokens.css" />
         <link rel="stylesheet" href="/vendor/app/theme-extras.css" />
         <link rel="stylesheet" href="/vendor/app/console-tokens.css" />
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen">
         <SessionBootstrap />
-        <CatHueInjector />
+        <AgentHueInjector />
         <ThemeProvider>
           <ThemeApplier />
           <ConfirmProvider>

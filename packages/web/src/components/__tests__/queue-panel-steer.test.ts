@@ -24,7 +24,7 @@ const QUEUED_ENTRY: QueueEntry = {
   messageId: 'm1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,
@@ -114,7 +114,7 @@ describe('QueuePanel steer (F047)', () => {
     expect(callArgs.body).toContain('"mode":"promote"');
   });
 
-  it('defaults steer to promote so confirming does not interrupt a busy target cat', async () => {
+  it('defaults steer to promote so confirming does not interrupt a busy target agent', async () => {
     const { apiFetch } = await import('@/utils/api-client');
     useChatStore.setState({ queue: [QUEUED_ENTRY] });
     act(() => {
@@ -137,7 +137,7 @@ describe('QueuePanel steer (F047)', () => {
     expect(callArgs.body).not.toContain('"mode":"immediate"');
   });
 
-  it('shows conditional copy for immediate steer (only interrupts when target cat is busy)', () => {
+  it('shows conditional copy for immediate steer (only interrupts when target agent is busy)', () => {
     useChatStore.setState({ queue: [QUEUED_ENTRY] });
     act(() => {
       root.render(React.createElement(QueuePanel, { threadId: 'thread-1' }));
@@ -147,8 +147,8 @@ describe('QueuePanel steer (F047)', () => {
     expect(steerBtn).not.toBeNull();
     act(() => steerBtn?.click());
 
-    expect(container.textContent).toContain('立即执行（必要时中断目标猫）');
-    expect(container.textContent).toContain('若目标猫正在执行，会先 cancel 该猫当前 invocation');
+    expect(container.textContent).toContain('立即执行（必要时中断目标角色）');
+    expect(container.textContent).toContain('若目标角色正在执行，会先 cancel 该角色当前 invocation');
     expect(container.textContent).not.toContain('会先 cancel 当前 invocation');
   });
 });

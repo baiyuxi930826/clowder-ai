@@ -5,8 +5,8 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { LeaderboardRange, LeaderboardStatsResponse } from '@cat-cafe/shared';
-import { catRegistry } from '@cat-cafe/shared';
+import type { LeaderboardRange, LeaderboardStatsResponse } from '@agent-studio/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { AchievementStore } from './achievement-store.js';
 import type { GameStore } from './game-store.js';
 import { computeMentionStats, type MessageLike } from './mention-stats.js';
@@ -15,16 +15,16 @@ import { computeWorkStats, type GitLogEntry, parseGitLog } from './work-stats.js
 
 const execFileAsync = promisify(execFile);
 
-/** Build catId → displayName map from registry */
-function getCatNames(): Record<string, string> {
+/** Build agentId → displayName map from registry */
+function getAgentNames(): Record<string, string> {
   const names: Record<string, string> = {};
-  for (const config of Object.values(catRegistry.getAllConfigs())) {
+  for (const config of Object.values(agentRegistry.getAllConfigs())) {
     names[config.id] = config.displayName ?? config.nickname ?? config.id;
   }
   return names;
 }
 
-/** Build email → catId map for git attribution */
+/** Build email → agentId map for git attribution */
 function getAuthorMap(): Record<string, string> {
   return {
     'noreply@anthropic.com': 'opus',
@@ -69,7 +69,7 @@ export async function getLeaderboardStats(
   range: LeaderboardRange,
   stores?: LeaderboardStores,
 ): Promise<LeaderboardStatsResponse> {
-  const catNames = getCatNames();
+  const agentNames = getAgentNames();
   const sinceMs = range === '7d' ? daysAgoMs(7) : range === '30d' ? daysAgoMs(30) : undefined;
   const sinceIso = sinceMs ? new Date(sinceMs).toISOString() : undefined;
 
@@ -80,12 +80,12 @@ export async function getLeaderboardStats(
     ? (allMessages as MessageLike[]).filter((m) => m.timestamp >= sinceMs)
     : (allMessages as MessageLike[]);
 
-  const mentions = computeMentionStats(messages, catNames, range);
-  const work = computeWorkStats(gitEntries, getAuthorMap(), catNames);
+  const mentions = computeMentionStats(messages, agentNames, range);
+  const work = computeWorkStats(gitEntries, getAuthorMap(), agentNames);
 
   // Phase B: silly stats + game stats
-  const silly = computeSillyStats(messages, catNames);
-  const games = stores?.gameStore?.computeGameStats(catNames);
+  const silly = computeSillyStats(messages, agentNames);
+  const games = stores?.gameStore?.computeGameStats(agentNames);
 
   // Phase C: achievements + operator level
   const userId = stores?.userId;

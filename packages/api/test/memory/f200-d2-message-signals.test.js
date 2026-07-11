@@ -25,21 +25,21 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
   };
 
   it('detects operator accept from thread messages with Chinese keywords', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text: '好的，可以合入' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text: '好的，可以合入' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
     assert.equal(result, true);
   });
 
   it('detects operator accept with "通过" keyword', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text: '看了，通过' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text: '看了，通过' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
     assert.equal(result, true);
   });
 
-  it('ignores operator accept from cat messages (only human user counts)', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'opus-46', text: '可以合入了' }]);
+  it('ignores operator accept from agent messages (only human user counts)', async () => {
+    const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'opus-46', text: '可以合入了' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
     assert.equal(result, false);
@@ -58,7 +58,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       'not-lgtm, needs work',
       "it's lgtm-ish but not quite",
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, false, `"${text}" should not trigger cvo_accepted`);
@@ -66,7 +66,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
   });
 
   it('still accepts "没问题" (positive idiom despite 没)', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text: '看了，没问题' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text: '看了，没问题' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
     assert.equal(result, true, '"没问题" is a positive idiom, should still accept');
@@ -101,7 +101,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       'not quite: LGTM',
       'LGTM. But needs fixes',
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, false, `"${text}" is non-approval context, not operator approval`);
@@ -119,7 +119,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       '测试已经通过了',
       'CI check 通过了',
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, false, `"${text}" is technical status, not operator approval`);
@@ -128,7 +128,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('accepts operator mixed tech-status + explicit approval in same message', async () => {
     for (const text of ['CI 已通过，可以合入', '测试已经通过了，走起', 'CI 已通过，没问题']) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, true, `"${text}" has explicit accept after tech-status — should accept`);
@@ -146,7 +146,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       'merge 吗？',
       'merge when tests pass',
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, false, `"${text}" should not trigger cvo_accepted`);
@@ -154,7 +154,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
   });
 
   it('accepts operator imperative "merge" as standalone approval', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text: 'merge' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text: 'merge' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
     assert.equal(result, true, 'standalone "merge" is an approval signal');
@@ -162,7 +162,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('accepts operator imperative "merge it" / "merge please"', async () => {
     for (const text of ['merge it', 'merge this', 'merge please', 'please merge', 'merge!']) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isCvoAcceptedForThread('thread-001');
       assert.equal(result, true, `"${text}" should be accepted as merge approval`);
@@ -173,8 +173,8 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('operator rejection after approval → latest decision wins (returns false)', async () => {
     const messageStore = mockMessageStore([
-      { id: 'm1', userId: 'user-landy', catId: null, text: '可以合入' },
-      { id: 'm2', userId: 'user-landy', catId: null, text: '等等，不通过' },
+      { id: 'm1', userId: 'user-landy', agentId: null, text: '可以合入' },
+      { id: 'm2', userId: 'user-landy', agentId: null, text: '等等，不通过' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
@@ -183,8 +183,8 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('operator re-approval after rejection → latest decision wins (returns true)', async () => {
     const messageStore = mockMessageStore([
-      { id: 'm1', userId: 'user-landy', catId: null, text: '不通过' },
-      { id: 'm2', userId: 'user-landy', catId: null, text: '修好了，可以合入' },
+      { id: 'm1', userId: 'user-landy', agentId: null, text: '不通过' },
+      { id: 'm2', userId: 'user-landy', agentId: null, text: '修好了，可以合入' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
@@ -198,7 +198,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       {
         id: 'm1',
         userId: 'user-landy',
-        catId: null,
+        agentId: null,
         text: '✅ **CI 通过**\n\nPR #42 (repo/name)',
         source: { connector: 'github-ci' },
       },
@@ -213,11 +213,11 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       {
         id: 'm1',
         userId: 'user-landy',
-        catId: null,
+        agentId: null,
         text: '✅ **CI 通过**\n\nPR #42',
         source: { connector: 'github-ci' },
       },
-      { id: 'm2', userId: 'user-landy', catId: null, text: '可以合入' },
+      { id: 'm2', userId: 'user-landy', agentId: null, text: '可以合入' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isCvoAcceptedForThread('thread-001');
@@ -226,29 +226,29 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   // --- AC-D2.1: Reviewer approval via thread messages ---
 
-  it('detects reviewer approval from cat messages with LGTM', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'codex-55', text: 'LGTM, 放行' }]);
+  it('detects reviewer approval from agent messages with LGTM', async () => {
+    const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'codex-55', text: 'LGTM, 放行' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
     assert.equal(result, true);
   });
 
   it('detects reviewer approval with APPROVED keyword', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'codex-55', text: 'Round 3: APPROVED' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'codex-55', text: 'Round 3: APPROVED' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
     assert.equal(result, true);
   });
 
   it('detects reviewer approval with Chinese "放行" keyword', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'opus-47', text: '代码层通过，放行' }]);
+    const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'opus-47', text: '代码层通过，放行' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
     assert.equal(result, true);
   });
 
-  it('ignores reviewer approval from human (only cat messages count)', async () => {
-    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', catId: null, text: 'LGTM' }]);
+  it('ignores reviewer approval from human (only agent messages count)', async () => {
+    const messageStore = mockMessageStore([{ id: 'm1', userId: 'user-landy', agentId: null, text: 'LGTM' }]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
     assert.equal(result, false);
@@ -263,7 +263,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       'status: not-approved, rework needed',
       'not-lgtm, rework',
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'codex-55', text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'codex-55', text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isReviewerApprovedForThread('thread-001');
       assert.equal(result, false, `"${text}" should not trigger reviewer_approved`);
@@ -272,7 +272,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('accepts reviewer mixed tech-status + explicit approval in same message', async () => {
     for (const text of ['CI 已通过，放行', 'CI check 通过了，approved']) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'codex-55', text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'codex-55', text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isReviewerApprovedForThread('thread-001');
       assert.equal(result, true, `"${text}" has explicit approval after tech-status — should accept`);
@@ -283,7 +283,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('rejects reviewer technical-status "通过" (prefix + gap words)', async () => {
     for (const text of ['CI 通过了，继续吧', 'CI 已通过', '测试已经通过了', 'CI check 通过了']) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'opus-46', text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'opus-46', text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isReviewerApprovedForThread('thread-001');
       assert.equal(result, false, `"${text}" is tech status, not review decision`);
@@ -315,7 +315,7 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
       'not quite: LGTM',
       'LGTM. But needs fixes',
     ]) {
-      const messageStore = mockMessageStore([{ id: 'm1', userId: null, catId: 'codex-55', text }]);
+      const messageStore = mockMessageStore([{ id: 'm1', userId: null, agentId: 'codex-55', text }]);
       const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
       const result = await sources.isReviewerApprovedForThread('thread-001');
       assert.equal(result, false, `"${text}" is non-approval context, not reviewer approval`);
@@ -326,8 +326,8 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('reviewer rejection after approval → latest decision wins (returns false)', async () => {
     const messageStore = mockMessageStore([
-      { id: 'm1', userId: null, catId: 'codex-55', text: 'LGTM, 放行' },
-      { id: 'm2', userId: null, catId: 'codex-55', text: 'Wait, not approved — found issue' },
+      { id: 'm1', userId: null, agentId: 'codex-55', text: 'LGTM, 放行' },
+      { id: 'm2', userId: null, agentId: 'codex-55', text: 'Wait, not approved — found issue' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
@@ -336,8 +336,8 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   it('reviewer re-approval after rejection → latest decision wins (returns true)', async () => {
     const messageStore = mockMessageStore([
-      { id: 'm1', userId: null, catId: 'codex-55', text: '不通过，退回修改' },
-      { id: 'm2', userId: null, catId: 'codex-55', text: '修好了，approved' },
+      { id: 'm1', userId: null, agentId: 'codex-55', text: '不通过，退回修改' },
+      { id: 'm2', userId: null, agentId: 'codex-55', text: '修好了，approved' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
@@ -346,35 +346,35 @@ describe('F200 AC-D2.1 — operator acceptance signal', () => {
 
   // --- Connector/system messages must not trigger reviewer approval ---
 
-  it('ignores connector "CI 通过" with catId + source for reviewer approval', async () => {
+  it('ignores connector "CI 通过" with agentId + source for reviewer approval', async () => {
     const messageStore = mockMessageStore([
       {
         id: 'm1',
         userId: null,
-        catId: 'opus-46',
+        agentId: 'opus-46',
         text: '✅ **CI 通过**\n\nPR #42 (repo/name)\nAll checks passed.',
         source: { connector: 'github-ci' },
       },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
-    assert.equal(result, false, 'connector message with catId + "通过" must not trigger reviewer_approved');
+    assert.equal(result, false, 'connector message with agentId + "通过" must not trigger reviewer_approved');
   });
 
-  it('still detects real cat reviewer approval when connector messages also present', async () => {
+  it('still detects real agent reviewer approval when connector messages also present', async () => {
     const messageStore = mockMessageStore([
       {
         id: 'm1',
         userId: null,
-        catId: 'opus-46',
+        agentId: 'opus-46',
         text: '✅ **CI 通过**\n\nPR #42',
         source: { connector: 'github-ci' },
       },
-      { id: 'm2', userId: null, catId: 'codex-55', text: '没问题，approved' },
+      { id: 'm2', userId: null, agentId: 'codex-55', text: '没问题，approved' },
     ]);
     const sources = new ThreadAwareSignalSources(mockDb(), messageStore, EMPTY_TASK_STORE);
     const result = await sources.isReviewerApprovedForThread('thread-001');
-    assert.equal(result, true, 'real cat message should still trigger reviewer_approved');
+    assert.equal(result, true, 'real agent message should still trigger reviewer_approved');
   });
 });
 
@@ -386,7 +386,7 @@ function mockMessageStore(messages) {
         id: m.id,
         threadId,
         userId: m.userId ?? null,
-        catId: m.catId ?? null,
+        agentId: m.agentId ?? null,
         content: m.text,
         source: m.source ?? null,
         timestamp: Date.now(),

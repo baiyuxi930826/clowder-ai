@@ -1,19 +1,19 @@
 /**
  * #573 / opencode dup bubble regression:
  * route-parallel must persist messages with the OUTER parentInvocationId
- * (the socket broadcast identity from messages.ts), not the per-cat INNER
+ * (the socket broadcast identity from messages.ts), not the per-agent INNER
  * invocation_created id. Otherwise live/IDB bubbles use parent id while
- * server hydration uses per-cat id, producing duplicate bubbles after F5.
+ * server hydration uses per-agent id, producing duplicate bubbles after F5.
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createMockService(catId, text) {
+function createMockService(agentId, text) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -73,15 +73,15 @@ function createMockDeps(services, appendCalls) {
   };
 }
 
-describe('F194 Phase Z2: route-parallel must propagate parentInvocationId to invokeSingleCat → registry.create', () => {
-  it('registry.create receives parentInvocationId as 4th arg for every cat in parallel chain (砚砚 acceptance gap)', async () => {
-    // F194 Phase Z2 (砚砚 catch 2026-05-09 17:09)：route-serial.ts:725 调 invokeSingleCat 传了
+describe('F194 Phase Z2: route-parallel must propagate parentInvocationId to invokeSingleAgent → registry.create', () => {
+  it('registry.create receives parentInvocationId as 4th arg for every agent in parallel chain (砚砚 acceptance gap)', async () => {
+    // F194 Phase Z2 (砚砚 catch 2026-05-09 17:09)：route-serial.ts:725 调 invokeSingleAgent 传了
     // options.parentInvocationId，route-parallel.ts:399 漏传 → parallel/ideate 场景下 child registry
     // record 缺 parentInvocationId → helper namespace bridge 失效 → 又裂气泡。
     //
-    // RED 测试：监听 registry.create 调用，断言每个 cat 的 child invocation create 都带 parentInvocationId。
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
-    const outerParentInvocationId = 'cat-cafe-outer-z2-parent';
+    // RED 测试：监听 registry.create 调用，断言每个 agent 的 child invocation create 都带 parentInvocationId。
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
+    const outerParentInvocationId = 'agent-studio-outer-z2-parent';
     const registryCreateCalls = [];
 
     // 自定 deps，spy registry.create 第 4 参数
@@ -96,8 +96,8 @@ describe('F194 Phase Z2: route-parallel must propagate parentInvocationId to inv
       services,
       invocationDeps: {
         registry: {
-          create: (userId, catId, threadId, parentInvocationId, a2aTriggerMessageId) => {
-            registryCreateCalls.push({ userId, catId, threadId, parentInvocationId, a2aTriggerMessageId });
+          create: (userId, agentId, threadId, parentInvocationId, a2aTriggerMessageId) => {
+            registryCreateCalls.push({ userId, agentId, threadId, parentInvocationId, a2aTriggerMessageId });
             return { invocationId: `inner-inv-${++invocationSeq}`, callbackToken: `tok-${invocationSeq}` };
           },
           verify: () => ({ ok: false, reason: 'unknown_invocation' }),
@@ -145,21 +145,21 @@ describe('F194 Phase Z2: route-parallel must propagate parentInvocationId to inv
       // drain
     }
 
-    // 每只 cat 至少一次 registry.create（child invocation 注册）
+    // 每只 agent 至少一次 registry.create（child invocation 注册）
     assert.ok(registryCreateCalls.length >= 2, `expected ≥2 registry.create calls, got ${registryCreateCalls.length}`);
     for (const call of registryCreateCalls) {
       assert.equal(
         call.parentInvocationId,
         outerParentInvocationId,
-        `${call.catId} registry.create must receive parentInvocationId='${outerParentInvocationId}' (4th arg) — was undefined when route-parallel.ts:399 漏传 options.parentInvocationId`,
+        `${call.agentId} registry.create must receive parentInvocationId='${outerParentInvocationId}' (4th arg) — was undefined when route-parallel.ts:399 漏传 options.parentInvocationId`,
       );
     }
   });
 
-  it('persists each cat message with parentInvocationId when parent is provided', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('persists each agent message with parentInvocationId when parent is provided', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const appendCalls = [];
-    const outerParentInvocationId = 'cat-cafe-outer-parallel-123';
+    const outerParentInvocationId = 'agent-studio-outer-parallel-123';
     const deps = createMockDeps(
       {
         qwen: createMockService('qwen', 'qwen reply'),
@@ -174,18 +174,18 @@ describe('F194 Phase Z2: route-parallel must propagate parentInvocationId to inv
       // drain
     }
 
-    const agentAppends = appendCalls.filter((call) => call.catId && call.origin === 'stream');
-    assert.equal(agentAppends.length, 2, 'one persisted message per cat');
+    const agentAppends = appendCalls.filter((call) => call.agentId && call.origin === 'stream');
+    assert.equal(agentAppends.length, 2, 'one persisted message per agent');
     for (const call of agentAppends) {
       assert.equal(
         call.extra?.stream?.invocationId,
         outerParentInvocationId,
-        `${call.catId} persisted record must use OUTER parentInvocationId`,
+        `${call.agentId} persisted record must use OUTER parentInvocationId`,
       );
       assert.doesNotMatch(
         call.extra?.stream?.invocationId ?? '',
         /^inner-inv-/,
-        `${call.catId} must not persist the per-cat invocation_created id`,
+        `${call.agentId} must not persist the per-agent invocation_created id`,
       );
     }
   });

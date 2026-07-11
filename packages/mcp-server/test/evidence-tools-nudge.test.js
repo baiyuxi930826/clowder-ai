@@ -14,7 +14,7 @@ describe('search_evidence nudge (AC-F3 + KD-7)', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
     originalFetch = globalThis.fetch;
   });
 
@@ -36,8 +36,8 @@ describe('search_evidence nudge (AC-F3 + KD-7)', () => {
     const text = result.content[0].text;
     assert.ok(text.includes('No results found for: nonsense gibberish'));
     assert.ok(text.includes('Memory navigation'));
-    assert.ok(text.includes('cat_cafe_graph_resolve'), 'nudge mentions graph_resolve');
-    assert.ok(text.includes('cat_cafe_list_recent'), 'nudge mentions list_recent');
+    assert.ok(text.includes('agent_studio_graph_resolve'), 'nudge mentions graph_resolve');
+    assert.ok(text.includes('agent_studio_list_recent'), 'nudge mentions list_recent');
   });
 
   test('low_hit (no high/mid doc anchors) emits nudge despite having results', async () => {
@@ -104,7 +104,7 @@ describe('search_evidence nudge (AC-F3 + KD-7)', () => {
     const text = result.content[0].text;
 
     assert.ok(text.includes('Coverage task'), 'coverage intent should emit a coverage-specific nudge');
-    assert.ok(text.includes('memory-search-best-practices'), 'nudge should point cats to the search skill');
+    assert.ok(text.includes('memory-search-best-practices'), 'nudge should point agents to the search skill');
     assert.ok(text.includes('top-k'), 'nudge should warn that single top-k is not exhaustive');
   });
 

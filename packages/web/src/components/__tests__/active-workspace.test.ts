@@ -32,7 +32,7 @@ function makeThread(overrides: Partial<Thread> & { id: string }): Thread {
     lastActiveAt: NOW,
     pinned: false,
     favorited: false,
-    preferredCats: [],
+    preferredAgents: [],
     createdAt: NOW - 30 * DAY,
     ...overrides,
   } as Thread;

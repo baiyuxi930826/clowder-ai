@@ -9,7 +9,7 @@
       win-arm64 wheels. On ARM64 hardware the AMD64 build runs under the
       built-in Prism emulator.
     - Fallback installer downloads python-3.12.x-amd64.exe from python.org
-      and silent-installs to <ProjectRoot>\.cat-cafe\python\
+      and silent-installs to <ProjectRoot>\.agent-studio\python\
       (project-rooted; mirrors the portable-Redis convention in
       install-windows-helpers.ps1 -- keeps every install isolated to
       the source tree it was built for).
@@ -17,24 +17,24 @@
 .EXAMPLE
   . "$PSScriptRoot\python-resolve.ps1"
   $py = Resolve-Python312
-  & $py.Path @($py.PrefixArgs + @('-m', 'venv', "$env:CAT_CAFE_HOME\whisper-venv"))
+  & $py.Path @($py.PrefixArgs + @('-m', 'venv', "$env:AGENT_STUDIO_HOME\whisper-venv"))
 #>
 
-# Single source of truth for the cat-cafe data dir. Mirrors the Windows
+# Single source of truth for the agent-studio data dir. Mirrors the Windows
 # Redis convention (install-windows-helpers.ps1 line 104 places its
-# portable Redis under <ProjectRoot>/.cat-cafe/redis/windows/) -- Python
+# portable Redis under <ProjectRoot>/.agent-studio/redis/windows/) -- Python
 # + venvs + Piper voice models all live under the same project-rooted
-# .cat-cafe/ so uninstall = delete the project dir, no cross-instance
+# .agent-studio/ so uninstall = delete the project dir, no cross-instance
 # pollution in $env:USERPROFILE.
 #
 # Resolution priority:
-#   1. $env:CAT_CAFE_HOME (caller override -- CI, integration tests, etc.)
-#   2. <repo-root>/.cat-cafe (derived from $PSScriptRoot:
+#   1. $env:AGENT_STUDIO_HOME (caller override -- CI, integration tests, etc.)
+#   2. <repo-root>/.agent-studio (derived from $PSScriptRoot:
 #      scripts/services/python-resolve.ps1 -> repo-root is two levels up)
 $script:ResolverRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$script:CatCafeHome = if ($env:CAT_CAFE_HOME) { $env:CAT_CAFE_HOME } else { Join-Path $script:ResolverRepoRoot '.cat-cafe' }
-$env:CAT_CAFE_HOME = $script:CatCafeHome   # exported so child install scripts can reuse the same path
-$script:ProjectPythonDir = Join-Path $script:CatCafeHome "python"
+$script:AgentStudioHome = if ($env:AGENT_STUDIO_HOME) { $env:AGENT_STUDIO_HOME } else { Join-Path $script:ResolverRepoRoot '.agent-studio' }
+$env:AGENT_STUDIO_HOME = $script:AgentStudioHome   # exported so child install scripts can reuse the same path
+$script:ProjectPythonDir = Join-Path $script:AgentStudioHome "python"
 
 function Get-PythonBinaryArch {
     # Read the PE header machine field directly to determine python.exe's
@@ -139,19 +139,19 @@ function Try-UvPython {
 }
 
 function Try-LegacyProjectPython {
-    # Pre-a34ab1f2 installs lived at $HOME/.cat-cafe/python. Reuse them
+    # Pre-a34ab1f2 installs lived at $HOME/.agent-studio/python. Reuse them
     # if they exist so existing installs survive the path migration
     # without re-downloading the whole python-build-standalone tarball
     # over an unreliable GitHub connection. We don't auto-migrate; the
     # user can clean install to switch to the repo-local path later.
-    $legacyDir = Join-Path $HOME '.cat-cafe\python'
+    $legacyDir = Join-Path $HOME '.agent-studio\python'
     if ($legacyDir -eq $script:ProjectPythonDir) { return $null }
     $py = Join-Path $legacyDir 'python.exe'
     if (-not (Test-Path $py)) { return $null }
     $info = Test-Python312Candidate -Path $py -PrefixArgs @()
     if ($info) {
         $info | Add-Member -NotePropertyName Source -NotePropertyValue 'project-legacy'
-        Write-Host "  Reusing legacy project Python: $py (pre-CAT_CAFE_HOME-migration install -- venv still created under $script:CatCafeHome)"
+        Write-Host "  Reusing legacy project Python: $py (pre-AGENT_STUDIO_HOME-migration install -- venv still created under $script:AgentStudioHome)"
         return $info
     }
     return $null
@@ -191,7 +191,7 @@ function Try-ProjectPython {
 function Install-PythonToProjectDir {
     # Wrap download + silent-install in a per-user mutex so concurrent
     # service installs don't race. Use an unprefixed name -> equivalent to
-    # Local\catCafePythonInstall (session-scoped). Avoid Global\ -- that
+    # Local\agentStudioPythonInstall (session-scoped). Avoid Global\ -- that
     # requires SeCreateGlobalPrivilege which standard users lack; trying
     # to create a Global mutex would throw UnauthorizedAccessException
     # that's not in our try-catch path and would unwind to the caller's
@@ -199,7 +199,7 @@ function Install-PythonToProjectDir {
     # user session, so Local scope is sufficient.
     $mutex = $null
     try {
-        $mutex = New-Object System.Threading.Mutex($false, "catCafePythonInstall")
+        $mutex = New-Object System.Threading.Mutex($false, "agentStudioPythonInstall")
     } catch {
         [Console]::Error.WriteLine("  Mutex create failed ($($_.Exception.Message)); proceeding without lock")
         return (Install-PythonToProjectDirInner)
@@ -406,7 +406,7 @@ function Install-PythonToProjectDirInner {
     $tarballName = "cpython-$pbsVersion+$pbsRelease-x86_64-pc-windows-msvc-install_only.tar.gz"
     $tarballUrl  = "https://github.com/$pbsOwner/python-build-standalone/releases/download/$pbsRelease/$tarballName"
     $tarballPath = Join-Path $env:TEMP $tarballName
-    $extractTmp  = Join-Path $env:TEMP 'cat-cafe-python-extract'
+    $extractTmp  = Join-Path $env:TEMP 'agent-studio-python-extract'
 
     [Console]::Error.WriteLine("  Downloading portable Python $pbsVersion (AMD64) from python-build-standalone...")
     # Probe the ACTUAL download URL with both direct and via-proxy modes --
@@ -577,7 +577,7 @@ function Resolve-Python312 {
     $info = Try-ProjectPython
     if ($info) { return $info }
 
-    # 4. Legacy project Python ($HOME\.cat-cafe\python) -- reuse pre-
+    # 4. Legacy project Python ($HOME\.agent-studio\python) -- reuse pre-
     #    a34ab1f2 install before triggering a fresh download. Saves
     #    users on isolated VMs from re-downloading PBS over an
     #    unreliable GitHub connection just because we moved the default
@@ -590,7 +590,7 @@ function Resolve-Python312 {
     #    otherwise the log jumps straight to "Downloading portable Python"
     #    and people worry we're touching their system interpreter.
     [Console]::Error.WriteLine("  No Python 3.12+ (AMD64) found on this machine (checked: system PATH, uv, project-local cache).")
-    [Console]::Error.WriteLine("  Installing a project-local Python under `$CAT_CAFE_HOME\python\ -- does not modify system PATH or affect any existing Python.")
+    [Console]::Error.WriteLine("  Installing a project-local Python under `$AGENT_STUDIO_HOME\python\ -- does not modify system PATH or affect any existing Python.")
     if (Install-PythonToProjectDir) {
         $info = Try-ProjectPython
         if ($info) { return $info }

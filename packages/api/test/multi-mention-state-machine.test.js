@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import fc from 'fast-check';
 
-const mod = await import('../dist/domains/cats/services/agents/routing/multi-mention-state-machine.js');
+const mod = await import('../dist/domains/agents/services/agents/routing/multi-mention-state-machine.js');
 
 describe('MultiMentionStateMachine', () => {
   // ── Deterministic transition tests ──────────────────────────────

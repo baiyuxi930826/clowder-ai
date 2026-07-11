@@ -30,8 +30,8 @@ function seedRegistryAndDirs() {
     `domainId: eval:capability-wakeup
 displayName: Capability Wakeup Eval
 systemThreadId: thread_eval_capability_wakeup
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: claude-opus-4-7
 frequency: weekly
@@ -43,7 +43,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F203
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -57,8 +57,8 @@ sla:
     `domainId: eval:a2a
 displayName: A2A Eval
 systemThreadId: thread_eval_a2a
-evalCat:
-  catId: codex
+evalAgent:
+  agentId: codex
   handle: "@codex"
   model: gpt-5.5
 frequency: daily
@@ -70,7 +70,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F167
-  ownerCatId: codex
+  ownerAgentId: codex
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 24
@@ -100,13 +100,13 @@ function buildCwPacket(overrides = {}) {
     evidencePacket: {
       snapshotRefs: ['placeholder:will-be-overridden'],
       attributionRefs: ['placeholder:will-be-overridden'],
-      metricRefs: ['metric:cat.signal'],
-      sampleTraceRefs: ['trace:cat-001'],
+      metricRefs: ['metric:agent.signal'],
+      sampleTraceRefs: ['trace:agent-001'],
     },
     dailyTrend: { window: '7d', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'cw e2e', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F203', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F203', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-13T05:00:00.000Z', closureCondition: 'stable for 1 week' },
     counterarguments: ['alternative interpretation'],
     ...overrides,
@@ -119,7 +119,7 @@ function buildClassifiedTrial() {
     capability: 'rich-messaging',
     sessionId: 'session-1',
     threadId: 'thread-1',
-    catId: 'gpt52',
+    agentId: 'gpt52',
     window: { currentInvocationId: 'inv-1', nextInvocationId: 'inv-2', invocationIndex: 0 },
     eventNoSpan: { start: 0, end: 1 },
     timeSpan: { startMs: 1780000000000, endMs: 1780000000001 },
@@ -140,7 +140,7 @@ describe('handlePublishVerdict end-to-end with capability-wakeup generator', () 
         // Stage callback runs generator inside isolated worktree.
         // For e2e, run stage against the LIVE root so generator can find registry + write artifacts.
         await opts.stage(join(root, '..', 'cw-e2e-iso-stub'));
-        return { commitSha: 'cw-sha-1234', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9000' };
+        return { commitSha: 'cw-sha-1234', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9000' };
       },
     };
     // Pre-create the isolated stub so cw generator's loadDomains() works
@@ -151,8 +151,8 @@ describe('handlePublishVerdict end-to-end with capability-wakeup generator', () 
       `domainId: eval:capability-wakeup
 displayName: Capability Wakeup Eval
 systemThreadId: thread_eval_capability_wakeup
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: claude-opus-4-7
 frequency: weekly
@@ -164,7 +164,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F203
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -177,7 +177,7 @@ sla:
       {
         packet: buildCwPacket(),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -191,7 +191,7 @@ sla:
 
     assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
     assert.equal(result.commitSha, 'cw-sha-1234');
-    assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9000');
+    assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/clowder-ai/pull/9000');
     // 砚砚 R12 P2 cloud: repo-relative paths (deterministic from packet.id)
     assert.equal(result.verdictPath, 'docs/harness-feedback/verdicts/vhp-cw-e2e-test.md');
     assert.equal(result.bundleDir, 'docs/harness-feedback/bundles/vhp-cw-e2e-test');
@@ -226,7 +226,7 @@ sla:
       {
         packet: buildCwPacket({ id: 'vhp-cw-nofound' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -261,7 +261,7 @@ sla:
       {
         packet: buildCwPacket({ id: 'vhp-cw-empty2' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -281,7 +281,7 @@ sla:
 
   it('returns 501 when no generator wired for capability-wakeup domain', async () => {
     // Use eval:capability-wakeup (registered in this test's seed) but omit deps.generator.
-    // Pre-validation (cw selector) passes; catId 'opus-47' passes allowlist; then no
+    // Pre-validation (cw selector) passes; agentId 'opus-47' passes allowlist; then no
     // generator → 501. This proves the route-layer dispatch contract: handler depends
     // on deps.generator presence, not on domain hardcoding.
     const result = await handlePublishVerdict(
@@ -289,7 +289,7 @@ sla:
       {
         packet: buildCwPacket({ id: 'vhp-cw-no-gen' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -322,7 +322,7 @@ sla:
       {
         packet: buildCwPacket({ id: 'vhp-cw-empty' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',

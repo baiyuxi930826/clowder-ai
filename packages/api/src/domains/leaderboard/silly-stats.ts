@@ -1,9 +1,9 @@
 /**
- * F075 Phase B — "笨蛋猫猫" silly stats computation
+ * F075 Phase B — playful Agent stats computation
  * Keyword-based sentiment: distinguish 亲昵骂 (affectionate) from 真生气 (angry).
  * MVP: keyword matching + heuristics, no ML model.
  */
-import type { SillyCatEntry, SillyStats } from '@cat-cafe/shared';
+import type { SillyAgentEntry, SillyStats } from '@agent-studio/shared';
 import type { MessageLike } from './mention-stats.js';
 
 /** Angry scolding patterns — 真生气 */
@@ -18,7 +18,7 @@ const ANGRY_PATTERNS = [
 ];
 
 /** Affectionate teasing — 亲昵, cancels anger if co-present */
-const AFFECTION_PATTERNS = [/哈哈/, /😂|🤣|😹|😆/, /笨蛋/, /傻猫/, /小绿茶/, /心机小坏猫/];
+const AFFECTION_PATTERNS = [/哈哈/, /😂|🤣|😹|😆/, /笨蛋/, /傻智能体/, /小绿茶/, /心机小坏智能体/];
 
 function isAngry(content: string): boolean {
   const hasAnger = ANGRY_PATTERNS.some((p) => p.test(content));
@@ -27,23 +27,23 @@ function isAngry(content: string): boolean {
   return !hasAffection;
 }
 
-export function computeSillyStats(messages: MessageLike[], catNames: Record<string, string>): SillyStats {
+export function computeSillyStats(messages: MessageLike[], agentNames: Record<string, string>): SillyStats {
   const scoldCount = new Map<string, number>();
 
   for (const msg of messages) {
-    // Only count user messages (catId === null) that scold mentioned cats
-    if (msg.catId !== null) continue;
+    // Only count user messages (agentId === null) that scold mentioned agents
+    if (msg.agentId !== null) continue;
     if (!isAngry(msg.content)) continue;
-    for (const catId of msg.mentions) {
-      scoldCount.set(catId, (scoldCount.get(catId) ?? 0) + 1);
+    for (const agentId of msg.mentions) {
+      scoldCount.set(agentId, (scoldCount.get(agentId) ?? 0) + 1);
     }
   }
 
-  const entries: SillyCatEntry[] = [...scoldCount.entries()]
+  const entries: SillyAgentEntry[] = [...scoldCount.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([catId, count]) => ({
-      catId,
-      displayName: catNames[catId] ?? catId,
+    .map(([agentId, count]) => ({
+      agentId,
+      displayName: agentNames[agentId] ?? agentId,
       label: '被骂最多 💀',
       description: 'co-creator发飙次数',
       count,

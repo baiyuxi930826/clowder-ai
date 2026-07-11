@@ -25,7 +25,7 @@ describe('workspace-security', () => {
   it('resolves valid relative path within root', async () => {
     const result = await mod.resolveWorkspacePath(testRoot, 'src/index.ts');
     assert.ok(result.startsWith(testRoot));
-    assert.ok(result.endsWith('src/index.ts'));
+    assert.ok(result.endsWith(join('src', 'index.ts')));
   });
 
   it('rejects ../ traversal', async () => {
@@ -90,28 +90,35 @@ describe('workspace-security', () => {
 
   it('rejects symlink that escapes root', async () => {
     const linkPath = join(testRoot, 'src', 'escape-link');
+    const outsideTarget = join(tmpdir(), `ws-outside-${Date.now()}`);
     try {
-      await symlink('/etc', linkPath);
+      await mkdir(outsideTarget, { recursive: true });
+      await symlink(outsideTarget, linkPath, 'dir');
       await assert.rejects(
         () => mod.resolveWorkspacePath(testRoot, 'src/escape-link'),
         (err) => err.code === 'TRAVERSAL',
       );
     } finally {
       await rm(linkPath, { force: true });
+      await rm(outsideTarget, { recursive: true, force: true });
     }
   });
 
   // P1: directory symlink escape (intermediate symlink dir, not just final segment)
   it('rejects path traversing through a directory symlink that escapes root', async () => {
     const linkDir = join(testRoot, 'src', 'escape-dir');
+    const outsideTarget = join(tmpdir(), `ws-outside-dir-${Date.now()}`);
     try {
-      await symlink('/etc', linkDir);
+      await mkdir(outsideTarget, { recursive: true });
+      await writeFile(join(outsideTarget, 'passwd'), 'outside');
+      await symlink(outsideTarget, linkDir, 'dir');
       await assert.rejects(
         () => mod.resolveWorkspacePath(testRoot, 'src/escape-dir/passwd'),
         (err) => err.code === 'TRAVERSAL',
       );
     } finally {
       await rm(linkDir, { force: true });
+      await rm(outsideTarget, { recursive: true, force: true });
     }
   });
 

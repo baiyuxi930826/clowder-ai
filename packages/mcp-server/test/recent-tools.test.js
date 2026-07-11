@@ -13,8 +13,8 @@ describe('MCP List Recent Tool (AC-F2)', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
-    delete process.env.CAT_CAFE_THREAD_ID;
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
+    delete process.env.AGENT_STUDIO_THREAD_ID;
     originalFetch = globalThis.fetch;
   });
 
@@ -45,7 +45,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
 
   test('handleListRecent forwards current thread and renders suggested cross-post action', async () => {
     const { handleListRecent } = await import('../dist/tools/recent-tools.js');
-    process.env.CAT_CAFE_THREAD_ID = 'thread-current';
+    process.env.AGENT_STUDIO_THREAD_ID = 'thread-current';
 
     let capturedUrl;
     globalThis.fetch = async (url) => {
@@ -59,7 +59,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
               title: 'Other thread',
               kind: 'thread',
               updatedAt: '2026-05-10T11:00:00Z',
-              source: 'project:cafe',
+              source: 'project:studio',
               suggestedAction: {
                 type: 'cross_post',
                 threadId: 'thread-other',
@@ -80,24 +80,24 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     const text = result.content[0].text;
     // Compact format: no per-item routing/reason boilerplate, just a footer tip
     assert.ok(text.includes('thread-other'), 'thread item present in output');
-    assert.ok(!text.includes('routing: replace @target-cat'), 'no per-item routing boilerplate');
+    assert.ok(!text.includes('routing: replace @target-agent'), 'no per-item routing boilerplate');
     assert.ok(!text.includes('reason: Recent item is another thread'), 'no per-item reason boilerplate');
-    assert.ok(text.includes('cat_cafe_cross_post_message'), 'footer uses registered MCP tool name');
-    assert.ok(text.includes('targetCats or'), 'footer explains routing requirement (targetCats or @mention)');
+    assert.ok(text.includes('agent_studio_cross_post_message'), 'footer uses registered MCP tool name');
+    assert.ok(text.includes('targetAgents or'), 'footer explains routing requirement (targetAgents or @mention)');
     // Normalized threadId visible per-item (cloud P1 fix)
     assert.ok(text.includes('→ cross-post: thread-other'), 'normalized threadId visible');
   });
 
   test('multiple thread items do NOT repeat per-item routing/reason boilerplate (context tax fix)', async () => {
     const { handleListRecent } = await import('../dist/tools/recent-tools.js');
-    process.env.CAT_CAFE_THREAD_ID = 'thread-current';
+    process.env.AGENT_STUDIO_THREAD_ID = 'thread-current';
 
     const makeThreadItem = (id) => ({
       anchor: `thread-${id}`,
       title: `Thread ${id}`,
       kind: 'thread',
       updatedAt: '2026-06-10T12:00:00Z',
-      source: 'project:cafe',
+      source: 'project:studio',
       suggestedAction: {
         type: 'cross_post',
         threadId: id,
@@ -118,7 +118,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
             title: 'Memory Eval',
             kind: 'feature',
             updatedAt: '2026-06-10T11:00:00Z',
-            source: 'project:cafe',
+            source: 'project:studio',
           },
         ],
       }),
@@ -133,7 +133,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     assert.ok(text.includes('thread_ccc'), 'thread_ccc item present');
 
     // Per-item verbose boilerplate must NOT appear
-    assert.ok(!text.includes('routing: replace @target-cat'), 'no per-item routing boilerplate');
+    assert.ok(!text.includes('routing: replace @target-agent'), 'no per-item routing boilerplate');
     assert.ok(!text.includes('reason: Recent item is another thread'), 'no per-item reason boilerplate');
 
     // Normalized threadId must be visible per-item for cross_post_message (cloud P1 fix)
@@ -142,8 +142,8 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     assert.ok(text.includes('→ cross-post: thread_ccc'), 'normalized threadId for thread_ccc');
 
     // A single footer cross-post tip should exist with routing requirement
-    assert.ok(text.includes('cat_cafe_cross_post_message'), 'footer uses registered MCP tool name');
-    assert.ok(text.includes('targetCats or'), 'footer explains routing requirement (targetCats or @mention)');
+    assert.ok(text.includes('agent_studio_cross_post_message'), 'footer uses registered MCP tool name');
+    assert.ok(text.includes('targetAgents or'), 'footer explains routing requirement (targetAgents or @mention)');
 
     // Non-thread items unaffected
     assert.ok(text.includes('F200 — Memory Eval'));
@@ -161,14 +161,14 @@ describe('MCP List Recent Tool (AC-F2)', () => {
             title: 'Library Memory',
             kind: 'feature',
             updatedAt: '2026-05-10T11:00:00Z',
-            source: 'project:cafe',
+            source: 'project:studio',
           },
           {
             anchor: 'F188',
             title: 'Stewardship',
             kind: 'feature',
             updatedAt: '2026-05-09T10:00:00Z',
-            source: 'project:cafe',
+            source: 'project:studio',
           },
         ],
       }),
@@ -179,7 +179,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     const text = result.content[0].text;
     assert.ok(text.includes('Recent items (last 7d): 2 found'));
     assert.ok(text.includes('2026-05-10 | F186 — Library Memory'));
-    assert.ok(text.includes('source: project:cafe'));
+    assert.ok(text.includes('source: project:studio'));
     assert.ok(text.includes('7-tool memory family'), 'cross-reference footer present');
   });
 
@@ -203,7 +203,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     assert.ok(!keys.includes('dimension'), 'dimension deferred to v2');
     assert.deepEqual(keys.sort(), ['kinds', 'limit', 'scope', 'since'].sort());
     assert.equal(recentTools.length, 1);
-    assert.equal(recentTools[0].name, 'cat_cafe_list_recent');
+    assert.equal(recentTools[0].name, 'agent_studio_list_recent');
     assert.ok(recentTools[0].description.includes('KD-8'), 'description must mention KD-8 v1 limitation');
   });
 
@@ -223,7 +223,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
       ok: true,
       json: async () => ({
         items: [
-          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:cafe' },
+          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:studio' },
           {
             anchor: 'F002',
             title: 'Doc2',
@@ -233,7 +233,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
           },
         ],
         groups: [
-          { key: 'project:cafe', type: 'collection', label: 'Clowder AI Project', count: 6, available: 10 },
+          { key: 'project:studio', type: 'collection', label: 'Baiyuxi Agent Studio Project', count: 6, available: 10 },
           { key: 'domain:finance', type: 'collection', label: 'Finance', count: 2, available: 5 },
         ],
       }),
@@ -242,7 +242,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
     const result = await handleListRecent({ since: '7d' });
     const text = result.content[0].text;
     assert.ok(text.includes('Collections:'), 'footer must contain Collections: header');
-    assert.ok(text.includes('Clowder AI Project(6/10)'), 'footer must show collection with count/available');
+    assert.ok(text.includes('Baiyuxi Agent Studio Project(6/10)'), 'footer must show collection with count/available');
     assert.ok(text.includes('Finance(2/5)'), 'footer must show second collection');
   });
 
@@ -253,7 +253,7 @@ describe('MCP List Recent Tool (AC-F2)', () => {
       ok: true,
       json: async () => ({
         items: [
-          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:cafe' },
+          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:studio' },
         ],
       }),
     });

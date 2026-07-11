@@ -44,7 +44,7 @@ import { ProposalCard } from '@/components/rich/ProposalCard';
 import type { RichCardBlock } from '@/stores/chat-types';
 
 const PROPOSAL_ID = 'proposal_pp123';
-const DEFAULT_NOTICE = '未指定（default · 子 thread 无项目归属，cat 会回落运行时默认目录）';
+const DEFAULT_NOTICE = '未指定（default · 子 thread 无项目归属，agent 会回落运行时默认目录）';
 
 function makeBlock(ownership: string, reportingMode = 'final-only（默认 · 完成时回报一次）'): RichCardBlock {
   return {
@@ -89,8 +89,8 @@ describe('ProposalCard — projectPath ownership', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     chatStoreState.threads = [
-      { id: 'thread_cat_cafe', projectPath: '/home/user/cat-cafe' },
-      { id: 'thread_clowder', projectPath: '/home/user/clowder-ai' },
+      { id: 'thread_agent_studio', projectPath: '/home/user/agent-studio' },
+      { id: 'thread_baiyuxi', projectPath: '/home/user/baiyuxi-agent-studio' },
       { id: 'thread_default', projectPath: 'default' },
     ];
     chatStoreState.updateThreadPin.mockReset();
@@ -142,11 +142,11 @@ describe('ProposalCard — projectPath ownership', () => {
   }
 
   it('surfaces the project ownership in the card (AC-Z4 visibility)', async () => {
-    await render(makeBlock('/home/user/clowder-ai'));
+    await render(makeBlock('/home/user/baiyuxi-agent-studio'));
     expect(container.textContent).toContain('回报模式');
     expect(container.textContent).toContain('final-only');
     expect(container.textContent).toContain('项目归属');
-    expect(container.textContent).toContain('/home/user/clowder-ai');
+    expect(container.textContent).toContain('/home/user/baiyuxi-agent-studio');
   });
 
   it('shows the default-ownership notice when the child has no project', async () => {
@@ -165,7 +165,7 @@ describe('ProposalCard — projectPath ownership', () => {
     const ppInput = findInputByLabel('项目归属');
     expect(ppInput.value).toBe('');
     await act(async () => {
-      setInput(ppInput, '/home/user/clowder-ai');
+      setInput(ppInput, '/home/user/baiyuxi-agent-studio');
     });
     apiFetchMock.mockImplementation(() =>
       Promise.resolve(jsonResponse(200, { proposalId: PROPOSAL_ID, threadId: 'thread_rehomed', status: 'approved' })),
@@ -177,11 +177,11 @@ describe('ProposalCard — projectPath ownership', () => {
       await Promise.resolve();
     });
     const sentBody = readApproveBody();
-    expect(sentBody.projectPath).toBe('/home/user/clowder-ai');
+    expect(sentBody.projectPath).toBe('/home/user/baiyuxi-agent-studio');
   });
 
   it('edit + approve lets the user override reportingMode to autonomous', async () => {
-    await render(makeBlock('/home/user/cat-cafe'));
+    await render(makeBlock('/home/user/agent-studio'));
     await act(async () => {
       findButton('编辑').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -223,16 +223,16 @@ describe('ProposalCard — projectPath ownership', () => {
     const select = findSelectByLabel('从已有项目选择');
     expect([...select.options].map((option) => option.value)).toEqual([
       '',
-      '/home/user/cat-cafe',
-      '/home/user/clowder-ai',
+      '/home/user/agent-studio',
+      '/home/user/baiyuxi-agent-studio',
     ]);
 
     await act(async () => {
-      select.value = '/home/user/cat-cafe';
+      select.value = '/home/user/agent-studio';
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    expect(findInputByLabel('项目归属').value).toBe('/home/user/cat-cafe');
+    expect(findInputByLabel('项目归属').value).toBe('/home/user/agent-studio');
     apiFetchMock.mockImplementation(() =>
       Promise.resolve(jsonResponse(200, { proposalId: PROPOSAL_ID, threadId: 'thread_rehomed', status: 'approved' })),
     );
@@ -244,7 +244,7 @@ describe('ProposalCard — projectPath ownership', () => {
     });
 
     const sentBody = readApproveBody();
-    expect(sentBody.projectPath).toBe('/home/user/cat-cafe');
+    expect(sentBody.projectPath).toBe('/home/user/agent-studio');
   });
 
   it('refreshes the existing-project picker when threads load after first render (cloud P2)', async () => {
@@ -256,12 +256,12 @@ describe('ProposalCard — projectPath ownership', () => {
     });
     expect(container.textContent).not.toContain('从已有项目选择');
 
-    chatStoreState.threads = [{ id: 'thread_cat_cafe', projectPath: '/home/user/cat-cafe' }];
+    chatStoreState.threads = [{ id: 'thread_agent_studio', projectPath: '/home/user/agent-studio' }];
     await render(block);
 
     expect([...findSelectByLabel('从已有项目选择').options].map((option) => option.value)).toEqual([
       '',
-      '/home/user/cat-cafe',
+      '/home/user/agent-studio',
     ]);
   });
 
@@ -287,7 +287,7 @@ describe('ProposalCard — projectPath ownership', () => {
       ),
     );
 
-    await render(makeBlock('/home/user/cat-cafe', 'final-only（默认 · 完成时回报一次）'));
+    await render(makeBlock('/home/user/agent-studio', 'final-only（默认 · 完成时回报一次）'));
     await act(async () => {
       await Promise.resolve();
     });
@@ -297,11 +297,11 @@ describe('ProposalCard — projectPath ownership', () => {
   });
 
   it('uses finalized reportingMode from proposal socket updates (cloud P2)', async () => {
-    await render(makeBlock('/home/user/cat-cafe', 'final-only（默认 · 完成时回报一次）'));
+    await render(makeBlock('/home/user/agent-studio', 'final-only（默认 · 完成时回报一次）'));
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent('cat-cafe:proposal-updated', {
+        new CustomEvent('agent-studio:proposal-updated', {
           detail: {
             proposalId: PROPOSAL_ID,
             status: 'approved',

@@ -12,7 +12,7 @@ describe('WorklistRegistry', () => {
   // (registry is a module-level Map)
   test('register + push + unregister lifecycle', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, hasWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-lifecycle';
@@ -55,7 +55,7 @@ describe('WorklistRegistry', () => {
 
   test('push respects maxDepth', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-depth';
@@ -76,7 +76,7 @@ describe('WorklistRegistry', () => {
 
   test('R1 P1-1: preempt race — old unregister does not delete new worklist', async () => {
     const { registerWorklist, unregisterWorklist, hasWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-preempt';
@@ -103,9 +103,9 @@ describe('WorklistRegistry', () => {
     assert.equal(hasWorklist(threadId), false);
   });
 
-  test('cloud Codex P1: stale callback caller rejected by callerCatId guard', async () => {
+  test('cloud Codex P1: stale callback caller rejected by callerAgentId guard', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-caller-guard';
@@ -114,13 +114,13 @@ describe('WorklistRegistry', () => {
     const entry = registerWorklist(threadId, ['opus', 'codex'], 10);
 
     try {
-      // executedIndex = 0 → current cat is opus
-      // A callback from opus (current cat) should be allowed
+      // executedIndex = 0 → current agent is opus
+      // A callback from opus (current agent) should be allowed
       assert.deepEqual(pushToWorklist(threadId, ['gemini'], 'opus').added, ['gemini']);
       assert.equal(entry.a2aCount, 1);
 
       // A callback from codex (not currently executing) should be rejected
-      // This simulates a stale callback from a preempted invocation whose catId is codex
+      // This simulates a stale callback from a preempted invocation whose agentId is codex
       assert.deepEqual(pushToWorklist(threadId, ['opus'], 'codex').added, []);
       assert.equal(entry.a2aCount, 1, 'stale caller must not increase a2aCount');
 
@@ -135,16 +135,16 @@ describe('WorklistRegistry', () => {
       assert.deepEqual(pushToWorklist(threadId, ['gemini'], 'opus').added, []);
       assert.equal(entry.a2aCount, 2, 'past caller must not increase a2aCount');
 
-      // Without callerCatId (legacy path from routeSerial text detection), always allowed.
-      // Use a cat not already in pending to avoid dedup: worklist is now
+      // Without callerAgentId (legacy path from routeSerial text detection), always allowed.
+      // Use a agent not already in pending to avoid dedup: worklist is now
       // ['opus','codex','gemini','opus'] with executedIndex=1, pending=['codex','gemini','opus'].
-      // Push 'codex' would be deduped, so we push a cat that's not in pending.
+      // Push 'codex' would be deduped, so we push a agent that's not in pending.
       // Actually at this point pending already includes codex/gemini/opus.
       // Register a fresh worklist to test legacy path cleanly.
       unregisterWorklist(threadId, entry);
       const fresh = registerWorklist(threadId, ['opus'], 10);
       assert.deepEqual(pushToWorklist(threadId, ['codex']).added, ['codex']);
-      assert.equal(fresh.a2aCount, 1, 'legacy path without callerCatId must still work');
+      assert.equal(fresh.a2aCount, 1, 'legacy path without callerAgentId must still work');
       unregisterWorklist(threadId, fresh);
       return; // Skip the finally block cleanup since we already cleaned up
     } finally {
@@ -152,9 +152,9 @@ describe('WorklistRegistry', () => {
     }
   });
 
-  test('P1: do not overwrite reply target for pending original cats', async () => {
+  test('P1: do not overwrite reply target for pending original agents', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'test-original-target-reply';
@@ -181,7 +181,7 @@ describe('WorklistRegistry', () => {
 
   test('multiple threads are independent', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const wl1 = ['opus'];
@@ -211,7 +211,7 @@ describe('WorklistRegistry', () => {
 describe('WorklistRegistry: parentInvocationId isolation (F108)', () => {
   test('two concurrent invocations in same thread have independent worklists (AC-A6)', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, hasWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'thread-concurrent';
@@ -256,7 +256,7 @@ describe('WorklistRegistry: parentInvocationId isolation (F108)', () => {
 
   test('pushToWorklist without parentInvocationId falls back to threadId key (backward compat)', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist, hasWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'thread-legacy';
@@ -279,7 +279,7 @@ describe('WorklistRegistry: parentInvocationId isolation (F108)', () => {
 
   test('getWorklist with parentInvocationId returns specific invocation worklist', async () => {
     const { registerWorklist, unregisterWorklist, getWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'thread-get-specific';

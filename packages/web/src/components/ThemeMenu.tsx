@@ -63,7 +63,7 @@ export function ThemeMenu({ onEditTheme }: Props) {
         <PaletteIcon />
       </button>
       {open && (
-        <div className="absolute left-12 bottom-0 w-48 rounded-lg bg-cafe-surface-sunken border border-[var(--console-border-soft)] shadow-xl p-1.5 z-50 text-xs space-y-1">
+        <div className="absolute left-12 bottom-0 w-48 rounded-lg bg-studio-surface-sunken border border-[var(--console-border-soft)] shadow-xl p-1.5 z-50 text-xs space-y-1">
           {store.themes.map((t) => {
             const m = t.base;
             const p = t.params;
@@ -136,7 +136,7 @@ export function ThemeMenu({ onEditTheme }: Props) {
                     setOpen(false);
                   }
                 }}
-                className="w-full text-left px-2.5 py-1.5 text-cafe-muted hover:text-cafe rounded-md hover:bg-[var(--console-hover-bg)]"
+                className="w-full text-left px-2.5 py-1.5 text-studio-muted hover:text-studio rounded-md hover:bg-[var(--console-hover-bg)]"
               >
                 + 新建主题
               </button>

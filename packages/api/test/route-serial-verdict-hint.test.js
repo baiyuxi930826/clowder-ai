@@ -2,13 +2,13 @@
  * F167 C2 AC-C7 — route-serial integration: verdict-no-pass hint emission.
  *
  * Pure detector behavior is covered in `verdict-detect.test.js`. This suite
- * locks the wire-up between route-serial and the detector: when a cat's
+ * locks the wire-up between route-serial and the detector: when a agent's
  * output contains a review verdict keyword AND has no line-start @mention
  * AND collected tool names include no hold_ball, route-serial appends a
  * connector message with `source.connector === 'verdict-no-pass-hint'`.
  *
  * Scope: verify side effect on messageStore.append. We don't verify chain
- * routing (there IS no next cat — that's the whole point of the warning).
+ * routing (there IS no next agent — that's the whole point of the warning).
  *
  * Prompt-first, non-blocking. Emission failures inside try/catch must not
  * break routing; that's covered implicitly by the try/catch in route-serial.
@@ -16,14 +16,14 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-let catRegistryLock = Promise.resolve();
+let agentRegistryLock = Promise.resolve();
 
-async function withCatRegistryLock(fn) {
-  const previous = catRegistryLock;
+async function withAgentRegistryLock(fn) {
+  const previous = agentRegistryLock;
   let release;
-  catRegistryLock = new Promise((resolve) => {
+  agentRegistryLock = new Promise((resolve) => {
     release = resolve;
   });
   await previous;
@@ -34,39 +34,39 @@ async function withCatRegistryLock(fn) {
   }
 }
 
-function createCapturingService(catId, text) {
+function createCapturingService(agentId, text) {
   const calls = [];
   return {
     calls,
     async *invoke(prompt) {
       calls.push(prompt);
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 /**
- * Mimics a cat that outputs a verdict AND makes a structured MCP routing call
- * (e.g. `cat_cafe_post_message` with `targetCats`). The tool_use event is yielded
+ * Mimics a agent that outputs a verdict AND makes a structured MCP routing call
+ * (e.g. `agent_studio_post_message` with `targetAgents`). The tool_use event is yielded
  * mid-stream, exactly as providers emit it during real invocations.
  */
-function createToolCallingService(catId, text, toolName, toolInput) {
+function createToolCallingService(agentId, text, toolName, toolInput) {
   const calls = [];
   return {
     calls,
     async *invoke(prompt) {
       calls.push(prompt);
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
       yield {
         type: 'tool_use',
-        catId,
+        agentId,
         toolName,
         toolInput,
         id: `tool-${Date.now()}`,
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -92,7 +92,7 @@ function createMockDeps(services, appendedMessages) {
         const stored = {
           id: `msg-${++counter}`,
           userId: msg.userId ?? '',
-          catId: msg.catId ?? null,
+          agentId: msg.agentId ?? null,
           content: msg.content ?? '',
           mentions: msg.mentions ?? [],
           timestamp: msg.timestamp ?? 0,
@@ -113,21 +113,21 @@ function createMockDeps(services, appendedMessages) {
 }
 
 async function loadRealRoster() {
-  const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-  const runtimeConfigs = toAllCatConfigs(loadCatConfig());
-  catRegistry.reset();
+  const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+  const runtimeConfigs = toAllAgentConfigs(loadAgentConfig());
+  agentRegistry.reset();
   for (const [id, config] of Object.entries(runtimeConfigs)) {
-    catRegistry.register(id, config);
+    agentRegistry.register(id, config);
   }
 }
 
 async function runRoute(text, threadId) {
-  return withCatRegistryLock(async () => {
-    const original = catRegistry.getAllConfigs();
+  return withAgentRegistryLock(async () => {
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     const appended = [];
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createCapturingService('opus', text);
       // codex stub — needed when the opus output routes the ball to @codex.
       // Emits a terminal reply with no further @mention so the chain ends there.
@@ -139,21 +139,21 @@ async function runRoute(text, threadId) {
       }
       return { appended, opusCalls: opusService.calls };
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 }
 
 async function runRouteWithTool(text, threadId, toolName, toolInput) {
-  return withCatRegistryLock(async () => {
-    const original = catRegistry.getAllConfigs();
+  return withAgentRegistryLock(async () => {
+    const original = agentRegistry.getAllConfigs();
     await loadRealRoster();
     const appended = [];
     try {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const opusService = createToolCallingService('opus', text, toolName, toolInput);
       const codexService = createCapturingService('codex', 'ack, no further action.');
       const deps = createMockDeps({ opus: opusService, codex: codexService }, appended);
@@ -163,9 +163,9 @@ async function runRouteWithTool(text, threadId, toolName, toolInput) {
       }
       return { appended };
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(original)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
@@ -177,7 +177,7 @@ describe('F167 C2 AC-C7: route-serial verdict-no-pass hint emission', () => {
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
     assert.ok(hint, 'must append a message whose source.connector === verdict-no-pass-hint');
     assert.equal(hint.userId, 'system');
-    assert.equal(hint.catId, null);
+    assert.equal(hint.agentId, null);
     assert.match(hint.content, /传球|hold_ball/);
     assert.equal(hint.source.icon, '🏓');
     assert.equal(hint.source.meta.presentation, 'system_notice');
@@ -201,17 +201,17 @@ describe('F167 C2 AC-C7: route-serial verdict-no-pass hint emission', () => {
     assert.equal(hint, undefined, 'no verdict keyword → hint must not fire');
   });
 
-  test('verdict + cat_cafe_post_message.targetCats → NO hint (structured MCP ball-pass)', async () => {
-    const { appended } = await runRouteWithTool('LGTM, review done', 'thread-vh-5', 'cat_cafe_post_message', {
+  test('verdict + agent_studio_post_message.targetAgents → NO hint (structured MCP ball-pass)', async () => {
+    const { appended } = await runRouteWithTool('LGTM, review done', 'thread-vh-5', 'agent_studio_post_message', {
       content: 'review done',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
-    assert.equal(hint, undefined, 'structured post_message.targetCats must exempt the hint');
+    assert.equal(hint, undefined, 'structured post_message.targetAgents must exempt the hint');
   });
 
-  test('verdict + cat_cafe_multi_mention.targets → NO hint', async () => {
-    const { appended } = await runRouteWithTool('修改建议：拆分这个函数', 'thread-vh-6', 'cat_cafe_multi_mention', {
+  test('verdict + agent_studio_multi_mention.targets → NO hint', async () => {
+    const { appended } = await runRouteWithTool('修改建议：拆分这个函数', 'thread-vh-6', 'agent_studio_multi_mention', {
       targets: ['codex', 'gemini'],
       question: 'review this',
       callbackTo: 'opus',
@@ -220,28 +220,28 @@ describe('F167 C2 AC-C7: route-serial verdict-no-pass hint emission', () => {
     assert.equal(hint, undefined, 'structured multi_mention.targets must exempt the hint');
   });
 
-  test('verdict + post_message WITHOUT targetCats → hint fires (passive post, not routing)', async () => {
-    // Calling post_message without targetCats is just posting to the thread — it doesn't
-    // route the ball to any specific cat. Hint should still fire.
-    const { appended } = await runRouteWithTool('LGTM, check is done', 'thread-vh-7', 'cat_cafe_post_message', {
+  test('verdict + post_message WITHOUT targetAgents → hint fires (passive post, not routing)', async () => {
+    // Calling post_message without targetAgents is just posting to the thread — it doesn't
+    // route the ball to any specific agent. Hint should still fire.
+    const { appended } = await runRouteWithTool('LGTM, check is done', 'thread-vh-7', 'agent_studio_post_message', {
       content: 'done',
     });
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
-    assert.ok(hint, 'post_message without targetCats does not constitute routing → hint fires');
+    assert.ok(hint, 'post_message without targetAgents does not constitute routing → hint fires');
   });
 
-  test('provider-prefixed tool name (mcp__cat-cafe__cat_cafe_post_message) + targetCats → NO hint', async () => {
-    const { appended } = await runRouteWithTool('LGTM', 'thread-vh-8', 'mcp__cat-cafe__cat_cafe_post_message', {
-      targetCats: ['codex'],
+  test('provider-prefixed tool name (mcp__agent-studio__agent_studio_post_message) + targetAgents → NO hint', async () => {
+    const { appended } = await runRouteWithTool('LGTM', 'thread-vh-8', 'mcp__agent-studio__agent_studio_post_message', {
+      targetAgents: ['codex'],
     });
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
     assert.equal(hint, undefined, 'provider-wrapped tool names must still match structured routing');
   });
 
-  test('long post_message payload with targetCats still suppresses hint', async () => {
-    const { appended } = await runRouteWithTool('LGTM, review done', 'thread-vh-9', 'cat_cafe_post_message', {
+  test('long post_message payload with targetAgents still suppresses hint', async () => {
+    const { appended } = await runRouteWithTool('LGTM, review done', 'thread-vh-9', 'agent_studio_post_message', {
       content: 'x'.repeat(400),
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
     assert.equal(
@@ -252,13 +252,13 @@ describe('F167 C2 AC-C7: route-serial verdict-no-pass hint emission', () => {
   });
 
   test('verdict + line-start @co-creator → NO hint (砚砚 GPT-5.5 fix 2026-04-25)', async () => {
-    // Regression lock: cat ending its review/summary with line-start co-creator
+    // Regression lock: agent ending its review/summary with line-start co-creator
     // mention (legitimate escalation to user) was triggering false-positive
-    // verdict-no-pass-hint because parseA2AMentions only returns cat handles. Fix:
+    // verdict-no-pass-hint because parseA2AMentions only returns agent handles. Fix:
     // route-serial now also calls detectUserMention and passes hasCoCreatorLineStartMention.
     //
     // NOTE: test fixture's coCreator config is `{mentionPatterns: ['@co-creator']}` +
-    // defaults `['@co-creator', '@co-creator']`. Production cat-config.json adds
+    // defaults `['@co-creator', '@co-creator']`. Production agent-config.json adds
     // ['@co-creator', '@co-creator', '@co-creator']; the same code path covers all configured patterns.
     const { appended } = await runRoute('放行延续到 abc12345。\n\n@co-creator', 'thread-vh-10');
     const hint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');

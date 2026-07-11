@@ -66,8 +66,8 @@ function buildWolvesDeadRuntime(gameId = 'game-win-1') {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'seer', alive: true, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'day_vote',
@@ -98,8 +98,8 @@ function buildWolvesWinRuntime(gameId = 'game-win-2') {
   return {
     ...buildWolvesDeadRuntime(gameId),
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'seer', alive: false, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'seer', alive: false, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'owner', role: 'villager', alive: false, properties: {} },
     ],
     currentPhase: 'night_wolf',
@@ -108,7 +108,7 @@ function buildWolvesWinRuntime(gameId = 'game-win-2') {
 
 describe('P1-3: advancePhase triggers checkWinCondition', () => {
   it('sets status=finished and winner=village when all wolves are dead', async () => {
-    const { GameOrchestrator } = await import('../dist/domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('../dist/domains/agents/services/game/GameOrchestrator.js');
 
     const store = createStubStore();
     const socket = createStubSocket();
@@ -131,7 +131,7 @@ describe('P1-3: advancePhase triggers checkWinCondition', () => {
   });
 
   it('sets status=finished and winner=wolf when wolves >= villagers', async () => {
-    const { GameOrchestrator } = await import('../dist/domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('../dist/domains/agents/services/game/GameOrchestrator.js');
 
     const store = createStubStore();
     const socket = createStubSocket();
@@ -149,7 +149,7 @@ describe('P1-3: advancePhase triggers checkWinCondition', () => {
   });
 
   it('does NOT finish the game when neither side has won', async () => {
-    const { GameOrchestrator } = await import('../dist/domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('../dist/domains/agents/services/game/GameOrchestrator.js');
 
     const store = createStubStore();
     const socket = createStubSocket();

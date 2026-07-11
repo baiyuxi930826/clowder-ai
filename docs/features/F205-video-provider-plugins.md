@@ -4,23 +4,23 @@ related_features: [F202, F138, F144, F190]
 topics: [plugin-framework, video, mediahub, provider, protocol-engine, video-generation, video-analysis]
 doc_kind: spec
 created: 2026-05-17
-community_pr: https://github.com/zts212653/clowder-ai/pull/689
+community_pr: https://github.com/baiyuxi930826/clowder-ai/pull/689
 ---
 
 # F205: MediaHub Video Provider Plugins — 视频生成/分析插件
 
-> **Status**: spec | **Owner**: community @mindfn + Cat Cafe maintainers | **Priority**: P1
+> **Status**: spec | **Owner**: community @mindfn + Agent Studio maintainers | **Priority**: P1
 
 ## Source
 
-- Community PR: [clowder-ai #689](https://github.com/zts212653/clowder-ai/pull/689)
+- Community PR: [clowder-ai #689](https://github.com/baiyuxi930826/clowder-ai/pull/689)
 - PR author: `mindfn`
 - Depends on: [F202 Plugin Framework](./F202-plugin-framework.md)
 - Related: [F138 Video Studio](./F138-video-studio.md)
 
 ## Why
 
-F138 is Cat Cafe's end-to-end video production pipeline: spec, assets, narration, Remotion rendering, and publishing workflow.
+F138 is Agent Studio's end-to-end video production pipeline: spec, assets, narration, Remotion rendering, and publishing workflow.
 
 PR #689 is a different layer: pluginized provider access for video generation and video analysis. It can become an upstream capability that F138 consumes, but it is not the whole Video Studio. It deserves its own feature anchor so provider protocols, credentials, MCP tools, and MediaHub UI can be reviewed without overloading F138 or F202.
 
@@ -61,4 +61,4 @@ Expected scope:
 
 Directionally welcome, but #689 is currently too broad and marked draft. It should be reviewed under F205 only after it is rebased on accepted F202 work and split away from F204 / stale feature-doc changes.
 
-[Maine Coon/GPT-5.5🐾]
+[Owen/GPT-5.5]

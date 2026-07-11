@@ -44,7 +44,7 @@ export interface SchedulerMessageExtra {
 export type ReplyPreviewKind = 'scheduler_trigger';
 
 export interface ReplyPreview {
-  senderCatId: string | null;
+  senderAgentId: string | null;
   content: string;
   deleted?: true;
   kind?: ReplyPreviewKind;
@@ -90,9 +90,9 @@ export interface ConnectorDefinition {
   readonly description: string;
 }
 
-// ── Thread Binding (external platform ↔ Clowder AI thread) ──
+// ── Thread Binding (external platform ↔ Baiyuxi Agent Studio thread) ──
 
-/** Bidirectional mapping between an external chat and a Clowder AI thread. */
+/** Bidirectional mapping between an external chat and a Baiyuxi Agent Studio thread. */
 export interface ConnectorThreadBinding {
   readonly connectorId: string;
   readonly externalChatId: string;
@@ -169,7 +169,7 @@ const CONNECTOR_DEFINITIONS: readonly ConnectorDefinition[] = [
     displayName: 'Multi-Mention 结果',
     icon: { type: 'svg', iconId: 'users' },
     themeColor: '#059669',
-    description: '多猫 @mention 聚合结果',
+    description: '多智能体 @mention 聚合结果',
   },
   {
     id: 'scheduler',
@@ -183,7 +183,7 @@ const CONNECTOR_DEFINITIONS: readonly ConnectorDefinition[] = [
     displayName: '持球通知',
     icon: { type: 'svg', iconId: 'hold-ball' },
     themeColor: '#D97706',
-    description: '猫猫持球等待中',
+    description: '智能体持球等待中',
   },
   {
     id: 'callback-auth',
@@ -194,7 +194,7 @@ const CONNECTOR_DEFINITIONS: readonly ConnectorDefinition[] = [
   },
   {
     id: 'system-command',
-    displayName: 'Clowder AI',
+    displayName: 'Baiyuxi Agent Studio',
     icon: { type: 'svg', iconId: 'settings' },
     themeColor: '#6B7280',
     description: '系统命令响应',

@@ -24,9 +24,9 @@ describe('RedisSummaryStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisSummaryStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisSummaryStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisSummaryStore.js');
     RedisSummaryStore = storeModule.RedisSummaryStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -56,7 +56,7 @@ describe('RedisSummaryStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('create stores summary with JSON arrays and listByThread returns it', async () => {
     const summary = await store.create({
       threadId: 'test-thread-s1',
-      topic: '讨论猫粮选择',
+      topic: '讨论智能体粮选择',
       conclusions: ['选择 A 品牌', '每月采购'],
       openQuestions: ['预算上限？'],
       createdBy: 'opus',
@@ -64,7 +64,7 @@ describe('RedisSummaryStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
     assert.ok(summary.id);
     assert.equal(summary.threadId, 'test-thread-s1');
-    assert.equal(summary.topic, '讨论猫粮选择');
+    assert.equal(summary.topic, '讨论智能体粮选择');
     assert.deepEqual(summary.conclusions, ['选择 A 品牌', '每月采购']);
     assert.deepEqual(summary.openQuestions, ['预算上限？']);
 
@@ -115,10 +115,10 @@ describe('RedisSummaryStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 describe('SummaryStoreFactory', () => {
   it('returns SummaryStore when no redis, RedisSummaryStore when redis', async () => {
     const { createSummaryStore } = await import(
-      '../dist/domains/cats/services/stores/factories/SummaryStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/SummaryStoreFactory.js'
     );
-    const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
-    const { RedisSummaryStore } = await import('../dist/domains/cats/services/stores/redis/RedisSummaryStore.js');
+    const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
+    const { RedisSummaryStore } = await import('../dist/domains/agents/services/stores/redis/RedisSummaryStore.js');
 
     const memoryStore = createSummaryStore();
     assert.ok(memoryStore instanceof SummaryStore, 'no redis → SummaryStore');

@@ -10,7 +10,7 @@ describe('pathToAuthority', () => {
 
   it('maps shared-rules to constitutional', () => {
     assert.equal(pathToAuthority('docs/shared-rules.md'), 'constitutional');
-    assert.equal(pathToAuthority('cat-cafe-skills/refs/shared-rules.md'), 'constitutional');
+    assert.equal(pathToAuthority('agent-studio-skills/refs/shared-rules.md'), 'constitutional');
   });
 
   it('maps decisions/ to validated', () => {

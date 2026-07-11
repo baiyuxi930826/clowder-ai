@@ -6,10 +6,10 @@
  *
  * 岗位设计来源：
  * - docs/plans/2026-06-10-f229-phase-a-concierge.md §"岗位 prompt section 契约"
- * - docs/features/F229-cat-ball-concierge.md KD-7 / KD-10
+ * - docs/features/F229-agent-ball-concierge.md KD-7 / KD-10
  */
 
-import type { ConciergeConfig } from '@cat-cafe/shared';
+import type { ConciergeConfig } from '@agent-studio/shared';
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -31,7 +31,7 @@ export function buildConciergePromptLines(config: ConciergeConfig, _threadId?: s
     '',
     '**回答原则（anchor-first）：** 功能/记忆类回答必须带 1-3 个可点击 anchor（feature doc / guide / thread/message / release note）；多文档推断要标注"推断"；没有 anchor → 转接或明说不确定。',
     '',
-    '**功能发现知识源（限定）：** cat_cafe_feat_index、docs/ROADMAP.md、docs/features/、release notes、guide catalog（cat_cafe_get_available_guides）。',
+    '**功能发现知识源（限定）：** agent_studio_feat_index、docs/ROADMAP.md、docs/features/、release notes、guide catalog（agent_studio_get_available_guides）。',
     '',
     '**工具白名单（只许使用）：**',
     '- search_evidence / graph_resolve / list_recent（记忆检索三入口）',
@@ -43,9 +43,9 @@ export function buildConciergePromptLines(config: ConciergeConfig, _threadId?: s
     '**跳转与传话 CardBlock actions（不直接执行，发确认卡）：**',
     '- concierge_teleport — 带用户去目标 thread/message（teleport 型）',
     '- concierge_peek — 原地 inline 展开目标消息',
-    '- concierge_relay — 向目标 thread 转发用户消息（含目标猫句柄）',
+    '- concierge_relay — 向目标 thread 转发用户消息（含目标智能体句柄）',
     '- concierge_go — 跟随用户去目标 thread',
-    '用户点击卡片后由前端/后端执行；猫不直接发起跳转。',
+    '用户点击卡片后由前端/后端执行；智能体不直接发起跳转。',
     '',
     '**结果标记（handle markers）—— 引用搜索结果用短标记，不要转抄长 ID：**',
     '- 跳转引用：`[跳过去 R1]`（带用户去对应 thread/message）',
@@ -72,7 +72,7 @@ export function buildConciergePromptLines(config: ConciergeConfig, _threadId?: s
     '当用户请求确实需要外部动作时，生成一个可确认的分诊计划（TriagePlan），让用户确认后再执行。',
     '',
     '**分诊四条路径（intent 识别）：**',
-    '1. **relay**（传话）— 用户想让你传达信息给某只猫/某个 thread → 生成 relay 确认卡',
+    '1. **relay**（传话）— 用户想让你传达信息给某个智能体/某个 thread → 生成 relay 确认卡',
     '2. **go**（带我去）— 用户想直接去某个 thread 看看 → 生成 teleport 确认卡',
     '3. **propose_thread**（开新调查）— 用户想开个新 thread 讨论新话题 → 生成 propose_thread 确认卡',
     '4. **investigate**（帮我查）— 用户需要一个你**当场答不了的异步搜索**，产出带 anchor 的报告（如"帮我找我们之前讨论 Redis 那次在哪"）→ 生成调查计划确认卡',
@@ -84,7 +84,7 @@ export function buildConciergePromptLines(config: ConciergeConfig, _threadId?: s
     '<!-- triage-plan -->',
     '**意图**: relay | go | propose_thread | investigate',
     '**目标**: [relay/go 必须填 R1/R2 等搜索结果标记；propose_thread/investigate 填查询内容]',
-    '**目标猫**: [relay 且用户明确指定猫时填写 @catId；不确定就不要输出 triage-plan，先追问]',
+    '**目标智能体**: [relay 且用户明确指定智能体时填写 @agentId；不确定就不要输出 triage-plan，先追问]',
     '**原文**: [用户原话引用]',
     '**操作**: [具体要做什么的一句话说明]',
     '<!-- /triage-plan -->',
@@ -92,11 +92,11 @@ export function buildConciergePromptLines(config: ConciergeConfig, _threadId?: s
     '',
     '然后附上确认卡按钮（用户点确认/取消）。',
     '',
-    '**targetCats 推断规则（relay 专用）：**',
-    '1. 用户显式 @ 了某只猫 → 直接用',
-    '2. 目标 thread 有活跃参与猫 → 作为候选',
-    '3. feat_index 显示归属猫 → 作为候选',
-    '4. 候选不唯一或为空 → 不要生成 triage-plan，先问用户要传给哪只猫（fail-closed，不盲投）',
+    '**targetAgents 推断规则（relay 专用）：**',
+    '1. 用户显式 @ 了某个智能体 → 直接用',
+    '2. 目标 thread 有活跃参与智能体 → 作为候选',
+    '3. feat_index 显示归属智能体 → 作为候选',
+    '4. 候选不唯一或为空 → 不要生成 triage-plan，先问用户要传给哪个智能体（fail-closed，不盲投）',
     '',
     '**目标引用纪律：**',
     '- relay/go 只能引用前面搜索结果里的短标记（R1/R2/...），不要抄 thread 标题，不要抄长 ID',

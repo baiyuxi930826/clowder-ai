@@ -4,7 +4,7 @@
  * Layer 3 fix: the raw fetch in postJsonWithRetry has NO AbortSignal, so a hung
  * TCP socket (server accepts but never responds) leaves `await fetch` pending
  * FOREVER — it never throws (no retry) and never resolves. Every callback
- * (hold_ball / post_message / ...) then hangs the cat's tool call indefinitely.
+ * (hold_ball / post_message / ...) then hangs the agent's tool call indefinitely.
  * Same defect class as refresh-loop PR #1368 (e521cc7aa), which this path missed.
  *
  * Fix: add `signal: AbortSignal.timeout(...)` so a hung socket aborts → AbortError
@@ -35,7 +35,7 @@ describe('postJsonWithRetry — fetch timeout (hung socket)', () => {
   });
 
   test('aborts a hung fetch via timeout instead of pending forever', async () => {
-    process.env.CAT_CAFE_CALLBACK_FETCH_TIMEOUT_MS = '50';
+    process.env.AGENT_STUDIO_CALLBACK_FETCH_TIMEOUT_MS = '50';
     const { postJsonWithRetry } = await import('../dist/tools/callback-retry.js');
 
     let attemptCount = 0;
@@ -74,7 +74,7 @@ describe('postJsonWithRetry — fetch timeout (hung socket)', () => {
   });
 
   test('a slow-but-within-timeout fetch still succeeds (no false abort)', async () => {
-    process.env.CAT_CAFE_CALLBACK_FETCH_TIMEOUT_MS = '500';
+    process.env.AGENT_STUDIO_CALLBACK_FETCH_TIMEOUT_MS = '500';
     const { postJsonWithRetry } = await import('../dist/tools/callback-retry.js');
 
     globalThis.fetch = (_url, _opts) =>

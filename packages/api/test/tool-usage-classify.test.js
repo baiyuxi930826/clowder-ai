@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 describe('classifyTool', () => {
   /** Lazy import from built output (consistent with other API tests) */
   async function load() {
-    return import('../dist/domains/cats/services/tool-usage/classify.js');
+    return import('../dist/domains/agents/services/tool-usage/classify.js');
   }
 
   // --- Native tools (all providers use bare names) ---
@@ -35,19 +35,19 @@ describe('classifyTool', () => {
 
   test('classifies Claude Code MCP tools (mcp__server__tool)', async () => {
     const { classifyTool } = await load();
-    assert.deepStrictEqual(classifyTool('mcp__cat-cafe__cat_cafe_post_message', undefined), {
+    assert.deepStrictEqual(classifyTool('mcp__agent-studio__agent_studio_post_message', undefined), {
       category: 'mcp',
-      toolName: 'mcp__cat-cafe__cat_cafe_post_message',
-      mcpServer: 'cat-cafe',
+      toolName: 'mcp__agent-studio__agent_studio_post_message',
+      mcpServer: 'agent-studio',
     });
   });
 
   test('classifies Claude Code MCP tools with hyphenated server names', async () => {
     const { classifyTool } = await load();
-    assert.deepStrictEqual(classifyTool('mcp__cat-cafe-memory__cat_cafe_search_evidence', undefined), {
+    assert.deepStrictEqual(classifyTool('mcp__agent-studio-memory__agent_studio_search_evidence', undefined), {
       category: 'mcp',
-      toolName: 'mcp__cat-cafe-memory__cat_cafe_search_evidence',
-      mcpServer: 'cat-cafe-memory',
+      toolName: 'mcp__agent-studio-memory__agent_studio_search_evidence',
+      mcpServer: 'agent-studio-memory',
     });
   });
 
@@ -56,19 +56,19 @@ describe('classifyTool', () => {
 
   test('classifies Codex MCP tools (mcp:server/tool)', async () => {
     const { classifyTool } = await load();
-    assert.deepStrictEqual(classifyTool('mcp:cat-cafe/post_message', undefined), {
+    assert.deepStrictEqual(classifyTool('mcp:agent-studio/post_message', undefined), {
       category: 'mcp',
-      toolName: 'mcp:cat-cafe/post_message',
-      mcpServer: 'cat-cafe',
+      toolName: 'mcp:agent-studio/post_message',
+      mcpServer: 'agent-studio',
     });
   });
 
   test('classifies Codex MCP tools with hyphenated server names', async () => {
     const { classifyTool } = await load();
-    assert.deepStrictEqual(classifyTool('mcp:cat-cafe-memory/search_evidence', { query: 'test' }), {
+    assert.deepStrictEqual(classifyTool('mcp:agent-studio-memory/search_evidence', { query: 'test' }), {
       category: 'mcp',
-      toolName: 'mcp:cat-cafe-memory/search_evidence',
-      mcpServer: 'cat-cafe-memory',
+      toolName: 'mcp:agent-studio-memory/search_evidence',
+      mcpServer: 'agent-studio-memory',
     });
   });
 

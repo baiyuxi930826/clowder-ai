@@ -8,7 +8,7 @@
  * (e.g. when component is unmounted, or the user isn't the owner). 30s cadence
  * matches HubObservabilityTab Overview/Health tabs.
  *
- * Returns derived `byCat` map (cat → status + counts) for the D2b-2 status dot
+ * Returns derived `byAgent` map (agent → status + counts) for the D2b-2 status dot
  * so callers don't recompute thresholds.
  */
 
@@ -18,8 +18,8 @@ import { apiFetch } from '@/utils/api-client';
 export interface CallbackAuthSnapshot {
   reasonCounts: Record<string, number>;
   toolCounts: Record<string, number>;
-  byCat: Record<string, number>;
-  recentSamples: Array<{ at: number; reason: string; tool: string; catId?: string }>;
+  byAgent: Record<string, number>;
+  recentSamples: Array<{ at: number; reason: string; tool: string; agentId?: string }>;
   totalFailures: number;
   startedAt: number;
   uptimeMs: number;
@@ -27,7 +27,7 @@ export interface CallbackAuthSnapshot {
     totalFailures: number;
     byReason: Record<string, number>;
     byTool: Record<string, number>;
-    byCat: Record<string, number>;
+    byAgent: Record<string, number>;
   };
   legacyFallbackHits?: { byTool: Record<string, number>; total: number };
   /** F174 D2b-2 rev3: timestamp of last `mark-viewed`. 0 if never viewed. */
@@ -45,13 +45,13 @@ export type CallbackAuthHealth = 'healthy' | 'degraded' | 'broken' | 'unknown';
 /**
  * 24h failure thresholds → health status.
  * Tunable; current values match D2b-2 spec heuristic ("a couple = degraded,
- * many = broken"). When per-cat call totals become available we should switch
+ * many = broken"). When per-agent call totals become available we should switch
  * to a 401-rate based bucket.
  */
 const DEGRADED_THRESHOLD = 1;
 const BROKEN_THRESHOLD = 6;
 
-export interface CatCallbackAuthStatus {
+export interface AgentCallbackAuthStatus {
   status: CallbackAuthHealth;
   failures24h: number;
 }
@@ -62,18 +62,18 @@ function deriveStatus(failures24h: number): CallbackAuthHealth {
   return 'healthy';
 }
 
-export function deriveByCat(snapshot: CallbackAuthSnapshot | null): Record<string, CatCallbackAuthStatus> {
+export function deriveByAgent(snapshot: CallbackAuthSnapshot | null): Record<string, AgentCallbackAuthStatus> {
   if (!snapshot) return {};
-  const out: Record<string, CatCallbackAuthStatus> = {};
-  for (const [catId, failures24h] of Object.entries(snapshot.recent24h.byCat)) {
-    out[catId] = { status: deriveStatus(failures24h), failures24h };
+  const out: Record<string, AgentCallbackAuthStatus> = {};
+  for (const [agentId, failures24h] of Object.entries(snapshot.recent24h.byAgent)) {
+    out[agentId] = { status: deriveStatus(failures24h), failures24h };
   }
   return out;
 }
 
 export interface UseCallbackAuthSnapshotResult {
   snapshot: CallbackAuthSnapshot | null;
-  byCat: Record<string, CatCallbackAuthStatus>;
+  byAgent: Record<string, AgentCallbackAuthStatus>;
   loading: boolean;
   /** null when ok, message when fetch failed (e.g. 'forbidden', 'network'). */
   error: string | null;
@@ -178,7 +178,7 @@ export function useCallbackAuthSnapshot(options: Options = {}): UseCallbackAuthS
 
   return {
     snapshot,
-    byCat: deriveByCat(snapshot),
+    byAgent: deriveByAgent(snapshot),
     loading,
     error,
     /** Manual refetch — also clears the auth-blocked latch so a forced retry can recover. */

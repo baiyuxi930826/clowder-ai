@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StreamingTtsChunker } from '../dist/domains/cats/services/tts/StreamingTtsChunker.js';
+import { StreamingTtsChunker } from '../dist/domains/agents/services/tts/StreamingTtsChunker.js';
 
 function createMockTtsRegistry() {
   const synthesized = [];
@@ -36,7 +36,7 @@ function createMockBroadcaster() {
 }
 
 const baseConfig = {
-  catId: 'opus',
+  agentId: 'opus',
   invocationId: 'inv-001',
   threadId: 'thread-001',
   voiceConfig: { voice: 'test-voice', langCode: 'zh', speed: 1.0 },
@@ -195,7 +195,7 @@ describe('StreamingTtsChunker', () => {
     const chunkEvents = broadcaster.events.filter((e) => e.event === 'voice_chunk');
     const event = chunkEvents[0].data;
     assert.equal(event.type, 'voice_chunk');
-    assert.equal(event.catId, 'opus');
+    assert.equal(event.agentId, 'opus');
     assert.equal(event.invocationId, 'inv-001');
     assert.equal(event.threadId, 'thread-001');
     assert.equal(event.index, 0);
@@ -235,7 +235,7 @@ describe('StreamingTtsChunker', () => {
 
     assert.equal(chunker.hasStarted(), true);
     assert.equal(broadcaster.events[0].event, 'voice_stream_start');
-    assert.equal(broadcaster.events[0].data.catId, 'opus');
+    assert.equal(broadcaster.events[0].data.agentId, 'opus');
     assert.equal(broadcaster.events[0].data.invocationId, 'inv-001');
     assert.equal(broadcaster.events[0].data.threadId, 'thread-001');
     assert.equal(broadcaster.events[1].event, 'voice_chunk');

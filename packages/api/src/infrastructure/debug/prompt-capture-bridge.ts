@@ -1,5 +1,5 @@
 /**
- * F153 Prompt X-Ray: Thin bridge between invoke-single-cat and PromptCaptureStore.
+ * F153 Prompt X-Ray: Thin bridge between invoke-single-agent and PromptCaptureStore.
  * Fire-and-forget — never blocks invocation.
  *
  * AC-G10 (Phase G native L0 closure / KD-44): when the caller flags an F203
@@ -10,7 +10,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { compileL0ViaSubprocess } from '../../domains/cats/services/agents/providers/l0-compiler.js';
+import { compileL0ViaSubprocess } from '../../domains/agents/services/agents/providers/l0-compiler.js';
 import { createModuleLogger } from '../logger.js';
 import { pseudonymizeId } from '../telemetry/hmac.js';
 import {
@@ -30,7 +30,7 @@ function getStore(): PromptCaptureStore {
 }
 
 export interface CaptureInput {
-  catId: string;
+  agentId: string;
   invocationId: string;
   threadId: string;
   userId: string;
@@ -57,11 +57,11 @@ export interface CaptureInput {
    * Test seam — replaces the L0 fetcher (default `compileL0ViaSubprocess`).
    * Production callers leave this undefined.
    */
-  nativeL0Fetcher?: (catId: string) => Promise<string>;
+  nativeL0Fetcher?: (agentId: string) => Promise<string>;
 }
 
 export function capturePromptIfEnabled(input: CaptureInput): void {
-  if (!isPromptCaptureEnabled(input.catId)) return;
+  if (!isPromptCaptureEnabled(input.agentId)) return;
 
   // Spawn the async pipeline without awaiting — fire-and-forget per the
   // F153 KD-28 invariant (capturePromptIfEnabled never blocks invocation
@@ -78,7 +78,7 @@ async function runCapture(input: CaptureInput): Promise<void> {
   if (input.nativeL0Provider) {
     const fetcher = input.nativeL0Fetcher ?? defaultFetcher;
     try {
-      const l0 = await fetcher(input.catId);
+      const l0 = await fetcher(input.agentId);
       if (l0 && l0.trim().length > 0) {
         nativeSystemPrompt = l0;
         nativeSystemPromptSource = 'f203-l0';
@@ -90,7 +90,7 @@ async function runCapture(input: CaptureInput): Promise<void> {
       const msg = err instanceof Error ? err.message : String(err);
       diagnostics.push(`native-l0-fetch-failed: ${msg}`);
       log.warn(
-        { err, catId: input.catId },
+        { err, agentId: input.agentId },
         'AC-G10 native L0 fetch failed (capture continues without nativeSystemPrompt)',
       );
     }
@@ -105,7 +105,7 @@ async function runCapture(input: CaptureInput): Promise<void> {
       captureId,
       invocationId: input.invocationId,
       hmacInvocationId: pseudonymizeId(input.invocationId),
-      catId: input.catId,
+      agentId: input.agentId,
       threadId: input.threadId,
       userId: input.userId,
       model: input.model,
@@ -127,13 +127,13 @@ async function runCapture(input: CaptureInput): Promise<void> {
 
     getStore().captureAsync(data);
   } catch (err) {
-    log.warn({ err, catId: input.catId }, 'Prompt capture failed (non-fatal)');
+    log.warn({ err, agentId: input.agentId }, 'Prompt capture failed (non-fatal)');
   }
 }
 
 /** Default L0 fetcher — module-level so tests can override via input.nativeL0Fetcher. */
-async function defaultFetcher(catId: string): Promise<string> {
-  return compileL0ViaSubprocess({ catId });
+async function defaultFetcher(agentId: string): Promise<string> {
+  return compileL0ViaSubprocess({ agentId });
 }
 
 export function getPromptCaptureStore(): PromptCaptureStore {

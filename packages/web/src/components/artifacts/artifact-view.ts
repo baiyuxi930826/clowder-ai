@@ -1,26 +1,26 @@
 /**
  * F232 Phase A.1 — ArtifactsPanel 纯展示逻辑（无 React，便于单测）。
  *
- * - artifactRowMeta (AC-A5): catId → 昵称（fallback 原值）+ createdAt → 相对时间。
+ * - artifactRowMeta (AC-A5): agentId → 昵称（fallback 原值）+ createdAt → 相对时间。
  * - classifyArtifactView (AC-A7): 产物按 type + 数据可用性分发到内容查看策略。
  *   决定「点击产物看什么」——这是 F232 灵魂（点击看内容，不只列清单）的判定核心。
  */
-import type { ThreadArtifactDTO } from '@cat-cafe/shared';
+import type { ThreadArtifactDTO } from '@agent-studio/shared';
 import { formatRelativeTime } from '../ThreadSidebar/thread-utils';
 
 export interface ArtifactRowMeta {
-  /** 显示名：已知 catId → 昵称；未知 → 原 catId；null → — */
-  catLabel: string;
+  /** 显示名：已知 agentId → 昵称；未知 → 原 agentId；null → — */
+  agentLabel: string;
   /** 相对时间（委托 formatRelativeTime：刚刚/N分钟前/N小时前/N天前） */
   relativeTime: string;
 }
 
 export function artifactRowMeta(
-  a: Pick<ThreadArtifactDTO, 'catId' | 'createdAt'>,
+  a: Pick<ThreadArtifactDTO, 'agentId' | 'createdAt'>,
   resolveNickname: (id: string) => string | undefined,
 ): ArtifactRowMeta {
   return {
-    catLabel: a.catId ? (resolveNickname(a.catId) ?? a.catId) : '—',
+    agentLabel: a.agentId ? (resolveNickname(a.agentId) ?? a.agentId) : '—',
     relativeTime: formatRelativeTime(a.createdAt),
   };
 }
@@ -92,7 +92,7 @@ export function prRefToUrl(ref: string | undefined): string | undefined {
 
 /**
  * 站内资源路径（uploads/api/avatars）判定。
- * fetch() 跨域默认不发 cookie，站内资源在 hosted 路径（cafe→api.clowder-ai.com）跨域时必须显式带
+ * fetch() 跨域默认不发 cookie，站内资源在 hosted 路径（studio→api.baiyuxi.local）跨域时必须显式带
  * session cookie；img/audio/a 标签则由浏览器自动带 same-site cookie，无需特殊处理。
  */
 export function isSiteAssetPath(url: string | undefined): boolean {

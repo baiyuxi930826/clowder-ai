@@ -1,4 +1,4 @@
-import type { SignalArticleStatus } from '@cat-cafe/shared';
+import type { SignalArticleStatus } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { batchSignalArticles } from '@/utils/signals-api';
 
@@ -99,7 +99,7 @@ export function BatchActionBar({ selectedIds, onClear, onComplete }: BatchAction
           </button>
         </div>
       )}
-      <button type="button" onClick={onClear} className="ml-auto text-cafe-secondary hover:text-cafe-secondary">
+      <button type="button" onClick={onClear} className="ml-auto text-studio-secondary hover:text-studio-secondary">
         取消选择
       </button>
     </div>

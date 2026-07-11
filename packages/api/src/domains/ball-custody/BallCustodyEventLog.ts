@@ -7,8 +7,8 @@
  * Canonical guarantee: TTL 永不设在事件 key（铁律#5 / LL-048）。
  */
 
-import type { BallCustodyEvent } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { BallCustodyEvent } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { BallCustodyKeys } from './ball-custody-keys.js';
 
 export interface IBallCustodyEventLog {

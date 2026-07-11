@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 /** Build deps with stubs */
 function buildDeps(overrides = {}) {
@@ -32,7 +32,7 @@ function buildDeps(overrides = {}) {
     invocationTracker: {
       has: mock.fn(() => false),
       getUserId: mock.fn(() => null),
-      cancel: mock.fn(() => ({ cancelled: false, catIds: [] })),
+      cancel: mock.fn(() => ({ cancelled: false, agentIds: [] })),
       getActiveSlots: mock.fn(() => []),
     },
     socketManager: {
@@ -54,7 +54,7 @@ function enqueueEntry(queue, overrides = {}) {
     userId: 'user-a',
     content: 'hello',
     source: 'user',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     ...overrides,
   });
@@ -91,7 +91,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -105,7 +105,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 403);
   });
@@ -115,7 +115,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 200);
   });
@@ -124,13 +124,13 @@ describe('Queue Management API', () => {
 
   it('GET /queue returns only requesting user entries', async () => {
     enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'a msg' });
-    enqueueEntry(deps.invocationQueue, { userId: 'user-b', content: 'b msg', targetCats: ['codex'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-b', content: 'b msg', targetAgents: ['codex'] });
 
     // user-a sees only their entry
     const resA = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const bodyA = JSON.parse(resA.body);
     assert.equal(bodyA.queue.length, 1);
@@ -140,7 +140,7 @@ describe('Queue Management API', () => {
     const resB = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-b' },
+      headers: { 'x-agent-studio-user': 'user-b' },
     });
     const bodyB = JSON.parse(resB.body);
     assert.equal(bodyB.queue.length, 1);
@@ -153,20 +153,20 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: `/api/threads/t1/queue/${r.entry.id}`,
-      headers: { 'x-cat-cafe-user': 'user-b' },
+      headers: { 'x-agent-studio-user': 'user-b' },
     });
     assert.equal(res.statusCode, 404);
   });
 
   it('DELETE /queue clears only requesting user entries', async () => {
-    enqueueEntry(deps.invocationQueue, { userId: 'user-a', targetCats: ['a'] });
-    enqueueEntry(deps.invocationQueue, { userId: 'user-a', targetCats: ['b'] });
-    enqueueEntry(deps.invocationQueue, { userId: 'user-b', targetCats: ['c'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-a', targetAgents: ['a'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-a', targetAgents: ['b'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-b', targetAgents: ['c'] });
 
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.cleared.length, 2);
@@ -177,7 +177,7 @@ describe('Queue Management API', () => {
 
   it('POST /queue/next only processes requesting user queue', async () => {
     enqueueEntry(deps.invocationQueue, { userId: 'user-a' });
-    enqueueEntry(deps.invocationQueue, { userId: 'user-b', targetCats: ['codex'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-b', targetAgents: ['codex'] });
 
     deps.queueProcessor.processNext.mock.mockImplementation(async (_threadId, userId) => {
       // Simulate processing user's queue
@@ -187,7 +187,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/t1/queue/next',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.started, true);
@@ -209,7 +209,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.paused, true);
@@ -223,7 +223,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.paused, false);
@@ -237,7 +237,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.paused, true);
@@ -247,13 +247,13 @@ describe('Queue Management API', () => {
   // ── Functional: GET ──
 
   it('GET /queue returns entries', async () => {
-    enqueueEntry(deps.invocationQueue, { content: 'first', targetCats: ['a'] });
-    enqueueEntry(deps.invocationQueue, { content: 'second', targetCats: ['b'] });
+    enqueueEntry(deps.invocationQueue, { content: 'first', targetAgents: ['a'] });
+    enqueueEntry(deps.invocationQueue, { content: 'second', targetAgents: ['b'] });
 
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.queue.length, 2);
@@ -268,7 +268,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: `/api/threads/t1/queue/${r.entry.id}`,
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(deps.invocationQueue.list('t1', 'user-a').length, 0);
@@ -290,7 +290,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: `/api/threads/t1/queue/${processingEntry.id}`,
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 409);
   });
@@ -303,7 +303,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/t1/queue/next',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.started, true);
@@ -313,7 +313,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/t1/queue/next',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.started, false);
@@ -322,13 +322,13 @@ describe('Queue Management API', () => {
   // ── Functional: DELETE clear ──
 
   it('DELETE /queue clears all entries for user', async () => {
-    enqueueEntry(deps.invocationQueue, { targetCats: ['a'] });
-    enqueueEntry(deps.invocationQueue, { targetCats: ['b'] });
+    enqueueEntry(deps.invocationQueue, { targetAgents: ['a'] });
+    enqueueEntry(deps.invocationQueue, { targetAgents: ['b'] });
 
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/threads/t1/queue',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.cleared.length, 2);
@@ -344,13 +344,13 @@ describe('Queue Management API', () => {
   // ── Functional: PATCH move ──
 
   it('PATCH /queue/:entryId/move up swaps with previous entry', async () => {
-    enqueueEntry(deps.invocationQueue, { content: 'first', targetCats: ['a'] });
-    const r2 = enqueueEntry(deps.invocationQueue, { content: 'second', targetCats: ['b'] });
+    enqueueEntry(deps.invocationQueue, { content: 'first', targetAgents: ['a'] });
+    const r2 = enqueueEntry(deps.invocationQueue, { content: 'second', targetAgents: ['b'] });
 
     const res = await app.inject({
       method: 'PATCH',
       url: `/api/threads/t1/queue/${r2.entry.id}/move`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { direction: 'up' },
     });
     assert.equal(res.statusCode, 200);
@@ -367,13 +367,13 @@ describe('Queue Management API', () => {
   });
 
   it('PATCH /queue/:entryId/move down swaps with next entry', async () => {
-    const r1 = enqueueEntry(deps.invocationQueue, { content: 'first', targetCats: ['a'] });
-    enqueueEntry(deps.invocationQueue, { content: 'second', targetCats: ['b'] });
+    const r1 = enqueueEntry(deps.invocationQueue, { content: 'first', targetAgents: ['a'] });
+    enqueueEntry(deps.invocationQueue, { content: 'second', targetAgents: ['b'] });
 
     const res = await app.inject({
       method: 'PATCH',
       url: `/api/threads/t1/queue/${r1.entry.id}/move`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { direction: 'down' },
     });
     assert.equal(res.statusCode, 200);
@@ -392,7 +392,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: `/api/threads/t1/queue/${processingEntry.id}/move`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { direction: 'up' },
     });
     assert.equal(res.statusCode, 409);
@@ -406,12 +406,12 @@ describe('Queue Management API', () => {
       continuationKey: 't1:opus:inv-1:sess-1:1',
       autoExecute: true,
     });
-    enqueueEntry(deps.invocationQueue, { content: 'user work', targetCats: ['codex'] });
+    enqueueEntry(deps.invocationQueue, { content: 'user work', targetAgents: ['codex'] });
 
     const res = await app.inject({
       method: 'PATCH',
       url: `/api/threads/t1/queue/${continuation.entry.id}/move`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { direction: 'down' },
     });
     const body = JSON.parse(res.body);
@@ -424,13 +424,13 @@ describe('Queue Management API', () => {
   // ── Functional: POST steer ──
 
   it('POST /queue/:entryId/steer promote moves entry to front of queued entries', async () => {
-    enqueueEntry(deps.invocationQueue, { content: 'first', targetCats: ['opus'] });
-    const r2 = enqueueEntry(deps.invocationQueue, { content: 'second', targetCats: ['codex'] });
+    enqueueEntry(deps.invocationQueue, { content: 'first', targetAgents: ['opus'] });
+    const r2 = enqueueEntry(deps.invocationQueue, { content: 'second', targetAgents: ['codex'] });
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r2.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'promote' },
     });
     assert.equal(res.statusCode, 200);
@@ -452,7 +452,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${continuation.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'promote' },
     });
     const body = JSON.parse(res.body);
@@ -470,7 +470,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${processingEntry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'promote' },
     });
     assert.equal(res.statusCode, 409);
@@ -482,13 +482,13 @@ describe('Queue Management API', () => {
 
     deps.invocationTracker.has = mock.fn(() => true);
     deps.invocationTracker.getUserId = mock.fn(() => 'user-a');
-    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, catIds: ['codex'] }));
+    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, agentIds: ['codex'] }));
     deps.queueProcessor.processNext = mock.fn(async () => ({ started: true, entry: { id: r1.entry.id } }));
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r1.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -508,7 +508,7 @@ describe('Queue Management API', () => {
 
     deps.invocationTracker.has = mock.fn(() => true);
     deps.invocationTracker.getUserId = mock.fn(() => 'user-a');
-    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, catIds: ['codex'] }));
+    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, agentIds: ['codex'] }));
 
     let locked = true;
     deps.queueProcessor.releaseSlot = mock.fn(() => {
@@ -522,7 +522,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r1.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
@@ -530,22 +530,22 @@ describe('Queue Management API', () => {
   });
 
   it('POST /queue/:entryId/steer immediate TOMBSTONES a pre-start in-flight entry instead of force-releasing (race-safe, 云端 R3 P1)', async () => {
-    // In-flight entry A occupies the opus per-cat slot (processing), e.g. its executeEntry is in the
+    // In-flight entry A occupies the opus per-agent slot (processing), e.g. its executeEntry is in the
     // pre-start create-await window so invocationTracker.has(opus) is false. The user steers a second
     // opus entry B. Force-releasing A's slot would double-start opus once create returns; instead
     // steer must TOMBSTONE A (removeProcessed) so executeEntry self-aborts, and NOT force-release.
-    const a = enqueueEntry(deps.invocationQueue, { content: 'inflight', targetCats: ['opus'] });
+    const a = enqueueEntry(deps.invocationQueue, { content: 'inflight', targetAgents: ['opus'] });
     deps.invocationQueue.markProcessing('t1', 'user-a'); // A → processing (holds opus slot)
-    const b = enqueueEntry(deps.invocationQueue, { content: 'steered', targetCats: ['opus'] });
+    const b = enqueueEntry(deps.invocationQueue, { content: 'steered', targetAgents: ['opus'] });
 
     deps.invocationTracker.has = mock.fn(() => false); // pre-start: tracker not yet registered
     // Precondition: A holds the opus slot (in-flight).
-    assert.equal(deps.invocationQueue.findProcessingByCat('t1', 'opus')?.id, a.entry.id);
+    assert.equal(deps.invocationQueue.findProcessingByAgent('t1', 'opus')?.id, a.entry.id);
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${b.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
 
@@ -557,7 +557,7 @@ describe('Queue Management API', () => {
     assert.equal(body.code, 'PREEMPT_PENDING_PRESTART');
 
     // A was tombstoned (removed) so executeEntry self-aborts at its post-startAll guard.
-    assert.equal(deps.invocationQueue.findProcessingByCat('t1', 'opus'), null, 'in-flight A must be tombstoned');
+    assert.equal(deps.invocationQueue.findProcessingByAgent('t1', 'opus'), null, 'in-flight A must be tombstoned');
     // Race-safe: NO force slot-release, NO cancel of a non-existent tracker invocation.
     assert.equal(deps.queueProcessor.releaseSlot.mock.calls.length, 0, 'must NOT force-release a pre-start slot');
     assert.equal(deps.invocationTracker.cancel.mock.calls.length, 0);
@@ -572,17 +572,17 @@ describe('Queue Management API', () => {
     const other = enqueueEntry(deps.invocationQueue, {
       userId: 'user-b',
       content: 'other-inflight',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     deps.invocationQueue.markProcessing('t1', 'user-b'); // user-b's entry → processing (holds opus slot)
-    const mine = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'mine', targetCats: ['opus'] });
+    const mine = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'mine', targetAgents: ['opus'] });
 
     deps.invocationTracker.has = mock.fn(() => false); // pre-start: tracker not yet registered
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${mine.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
 
@@ -590,7 +590,7 @@ describe('Queue Management API', () => {
     assert.equal(res.json().code, 'INVOCATION_ACTIVE');
     // user-b's in-flight entry must NOT be tombstoned.
     assert.equal(
-      deps.invocationQueue.findProcessingByCat('t1', 'opus')?.id,
+      deps.invocationQueue.findProcessingByAgent('t1', 'opus')?.id,
       other.entry.id,
       "other user's entry intact",
     );
@@ -601,18 +601,18 @@ describe('Queue Management API', () => {
     // create-await"; steer cannot tell a slow-but-live create from a hung one (create awaits an
     // unbounded Redis eval), so NO age threshold is sound. Even an "old" processing entry must be
     // tombstoned (not force-released) — a force-release would double-start if create later resumes.
-    enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'old-inflight', targetCats: ['opus'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'old-inflight', targetAgents: ['opus'] });
     deps.invocationQueue.markProcessing('t1', 'user-a');
-    const old = deps.invocationQueue.findProcessingByCat('t1', 'opus');
+    const old = deps.invocationQueue.findProcessingByAgent('t1', 'opus');
     old.processingStartedAt = Date.now() - 60 * 60_000; // 1h old — still must NOT force-release
-    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetCats: ['opus'] });
+    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetAgents: ['opus'] });
 
     deps.invocationTracker.has = mock.fn(() => false);
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${steered.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
 
@@ -626,18 +626,18 @@ describe('Queue Management API', () => {
     // Tombstoning an in-flight user entry must mirror withdraw/clear F117 cleanup: its message would
     // otherwise stay permanently 'queued' (undelivered + excluded from context) since executeEntry
     // self-aborts before its markDelivered block.
-    enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'inflight', targetCats: ['opus'] });
+    enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'inflight', targetAgents: ['opus'] });
     deps.invocationQueue.markProcessing('t1', 'user-a');
-    const inflight = deps.invocationQueue.findProcessingByCat('t1', 'opus');
+    const inflight = deps.invocationQueue.findProcessingByAgent('t1', 'opus');
     inflight.messageId = 'msg-inflight'; // user message backing the in-flight entry
-    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetCats: ['opus'] });
+    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetAgents: ['opus'] });
 
     deps.invocationTracker.has = mock.fn(() => false);
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${steered.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
 
@@ -649,31 +649,31 @@ describe('Queue Management API', () => {
     assert.equal(del.arguments[2].messageId, 'msg-inflight');
   });
 
-  it('POST /queue/:entryId/steer immediate scopes cancel broadcast to steered cat only (P1 cloud review)', async () => {
-    const r1 = enqueueEntry(deps.invocationQueue, { content: 'first', targetCats: ['opus'] });
+  it('POST /queue/:entryId/steer immediate scopes cancel broadcast to steered agent only (P1 cloud review)', async () => {
+    const r1 = enqueueEntry(deps.invocationQueue, { content: 'first', targetAgents: ['opus'] });
     enqueueEntry(deps.invocationQueue, { content: 'second' });
 
     deps.invocationTracker.has = mock.fn(() => true);
     deps.invocationTracker.getUserId = mock.fn(() => 'user-a');
-    // cancel returns multi-cat catIds (co-dispatched), but steer targets only opus
-    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, catIds: ['opus', 'codex'] }));
+    // cancel returns multi-agent agentIds (co-dispatched), but steer targets only opus
+    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, agentIds: ['opus', 'codex'] }));
     deps.queueProcessor.processNext = mock.fn(async () => ({ started: true, entry: { id: r1.entry.id } }));
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r1.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'immediate' },
     });
     assert.equal(res.statusCode, 200);
 
-    // done should only be broadcast for opus (the steered cat), NOT codex
+    // done should only be broadcast for opus (the steered agent), NOT codex
     const broadcastCalls = deps.socketManager.broadcastAgentMessage.mock.calls;
     const doneCalls = broadcastCalls.filter((c) => c.arguments[0].type === 'done');
-    assert.equal(doneCalls.length, 1, 'should broadcast exactly 1 done event (steered cat only)');
-    assert.equal(doneCalls[0].arguments[0].catId, 'opus');
+    assert.equal(doneCalls.length, 1, 'should broadcast exactly 1 done event (steered agent only)');
+    assert.equal(doneCalls[0].arguments[0].agentId, 'opus');
     // codex should NOT receive a done event
-    const codexDone = broadcastCalls.find((c) => c.arguments[0].type === 'done' && c.arguments[0].catId === 'codex');
+    const codexDone = broadcastCalls.find((c) => c.arguments[0].type === 'done' && c.arguments[0].agentId === 'codex');
     assert.equal(codexDone, undefined, 'codex should NOT receive cancel done when not steered');
   });
 
@@ -683,15 +683,15 @@ describe('Queue Management API', () => {
       content: 'A2A handoff',
       source: 'agent',
       autoExecute: true,
-      callerCatId: 'codex',
+      callerAgentId: 'codex',
     });
     // User entry after it
-    enqueueEntry(deps.invocationQueue, { content: 'user msg', targetCats: ['codex'] });
+    enqueueEntry(deps.invocationQueue, { content: 'user msg', targetAgents: ['codex'] });
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r1.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { mode: 'promote' },
     });
     assert.equal(res.statusCode, 200);
@@ -705,22 +705,22 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/t1/queue/${r.entry.id}/steer`,
-      headers: { 'x-cat-cafe-user': 'user-b', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-b', 'content-type': 'application/json' },
       payload: { mode: 'promote' },
     });
     assert.equal(res.statusCode, 404);
   });
 
-  // ── F122B AC-B9: Per-cat cancel ──
+  // ── F122B AC-B9: Per-agent cancel ──
 
-  it('POST /cancel/:catId cancels active cat and broadcasts done (AC-B9)', async () => {
+  it('POST /cancel/:agentId cancels active agent and broadcasts done (AC-B9)', async () => {
     deps.invocationTracker.has = mock.fn(() => true);
-    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, catIds: ['opus'] }));
+    deps.invocationTracker.cancel = mock.fn(() => ({ cancelled: true, agentIds: ['opus'] }));
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/t1/cancel/opus',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -731,16 +731,16 @@ describe('Queue Management API', () => {
     // Should broadcast done for opus
     const doneCalls = deps.socketManager.broadcastAgentMessage.mock.calls.filter((c) => c.arguments[0].type === 'done');
     assert.equal(doneCalls.length, 1);
-    assert.equal(doneCalls[0].arguments[0].catId, 'opus');
+    assert.equal(doneCalls[0].arguments[0].agentId, 'opus');
   });
 
-  it('POST /cancel/:catId returns 404 when cat is not active (AC-B9)', async () => {
+  it('POST /cancel/:agentId returns 404 when agent is not active (AC-B9)', async () => {
     deps.invocationTracker.has = mock.fn(() => false);
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/t1/cancel/codex',
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(res.statusCode, 404);
     const body = JSON.parse(res.body);
@@ -757,7 +757,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/threads/t1/queue/reorder',
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: {
         positions: [
           { entryId: r3.entry.id, position: 0 },
@@ -786,7 +786,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/threads/t1/queue/reorder',
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { positions: [{ entryId: processingEntry.id, position: 0 }] },
     });
     assert.equal(res.statusCode, 400);
@@ -804,7 +804,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/threads/t1/queue/reorder',
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { positions: [{ entryId: continuation.entry.id, position: 99 }] },
     });
     const body = JSON.parse(res.body);
@@ -818,7 +818,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/threads/t1/queue/reorder',
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: { positions: 'not-an-array' },
     });
     assert.equal(res.statusCode, 400);
@@ -831,7 +831,7 @@ describe('Queue Management API', () => {
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/threads/t1/queue/reorder',
-      headers: { 'x-cat-cafe-user': 'user-a', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-a', 'content-type': 'application/json' },
       payload: {
         positions: [
           { entryId: r1.entry.id, position: 5 },

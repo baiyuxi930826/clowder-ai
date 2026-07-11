@@ -1,9 +1,9 @@
 /**
- * Issue #586: 前端状态三连击 — 气泡裂变 + 猫状态不准 + 未读点复活
+ * Issue #586: 前端状态三连击 — 气泡裂变 + 智能体状态不准 + 未读点复活
  *
  * Regression tests for the three interlinked bugs:
  * - Bug 1 (TD112): callback-before-stream creates duplicate bubbles
- * - Bug 2: clearCatStatuses leaves catInvocations stale → status panel shows wrong state
+ * - Bug 2: clearAgentStatuses leaves agentInvocations stale → status panel shows wrong state
  * - Bug 3: 10s unread suppression window expires → dots reappear after reading
  */
 
@@ -29,35 +29,35 @@ describe('Issue #586 Bug 1: Store-level message dedup', () => {
 
   it('addMessageToThread deduplicates by exact id in background thread', () => {
     const store = useChatStore.getState();
-    store.addMessageToThread('thread-B', makMsg('bg-1', { catId: 'opus' }));
-    store.addMessageToThread('thread-B', makMsg('bg-1', { catId: 'opus' }));
+    store.addMessageToThread('thread-B', makMsg('bg-1', { agentId: 'opus' }));
+    store.addMessageToThread('thread-B', makMsg('bg-1', { agentId: 'opus' }));
     expect(useChatStore.getState().threadStates['thread-B']?.messages).toHaveLength(1);
   });
 
   it('addMessageToThread increments unreadCount for background threads', () => {
     const store = useChatStore.getState();
-    store.addMessageToThread('thread-B', makMsg('bg-1', { catId: 'opus' }));
+    store.addMessageToThread('thread-B', makMsg('bg-1', { agentId: 'opus' }));
     expect(useChatStore.getState().threadStates['thread-B']?.unreadCount).toBe(1);
   });
 });
 
-describe('Issue #586 Bug 2: clearCatStatuses also resets catInvocations', () => {
+describe('Issue #586 Bug 2: clearAgentStatuses also resets agentInvocations', () => {
   beforeEach(() => {
     useChatStore.setState({
       messages: [],
-      catStatuses: {},
-      catInvocations: {},
-      targetCats: [],
+      agentStatuses: {},
+      agentInvocations: {},
+      targetAgents: [],
       currentThreadId: 'thread-A',
     });
   });
 
-  it('clearCatStatuses marks running taskProgress as completed', () => {
+  it('clearAgentStatuses marks running taskProgress as completed', () => {
     const store = useChatStore.getState();
 
-    // Simulate cat working with active task progress
-    store.setCatStatus('opus', 'streaming');
-    store.setCatInvocation('opus', {
+    // Simulate agent working with active task progress
+    store.setAgentStatus('opus', 'streaming');
+    store.setAgentInvocation('opus', {
       invocationId: 'inv-1',
       taskProgress: {
         tasks: [{ id: 't1', subject: 'writing code', status: 'in_progress' }],
@@ -66,19 +66,19 @@ describe('Issue #586 Bug 2: clearCatStatuses also resets catInvocations', () => 
       },
     });
 
-    // Clear cat statuses (as done(isFinal) does)
-    store.clearCatStatuses();
+    // Clear agent statuses (as done(isFinal) does)
+    store.clearAgentStatuses();
 
     const state = useChatStore.getState();
-    expect(state.catStatuses).toEqual({});
-    expect(state.targetCats).toEqual([]);
-    // catInvocations taskProgress should be marked completed
-    expect(state.catInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
+    expect(state.agentStatuses).toEqual({});
+    expect(state.targetAgents).toEqual([]);
+    // agentInvocations taskProgress should be marked completed
+    expect(state.agentInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
   });
 
-  it('clearCatStatuses preserves already-completed taskProgress', () => {
+  it('clearAgentStatuses preserves already-completed taskProgress', () => {
     const store = useChatStore.getState();
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       taskProgress: {
         tasks: [{ id: 't1', subject: 'done task', status: 'completed' }],
         lastUpdate: Date.now(),
@@ -86,23 +86,23 @@ describe('Issue #586 Bug 2: clearCatStatuses also resets catInvocations', () => 
       },
     });
 
-    store.clearCatStatuses();
+    store.clearAgentStatuses();
 
     const state = useChatStore.getState();
-    expect(state.catInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
+    expect(state.agentInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
   });
 
-  it('clearCatStatuses preserves interrupted taskProgress (cloud P1)', () => {
+  it('clearAgentStatuses preserves interrupted taskProgress (cloud P1)', () => {
     const store = useChatStore.getState();
-    // Cat A is running, Cat B was interrupted
-    store.setCatInvocation('opus', {
+    // Agent A is running, Agent B was interrupted
+    store.setAgentInvocation('opus', {
       taskProgress: {
         tasks: [{ id: 't1', subject: 'writing', status: 'in_progress' }],
         lastUpdate: Date.now(),
         snapshotStatus: 'running',
       },
     });
-    store.setCatInvocation('codex', {
+    store.setAgentInvocation('codex', {
       taskProgress: {
         tasks: [{ id: 't2', subject: 'reviewing', status: 'pending' }],
         lastUpdate: Date.now(),
@@ -111,23 +111,23 @@ describe('Issue #586 Bug 2: clearCatStatuses also resets catInvocations', () => 
       },
     });
 
-    store.clearCatStatuses();
+    store.clearAgentStatuses();
 
     const state = useChatStore.getState();
     // Running → completed
-    expect(state.catInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
+    expect(state.agentInvocations.opus?.taskProgress?.snapshotStatus).toBe('completed');
     // Interrupted → preserved (not overwritten to completed)
-    expect(state.catInvocations.codex?.taskProgress?.snapshotStatus).toBe('interrupted');
-    expect(state.catInvocations.codex?.taskProgress?.interruptReason).toBe('canceled');
+    expect(state.agentInvocations.codex?.taskProgress?.snapshotStatus).toBe('interrupted');
+    expect(state.agentInvocations.codex?.taskProgress?.interruptReason).toBe('canceled');
   });
 
-  it('clearCatStatuses handles empty catInvocations', () => {
+  it('clearAgentStatuses handles empty agentInvocations', () => {
     const store = useChatStore.getState();
-    store.setCatStatus('opus', 'done');
-    store.clearCatStatuses();
+    store.setAgentStatus('opus', 'done');
+    store.clearAgentStatuses();
     const state = useChatStore.getState();
-    expect(state.catStatuses).toEqual({});
-    expect(state.catInvocations).toEqual({});
+    expect(state.agentStatuses).toEqual({});
+    expect(state.agentInvocations).toEqual({});
   });
 });
 
@@ -145,10 +145,10 @@ describe('Issue #586 Bug 3: Ack-driven unread suppression', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 5,
           hasUserMention: false,
@@ -260,10 +260,10 @@ describe('Issue #586 Review P1-1: clearAllUnread uses finite suppression', () =>
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 3,
           hasUserMention: false,
@@ -284,10 +284,10 @@ describe('Issue #586 Review P1-1: clearAllUnread uses finite suppression', () =>
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 5,
           hasUserMention: true,

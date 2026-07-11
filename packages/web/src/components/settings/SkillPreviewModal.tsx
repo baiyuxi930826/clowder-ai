@@ -98,29 +98,29 @@ export function SkillPreviewModal({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--console-active-bg)] text-lg font-bold text-[var(--console-modal-title)]">
             ✎
           </div>
-          <h2 id="skill-preview-title" className="min-w-0 flex-1 text-xl font-bold text-cafe">
+          <h2 id="skill-preview-title" className="min-w-0 flex-1 text-xl font-bold text-studio">
             {skillName}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base text-cafe-muted transition hover:bg-[var(--console-modal-close-bg)] hover:text-[var(--console-modal-close-fg)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base text-studio-muted transition hover:bg-[var(--console-modal-close-bg)] hover:text-[var(--console-modal-close-fg)]"
           >
             ✕
           </button>
         </div>
 
-        {description && <p className="mt-3 text-compact leading-[1.4] text-cafe-secondary">{description}</p>}
+        {description && <p className="mt-3 text-compact leading-[1.4] text-studio-secondary">{description}</p>}
         {category && (
           <div className="mt-2 flex">
-            <span className="rounded-xl bg-[var(--console-panel-bg)] px-2.5 py-1 text-label font-bold text-cafe-muted">
+            <span className="rounded-xl bg-[var(--console-panel-bg)] px-2.5 py-1 text-label font-bold text-studio-muted">
               {category}
             </span>
           </div>
         )}
         {skillPath && (
-          <p className="mt-1.5 truncate text-xs font-mono text-cafe-muted" title={skillPath}>
+          <p className="mt-1.5 truncate text-xs font-mono text-studio-muted" title={skillPath}>
             {skillPath}
           </p>
         )}
@@ -140,7 +140,7 @@ export function SkillPreviewModal({
                 <button
                   type="button"
                   onClick={() => setShowAllTriggers(true)}
-                  className="rounded-xl bg-[var(--console-panel-bg)] px-2.5 py-1 text-xs font-bold text-cafe-muted transition-colors hover:text-cafe"
+                  className="rounded-xl bg-[var(--console-panel-bg)] px-2.5 py-1 text-xs font-bold text-studio-muted transition-colors hover:text-studio"
                 >
                   +{hiddenTriggerCount}
                 </button>
@@ -150,12 +150,12 @@ export function SkillPreviewModal({
 
           {content && (
             <div className="rounded-2xl bg-[var(--console-panel-bg)] p-4">
-              <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-6 text-cafe-secondary">
+              <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-6 text-studio-secondary">
                 {content}
               </pre>
             </div>
           )}
-          {loading && <p className="text-xs text-cafe-muted">加载中...</p>}
+          {loading && <p className="text-xs text-studio-muted">加载中...</p>}
           {error && <p className="text-xs font-semibold text-conn-red-text">{error}</p>}
         </div>
       </div>

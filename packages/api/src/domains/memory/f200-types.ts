@@ -43,7 +43,7 @@ export interface ConsumedEntry {
 
 export interface RecallEvent {
   recallId: string;
-  catId: string;
+  agentId: string;
   invocationId: string;
   toolName: RecallToolName;
   query: string;
@@ -74,7 +74,7 @@ export interface TaskTrajectory {
   trajectoryId: string;
   invocationId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   taskContext: string | null;
   searchEventIds: string[];
   filesRead: string[];

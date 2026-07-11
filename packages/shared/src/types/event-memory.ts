@@ -3,7 +3,7 @@
  *
  * Source of truth: docs/discussions/2026-06-06-f227-design-gate.md
  *   "新增 EventMemory typed model，使用终态 10 字段：
- *    type, trigger, cat, threadId, messageId, timestamp, summary,
+ *    type, trigger, agent, threadId, messageId, timestamp, summary,
  *    cognitiveTransition, relatedHarness, confidence."
  *
  * Event Memory is the SINGLE SOURCE OF TRUTH for magic-word cognitive-transition
@@ -27,8 +27,8 @@ import { generateId } from './ids.js';
 /** Five collection signals (五类信号). */
 export const EVENT_TRIGGERS = [
   'human_brake', // co-creator拉闸（magic word 等人工信号）
-  'cat_brake', // 猫主动刹车
-  'cat_shout', // 猫喊回 / 互相提醒
+  'agent_brake', // 智能体主动刹车
+  'agent_shout', // 智能体喊回 / 互相提醒
   'flywheel_selffix', // 自进化 / 自修复
   'lesson_settle', // 教训沉淀
 ] as const;
@@ -54,12 +54,12 @@ export type EventConfidence = (typeof EVENT_CONFIDENCES)[number];
 // ── Terminal 10-field record ───────────────────────────────────────
 
 export interface EventMemoryRecord {
-  /** 事件类型（magic word slug / 'cat_declared' / ...）. */
+  /** 事件类型（magic word slug / 'agent_declared' / ...）. */
   type: string;
   /** 五类信号. */
   trigger: EventTrigger;
-  /** 当事猫 catId（人工拉闸时为触发猫 / 'unknown'）. */
-  cat: string;
+  /** 当事智能体 agentId（人工拉闸时为触发智能体 / 'unknown'）. */
+  agent: string;
   /** teleport 坐标. */
   threadId: string;
   /** teleport 坐标（精确到 message）. */
@@ -138,7 +138,7 @@ export function isEventMemoryRecord(value: unknown): value is EventMemoryRecord 
   if (!isPlainObject(value)) return false;
 
   if (!isNonEmptyString(value.type)) return false;
-  if (!isNonEmptyString(value.cat)) return false;
+  if (!isNonEmptyString(value.agent)) return false;
   if (!isNonEmptyString(value.threadId)) return false;
   if (!isNonEmptyString(value.messageId)) return false;
   if (typeof value.summary !== 'string') return false;

@@ -1,4 +1,4 @@
-import type { FeatureDocDetail } from '@cat-cafe/shared';
+import type { FeatureDocDetail } from '@agent-studio/shared';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../utils/api-client';
 

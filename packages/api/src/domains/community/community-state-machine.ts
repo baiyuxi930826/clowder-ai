@@ -18,7 +18,7 @@
  *   (historical data). Uses payload.mappedState as the target state.
  */
 
-import type { CommunityEvent, CommunityObjectProjection, CommunityObjectState } from '@cat-cafe/shared';
+import type { CommunityEvent, CommunityObjectProjection, CommunityObjectState } from '@agent-studio/shared';
 
 // ---------------------------------------------------------------------------
 // Return type

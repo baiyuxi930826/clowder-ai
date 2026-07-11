@@ -27,10 +27,10 @@ export const mockStore: Record<string, unknown> = {
   isLoadingThreads: false,
   setLoadingThreads: vi.fn(),
   updateThreadTitle: vi.fn(),
-  getThreadState: () => ({ catStatuses: {}, unreadCount: 0 }),
+  getThreadState: () => ({ agentStatuses: {}, unreadCount: 0 }),
   updateThreadPin: vi.fn(),
   updateThreadFavorite: vi.fn(),
-  updateThreadPreferredCats: vi.fn(),
+  updateThreadPreferredAgents: vi.fn(),
   updateThreadLabels: vi.fn().mockResolvedValue(undefined),
   threadStates: {},
   clearUnread: vi.fn(),
@@ -54,8 +54,8 @@ vi.mock('@/stores/toastStore', () => ({
 }));
 
 vi.mock('../TaskPanel', () => ({ TaskPanel: () => null }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => null, cats: [] }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => null, agents: [] }),
 }));
 
 import { ThreadSidebar } from '../ThreadSidebar';

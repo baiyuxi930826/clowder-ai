@@ -16,14 +16,14 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: (...args: unknown[]) => mocks.apiFetch(...args),
 }));
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    getCatById: (id: string) => {
-      const cats: Record<string, { id: string; displayName: string }> = {
-        kimi: { id: 'kimi', displayName: '梵花猫' },
-        opus: { id: 'opus', displayName: '布偶猫' },
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    getAgentById: (id: string) => {
+      const agents: Record<string, { id: string; displayName: string }> = {
+        kimi: { id: 'kimi', displayName: 'Nora（研究与上下文）' },
+        opus: { id: 'opus', displayName: 'Ethan（任务主控与实现）' },
       };
-      return cats[id];
+      return agents[id];
     },
   }),
 }));
@@ -103,7 +103,7 @@ describe('SessionEventsViewer', () => {
               runtime: 'antigravity-desktop',
               runtimeSessionId: 'cascade-0123456789abcdef',
               runtimeConversationId: 'conversation-1',
-              catId: 'antigravity',
+              agentId: 'antigravity',
               model: 'gemini-3.1-pro',
               lastObservedAt: 1000,
               lifecycle: {
@@ -116,7 +116,7 @@ describe('SessionEventsViewer', () => {
               binding: { mode: 'thread', threadId: 'thread-1', requestedBy: 'agent_key' },
               identityHistory: [
                 {
-                  catId: 'antigravity',
+                  agentId: 'antigravity',
                   model: 'gemini-3.1-pro',
                   from: 900,
                   source: 'external_registration',
@@ -187,31 +187,31 @@ describe('SessionEventsViewer', () => {
     expect(container.textContent).not.toContain('加载失败');
   });
 
-  it('uses kimi theme colors for assistant chat rows when catId is kimi', async () => {
+  it('uses kimi theme colors for assistant chat rows when agentId is kimi', async () => {
     mocks.apiFetch.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({ messages: chatMessages, nextCursor: null, total: 2 }),
     });
 
-    await renderViewer({ catId: 'kimi' });
+    await renderViewer({ agentId: 'kimi' });
 
     expect(container.innerHTML).toContain('bg-kimi-light');
     expect(container.innerHTML).toContain('text-kimi-dark');
-    expect(container.textContent).toContain('梵花猫');
+    expect(container.textContent).toContain('Nora（研究与上下文）');
     expect(container.innerHTML).not.toContain('bg-purple-50');
     expect(container.innerHTML).not.toContain('text-purple-800');
   });
 
-  it('falls back to neutral colors when session catId is unknown', async () => {
+  it('falls back to neutral colors when session agentId is unknown', async () => {
     mocks.apiFetch.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({ messages: chatMessages, nextCursor: null, total: 2 }),
     });
 
-    await renderViewer({ catId: 'unknown-cat' });
+    await renderViewer({ agentId: 'unknown-agent' });
 
-    expect(container.innerHTML).toContain('bg-cafe-surface-elevated');
-    expect(container.innerHTML).toContain('text-cafe-secondary');
+    expect(container.innerHTML).toContain('bg-studio-surface-elevated');
+    expect(container.innerHTML).toContain('text-studio-secondary');
     expect(container.innerHTML).not.toContain('bg-purple-50');
   });
 

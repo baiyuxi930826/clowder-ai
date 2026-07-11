@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { EventEmitterActionNotifier } from '../dist/domains/cats/services/game/EventEmitterActionNotifier.js';
+import { EventEmitterActionNotifier } from '../dist/domains/agents/services/game/EventEmitterActionNotifier.js';
 
 describe('EventEmitterActionNotifier', () => {
   it('waitForAction resolves true when onActionReceived fires before timeout', async () => {

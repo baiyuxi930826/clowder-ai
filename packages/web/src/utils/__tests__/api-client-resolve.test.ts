@@ -41,10 +41,10 @@ describe('resolveApiUrl', () => {
 
   // ── Cloudflare Tunnel ──
 
-  it('returns Cloudflare API when hostname is cafe.clowder-ai.com', async () => {
-    stubLocation({ hostname: 'cafe.clowder-ai.com', protocol: 'https:', port: '' });
+  it('returns Cloudflare API when hostname is studio.baiyuxi.local', async () => {
+    stubLocation({ hostname: 'studio.baiyuxi.local', protocol: 'https:', port: '' });
     const resolve = await loadResolveApiUrl();
-    expect(resolve()).toBe('https://api.clowder-ai.com');
+    expect(resolve()).toBe('https://api.baiyuxi.local');
   });
 
   // ── Explicit env (non-localhost) always wins ──
@@ -85,14 +85,14 @@ describe('resolveApiUrl', () => {
   //    (avoids forcing localhost browser through Cloudflare Tunnel round-trip)
 
   it('skips cloud env when accessed from localhost (avoids tunnel round-trip)', async () => {
-    process.env.NEXT_PUBLIC_API_URL = 'https://api.clowder-ai.com';
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.baiyuxi.local';
     stubLocation({ hostname: 'localhost', protocol: 'http:', port: '3003' });
     const resolve = await loadResolveApiUrl();
     expect(resolve()).toBe('http://localhost:3004');
   });
 
   it('skips cloud env when accessed from 127.0.0.1', async () => {
-    process.env.NEXT_PUBLIC_API_URL = 'https://api.clowder-ai.com';
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.baiyuxi.local';
     stubLocation({ hostname: '127.0.0.1', protocol: 'http:', port: '3011' });
     const resolve = await loadResolveApiUrl();
     expect(resolve()).toBe('http://127.0.0.1:3012');

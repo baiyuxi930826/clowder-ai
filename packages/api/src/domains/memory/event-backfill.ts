@@ -14,7 +14,7 @@
  * threads + messages in batches.
  */
 
-import type { EventConfidence, EventMemoryRecord } from '@cat-cafe/shared';
+import type { EventConfidence, EventMemoryRecord } from '@agent-studio/shared';
 import type { IEventMemoryStore } from './EventMemoryStore.js';
 import { detectGradedMagicWords } from './magic-word-confidence.js';
 
@@ -24,8 +24,8 @@ export interface StoredMessageLike {
   threadId: string;
   content: string;
   timestamp: number;
-  /** null = user (co-creator) message; a CatId = cat message. */
-  catId: string | null;
+  /** null = user (co-creator) message; a AgentId = agent message. */
+  agentId: string | null;
   /**
    * Message author's userId. Backfill only marks the OWNER's own rows: getByThreadAfter
    * also returns globally-visible SYSTEM messages (isSystemUserMessage), which must NOT be
@@ -33,7 +33,7 @@ export interface StoredMessageLike {
    */
   userId?: string;
   mentions?: readonly string[];
-  extra?: { targetCats?: string[] } | undefined;
+  extra?: { targetAgents?: string[] } | undefined;
 }
 
 /** Normalized message the grader/record-builder consume. */
@@ -43,8 +43,8 @@ export interface BackfillMessage {
   content: string;
   timestamp: number;
   authoredByCocreator: boolean;
-  /** 当事猫 (the braked cat) — first explicit target, else first mention, else null. */
-  targetCat: string | null;
+  /** 当事智能体 (the braked agent) — first explicit target, else first mention, else null. */
+  targetAgent: string | null;
 }
 
 /** Only the store surface the backfill touches (keeps it test-stubbable). */
@@ -70,8 +70,8 @@ export function extractBackfillMessage(m: StoredMessageLike): BackfillMessage {
     threadId: m.threadId,
     content: m.content,
     timestamp: m.timestamp,
-    authoredByCocreator: m.catId === null,
-    targetCat: m.extra?.targetCats?.[0] ?? m.mentions?.[0] ?? null,
+    authoredByCocreator: m.agentId === null,
+    targetAgent: m.extra?.targetAgents?.[0] ?? m.mentions?.[0] ?? null,
   };
 }
 
@@ -83,7 +83,7 @@ export function buildBackfillEvent(
   return {
     type: hit.word,
     trigger: 'human_brake',
-    cat: msg.targetCat ?? 'unknown',
+    agent: msg.targetAgent ?? 'unknown',
     threadId: msg.threadId,
     messageId: msg.messageId,
     timestamp: msg.timestamp,

@@ -63,8 +63,8 @@ function mockTrigger() {
   const calls = [];
   return {
     calls,
-    trigger(threadId, catId, userId, message, messageId, policy) {
-      calls.push({ threadId, catId, userId, message, messageId, policy });
+    trigger(threadId, agentId, userId, message, messageId, policy) {
+      calls.push({ threadId, agentId, userId, message, messageId, policy });
     },
   };
 }
@@ -128,7 +128,7 @@ describe('ConnectorRouter Hub thread race protection', () => {
       invokeTrigger: mockTrigger(),
       socketManager: mockSocketManager(),
       defaultUserId: 'owner-1',
-      defaultCatId: 'opus',
+      defaultAgentId: 'opus',
       log: noopLog(),
       commandLayer: mockCommandLayer({
         '/where': { kind: 'where', response: 'Info' },
@@ -204,7 +204,7 @@ describe('ConnectorRouter Hub thread race protection', () => {
       invokeTrigger: mockTrigger(),
       socketManager: mockSocketManager(),
       defaultUserId: 'owner-1',
-      defaultCatId: 'opus',
+      defaultAgentId: 'opus',
       log: noopLog(),
       commandLayer: {
         async handle(connectorId, externalChatId, userId, text) {
@@ -308,7 +308,7 @@ describe('ConnectorRouter Hub thread race protection', () => {
       invokeTrigger: mockTrigger(),
       socketManager: mockSocketManager(),
       defaultUserId: 'owner-1',
-      defaultCatId: 'opus',
+      defaultAgentId: 'opus',
       log: noopLog(),
       commandLayer: mockCommandLayer({
         '/where': { kind: 'where', response: 'Info' },

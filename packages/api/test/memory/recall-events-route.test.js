@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-const AUTH_HEADER = { 'X-Cat-Cafe-User': 'user-owner' };
+const AUTH_HEADER = { 'X-Agent-Studio-User': 'user-owner' };
 
 describe('GET /api/recall/events — F102 ownership guard', () => {
   let app;
@@ -32,7 +32,7 @@ describe('GET /api/recall/events — F102 ownership guard', () => {
 
     const insertRecallEvent = db.prepare(
       `INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp, thread_id, result_count)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

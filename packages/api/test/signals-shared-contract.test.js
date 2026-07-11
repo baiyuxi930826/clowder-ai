@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const shared = await import('@cat-cafe/shared');
+const shared = await import('@agent-studio/shared');
 
 describe('shared signals contract', () => {
   it('exports signal schemas and parses valid source/article payloads', () => {
@@ -33,7 +33,7 @@ describe('shared signals contract', () => {
       fetchedAt: '2026-02-18T08:01:00.000Z',
       status: 'inbox',
       tags: ['release', 'model'],
-      filePath: '/home/user/.cat-cafe/signals/library/openai/2026-02-18-gpt6.md',
+      filePath: '/home/user/.agent-studio/signals/library/openai/2026-02-18-gpt6.md',
     };
 
     const parsedSource = shared.SignalSourceSchema.parse(validSource);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { extractContextEvalSignals } = await import('../dist/domains/cats/services/agents/routing/context-eval.js');
+const { extractContextEvalSignals } = await import('../dist/domains/agents/services/agents/routing/context-eval.js');
 
 /** Helper: minimal CoverageMap */
 function makeCoverageMap(overrides = {}) {
@@ -38,9 +38,9 @@ describe('F148 OQ-2: extractContextEvalSignals', () => {
     const signals = extractContextEvalSignals({
       coverageMap: makeCoverageMap(),
       toolNames: [
-        'mcp__cat-cafe__cat_cafe_search_evidence',
+        'mcp__agent-studio__agent_studio_search_evidence',
         'post_message',
-        'cat_cafe_get_thread_context',
+        'agent_studio_get_thread_context',
         'search_evidence',
         'create_rich_block',
       ],

@@ -66,7 +66,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: mockHindsight,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -121,7 +121,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -152,7 +152,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
           summary: 'operator asked about drill-down readers',
           updatedAt: new Date().toISOString(),
           drillDown: {
-            tool: 'cat_cafe_get_thread_context',
+            tool: 'agent_studio_get_thread_context',
             params: { threadId: 'thread_vision', messageId: 'msg-42', before: '3', after: '3' },
             hint: 'get_thread_context(threadId="thread_vision", messageId="msg-42", before=3, after=3)',
           },
@@ -163,7 +163,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -176,7 +176,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     const drillDown = body.results[0]?.drillDown;
-    assert.equal(drillDown?.tool, 'cat_cafe_get_thread_context');
+    assert.equal(drillDown?.tool, 'agent_studio_get_thread_context');
     assert.equal(drillDown?.params?.threadId, 'thread_vision');
     assert.equal(drillDown?.params?.messageId, 'msg-42');
     assert.equal(drillDown?.params?.before, '3');
@@ -196,7 +196,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
           summary: 'absolute file-slice path should not leave the API boundary',
           updatedAt: new Date().toISOString(),
           drillDown: {
-            tool: 'cat_cafe_read_file_slice',
+            tool: 'agent_studio_read_file_slice',
             params: { path: absolutePath, startLine: '1', endLine: '120' },
             hint: `read_file_slice(path="${absolutePath}", startLine=1, endLine=120)`,
           },
@@ -207,7 +207,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -228,7 +228,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -251,7 +251,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -282,7 +282,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
     });
     await app.ready();
@@ -311,7 +311,7 @@ describe('evidence route DI (IEvidenceStore path)', () => {
     app = Fastify();
     await app.register(evidenceRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       evidenceStore: mockStore,
       knowledgeResolver: mockResolver,
     });
@@ -358,7 +358,7 @@ describe('reflect route DI (IReflectionService path)', () => {
     app = Fastify();
     await app.register(reflectRoutes, {
       hindsightClient: mockHindsight,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       reflectionService: mockReflection,
     });
     await app.ready();
@@ -388,7 +388,7 @@ describe('reflect route DI (IReflectionService path)', () => {
     app = Fastify();
     await app.register(reflectRoutes, {
       hindsightClient: MOCK_HINDSIGHT,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       reflectionService: mockReflection,
     });
     await app.ready();

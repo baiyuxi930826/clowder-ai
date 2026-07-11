@@ -12,21 +12,21 @@ import { describe, it } from 'node:test';
 
 // Service that emits invocation_created, then a tool_use, then delays before tool_result.
 // The delay simulates a long-running tool call where no stream events arrive.
-function createLongToolService(catId, { delayMs = 0 } = {}) {
+function createLongToolService(agentId, { delayMs = 0 } = {}) {
   return {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
-        content: JSON.stringify({ type: 'invocation_created', invocationId: `inv-${catId}` }),
+        agentId,
+        content: JSON.stringify({ type: 'invocation_created', invocationId: `inv-${agentId}` }),
         timestamp: Date.now(),
       };
-      yield { type: 'tool_use', catId, toolName: 'long_running', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'long_running', toolInput: '{}', timestamp: Date.now() };
       if (delayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
-      yield { type: 'tool_result', catId, content: 'done after long wait', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'tool_result', agentId, content: 'done after long wait', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -48,7 +48,7 @@ function createMockDeps(services) {
       apiUrl: 'http://127.0.0.1:3004',
     },
     messageStore: {
-      append: async () => ({ id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 }),
+      append: async () => ({ id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 }),
       getById: () => null,
       getRecent: () => [],
       getMentionsFor: () => [],
@@ -84,7 +84,7 @@ function createSpyDraftStore() {
 describe('Issue #83: Draft keepalive timer', () => {
   describe('routeSerial', () => {
     it('starts keepalive timer that calls touch independently of stream events', async () => {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
       // Use a service with a 200ms delay to simulate a "long" tool call.
       // The keepalive interval in production is 60s, but we mock timers.
@@ -132,7 +132,7 @@ describe('Issue #83: Draft keepalive timer', () => {
     });
 
     it('does not leak keepalive timer after stream completes', async () => {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const deps = createMockDeps({ opus: createLongToolService('opus') });
       const spy = createSpyDraftStore();
       deps.draftStore = spy;
@@ -169,9 +169,9 @@ describe('Issue #83: Draft keepalive timer', () => {
   });
 
   describe('routeParallel', () => {
-    it('does not touch draft of completed cat (P2 orphan fix)', async () => {
-      const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
-      // Two cats: opus completes quickly, sonnet has a delay.
+    it('does not touch draft of completed agent (P2 orphan fix)', async () => {
+      const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
+      // Two agents: opus completes quickly, sonnet has a delay.
       // After opus completes, keepalive should not touch opus's draft.
       const deps = createMockDeps({
         opus: createLongToolService('opus', { delayMs: 0 }),
@@ -190,17 +190,17 @@ describe('Issue #83: Draft keepalive timer', () => {
           // drain
         }
 
-        // After both cats complete, there should be delete calls for both.
+        // After both agents complete, there should be delete calls for both.
         const deleteCalls = spy.calls.filter((c) => c.method === 'delete');
         assert.ok(
           deleteCalls.length >= 2,
           `Expected at least 2 delete calls, got ${deleteCalls.length}. All calls: ${spy.calls.map((c) => `${c.method}(${JSON.stringify(c.args[2] ?? c.args[0]?.invocationId)})`).join(', ')}`,
         );
 
-        // Find when the first cat's draft was deleted.
+        // Find when the first agent's draft was deleted.
         // Invocation IDs come from registry.create() (inv-1, inv-2), not from service mock.
         const firstDeleteIdx = spy.calls.findIndex((c) => c.method === 'delete');
-        assert.ok(firstDeleteIdx >= 0, 'First cat draft should be deleted');
+        assert.ok(firstDeleteIdx >= 0, 'First agent draft should be deleted');
         const firstDeletedInvId = spy.calls[firstDeleteIdx].args[2];
 
         // After the first delete, no touch should target the deleted invocation ID.
@@ -212,7 +212,7 @@ describe('Issue #83: Draft keepalive timer', () => {
         assert.equal(
           postDeleteTouches.length,
           0,
-          `No touch should target completed cat's draft (${firstDeletedInvId}), found ${postDeleteTouches.length}`,
+          `No touch should target completed agent's draft (${firstDeletedInvId}), found ${postDeleteTouches.length}`,
         );
       } finally {
         globalThis.setInterval = originalSetInterval;
@@ -221,7 +221,7 @@ describe('Issue #83: Draft keepalive timer', () => {
     });
 
     it('starts keepalive timer for parallel streaming', async () => {
-      const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+      const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
       const deps = createMockDeps({
         opus: createLongToolService('opus', { delayMs: 200 }),
       });
@@ -259,22 +259,22 @@ describe('Issue #83: Draft keepalive timer', () => {
 });
 
 describe('Issue #83: /queue activeInvocations', () => {
-  it('InvocationTracker.getActiveSlots returns {catId, startedAt} for active slots', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+  it('InvocationTracker.getActiveSlots returns {agentId, startedAt} for active slots', async () => {
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
     const tracker = new InvocationTracker();
-    const catIds = (slots) => slots.map((s) => s.catId);
+    const agentIds = (slots) => slots.map((s) => s.agentId);
 
     // No active slots initially
     assert.deepEqual(tracker.getActiveSlots('thread-1'), []);
 
     // Start invocation
     tracker.start('thread-1', 'opus', 'user-1');
-    assert.deepEqual(catIds(tracker.getActiveSlots('thread-1')), ['opus']);
+    assert.deepEqual(agentIds(tracker.getActiveSlots('thread-1')), ['opus']);
 
-    // Start another cat
+    // Start another agent
     tracker.start('thread-1', 'sonnet', 'user-1');
     const slots = tracker.getActiveSlots('thread-1');
-    const ids = catIds(slots);
+    const ids = agentIds(slots);
     assert.ok(ids.includes('opus'), 'Should include opus');
     assert.ok(ids.includes('sonnet'), 'Should include sonnet');
     assert.equal(slots.length, 2, 'Should have exactly 2 active slots');
@@ -285,7 +285,7 @@ describe('Issue #83: /queue activeInvocations', () => {
 
     // Complete one
     tracker.complete('thread-1', 'opus');
-    assert.deepEqual(catIds(tracker.getActiveSlots('thread-1')), ['sonnet']);
+    assert.deepEqual(agentIds(tracker.getActiveSlots('thread-1')), ['sonnet']);
 
     // Complete all
     tracker.complete('thread-1', 'sonnet');

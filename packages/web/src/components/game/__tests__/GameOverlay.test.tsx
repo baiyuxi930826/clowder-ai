@@ -1,4 +1,4 @@
-import type { GameEvent, GameView, SeatView } from '@cat-cafe/shared';
+import type { GameEvent, GameView, SeatView } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -7,9 +7,9 @@ import { GameOverlay } from '../GameOverlay';
 Object.assign(globalThis as Record<string, unknown>, { React });
 
 const seats: SeatView[] = [
-  { seatId: 'P1', actorType: 'cat', actorId: 'opus', displayName: '宪宪', alive: true },
-  { seatId: 'P2', actorType: 'cat', actorId: 'codex', displayName: '砚砚', alive: true },
-  { seatId: 'P3', actorType: 'cat', actorId: 'gemini', displayName: '烁烁', alive: true },
+  { seatId: 'P1', actorType: 'agent', actorId: 'opus', displayName: '宪宪', alive: true },
+  { seatId: 'P2', actorType: 'agent', actorId: 'codex', displayName: '砚砚', alive: true },
+  { seatId: 'P3', actorType: 'agent', actorId: 'gemini', displayName: '烁烁', alive: true },
 ];
 
 const events: GameEvent[] = [

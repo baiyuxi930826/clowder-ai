@@ -4,7 +4,7 @@
  *
  * Reconnect reconciliation only fires when the socket reconnects; if the socket
  * stays alive but an event is lost (network hiccup, server glitch), the UI
- * shows cats as "replying" forever. The watchdog periodically probes /queue
+ * shows agents as "replying" forever. The watchdog periodically probes /queue
  * for threads with hasActiveInvocation=true but lastActivity older than 3 min,
  * and clears stale slots when server says they're done.
  */
@@ -33,19 +33,19 @@ vi.mock('socket.io-client', () => ({
 const mockClearThreadActiveInvocation = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetStreaming = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetThreadLoading = vi.fn();
 const mockSetThreadMessageStreaming = vi.fn();
 const mockGetThreadState = vi.fn(() => ({
-  messages: [] as Array<{ id: string; type: string; catId?: string; isStreaming?: boolean }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; isStreaming?: boolean }>,
   isLoading: false,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   currentGame: null,
   unreadCount: 0,
   lastActivity: 0,
@@ -55,23 +55,23 @@ const mockStoreState = {
   currentThreadId: 'thread-1',
   hasActiveInvocation: true,
   intentMode: null as 'execute' | 'ideate' | null,
-  targetCats: [] as string[],
-  catStatuses: {} as Record<string, string>,
+  targetAgents: [] as string[],
+  agentStatuses: {} as Record<string, string>,
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     isStreaming?: boolean;
     deliveredAt?: number;
     timestamp?: number;
   }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string; startedAt: number }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string; startedAt: number }>,
   threadStates: {} as Record<string, { hasActiveInvocation: boolean; lastActivity: number; messages?: unknown[] }>,
   clearThreadActiveInvocation: mockClearThreadActiveInvocation,
   setLoading: mockSetLoading,
   setIntentMode: mockSetIntentMode,
-  clearCatStatuses: mockClearCatStatuses,
-  clearThreadCatStatuses: vi.fn(),
+  clearAgentStatuses: mockClearAgentStatuses,
+  clearThreadAgentStatuses: vi.fn(),
   setStreaming: mockSetStreaming,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setThreadLoading: mockSetThreadLoading,
@@ -80,7 +80,7 @@ const mockStoreState = {
   addMessageToThread: vi.fn(),
   appendToThreadMessage: vi.fn(),
   appendToolEventToThread: vi.fn(),
-  setThreadCatInvocation: vi.fn(),
+  setThreadAgentInvocation: vi.fn(),
   setThreadMessageMetadata: vi.fn(),
   setThreadMessageUsage: vi.fn(),
   setThreadHasActiveInvocation: vi.fn(),
@@ -88,9 +88,9 @@ const mockStoreState = {
   setQueuePaused: vi.fn(),
   setQueueFull: vi.fn(),
   setThreadIntentMode: vi.fn(),
-  setThreadTargetCats: vi.fn(),
-  updateThreadCatStatus: vi.fn(),
-  replaceThreadTargetCats: vi.fn(),
+  setThreadTargetAgents: vi.fn(),
+  updateThreadAgentStatus: vi.fn(),
+  replaceThreadTargetAgents: vi.fn(),
   addActiveInvocation: vi.fn(),
   addThreadActiveInvocation: vi.fn(),
   clearAllActiveInvocations: vi.fn(),
@@ -167,8 +167,8 @@ describe('useSocket stale-invocation watchdog', () => {
     mockStoreState.threadStates = {};
     mockStoreState.currentThreadId = 'thread-1';
     mockStoreState.intentMode = null;
-    mockStoreState.targetCats = [];
-    mockStoreState.catStatuses = {};
+    mockStoreState.targetAgents = [];
+    mockStoreState.agentStatuses = {};
   });
 
   afterEach(() => {
@@ -179,7 +179,7 @@ describe('useSocket stale-invocation watchdog', () => {
   });
 
   it('probes /queue and clears stale slots when active thread has been streaming ≥3 minutes', async () => {
-    // Server says no active invocations — cats finished, done event was dropped.
+    // Server says no active invocations — agents finished, done event was dropped.
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ activeInvocations: [] }),
@@ -190,7 +190,7 @@ describe('useSocket stale-invocation watchdog', () => {
     const now = Date.now();
     mockStoreState.hasActiveInvocation = true;
     mockStoreState.activeInvocations = {
-      'inv-1': { catId: 'opus-47', mode: 'execute', startedAt: now - 4 * 60_000 },
+      'inv-1': { agentId: 'opus-47', mode: 'execute', startedAt: now - 4 * 60_000 },
     };
 
     act(() => {
@@ -271,7 +271,7 @@ describe('useSocket stale-invocation watchdog', () => {
       ok: true,
       json: () =>
         Promise.resolve({
-          activeInvocations: [{ catId: 'opus-47', startedAt: slotStartedAt }],
+          activeInvocations: [{ agentId: 'opus-47', startedAt: slotStartedAt }],
         }),
     });
 
@@ -296,7 +296,7 @@ describe('useSocket stale-invocation watchdog', () => {
     });
 
     expect(mockApiFetch).toHaveBeenCalledWith('/api/threads/thread-1/queue');
-    expect(mockStoreState.updateThreadCatStatus).toHaveBeenCalledWith('thread-1', 'opus-47', 'streaming');
+    expect(mockStoreState.updateThreadAgentStatus).toHaveBeenCalledWith('thread-1', 'opus-47', 'streaming');
     // F173 PR-C Task 10: reconcile uses thread-scoped writer (mirror invariant)
     expect(mockStoreState.addThreadActiveInvocation).toHaveBeenCalledWith(
       'thread-1',
@@ -307,14 +307,14 @@ describe('useSocket stale-invocation watchdog', () => {
     );
   });
 
-  it('direction 2: finalizes stale streaming bubbles for cats absent from server active slots', async () => {
+  it('direction 2: finalizes stale streaming bubbles for agents absent from server active slots', async () => {
     const now = Date.now();
     const slotStartedAt = now - 5_000;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
         Promise.resolve({
-          activeInvocations: [{ catId: 'codex', startedAt: slotStartedAt }],
+          activeInvocations: [{ agentId: 'codex', startedAt: slotStartedAt }],
         }),
     });
 
@@ -322,13 +322,13 @@ describe('useSocket stale-invocation watchdog', () => {
     mockStoreState.hasActiveInvocation = false;
     mockStoreState.activeInvocations = {};
     mockStoreState.intentMode = 'execute';
-    mockStoreState.targetCats = ['opus', 'codex'];
-    mockStoreState.catStatuses = { opus: 'streaming', codex: 'pending' };
+    mockStoreState.targetAgents = ['opus', 'codex'];
+    mockStoreState.agentStatuses = { opus: 'streaming', codex: 'pending' };
     mockStoreState.messages = [
       {
         id: 'opus-stale-stream',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         isStreaming: true,
         timestamp: now - 4 * 60_000,
         deliveredAt: now - 4 * 60_000,
@@ -336,7 +336,7 @@ describe('useSocket stale-invocation watchdog', () => {
       {
         id: 'codex-active-stream',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         isStreaming: true,
         timestamp: now - 4 * 60_000,
         deliveredAt: now - 4 * 60_000,
@@ -357,7 +357,7 @@ describe('useSocket stale-invocation watchdog', () => {
     });
 
     expect(mockApiFetch).toHaveBeenCalledWith('/api/threads/thread-stale-while-codex/queue');
-    expect(mockStoreState.updateThreadCatStatus).toHaveBeenCalledWith('thread-stale-while-codex', 'codex', 'streaming');
+    expect(mockStoreState.updateThreadAgentStatus).toHaveBeenCalledWith('thread-stale-while-codex', 'codex', 'streaming');
     expect(mockSetThreadMessageStreaming).toHaveBeenCalledWith('thread-stale-while-codex', 'opus-stale-stream', false);
     expect(mockSetThreadMessageStreaming).not.toHaveBeenCalledWith(
       'thread-stale-while-codex',
@@ -431,8 +431,8 @@ describe('useSocket stale-invocation watchdog', () => {
     mockStoreState.hasActiveInvocation = false;
     mockStoreState.activeInvocations = {};
     mockStoreState.intentMode = 'execute';
-    mockStoreState.targetCats = ['opus-47'];
-    mockStoreState.catStatuses = { 'opus-47': 'streaming' };
+    mockStoreState.targetAgents = ['opus-47'];
+    mockStoreState.agentStatuses = { 'opus-47': 'streaming' };
     mockStoreState.messages = [
       {
         id: 'ghost-stream-1',
@@ -461,7 +461,7 @@ describe('useSocket stale-invocation watchdog', () => {
     // F173 PR-C Task 10: reconcile clears via thread-scoped writers (mirror invariant).
     expect(mockStoreState.setThreadLoading).toHaveBeenCalledWith('thread-1', false);
     expect(mockStoreState.setThreadIntentMode).toHaveBeenCalledWith('thread-1', null);
-    expect(mockStoreState.clearThreadCatStatuses).toHaveBeenCalledWith('thread-1');
+    expect(mockStoreState.clearThreadAgentStatuses).toHaveBeenCalledWith('thread-1');
     expect(mockStoreState.setThreadMessageStreaming).toHaveBeenCalledWith('thread-1', 'ghost-stream-1', false);
     expect(mockRequestStreamCatchUp).toHaveBeenCalledWith('thread-1');
   });
@@ -477,7 +477,7 @@ describe('useSocket stale-invocation watchdog', () => {
     mockStoreState.currentThreadId = 'thread-cooldown';
     mockStoreState.hasActiveInvocation = true;
     mockStoreState.activeInvocations = {
-      'inv-1': { catId: 'opus-47', mode: 'execute', startedAt: now - 5 * 60_000 },
+      'inv-1': { agentId: 'opus-47', mode: 'execute', startedAt: now - 5 * 60_000 },
     };
 
     act(() => {

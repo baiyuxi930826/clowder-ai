@@ -148,7 +148,7 @@ describe('createMemoryServices', () => {
       const docResult = results.find((r) => r.anchor === `${manifest.id}:doc/source`);
 
       assert.ok(docResult?.drillDown, 'existing external collection row should retain file drillDown');
-      assert.equal(docResult.drillDown.params.path, 'cat-cafe://collection/world%3Adurable-root/docs/source.md');
+      assert.equal(docResult.drillDown.params.path, 'agent-studio://collection/world%3Adurable-root/docs/source.md');
       assert.ok(!docResult.drillDown.params.path.includes(root), 'drillDown path must not leak host source root');
     } finally {
       rmSync(dataDir, { recursive: true, force: true });

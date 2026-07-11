@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import { ConnectorRouter } from '../dist/infrastructure/connectors/ConnectorRouter.js';
 import { MemoryConnectorThreadBindingStore } from '../dist/infrastructure/connectors/ConnectorThreadBindingStore.js';
 import { InboundMessageDedup } from '../dist/infrastructure/connectors/InboundMessageDedup.js';
@@ -77,8 +77,8 @@ function mockTrigger(outcome = 'dispatched') {
   const calls = [];
   return {
     calls,
-    trigger(threadId, catId, userId, message, messageId, policy) {
-      calls.push({ threadId, catId, userId, message, messageId, policy });
+    trigger(threadId, agentId, userId, message, messageId, policy) {
+      calls.push({ threadId, agentId, userId, message, messageId, policy });
       return outcome;
     },
   };
@@ -95,14 +95,14 @@ function mockSocketManager() {
 }
 
 function ensureMentionRegistry() {
-  if (!catRegistry.tryGet('opus')) {
-    catRegistry.register('opus', {
+  if (!agentRegistry.tryGet('opus')) {
+    agentRegistry.register('opus', {
       id: 'opus',
       name: 'opus',
-      displayName: '布偶猫',
+      displayName: 'Lead Architect',
       avatar: '/avatars/opus.png',
       color: { primary: '#000', secondary: '#fff' },
-      mentionPatterns: ['@opus', '@布偶猫', '@布偶', '@宪宪'],
+      mentionPatterns: ['@opus', '@Lead Architect', '@Ethan', '@宪宪'],
       provider: 'anthropic',
       defaultModel: 'test-model',
       mcpSupport: false,
@@ -110,14 +110,14 @@ function ensureMentionRegistry() {
       personality: 'test personality',
     });
   }
-  if (!catRegistry.tryGet('codex')) {
-    catRegistry.register('codex', {
+  if (!agentRegistry.tryGet('codex')) {
+    agentRegistry.register('codex', {
       id: 'codex',
       name: 'codex',
-      displayName: '缅因猫',
+      displayName: 'Code Reviewer',
       avatar: '/avatars/codex.png',
       color: { primary: '#111', secondary: '#eee' },
-      mentionPatterns: ['@codex', '@缅因猫', '@缅因', '@砚砚'],
+      mentionPatterns: ['@codex', '@Code Reviewer', '@Owen', '@砚砚'],
       provider: 'openai',
       defaultModel: 'test-model',
       mcpSupport: false,
@@ -153,13 +153,13 @@ describe('ConnectorRouter', () => {
       invokeTrigger: trigger,
       socketManager,
       defaultUserId: 'owner-1',
-      defaultCatId: 'opus',
+      defaultAgentId: 'opus',
       log: noopLog(),
     });
   });
 
   it('routes new message and creates thread + binding', async () => {
-    const result = await router.route('feishu', 'chat-123', 'Hello cat!', 'msg-001');
+    const result = await router.route('feishu', 'chat-123', 'Hello agent!', 'msg-001');
     assert.equal(result.kind, 'routed');
     assert.ok(result.threadId);
     assert.ok(result.messageId);
@@ -201,41 +201,41 @@ describe('ConnectorRouter', () => {
     assert.equal(messageStore.messages[0].source.icon, '/images/connectors/feishu.png');
   });
 
-  it('triggers cat invocation', async () => {
+  it('triggers agent invocation', async () => {
     await router.route('feishu', 'chat-123', 'Hello', 'ext-1');
     assert.equal(trigger.calls.length, 1);
-    assert.equal(trigger.calls[0].catId, 'opus');
+    assert.equal(trigger.calls[0].agentId, 'opus');
     assert.ok(trigger.calls[0].threadId);
   });
 
-  it('routes to last-active cat when no @mention is present', async () => {
+  it('routes to last-active agent when no @mention is present', async () => {
     const thread = threadStore.create('owner-1', 'existing');
     bindingStore.bind('feishu', 'chat-last-active', thread.id, 'owner-1');
     threadStore.participantActivity.set(thread.id, [
-      { catId: 'codex', lastMessageAt: Date.now() - 100, messageCount: 2 },
-      { catId: 'opus', lastMessageAt: Date.now() - 1000, messageCount: 10 },
+      { agentId: 'codex', lastMessageAt: Date.now() - 100, messageCount: 2 },
+      { agentId: 'opus', lastMessageAt: Date.now() - 1000, messageCount: 10 },
     ]);
 
     await router.route('feishu', 'chat-last-active', '继续', 'ext-last-active-1');
 
     assert.equal(trigger.calls.length, 1);
-    assert.equal(trigger.calls[0].catId, 'codex');
+    assert.equal(trigger.calls[0].agentId, 'codex');
     assert.deepEqual(messageStore.messages[0].mentions, ['codex']);
   });
 
-  it('keeps explicit @mention priority over last-active cat', async () => {
+  it('keeps explicit @mention priority over last-active agent', async () => {
     const thread = threadStore.create('owner-1', 'existing');
     bindingStore.bind('feishu', 'chat-mention-priority', thread.id, 'owner-1');
-    threadStore.participantActivity.set(thread.id, [{ catId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }]);
+    threadStore.participantActivity.set(thread.id, [{ agentId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }]);
 
     await router.route('feishu', 'chat-mention-priority', '@opus 请看', 'ext-mention-priority-1');
 
     assert.equal(trigger.calls.length, 1);
-    assert.equal(trigger.calls[0].catId, 'opus');
+    assert.equal(trigger.calls[0].agentId, 'opus');
     assert.deepEqual(messageStore.messages[0].mentions, ['opus']);
   });
 
-  it('falls back to default cat when no @mention and no participant activity', async () => {
+  it('falls back to default agent when no @mention and no participant activity', async () => {
     const thread = threadStore.create('owner-1', 'existing');
     bindingStore.bind('feishu', 'chat-default-fallback', thread.id, 'owner-1');
     threadStore.participantActivity.set(thread.id, []);
@@ -243,7 +243,7 @@ describe('ConnectorRouter', () => {
     await router.route('feishu', 'chat-default-fallback', '没人被@', 'ext-default-fallback-1');
 
     assert.equal(trigger.calls.length, 1);
-    assert.equal(trigger.calls[0].catId, 'opus');
+    assert.equal(trigger.calls[0].agentId, 'opus');
     assert.deepEqual(messageStore.messages[0].mentions, ['opus']);
   });
 
@@ -263,7 +263,7 @@ describe('ConnectorRouter', () => {
     assert.notEqual(
       thread.projectPath,
       'default',
-      'projectPath must not be "default" — cat cwd would fall back to packages/api',
+      'projectPath must not be "default" — agent cwd would fall back to packages/api',
     );
     assert.ok(thread.projectPath.length > 1, 'projectPath should be a real filesystem path');
   });
@@ -335,7 +335,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'You are here' },
@@ -430,7 +430,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'You are here' },
@@ -441,7 +441,7 @@ describe('ConnectorRouter', () => {
       const result = await router2.route('feishu', 'chat-123', '/where', 'ext-fmt-1');
       assert.equal(result.kind, 'command');
       assert.equal(envelopeCalls.length, 1);
-      assert.equal(envelopeCalls[0].envelope.header, 'Clowder AI');
+      assert.equal(envelopeCalls[0].envelope.header, 'Baiyuxi Agent Studio');
       assert.equal(envelopeCalls[0].envelope.body, 'You are here');
       assert.ok(envelopeCalls[0].envelope.footer); // has timestamp
     });
@@ -472,7 +472,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'Thread info here' },
@@ -507,7 +507,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager: ctxSocket,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/new': { kind: 'new', response: 'Created!', newActiveThreadId: 'thread-new' },
@@ -537,7 +537,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: fwdTrigger,
         socketManager: fwdSocket,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/thread': {
@@ -557,7 +557,7 @@ describe('ConnectorRouter', () => {
       const fwdMsg = fwdStore.messages.find((m) => m.content === 'hi there');
       assert.ok(fwdMsg, 'forwarded message should be stored');
       assert.equal(fwdMsg.threadId, 'thread-target-1');
-      // Cat invocation should be triggered for the target thread
+      // Agent invocation should be triggered for the target thread
       assert.equal(fwdTrigger.calls.length, 1);
       assert.equal(fwdTrigger.calls[0].threadId, 'thread-target-1');
       assert.equal(fwdTrigger.calls[0].message, 'hi there');
@@ -577,7 +577,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: fullTrigger,
         socketManager: fullSocket,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/thread': {
@@ -606,7 +606,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: mockTrigger(),
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/thread': {
@@ -634,7 +634,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'No binding' },
@@ -657,7 +657,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'Info' },
@@ -688,7 +688,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'info' },
@@ -711,7 +711,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'info' },
@@ -735,7 +735,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'info' },
@@ -763,7 +763,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'info' },
@@ -811,7 +811,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: cmdTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockCommandLayer({
           '/where': { kind: 'where', response: 'info' },
@@ -827,11 +827,11 @@ describe('ConnectorRouter', () => {
         undefined,
         undefined,
         'group',
-        '猫猫咖啡测试群',
+        'Agent Studio测试群',
       );
       const hubThread = threadStore.threads.get(result.threadId);
       assert.ok(hubThread);
-      assert.ok(hubThread.title.includes('猫猫咖啡测试群'), `expected chatName in Hub title, got: ${hubThread.title}`);
+      assert.ok(hubThread.title.includes('Agent Studio测试群'), `expected chatName in Hub title, got: ${hubThread.title}`);
       assert.ok(hubThread.title.includes('IM Hub'));
     });
 
@@ -937,7 +937,7 @@ describe('ConnectorRouter', () => {
         invokeTrigger: permTrigger,
         socketManager,
         defaultUserId: 'owner-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         log: noopLog(),
         commandLayer: mockPermCommandLayer({
           '/where': { kind: 'where', response: 'You are here' },

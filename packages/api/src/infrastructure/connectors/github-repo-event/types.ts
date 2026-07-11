@@ -23,6 +23,6 @@ export interface RepoInboxSignal {
 export interface GitHubRepoInboxConfig {
   readonly webhookSecret: string;
   readonly repoAllowlist: string[];
-  readonly inboxCatId: string;
+  readonly inboxAgentId: string;
   readonly defaultUserId: string;
 }

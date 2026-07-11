@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { PluginManifest } from '@cat-cafe/shared';
+import type { PluginManifest } from '@agent-studio/shared';
 import { configEventBus, createChangeSetId } from '../../config/config-event-bus.js';
 
-const CONFIG_DIR = '.cat-cafe';
+const CONFIG_DIR = '.agent-studio';
 const PLUGIN_CONFIG_SUBDIR = 'plugin-config';
 
 const configCache = new Map<string, StoredValues>();

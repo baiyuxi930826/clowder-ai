@@ -11,9 +11,9 @@
  *   Delivery cursor (lastDeliveredCursor): advances only on successful owner notification.
  *   With no eventLog injected: original single-cursor behaviour is unchanged.
  */
-import type { CatId, CommunityEvent, TaskItem } from '@cat-cafe/shared';
-import { parseIssueSubjectKey } from '@cat-cafe/shared';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { AgentId, CommunityEvent, TaskItem } from '@agent-studio/shared';
+import { parseIssueSubjectKey } from '@agent-studio/shared';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { ICommunityEventLog } from '../../domains/community/CommunityEventLog.js';
 import { decideDelivery } from '../../domains/community/community-delivery-policy.js';
 import { issueCommentEventId } from '../../domains/community/community-keys.js';
@@ -263,7 +263,7 @@ export function createIssueCommentTaskSpec(opts: IssueCommentTaskSpecOptions): T
                   state: 'in_progress', // stateless function — state field is not used
                   eventKind: 'issue.commented',
                   authorAssociation: c.authorAssociation as
-                    | import('@cat-cafe/shared').GitHubAuthorAssociation
+                    | import('@agent-studio/shared').GitHubAuthorAssociation
                     | undefined,
                 });
                 return decision !== 'silent-log';
@@ -432,13 +432,13 @@ export function createIssueCommentTaskSpec(opts: IssueCommentTaskSpecOptions): T
       async execute(signal: IssueCommentSignal, subjectKey: string, _ctx: ExecuteContext) {
         const { task } = signal;
 
-        // Guard: ownerCatId and userId must be present — auto-registered tasks always
-        // have both set via R13 (userId) and R14 (ownerCatId from case.routed payload).
+        // Guard: ownerAgentId and userId must be present — auto-registered tasks always
+        // have both set via R13 (userId) and R14 (ownerAgentId from case.routed payload).
         // Silently passing '' (the old ?? '' fallback) caused invocation failures without
         // any visible error. Log a warning and skip to surface misconfigured tasks instead.
-        if (!task.ownerCatId || !task.userId) {
+        if (!task.ownerAgentId || !task.userId) {
           opts.log.warn(
-            `[issue-comment] skipping execute for ${subjectKey}: task ${task.id} missing ownerCatId or userId`,
+            `[issue-comment] skipping execute for ${subjectKey}: task ${task.id} missing ownerAgentId or userId`,
           );
           return;
         }
@@ -451,7 +451,7 @@ export function createIssueCommentTaskSpec(opts: IssueCommentTaskSpecOptions): T
           },
           {
             threadId: task.threadId,
-            catId: task.ownerCatId,
+            agentId: task.ownerAgentId,
             userId: task.userId,
             trackingInstructions: task.automationState?.trackingInstructions,
           },
@@ -463,17 +463,17 @@ export function createIssueCommentTaskSpec(opts: IssueCommentTaskSpecOptions): T
 
         if (opts.invokeTrigger) {
           try {
-            const coalesceTargetCatId = routeResult.catId || task.ownerCatId || 'unassigned';
+            const coalesceTargetAgentId = routeResult.agentId || task.ownerAgentId || 'unassigned';
             const policy: ConnectorTriggerPolicy = {
               priority: 'normal',
               reason: 'github_issue_comment',
               sourceCategory: 'issue',
-              coalesceKey: `${subjectKey}:issue-comment:${coalesceTargetCatId}`,
+              coalesceKey: `${subjectKey}:issue-comment:${coalesceTargetAgentId}`,
             };
             void opts.invokeTrigger
               .trigger(
                 routeResult.threadId,
-                routeResult.catId as CatId,
+                routeResult.agentId as AgentId,
                 task.userId,
                 routeResult.content,
                 routeResult.messageId,
@@ -501,7 +501,7 @@ export function createIssueCommentTaskSpec(opts: IssueCommentTaskSpecOptions): T
     display: {
       label: 'Issue 评论',
       category: 'issue',
-      description: '监控 GitHub Issue 评论通知猫猫',
+      description: '监控 GitHub Issue 评论并通知 Agent',
       subjectKind: 'issue',
     },
   };

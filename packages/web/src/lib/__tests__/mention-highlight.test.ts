@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 
 afterEach(() => {
   vi.resetModules();
 });
 
-function makeCat(overrides: Partial<CatData> & { id: string; mentionPatterns: string[] }): CatData {
+function makeAgent(overrides: Partial<AgentData> & { id: string; mentionPatterns: string[] }): AgentData {
   return {
     displayName: overrides.id,
     color: { primary: '#000', secondary: '#fff' },
@@ -14,49 +14,49 @@ function makeCat(overrides: Partial<CatData> & { id: string; mentionPatterns: st
     roleDescription: '',
     personality: '',
     ...overrides,
-  } as CatData;
+  } as AgentData;
 }
 
 describe('mention highlight cache', () => {
-  it('excludes disabled cats (roster.available === false) from highlight (#193)', async () => {
-    const { refreshMentionData, getMentionToCat, getMentionRe } = await import('@/lib/mention-highlight');
-    const cats: CatData[] = [
-      makeCat({
+  it('excludes disabled agents (roster.available === false) from highlight (#193)', async () => {
+    const { refreshMentionData, getMentionToAgent, getMentionRe } = await import('@/lib/mention-highlight');
+    const agents: AgentData[] = [
+      makeAgent({
         id: 'spark',
-        displayName: '火花猫',
+        displayName: '火花智能体',
         color: { primary: '#F59E0B', secondary: '#FDE68A' },
-        mentionPatterns: ['@spark', '@火花猫'],
-        roster: { family: 'maine-coon', roles: ['coder'], lead: false, available: false, evaluation: 'disabled' },
+        mentionPatterns: ['@spark', '@火花智能体'],
+        roster: { family: 'code-reviewer', roles: ['coder'], lead: false, available: false, evaluation: 'disabled' },
       }),
-      makeCat({
-        id: 'ragdoll',
-        displayName: '布偶猫',
+      makeAgent({
+        id: 'lead-architect',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@ragdoll', '@布偶猫'],
-        roster: { family: 'ragdoll', roles: ['architect'], lead: true, available: true, evaluation: '' },
+        mentionPatterns: ['@lead-architect', '@Ethan（任务主控与实现）'],
+        roster: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: '' },
       }),
     ];
 
-    refreshMentionData(cats);
+    refreshMentionData(agents);
 
-    const toCat = getMentionToCat();
-    // Disabled cat excluded
-    expect(toCat.spark).toBeUndefined();
-    expect(toCat['火花猫']).toBeUndefined();
-    // Available cat included
-    expect(toCat.ragdoll).toBe('ragdoll');
-    expect(toCat['布偶猫']).toBe('ragdoll');
+    const toAgent = getMentionToAgent();
+    // Disabled agent excluded
+    expect(toAgent.spark).toBeUndefined();
+    expect(toAgent['火花智能体']).toBeUndefined();
+    // Available agent included
+    expect(toAgent['lead-architect']).toBe('lead-architect');
+    expect(toAgent['Ethan（任务主控与实现）']).toBe('lead-architect');
 
     const re = getMentionRe();
     re.lastIndex = 0;
     expect(re.exec('@spark')).toBeNull();
     re.lastIndex = 0;
-    expect(re.exec('@ragdoll')).not.toBeNull();
+    expect(re.exec('@lead-architect')).not.toBeNull();
   });
 
-  it('includes cats without roster field (seed cats default to available)', async () => {
-    const { refreshMentionData, getMentionToCat } = await import('@/lib/mention-highlight');
-    refreshMentionData([makeCat({ id: 'seed-cat', mentionPatterns: ['@seed'], roster: null as never })]);
-    expect(getMentionToCat().seed).toBe('seed-cat');
+  it('includes agents without roster field (seed agents default to available)', async () => {
+    const { refreshMentionData, getMentionToAgent } = await import('@/lib/mention-highlight');
+    refreshMentionData([makeAgent({ id: 'seed-agent', mentionPatterns: ['@seed'], roster: null as never })]);
+    expect(getMentionToAgent().seed).toBe('seed-agent');
   });
 });

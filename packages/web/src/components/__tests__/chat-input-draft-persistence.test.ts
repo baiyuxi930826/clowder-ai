@@ -1,5 +1,5 @@
 /**
- * F080 + clowder-ai#314: Draft persistence across thread switches.
+ * F080 + baiyuxi-agent-studio#314: Draft persistence across thread switches.
  *
  * Verifies that:
  * 1. Typed text survives unmount/remount with the same threadId
@@ -32,14 +32,14 @@ vi.mock('@/hooks/useCoCreatorConfig', () => ({
     color: { primary: '#D4A76A', secondary: '#FFF8F0' },
   }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [
       {
         id: 'opus',
-        displayName: '布偶猫',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['布偶猫'],
+        mentionPatterns: ['Ethan（任务主控与实现）'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',
@@ -48,8 +48,8 @@ vi.mock('@/hooks/useCatData', () => ({
       },
     ],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
@@ -351,7 +351,7 @@ describe('ChatInput draft persistence', () => {
 
   it('syncs text drafts to sessionStorage for cross-navigation survival', () => {
     const onSend = vi.fn();
-    const STORAGE_KEY = 'cat-cafe:thread-drafts';
+    const STORAGE_KEY = 'agent-studio:thread-drafts';
 
     // Mount and type — draft should be written to sessionStorage
     act(() => {
@@ -369,7 +369,7 @@ describe('ChatInput draft persistence', () => {
 
   it('clears sessionStorage entry when draft is emptied', () => {
     const onSend = vi.fn();
-    const STORAGE_KEY = 'cat-cafe:thread-drafts';
+    const STORAGE_KEY = 'agent-studio:thread-drafts';
 
     act(() => {
       root.render(React.createElement(ChatInput, { threadId: 'thread-CL', onSend }));

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const CAT_GRADIENTS: Record<string, string> = {
+const AGENT_GRADIENTS: Record<string, string> = {
   opus: 'linear-gradient(90deg, var(--color-opus-light), var(--color-opus-primary))',
   codex: 'linear-gradient(90deg, var(--color-codex-light), var(--color-codex-primary))',
   gemini: 'linear-gradient(90deg, var(--color-gemini-light), var(--color-gemini-primary))',
@@ -11,14 +11,14 @@ const CAT_GRADIENTS: Record<string, string> = {
 
 export interface TokenCacheBarProps {
   percent: number;
-  catId: string;
+  agentId: string;
 }
 
 /**
- * F8: Thin (2px) cache progress bar with cat brand color gradient.
+ * F8: Thin (2px) cache progress bar with agent brand color gradient.
  * Animates width from 0% to target with CSS transition.
  */
-export function TokenCacheBar({ percent, catId }: TokenCacheBarProps) {
+export function TokenCacheBar({ percent, agentId }: TokenCacheBarProps) {
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
@@ -27,11 +27,11 @@ export function TokenCacheBar({ percent, catId }: TokenCacheBarProps) {
     return () => cancelAnimationFrame(raf);
   }, [percent]);
 
-  const gradient = CAT_GRADIENTS[catId] ?? CAT_GRADIENTS.opus;
+  const gradient = AGENT_GRADIENTS[agentId] ?? AGENT_GRADIENTS.opus;
 
   return (
-    <div className="flex items-center gap-1.5" data-testid={`cache-bar-${catId}`}>
-      <div className="flex-1 h-[3px] rounded-full bg-cafe-surface overflow-hidden">
+    <div className="flex items-center gap-1.5" data-testid={`cache-bar-${agentId}`}>
+      <div className="flex-1 h-[3px] rounded-full bg-studio-surface overflow-hidden">
         <div
           className="h-full rounded-full"
           style={{
@@ -41,7 +41,7 @@ export function TokenCacheBar({ percent, catId }: TokenCacheBarProps) {
           }}
         />
       </div>
-      <span className="text-micro text-cafe-muted tabular-nums w-7 text-right">{percent}%</span>
+      <span className="text-micro text-studio-muted tabular-nums w-7 text-right">{percent}%</span>
     </div>
   );
 }

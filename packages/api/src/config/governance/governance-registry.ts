@@ -3,16 +3,16 @@
  *
  * Tracks which external projects have been bootstrapped,
  * their governance pack versions, and sync timestamps.
- * Stored at `.cat-cafe/governance-registry.json` in the Clowder AI root.
+ * Stored at `.agent-studio/governance-registry.json` in the Agent Studio root.
  */
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
-import type { GovernanceHealthSummary, GovernancePackMeta } from '@cat-cafe/shared';
+import type { GovernanceHealthSummary, GovernancePackMeta } from '@agent-studio/shared';
 import { pathsEqual } from '../../utils/project-path.js';
 import { GOVERNANCE_PACK_VERSION } from './governance-pack.js';
 
-const REGISTRY_DIR = '.cat-cafe';
+const REGISTRY_DIR = '.agent-studio';
 const REGISTRY_FILENAME = 'governance-registry.json';
 
 interface RegistryEntry extends GovernancePackMeta {
@@ -35,10 +35,10 @@ function safePath(root: string, ...segments: string[]): string {
 }
 
 export class GovernanceRegistry {
-  constructor(private readonly catCafeRoot: string) {}
+  constructor(private readonly agentStudioRoot: string) {}
 
   private get filePath(): string {
-    return safePath(this.catCafeRoot, REGISTRY_DIR, REGISTRY_FILENAME);
+    return safePath(this.agentStudioRoot, REGISTRY_DIR, REGISTRY_FILENAME);
   }
 
   async read(): Promise<RegistryData> {
@@ -53,7 +53,7 @@ export class GovernanceRegistry {
   }
 
   private async write(data: RegistryData): Promise<void> {
-    const dir = safePath(this.catCafeRoot, REGISTRY_DIR);
+    const dir = safePath(this.agentStudioRoot, REGISTRY_DIR);
     await mkdir(dir, { recursive: true });
     await writeFile(this.filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf-8');
   }

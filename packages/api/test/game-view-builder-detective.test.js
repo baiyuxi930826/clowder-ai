@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
 
 /** Minimal runtime factory for testing detective viewer */
 function createRuntime(overrides = {}) {
@@ -36,12 +36,12 @@ function createRuntime(overrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'sonnet', role: 'werewolf', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'werewolf', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'spark', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'sonnet', role: 'werewolf', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'werewolf', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'spark', role: 'villager', alive: true, properties: {} },
     ],
     pendingActions: {},
     eventLog: [

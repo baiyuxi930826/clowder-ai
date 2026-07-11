@@ -1,18 +1,18 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { isSanctuaryRedisUrl, loadCatIdAllowlistFromConfig, parseMintArgs } from '../../src/scripts/mint-agent-key.js';
+import { isSanctuaryRedisUrl, loadAgentIdAllowlistFromConfig, parseMintArgs } from '../../src/scripts/mint-agent-key.js';
 
 // ============ parseMintArgs ============
 
 describe('parseMintArgs', () => {
-  it('rejects missing --cat-id', () => {
+  it('rejects missing --agent-id', () => {
     const r = parseMintArgs(['--redis-url', 'redis://127.0.0.1:6398']);
     assert.equal('error' in r, true);
-    if ('error' in r) assert.match(r.error, /--cat-id/);
+    if ('error' in r) assert.match(r.error, /--agent-id/);
   });
 
   it('rejects missing --redis-url with helpful message about silent 6399 hit', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5']);
+    const r = parseMintArgs(['--agent-id', 'fable-5']);
     assert.equal('error' in r, true);
     if ('error' in r) assert.match(r.error, /--redis-url.*no default.*6399/);
   });
@@ -24,38 +24,38 @@ describe('parseMintArgs', () => {
   });
 
   it('rejects flag missing value', () => {
-    const r = parseMintArgs(['--cat-id']);
+    const r = parseMintArgs(['--agent-id']);
     assert.equal('error' in r, true);
-    if ('error' in r) assert.match(r.error, /Missing value for --cat-id/);
+    if ('error' in r) assert.match(r.error, /Missing value for --agent-id/);
   });
 
   it('rejects unknown flag (codex review §P2)', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--unknown-flag', 'oops']);
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--unknown-flag', 'oops']);
     assert.equal('error' in r, true);
     if ('error' in r) assert.match(r.error, /Unknown flag: --unknown-flag/);
   });
 
   it('rejects unknown boolean-looking flag', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--nuke-everything']);
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--nuke-everything']);
     assert.equal('error' in r, true);
     if ('error' in r) assert.match(r.error, /Unknown flag: --nuke-everything/);
   });
 
   it('defaults execute=false (dry-run forced absent flag)', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
     assert.equal('error' in r, false);
     if (!('error' in r)) assert.equal(r.execute, false);
   });
 
   it('parses --execute flag (boolean)', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--execute']);
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--execute']);
     assert.equal('error' in r, false);
     if (!('error' in r)) assert.equal(r.execute, true);
   });
 
   it('parses --i-understand-runtime-redis flag (boolean)', () => {
     const r = parseMintArgs([
-      '--cat-id',
+      '--agent-id',
       'fable-5',
       '--redis-url',
       'redis://127.0.0.1:6399',
@@ -66,13 +66,13 @@ describe('parseMintArgs', () => {
   });
 
   it('defaults user-id to "default-user"', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
     if (!('error' in r)) assert.equal(r.userId, 'default-user');
   });
 
-  it('defaults key-file to ~/.cat-cafe/agent-keys/<catId>.secret', () => {
-    const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
-    if (!('error' in r)) assert.match(r.keyFile, /\.cat-cafe\/agent-keys\/fable-5\.secret$/);
+  it('defaults key-file to ~/.agent-studio/agent-keys/<agentId>.secret', () => {
+    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
+    if (!('error' in r)) assert.match(r.keyFile.replace(/\\/g, '/'), /\.agent-studio\/agent-keys\/fable-5\.secret$/);
   });
 });
 
@@ -105,8 +105,8 @@ describe('isSanctuaryRedisUrl — production Redis (sacred) detector', () => {
     assert.equal(isSanctuaryRedisUrl('redis://192.168.1.5:6399'), true);
   });
 
-  it('true for redis://redis.cat-cafe.internal:6399 (runtime DNS alias — cloud-review P1)', () => {
-    assert.equal(isSanctuaryRedisUrl('redis://redis.cat-cafe.internal:6399'), true);
+  it('true for redis://redis.agent-studio.internal:6399 (runtime DNS alias — cloud-review P1)', () => {
+    assert.equal(isSanctuaryRedisUrl('redis://redis.agent-studio.internal:6399'), true);
   });
 
   it('false for invalid URL', () => {
@@ -114,19 +114,29 @@ describe('isSanctuaryRedisUrl — production Redis (sacred) detector', () => {
   });
 });
 
-// ============ loadCatIdAllowlistFromConfig — real cat-config.json ============
+// ============ loadAgentIdAllowlistFromConfig ============
 
-describe('loadCatIdAllowlistFromConfig — real repo config', () => {
-  it('loads roster keys including fable-5 from repo cat-config.json', async () => {
-    const { fileURLToPath } = await import('node:url');
-    const { resolve, dirname } = await import('node:path');
-    const here = dirname(fileURLToPath(import.meta.url));
-    const repoRoot = resolve(here, '../../../../');
-    const configPath = resolve(repoRoot, 'cat-config.json');
-    const allowlist = await loadCatIdAllowlistFromConfig(configPath);
-    assert.equal(allowlist.has('fable-5'), true, 'fable-5 must be in roster');
-    assert.equal(allowlist.has('opus-47'), true);
-    assert.equal(allowlist.has('codex'), true);
-    assert.equal(allowlist.has('bogus-cat-12345'), false);
+describe('loadAgentIdAllowlistFromConfig', () => {
+  it('loads roster keys including fable-5 from agent config JSON', async () => {
+    const { mkdtemp, rm, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const tmp = await mkdtemp(join(tmpdir(), 'mint-agent-key-config-'));
+    const configPath = join(tmp, 'agent-config.json');
+    await writeFile(
+      configPath,
+      JSON.stringify({ roster: { 'fable-5': {}, 'opus-47': {}, codex: {} } }),
+      'utf8',
+    );
+
+    try {
+      const allowlist = await loadAgentIdAllowlistFromConfig(configPath);
+      assert.equal(allowlist.has('fable-5'), true, 'fable-5 must be in roster');
+      assert.equal(allowlist.has('opus-47'), true);
+      assert.equal(allowlist.has('codex'), true);
+      assert.equal(allowlist.has('bogus-agent-12345'), false);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
   });
 });

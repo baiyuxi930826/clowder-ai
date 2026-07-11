@@ -4,7 +4,7 @@
  * AbortController + apiFetch + refetch shape.
  */
 
-import type { ThreadArtifactDTO } from '@cat-cafe/shared';
+import type { ThreadArtifactDTO } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../utils/api-client';
 

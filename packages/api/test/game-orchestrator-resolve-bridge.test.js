@@ -8,7 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameOrchestrator } from '../dist/domains/cats/services/game/GameOrchestrator.js';
+import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
 
 function createStubGameStore() {
   const games = new Map();
@@ -89,12 +89,12 @@ function makeFullDefinition() {
 
 function makeSeats() {
   return [
-    { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-    { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
-    { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'guard', alive: true, properties: {} },
+    { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'guard', alive: true, properties: {} },
     { seatId: 'P4', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P5', actorType: 'cat', actorId: 'gpt52', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P6', actorType: 'cat', actorId: 'actor6', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P5', actorType: 'agent', actorId: 'gpt52', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P6', actorType: 'agent', actorId: 'actor6', role: 'villager', alive: true, properties: {} },
   ];
 }
 

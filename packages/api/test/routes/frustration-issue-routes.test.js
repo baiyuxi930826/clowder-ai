@@ -10,14 +10,14 @@ import { beforeEach, describe, it } from 'node:test';
 let app;
 let store;
 
-const USER_HEADER = 'x-cat-cafe-user';
+const USER_HEADER = 'x-agent-studio-user';
 const DEFAULT_USER = 'user_test';
 
 async function seedDraft(userId = DEFAULT_USER) {
   return store.create({
     threadId: 'thread_t1',
     userId,
-    catId: 'cat-test',
+    agentId: 'agent-test',
     signalType: 'cli_error',
     signalDetail: { reasonCode: 'auth_failed' },
     context: { recentMessages: [] },
@@ -28,7 +28,7 @@ describe('F222: frustration-issue-routes', () => {
   beforeEach(async () => {
     const Fastify = (await import('fastify')).default;
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const { frustrationIssueRoutes } = await import('../../dist/routes/frustration-issue-routes.js');
 

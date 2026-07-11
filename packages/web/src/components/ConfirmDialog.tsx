@@ -58,11 +58,11 @@ export function ConfirmDialog({
       onClick={onCancel}
     >
       <div
-        className="bg-cafe-surface rounded-xl shadow-xl p-6 max-w-sm w-full mx-4"
+        className="bg-studio-surface rounded-xl shadow-xl p-6 max-w-sm w-full mx-4"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-base font-semibold mb-2">{title}</h3>
-        <p className="text-sm text-cafe-secondary mb-4 whitespace-pre-wrap">{message}</p>
+        <p className="text-sm text-studio-secondary mb-4 whitespace-pre-wrap">{message}</p>
         {requireInput && (
           <input
             ref={inputRef}
@@ -70,20 +70,20 @@ export function ConfirmDialog({
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={inputPlaceholder}
-            className="w-full border border-cafe rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[var(--semantic-info)]"
+            className="w-full border border-studio rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[var(--semantic-info)]"
           />
         )}
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-sm text-cafe-secondary hover:bg-cafe-surface-elevated rounded-lg transition-colors"
+            className="px-4 py-2 text-sm text-studio-secondary hover:bg-studio-surface-elevated rounded-lg transition-colors"
           >
             {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
             disabled={!canConfirm}
-            className={`px-4 py-2 text-sm text-[var(--cafe-surface)] rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`px-4 py-2 text-sm text-[var(--studio-surface)] rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               isDanger ? 'bg-semantic-critical hover:opacity-90' : 'bg-semantic-info hover:opacity-90'
             }`}
           >

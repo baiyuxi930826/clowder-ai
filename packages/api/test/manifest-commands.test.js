@@ -17,7 +17,7 @@ import { parseManifestSlashCommands } from '../dist/infrastructure/commands/mani
 
 describe('parseManifestSlashCommands', () => {
   async function createTempManifest(yaml) {
-    const dir = join(tmpdir(), `cat-cafe-test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    const dir = join(tmpdir(), `agent-studio-test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, 'manifest.yaml'), yaml, 'utf-8');
     return dir;
@@ -78,7 +78,7 @@ skills:
   });
 
   it('returns empty map for missing manifest', async () => {
-    const dir = join(tmpdir(), `cat-cafe-test-missing-${Date.now()}`);
+    const dir = join(tmpdir(), `agent-studio-test-missing-${Date.now()}`);
     await mkdir(dir, { recursive: true });
     const result = await parseManifestSlashCommands(dir);
     assert.equal(result.size, 0);

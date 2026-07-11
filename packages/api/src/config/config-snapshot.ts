@@ -1,4 +1,4 @@
-import type { ContextBudget } from '@cat-cafe/shared';
+import type { ContextBudget } from '@agent-studio/shared';
 
 export type CodexAuthMode = 'oauth' | 'api_key' | 'auto';
 
@@ -15,18 +15,18 @@ export interface ConfigSnapshot {
     };
   };
   context: {
-    /** @deprecated Use perCatBudgets for actual limits. This is assembleContext default. */
+    /** @deprecated Use perAgentBudgets for actual limits. This is assembleContext default. */
     maxMessages: number;
-    /** @deprecated Use perCatBudgets for actual limits. */
+    /** @deprecated Use perAgentBudgets for actual limits. */
     maxContentLength: number;
-    /** @deprecated Use perCatBudgets for actual limits. This is assembleContext default, overridden per-cat at route time. */
+    /** @deprecated Use perAgentBudgets for actual limits. This is assembleContext default, overridden per-agent at route time. */
     maxTotalChars: number;
-    /** @deprecated Use perCatBudgets for actual limits. */
+    /** @deprecated Use perAgentBudgets for actual limits. */
     maxPromptTokens: number;
     note: string;
   };
-  /** Per-cat context budgets (Phase 4.0) — the actual limits used at route time */
-  perCatBudgets: Record<string, ContextBudget>;
+  /** Per-agent context budgets (Phase 4.0) — the actual limits used at route time */
+  perAgentBudgets: Record<string, ContextBudget>;
   cli: {
     timeoutMs: number;
     killGraceMs: number;
@@ -49,7 +49,7 @@ export interface ConfigSnapshot {
     host: string;
     redis: 'connected' | 'memory';
   };
-  cats: Record<
+  agents: Record<
     string,
     {
       displayName: string;

@@ -103,11 +103,11 @@ export function TimeoutDiagnosticsPanel({ errorMessage, diagnostics, description
       >
         <CircleXIcon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--conn-amber-text)' }} />
         <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="text-sm font-semibold" style={{ color: 'var(--cafe-text)' }}>
+          <span className="text-sm font-semibold" style={{ color: 'var(--studio-text)' }}>
             {errorMessage}
           </span>
           {description && (
-            <span className="text-xs" style={{ color: 'var(--cafe-text-secondary)', lineHeight: 1.4 }}>
+            <span className="text-xs" style={{ color: 'var(--studio-text-secondary)', lineHeight: 1.4 }}>
               {description}
             </span>
           )}
@@ -122,9 +122,9 @@ export function TimeoutDiagnosticsPanel({ errorMessage, diagnostics, description
       >
         <ChevronDownIcon
           className="w-3.5 h-3.5 transition-transform"
-          style={{ color: 'var(--cafe-text-muted)', transform: expanded ? 'rotate(180deg)' : undefined }}
+          style={{ color: 'var(--studio-text-muted)', transform: expanded ? 'rotate(180deg)' : undefined }}
         />
-        <span className="text-xs font-semibold" style={{ color: 'var(--cafe-text-muted)' }}>
+        <span className="text-xs font-semibold" style={{ color: 'var(--studio-text-muted)' }}>
           Diagnostics
         </span>
       </button>
@@ -134,12 +134,12 @@ export function TimeoutDiagnosticsPanel({ errorMessage, diagnostics, description
         <div
           data-testid="diagnostics-panel"
           className="rounded-lg"
-          style={{ backgroundColor: 'var(--cafe-text)', padding: '12px 14px' }}
+          style={{ backgroundColor: 'var(--studio-text)', padding: '12px 14px' }}
         >
           <div className="flex flex-col gap-1">
             {rows.map((row) => (
               <div key={row.key} className="flex gap-2 min-w-0">
-                <span className="shrink-0 text-xs font-medium" style={{ color: 'var(--cafe-text-muted)' }}>
+                <span className="shrink-0 text-xs font-medium" style={{ color: 'var(--studio-text-muted)' }}>
                   {row.key}
                 </span>
                 <span

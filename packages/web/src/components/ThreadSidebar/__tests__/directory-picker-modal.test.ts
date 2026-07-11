@@ -12,10 +12,10 @@ vi.mock('@/utils/api-client', () => ({
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: '布偶猫',
+    displayName: 'Ethan（任务主控与实现）',
     nickname: '宪宪',
-    breedId: 'ragdoll',
-    breedDisplayName: '布偶猫',
+    roleId: 'lead-architect',
+    roleDisplayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -26,10 +26,10 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: '缅因猫',
+    displayName: 'Owen（验证与审查）',
     nickname: '砚砚',
-    breedId: 'maine-coon',
-    breedDisplayName: '缅因猫',
+    roleId: 'code-reviewer',
+    roleDisplayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -40,15 +40,15 @@ const TEST_CATS = [
   },
 ];
 
-vi.mock('@/hooks/useCatData', () => ({
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}（${cat.variantLabel}）` : cat.displayName,
-  useCatData: () => ({
-    cats: TEST_CATS,
+vi.mock('@/hooks/useAgentData', () => ({
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,
+  useAgentData: () => ({
+    agents: TEST_CATS,
     isLoading: false,
     hasFetched: true,
-    getCatById: (id: string) => TEST_CATS.find((cat) => cat.id === id),
-    getCatsByBreed: () => new Map(TEST_CATS.map((cat) => [cat.breedId, [cat]])),
+    getAgentById: (id: string) => TEST_CATS.find((agent) => agent.id === id),
+    getAgentsByRole: () => new Map(TEST_CATS.map((agent) => [agent.roleId, [agent]])),
     refresh: async () => TEST_CATS,
   }),
 }));
@@ -369,23 +369,23 @@ describe('DirectoryPickerModal', () => {
     expect(container.textContent).not.toContain('浏览其他目录');
   });
 
-  // ── Cat selection with preferredCats ──────────────────────
+  // ── Agent selection with preferredAgents ──────────────────────
 
-  it('passes selected cats as preferredCats when confirmed', async () => {
+  it('passes selected agents as preferredAgents when confirmed', async () => {
     setupCwdSuccess();
     const fns = render();
     await flush();
-    // Expand cat selector first (collapsed by default)
-    const expandBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('选猫猫'));
+    // Expand agent selector first (collapsed by default)
+    const expandBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('选角色'));
     expect(expandBtn).toBeTruthy();
     act(() => {
       expandBtn?.click();
     });
     await flush();
-    const catChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('布偶猫'));
-    expect(catChip).toBeTruthy();
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    expect(agentChip).toBeTruthy();
     act(() => {
-      catChip?.click();
+      agentChip?.click();
     });
     const cwdBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('推荐'));
     act(() => {
@@ -393,7 +393,7 @@ describe('DirectoryPickerModal', () => {
     });
     clickConfirm();
     expect(fns.onSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ projectPath: CWD_PATH, preferredCats: ['opus'] }),
+      expect.objectContaining({ projectPath: CWD_PATH, preferredAgents: ['opus'] }),
     );
   });
 

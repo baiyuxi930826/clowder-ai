@@ -128,7 +128,7 @@ export function HubAccountsTab() {
       </div>
 
       <SettingsStatusStrip tone="muted">
-        secrets 存储在 {data.projectPath}/.cat-cafe/credentials.json，已被 Git 忽略。
+        secrets 存储在 {data.projectPath}/.agent-studio/credentials.json，已被 Git 忽略。
       </SettingsStatusStrip>
 
       <UnifiedAuthModal

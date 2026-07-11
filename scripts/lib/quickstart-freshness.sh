@@ -19,7 +19,7 @@ needs_rebuild() {
   # never materializes (cloud P1 PR #1706, worse than the original bug).
   [ -n "$current_head" ] || return 1  # HEAD unavailable (non-git deploy) → skip
   [ -f "$stamp" ] || return 0     # have HEAD but no stamp → legacy upgrade → rebuild
-  [ "$(cat "$stamp" 2>/dev/null)" = "$current_head" ] && return 1  # stamp matches HEAD → fresh
+  [ "$(sed -n '1p' "$stamp" 2>/dev/null)" = "$current_head" ] && return 1  # stamp matches HEAD → fresh
   return 0  # stamp differs from HEAD (source synced) → rebuild
 }
 

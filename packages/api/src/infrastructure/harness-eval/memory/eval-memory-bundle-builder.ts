@@ -82,7 +82,7 @@ export interface BuildAttributionInput {
 }
 
 export function buildAttribution(input: BuildAttributionInput) {
-  // Memory generator: cat owns finding/no-finding decision via packet.verdict.
+  // Memory generator: agent owns finding/no-finding decision via packet.verdict.
   // We propagate it into attribution.json so reviewer can audit without re-running.
   const isKeepObserve = input.packet.verdict === 'keep_observe';
   if (isKeepObserve) {
@@ -141,7 +141,7 @@ export function buildAttribution(input: BuildAttributionInput) {
  */
 function buildActionableAttributionEvidence(packet: VerdictHandoffPacket) {
   // Use up to 3 representative snapshot-aware anchors so resolveA2aEvidenceBundle
-  // accepts the finding. excerpt preserves the cat's submitted metric ref so
+  // accepts the finding. excerpt preserves the agent's submitted metric ref so
   // reviewers see the user-facing label (e.g. `consumed_mrr`) alongside the
   // bundle-aware anchor.
   const excerpts =

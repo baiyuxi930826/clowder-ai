@@ -4,12 +4,12 @@
  * POST /api/callbacks/bootcamp-env-check — run env check and store results
  */
 
-import { catIdSchema } from '@cat-cafe/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { runEnvironmentCheck } from '../domains/cats/services/bootcamp/env-check.js';
-import type { BootcampStateV1, IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { runEnvironmentCheck } from '../domains/agents/services/bootcamp/env-check.js';
+import type { BootcampStateV1, IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { BOOTCAMP_PHASE_ACHIEVEMENTS } from '../domains/leaderboard/achievement-defs.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
@@ -19,7 +19,7 @@ import { deriveCallbackActor, resolveBoundThreadScope } from './callback-scope-h
  * Ordered phase list — index determines valid transitions (forward-only).
  * Wizard creates thread at phase-1-intro directly (Phase 0 handled by UI).
  *
- * F171 v2 flow: first cat develops solo (phases 4-7) → add teammate (7.5) →
+ * F171 v2 flow: first agent develops solo (phases 4-7) → add teammate (7.5) →
  * collaboration (8) → project complete (9) → farewell guidance (10-11).
  */
 const PHASE_ORDER = [
@@ -58,7 +58,7 @@ const ALLOWED_LEGACY_SKIPS: ReadonlySet<string> = new Set([
 
 /** Map legacy phase names (pre-F171-v2) to their nearest current equivalent. */
 const LEGACY_PHASE_MAP: Record<string, (typeof PHASE_ORDER)[number]> = {
-  'phase-0-select-cat': 'phase-1-intro',
+  'phase-0-select-agent': 'phase-1-intro',
   'phase-3.5-advanced': 'phase-3-config-help',
   'phase-4-first-project': 'phase-7-dev',
   'phase-4.5-add-teammate': 'phase-7.5-add-teammate',
@@ -73,7 +73,7 @@ const bootcampPhaseSchema = z.enum([
 const updateBootcampStateCallbackSchema = z.object({
   threadId: z.string().min(1),
   phase: bootcampPhaseSchema.optional(),
-  leadCat: catIdSchema().optional(),
+  leadAgent: agentIdSchema().optional(),
   selectedTaskId: z.string().max(50).optional(),
   envCheck: z
     .record(
@@ -174,7 +174,7 @@ export function registerCallbackBootcampRoutes(
         validTransition = true;
       } else {
         request.log.info(
-          { threadId, currentPhase, targetPhase: updates.phase, currentIdx, targetIdx, catId: record.catId },
+          { threadId, currentPhase, targetPhase: updates.phase, currentIdx, targetIdx, agentId: record.agentId },
           '[bootcamp] phase transition attempt',
         );
         if (targetIdx === undefined || targetIdx <= currentIdx) {
@@ -208,7 +208,7 @@ export function registerCallbackBootcampRoutes(
     // Build merged state — spreads preserve existing fields, updates override
     const raw: Record<string, unknown> = { ...existing };
     if (updates.phase !== undefined) raw.phase = updates.phase;
-    if (updates.leadCat !== undefined) raw.leadCat = updates.leadCat;
+    if (updates.leadAgent !== undefined) raw.leadAgent = updates.leadAgent;
     if (updates.selectedTaskId !== undefined) raw.selectedTaskId = updates.selectedTaskId;
     if (updates.envCheck !== undefined) raw.envCheck = updates.envCheck;
     if (updates.advancedFeatures !== undefined) raw.advancedFeatures = updates.advancedFeatures;
@@ -238,11 +238,11 @@ export function registerCallbackBootcampRoutes(
         const eventRes = await app.inject({
           method: 'POST',
           url: '/api/leaderboard/events',
-          headers: { 'x-cat-cafe-user': actor.userId },
+          headers: { 'x-agent-studio-user': actor.userId },
           payload: {
             eventId,
             source: 'bootcamp',
-            catId: actor.catId ?? 'system',
+            agentId: actor.agentId ?? 'system',
             eventType: 'achievement_unlocked',
             payload: { achievementId },
             timestamp: new Date().toISOString(),

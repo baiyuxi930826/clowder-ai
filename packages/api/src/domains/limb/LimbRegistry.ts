@@ -7,7 +7,7 @@
  * Phase B: invoke 升级为 pipeline — policy check → lease → action log → execute。
  */
 
-import type { ILimbNode, LimbAuthLevel, LimbInvokeResult, LimbNodeRecord, LimbNodeStatus } from '@cat-cafe/shared';
+import type { ILimbNode, LimbAuthLevel, LimbInvokeResult, LimbNodeRecord, LimbNodeStatus } from '@agent-studio/shared';
 import type { LimbAccessPolicy } from './LimbAccessPolicy.js';
 import type { LimbActionLog } from './LimbActionLog.js';
 import type { LimbLeaseManager } from './LimbLeaseManager.js';
@@ -82,7 +82,7 @@ export class LimbRegistry {
     nodeId: string,
     command: string,
     params: Record<string, unknown>,
-    context?: { catId?: string; invocationId?: string },
+    context?: { agentId?: string; invocationId?: string },
   ): Promise<LimbInvokeResult> {
     const entry = this.entries.get(nodeId);
     if (!entry) {
@@ -100,10 +100,10 @@ export class LimbRegistry {
     const capName = matchedCap.cap;
 
     // Phase B: Access policy check
-    const catId = context?.catId ?? 'unknown';
+    const agentId = context?.agentId ?? 'unknown';
     let authLevel: LimbAuthLevel = matchedCap.authLevel;
     if (this.deps.accessPolicy) {
-      authLevel = this.deps.accessPolicy.getEffectiveAuth(catId, nodeId, matchedCap);
+      authLevel = this.deps.accessPolicy.getEffectiveAuth(agentId, nodeId, matchedCap);
     }
 
     if (authLevel === 'gated') {
@@ -113,9 +113,9 @@ export class LimbRegistry {
     // Phase B: Lease for 'leased' resources
     let leaseId: string | null = null;
     if (authLevel === 'leased' && this.deps.leaseManager) {
-      const lease = this.deps.leaseManager.acquire(catId, nodeId, capName);
+      const lease = this.deps.leaseManager.acquire(agentId, nodeId, capName);
       if (!lease) {
-        return { success: false, error: `Capability '${capName}' on '${nodeId}' is currently leased by another cat` };
+        return { success: false, error: `Capability '${capName}' on '${nodeId}' is currently leased by another agent` };
       }
       leaseId = lease.leaseId;
     }
@@ -126,7 +126,7 @@ export class LimbRegistry {
       requestId = this.deps.actionLog.start({
         invocationId: context?.invocationId ?? 'none',
         leaseId,
-        catId,
+        agentId,
         nodeId,
         capability: capName,
         command,

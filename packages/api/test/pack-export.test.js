@@ -150,21 +150,21 @@ describe('GrowthBoundary', () => {
 
 // ─── PackExporter Tests ─────────────────────────────────────────────
 
-// Minimal cat-config subset for testing
+// Minimal agent-config subset for testing
 const MINI_CAT_CONFIG = {
   version: 2,
   coCreator: { name: 'Tester', aliases: [], mentionPatterns: [] },
   roster: {
-    opus: { family: 'ragdoll', roles: ['architect'], lead: true, available: true },
-    codex: { family: 'maine-coon', roles: ['reviewer'], lead: true, available: true },
-    gemini: { family: 'siamese', roles: ['designer'], lead: true, available: false },
+    opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true },
+    codex: { family: 'code-reviewer', roles: ['reviewer'], lead: true, available: true },
+    gemini: { family: 'frontend-designer', roles: ['designer'], lead: true, available: false },
   },
-  breeds: [
+  roles: [
     {
-      id: 'ragdoll',
-      catId: 'opus',
-      name: '布偶猫',
-      displayName: '布偶猫',
+      id: 'lead-architect',
+      agentId: 'opus',
+      name: 'Lead Architect',
+      displayName: 'Lead Architect',
       defaultVariantId: 'opus-default',
       variants: [
         {
@@ -179,10 +179,10 @@ const MINI_CAT_CONFIG = {
       ],
     },
     {
-      id: 'maine-coon',
-      catId: 'codex',
-      name: '缅因猫',
-      displayName: '缅因猫',
+      id: 'code-reviewer',
+      agentId: 'codex',
+      name: 'Code Reviewer',
+      displayName: 'Code Reviewer',
       defaultVariantId: 'codex-default',
       variants: [
         {
@@ -197,10 +197,10 @@ const MINI_CAT_CONFIG = {
       ],
     },
     {
-      id: 'siamese',
-      catId: 'gemini',
-      name: '暹罗猫',
-      displayName: '暹罗猫',
+      id: 'frontend-designer',
+      agentId: 'gemini',
+      name: 'Frontend Designer',
+      displayName: 'Frontend Designer',
       defaultVariantId: 'gemini-default',
       variants: [
         {
@@ -232,8 +232,8 @@ co-creator是合伙人，不是老板。
 
 ## 世界观（W1-W3）
 
-### W1: Cats are Agents, Not APIs
-猫猫是有能动性的 Agent，不是被动接口。
+### W1: Agents are Agents, Not APIs
+智能体是有能动性的 Agent，不是被动接口。
 
 ### W2: Shared Files = Team
 共享文件、Git、记忆构成团队协作基础。
@@ -285,34 +285,34 @@ describe('PackExporter', () => {
     return mod.PackExporter;
   }
 
-  test('exports one mask per available breed', async () => {
+  test('exports one mask per available role', async () => {
     const PackExporter = await loadExporter();
     const exporter = new PackExporter();
     const masks = exporter.exportMasks(MINI_CAT_CONFIG);
     // gemini is unavailable → only 2 masks
     assert.equal(masks.length, 2);
     const ids = masks.map((m) => m.id);
-    assert.ok(ids.includes('ragdoll-architect'));
-    assert.ok(ids.includes('maine-coon-reviewer'));
+    assert.ok(ids.includes('lead-architect-architect'));
+    assert.ok(ids.includes('code-reviewer-reviewer'));
   });
 
   test('mask roleOverlay comes from variant roleDescription', async () => {
     const PackExporter = await loadExporter();
     const exporter = new PackExporter();
     const masks = exporter.exportMasks(MINI_CAT_CONFIG);
-    const arch = masks.find((m) => m.id === 'ragdoll-architect');
+    const arch = masks.find((m) => m.id === 'lead-architect-architect');
     assert.ok(arch);
     assert.ok(arch.roleOverlay.includes('architect'));
     assert.deepEqual(arch.expertise, ['architecture', 'backend', 'mcp']);
     assert.equal(arch.activation, 'always');
   });
 
-  test('skips unavailable breeds', async () => {
+  test('skips unavailable roles', async () => {
     const PackExporter = await loadExporter();
     const exporter = new PackExporter();
     const masks = exporter.exportMasks(MINI_CAT_CONFIG);
     const ids = masks.map((m) => m.id);
-    assert.ok(!ids.some((id) => id.includes('siamese')));
+    assert.ok(!ids.some((id) => id.includes('frontend-designer')));
   });
 
   test('iron laws become block-severity guardrails', async () => {
@@ -364,7 +364,7 @@ describe('PackExporter', () => {
     const exporter = new PackExporter();
     const outputDir = await makeTempDir('export-full-');
     const result = await exporter.exportPack({
-      catConfig: MINI_CAT_CONFIG,
+      agentConfig: MINI_CAT_CONFIG,
       sharedRulesContent: MINI_SHARED_RULES,
       skillsManifestContent: MINI_SKILLS_MANIFEST,
       outputDir,
@@ -391,7 +391,7 @@ describe('PackExporter', () => {
     const guard = new PackSecurityGuard();
     const outputDir = await makeTempDir('export-security-');
     await exporter.exportPack({
-      catConfig: MINI_CAT_CONFIG,
+      agentConfig: MINI_CAT_CONFIG,
       sharedRulesContent: MINI_SHARED_RULES,
       skillsManifestContent: MINI_SKILLS_MANIFEST,
       outputDir,
@@ -417,7 +417,7 @@ describe('PackExporter', () => {
 
 ## 世界观（Worldview）
 
-### W1. 猫猫是 Agent，不是 API
+### W1. 智能体是 Agent，不是 API
 有身份有上下文有主动性。
 
 ## 操作规则
@@ -438,7 +438,7 @@ What, Why, Tradeoff, Open Questions, Next Action.
     const exporter = new PackExporter();
     const outputDir = await makeTempDir('export-growth-');
     await exporter.exportPack({
-      catConfig: MINI_CAT_CONFIG,
+      agentConfig: MINI_CAT_CONFIG,
       sharedRulesContent: MINI_SHARED_RULES,
       skillsManifestContent: MINI_SKILLS_MANIFEST,
       outputDir,

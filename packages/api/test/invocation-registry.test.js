@@ -11,7 +11,7 @@ import { describe, test } from 'node:test';
 describe('InvocationRegistry', () => {
   test('create() returns invocationId and callbackToken', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -25,7 +25,7 @@ describe('InvocationRegistry', () => {
 
   test('verify() returns ok:true with record for valid credentials', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -34,7 +34,7 @@ describe('InvocationRegistry', () => {
     const result = await registry.verify(invocationId, callbackToken);
     assert.equal(result.ok, true);
     assert.equal(result.record.userId, 'user-1');
-    assert.equal(result.record.catId, 'opus');
+    assert.equal(result.record.agentId, 'opus');
     assert.equal(result.record.invocationId, invocationId);
     assert.equal(result.record.callbackToken, callbackToken);
   });
@@ -42,7 +42,7 @@ describe('InvocationRegistry', () => {
   // F174 Phase A — Structured failure reasons (KD-4)
   test('verify() returns reason:invalid_token when token mismatches', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -55,7 +55,7 @@ describe('InvocationRegistry', () => {
 
   test('verify() returns reason:unknown_invocation for unknown invocationId', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -68,7 +68,7 @@ describe('InvocationRegistry', () => {
 
   test('verify() returns reason:expired for expired invocation', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     // Use very short TTL
@@ -85,7 +85,7 @@ describe('InvocationRegistry', () => {
 
   test('LRU eviction removes oldest unused when at capacity', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry({ maxRecords: 3 });
@@ -101,7 +101,7 @@ describe('InvocationRegistry', () => {
 
   test('verify() refreshes recency (true LRU)', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry({ maxRecords: 3 });
@@ -127,7 +127,7 @@ describe('InvocationRegistry', () => {
 
   test('multiple creates produce unique IDs', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -140,7 +140,7 @@ describe('InvocationRegistry', () => {
 
   test('claimClientMessageId() deduplicates per invocation', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -153,7 +153,7 @@ describe('InvocationRegistry', () => {
 
   test('claimClientMessageId() scopes ids to each invocation', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -164,11 +164,11 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.claimClientMessageId(second.invocationId, 'same-id'), true);
   });
 
-  // --- isLatest() freshness guard (cloud Codex P1 + 缅因猫 R3) ---
+  // --- isLatest() freshness guard (cloud Codex P1 + Code Reviewer R3) ---
 
-  test('isLatest() returns true for the most recent invocation per thread+cat', async () => {
+  test('isLatest() returns true for the most recent invocation per thread+agent', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -176,9 +176,9 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.isLatest(invocationId), true);
   });
 
-  test('isLatest() returns false for a superseded invocation (same thread+cat)', async () => {
+  test('isLatest() returns false for a superseded invocation (same thread+agent)', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -189,9 +189,9 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.isLatest(newId), true, 'new invocation should be latest');
   });
 
-  test('isLatest() tracks different cats independently on same thread', async () => {
+  test('isLatest() tracks different agents independently on same thread', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -208,9 +208,9 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.isLatest(codexId), true, 'codex should be unaffected');
   });
 
-  test('isLatest() tracks different threads independently for same cat', async () => {
+  test('isLatest() tracks different threads independently for same agent', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -223,18 +223,18 @@ describe('InvocationRegistry', () => {
 
   test('isLatest() returns false for unknown invocationId', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
     assert.equal(await registry.isLatest('nonexistent-id'), false);
   });
 
-  // --- latestByThreadCat cleanup (缅因猫 P2) ---
+  // --- latestByThreadAgent cleanup (Code Reviewer P2) ---
 
-  test('latestByThreadCat cleans up on TTL expiry', async () => {
+  test('latestByThreadAgent cleans up on TTL expiry', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry({ ttlMs: 1 });
@@ -253,9 +253,9 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.isLatest(invocationId), false);
   });
 
-  test('latestByThreadCat cleans up on LRU eviction', async () => {
+  test('latestByThreadAgent cleans up on LRU eviction', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry({ maxRecords: 2 });
@@ -271,9 +271,9 @@ describe('InvocationRegistry', () => {
     assert.equal(await registry.isLatest(firstId), false);
   });
 
-  test('latestByThreadCat cleanup does not remove superseded pointer', async () => {
+  test('latestByThreadAgent cleanup does not remove superseded pointer', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry({ maxRecords: 3 });
@@ -301,7 +301,7 @@ describe('InvocationRegistry', () => {
 
   test('verify() extends expiresAt (sliding window)', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const originalDateNow = Date.now;
@@ -328,10 +328,10 @@ describe('InvocationRegistry', () => {
 
   test('first callback after long delay succeeds with 2h TTL', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
-    // Simulate: cat runs for 30 min before first callback
+    // Simulate: agent runs for 30 min before first callback
     // We can't wait 30 min, so use default TTL and verify it's 2h
     const registry = new InvocationRegistry();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
@@ -348,7 +348,7 @@ describe('InvocationRegistry', () => {
 
   test('create() stores parentInvocationId in record when provided', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -361,7 +361,7 @@ describe('InvocationRegistry', () => {
 
   test('create() omits parentInvocationId from record when not provided', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();
@@ -374,7 +374,7 @@ describe('InvocationRegistry', () => {
 
   test('stale invocation still rejected despite sliding window', async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
 
     const registry = new InvocationRegistry();

@@ -12,10 +12,10 @@ function mockTask(pr, overrides = {}) {
     threadId: pr.threadId ?? 't-default',
     subjectKey: `pr:${pr.repoFullName}#${pr.prNumber}`,
     title: `PR ${pr.repoFullName}#${pr.prNumber}`,
-    ownerCatId: pr.catId ?? 'opus',
+    ownerAgentId: pr.agentId ?? 'opus',
     status: 'todo',
     why: '',
-    createdBy: pr.catId ?? 'opus',
+    createdBy: pr.agentId ?? 'opus',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     userId: pr.userId ?? 'u-default',
@@ -63,7 +63,7 @@ function stubRouter(kind = 'notified') {
           return {
             kind: 'notified',
             threadId: tracking.threadId,
-            catId: tracking.catId,
+            agentId: tracking.agentId,
             messageId: 'msg-1',
             content: 'feedback msg',
           };
@@ -78,7 +78,7 @@ function stubRouter(kind = 'notified') {
 const mockTaskItem = mockTask({
   repoFullName: 'owner/repo',
   prNumber: 42,
-  catId: 'opus',
+  agentId: 'opus',
   threadId: 'th-1',
   userId: 'u-1',
 });
@@ -229,7 +229,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     assert.equal(triggerCalls[0][6].priority, 'normal');
   });
 
-  it('execute scopes review-feedback coalescing by target cat when PR ownership changes', async () => {
+  it('execute scopes review-feedback coalescing by target agent when PR ownership changes', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
     const triggerCalls = [];
@@ -258,7 +258,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     await spec.run.execute(
       {
         ...baseSignal,
-        task: mockTask({ repoFullName: 'owner/repo', prNumber: 42, catId: 'codex', threadId: 'th-1', userId: 'u-1' }),
+        task: mockTask({ repoFullName: 'owner/repo', prNumber: 42, agentId: 'codex', threadId: 'th-1', userId: 'u-1' }),
       },
       'pr:owner/repo#42',
     );
@@ -306,7 +306,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchComments: async () => [
         {
           id: 1,
-          author: 'zts212653',
+          author: 'baiyuxi930826',
           body: '@codex review\n\nPlease review latest commit abc123',
           createdAt: '2026-01-01',
           commentType: 'conversation',
@@ -338,7 +338,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchComments: async () => [
         {
           id: 1,
-          author: 'zts212653',
+          author: 'baiyuxi930826',
           body: '@codex review\n\nPlease review latest commit abc123',
           createdAt: '2026-01-01',
           commentType: 'conversation',
@@ -364,7 +364,7 @@ describe('ReviewFeedbackTaskSpec', () => {
         return [
           {
             id: 10,
-            author: 'zts212653',
+            author: 'baiyuxi930826',
             body: '@codex review\n\nPlease review abc',
             createdAt: '2026-01-01',
             commentType: 'conversation',
@@ -389,7 +389,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('echo filter with author check does not filter external reviewer comments (P1 regression)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const selfLogin = 'zts212653';
+    const selfLogin = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [
@@ -576,7 +576,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('self-authored ordinary comment is filtered (Rule A)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [
@@ -597,7 +597,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('self-authored review decision is filtered (Rule A + isEchoReview)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [],
@@ -618,7 +618,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('external human "@opus review ..." is NOT filtered (Rule A negative)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [
@@ -681,7 +681,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       ],
       reviewFeedbackRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'review' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'review' };
         },
       },
       invokeTrigger: {
@@ -712,7 +712,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       ],
       reviewFeedbackRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'approved' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'approved' };
         },
       },
       invokeTrigger: {
@@ -743,7 +743,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       ],
       reviewFeedbackRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'comment' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'comment' };
         },
       },
       invokeTrigger: {
@@ -770,7 +770,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     const { router } = stubRouter();
     // Task has persisted cursor at comment=5, decision=3
     const taskWithCursors = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-1', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-1', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 5, lastDecisionCursor: 3 },
@@ -805,7 +805,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
     const taskWithCursors = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 43, catId: 'opus', threadId: 'th-1', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 43, agentId: 'opus', threadId: 'th-1', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 5, lastDecisionCursor: 3 },
@@ -849,7 +849,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     const { router } = stubRouter();
     let fetchCalled = false;
     const doneTask = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 99, catId: 'opus', threadId: 'th-done', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 99, agentId: 'opus', threadId: 'th-done', userId: 'u-1' },
       { status: 'done' },
     );
     const spec = createReviewFeedbackTaskSpec({
@@ -963,7 +963,7 @@ describe('ReviewFeedbackTaskSpec', () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
     const taskWithCursors = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-1', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-1', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 10, lastDecisionCursor: 5 },
@@ -995,7 +995,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchReviews: async () => [{ id: 4, author: 'bob', state: 'APPROVED', body: 'LGTM', submittedAt: '2026-01-01' }],
       reviewFeedbackRouter: {
         async route() {
-          return { kind: 'notified', threadId: 'th-1', catId: 'opus', messageId: 'm1', content: 'fb' };
+          return { kind: 'notified', threadId: 'th-1', agentId: 'opus', messageId: 'm1', content: 'fb' };
         },
       },
       log: noopLog,
@@ -1096,7 +1096,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchReviews: async () => [],
       reviewFeedbackRouter: {
         async route() {
-          return { kind: 'notified', threadId: 'th-1', catId: 'opus', messageId: 'm1', content: 'fb' };
+          return { kind: 'notified', threadId: 'th-1', agentId: 'opus', messageId: 'm1', content: 'fb' };
         },
       },
       log: { ...noopLog, warn: (...args) => warnings.push(args) },

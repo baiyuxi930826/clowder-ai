@@ -91,10 +91,10 @@ export function SkillsDriftBanner({ projectPath, refreshToken = 0, onResolved }:
   const issues = current.issues ?? [];
 
   if (loading && !drift && issues.length === 0) {
-    return <p className="text-xs text-cafe-muted">Skill 异常检测中…</p>;
+    return <p className="text-xs text-studio-muted">Skill 异常检测中…</p>;
   }
   if (issues.length === 0) {
-    return <p className="text-xs text-cafe-muted">✓ Skill 与源池完全同步</p>;
+    return <p className="text-xs text-studio-muted">✓ Skill 与源池完全同步</p>;
   }
 
   return (
@@ -104,7 +104,7 @@ export function SkillsDriftBanner({ projectPath, refreshToken = 0, onResolved }:
         <button
           type="button"
           onClick={() => setShowDetail(true)}
-          className="text-xs font-semibold text-cafe-accent hover:underline"
+          className="text-xs font-semibold text-studio-accent hover:underline"
         >
           查看详情
         </button>

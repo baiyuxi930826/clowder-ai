@@ -1,19 +1,19 @@
 /**
  * F168 Phase C — C1.3: engine-zero-catname hard-layer guard (INV-6, ADR-031 硬层).
  *
- * INV-6: the community-ops ENGINE routes by role, never by cat name. Engine code in
+ * INV-6: the community-ops ENGINE routes by role, never by agent name. Engine code in
  * packages/api/src/domains/community/ must NOT:
  *   (A) import getRoster (pull the roster singleton) — it gets a RoleResolver injected instead;
- *   (B) hardcode a known cat id — role→cat binding lives ONLY in the RoleResolver binding layer.
+ *   (B) hardcode a known agent id — role→agent binding lives ONLY in the RoleResolver binding layer.
  *
  * Documented carve-outs:
- *   - RoleResolver.ts is the binding layer — the ONE place cat ids legitimately live (rule B).
+ *   - RoleResolver.ts is the binding layer — the ONE place agent ids legitimately live (rule B).
  *   - GuardianMatcher.ts consumes getRoster for family-based review-guardian matching (a roster
- *     algorithm, NOT role→executor routing) and hardcodes no cat names. Pre-existing; Phase D
+ *     algorithm, NOT role→executor routing) and hardcodes no agent names. Pre-existing; Phase D
  *     convergence tracked (plan OQ-C1a). Allowlisted for rule A only.
  *
  * This is a source-level regression guard (cf. bootstrap-wiring-guard): it locks the current clean
- * state and fails CI the moment new engine code pulls getRoster or hardcodes a cat id.
+ * state and fails CI the moment new engine code pulls getRoster or hardcodes a agent id.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -22,18 +22,18 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const COMMUNITY_DIR = fileURLToPath(new URL('../../src/domains/community/', import.meta.url));
-const CAT_TEMPLATE_PATH = fileURLToPath(new URL('../../../../cat-template.json', import.meta.url));
-const { loadCatConfig, toAllCatConfigs } = await import('../../dist/config/cat-config-loader.js');
+const CAT_TEMPLATE_PATH = fileURLToPath(new URL('../../../../agent-template.json', import.meta.url));
+const { loadAgentConfig, toAllAgentConfigs } = await import('../../dist/config/agent-config-loader.js');
 
-/** Rule B carve-out: the binding layer is where cat ids are allowed to live. */
+/** Rule B carve-out: the binding layer is where agent ids are allowed to live. */
 const CATNAME_ALLOWLIST = new Set(['RoleResolver.ts']);
 
 /** Rule A carve-out: RoleResolver receives getRoster injected (never imports it); GuardianMatcher
  *  is a legitimate roster consumer pending Phase D convergence (OQ-C1a). */
 const GETROSTER_ALLOWLIST = new Set(['GuardianMatcher.ts']);
 
-/** Known cat ids that must never be hardcoded in engine code (INV-6 零猫名). */
-const KNOWN_CAT_IDS = Object.keys(toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH))).sort();
+/** Known agent ids that must never be hardcoded in engine code (INV-6 零Agent 名称). */
+const KNOWN_CAT_IDS = Object.keys(toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH))).sort();
 
 // Recursive so the guard keeps covering engine code even if it is later split into subdirectories
 // (gpt52 review note 2026-06-13 — relying on a future dev "remembering" to widen scope is the
@@ -48,13 +48,13 @@ const read = (relPath) => readFileSync(COMMUNITY_DIR + relPath, 'utf-8');
 /**
  * INV-6 rule A detector: does this engine source pull the roster singleton, by ANY import shape?
  * A narrow literal-`getRoster`-token scan (the original) missed namespace imports
- * (`import * as cc from '../../config/cat-config-loader.js'` + `cc.getRoster()`) — exactly the
+ * (`import * as cc from '../../config/agent-config-loader.js'` + `cc.getRoster()`) — exactly the
  * false-security failure mode hard guards exist to prevent (codex cloud review 2026-06-13 #3408532238).
  */
 const enginePullsRoster = (src) => {
-  // (1) any import whose module specifier is the cat-config-loader — covers namespace / default /
+  // (1) any import whose module specifier is the agent-config-loader — covers namespace / default /
   //     named alike, closing the bypass a literal-token scan missed.
-  if (/\bimport\b[^;]*?from\s*['"][^'"]*cat-config-loader[^'"]*['"]/.test(src)) return true;
+  if (/\bimport\b[^;]*?from\s*['"][^'"]*agent-config-loader[^'"]*['"]/.test(src)) return true;
   // (2) a getRoster token on an import line — covers re-export barrels that rename the path.
   if (/\bimport\b[^;]*\bgetRoster\b/.test(src)) return true;
   // (3) a getRoster member access (cc.getRoster()) — covers a namespace import of a barrel that
@@ -77,7 +77,7 @@ describe('F168 Phase C C1.3: engine-zero-catname guard (INV-6)', () => {
     assert.deepEqual(
       offenders,
       [],
-      `INV-6: engine code must NOT pull getRoster / cat-config-loader — inject a RoleResolver instead. Offenders: ${offenders.join(', ')}`,
+      `INV-6: engine code must NOT pull getRoster / agent-config-loader — inject a RoleResolver instead. Offenders: ${offenders.join(', ')}`,
     );
   });
 
@@ -85,18 +85,18 @@ describe('F168 Phase C C1.3: engine-zero-catname guard (INV-6)', () => {
   // future narrowing can't silently reopen the namespace bypass (codex cloud review #3408532238).
   describe('rule A detector (enginePullsRoster) — covers all import shapes, not just literal token', () => {
     it('flags the original named import (no regression)', () => {
-      assert.equal(enginePullsRoster(`import { getRoster } from '../../config/cat-config-loader.js';`), true);
+      assert.equal(enginePullsRoster(`import { getRoster } from '../../config/agent-config-loader.js';`), true);
     });
-    it('flags namespace import of cat-config-loader + member access (the reported bypass)', () => {
+    it('flags namespace import of agent-config-loader + member access (the reported bypass)', () => {
       assert.equal(
         enginePullsRoster(
-          `import * as catConfig from '../../config/cat-config-loader.js';\nconst r = catConfig.getRoster();`,
+          `import * as agentConfig from '../../config/agent-config-loader.js';\nconst r = agentConfig.getRoster();`,
         ),
         true,
       );
     });
-    it('flags any import from cat-config-loader regardless of what it pulls', () => {
-      assert.equal(enginePullsRoster(`import { getDefaultCatId } from '../../config/cat-config-loader.js';`), true);
+    it('flags any import from agent-config-loader regardless of what it pulls', () => {
+      assert.equal(enginePullsRoster(`import { getDefaultAgentId } from '../../config/agent-config-loader.js';`), true);
     });
     it('flags a getRoster member access from a re-export barrel (neither import-line check sees it)', () => {
       assert.equal(enginePullsRoster(`import * as helpers from './helpers.js';\nhelpers.getRoster();`), true);
@@ -107,38 +107,38 @@ describe('F168 Phase C C1.3: engine-zero-catname guard (INV-6)', () => {
     });
   });
 
-  it('rule B — no engine file hardcodes a known cat id (bind via RoleResolver)', () => {
+  it('rule B — no engine file hardcodes a known agent id (bind via RoleResolver)', () => {
     const offenders = [];
     for (const f of communityFiles()) {
       if (CATNAME_ALLOWLIST.has(basename(f))) continue;
       const src = read(f);
-      for (const catId of KNOWN_CAT_IDS) {
-        if (new RegExp(`['"\\\`]${catId}['"\\\`]`).test(src)) offenders.push(`${f}:${catId}`);
+      for (const agentId of KNOWN_CAT_IDS) {
+        if (new RegExp(`['"\\\`]${agentId}['"\\\`]`).test(src)) offenders.push(`${f}:${agentId}`);
       }
     }
     assert.deepEqual(
       offenders,
       [],
-      `INV-6: engine code must NOT hardcode cat ids — role→cat binding lives in RoleResolver. Offenders: ${offenders.join(', ')}`,
+      `INV-6: engine code must NOT hardcode agent ids — role→agent binding lives in RoleResolver. Offenders: ${offenders.join(', ')}`,
     );
   });
 
-  it('the binding layer (RoleResolver.ts) DOES hold the cat id — proves rule B scan is live', () => {
+  it('the binding layer (RoleResolver.ts) DOES hold the agent id — proves rule B scan is live', () => {
     assert.ok(
       /['"]gemini25['"]/.test(read('RoleResolver.ts')),
-      'RoleResolver should hold the narrator binding catId; if it moved, update this guard',
+      'RoleResolver should hold the narrator binding agentId; if it moved, update this guard',
     );
   });
 
-  // R2-1 (codex cloud review #3409253420): rule B's cat-id set must be DERIVED from the catalog,
+  // R2-1 (codex cloud review #3409253420): rule B's agent-id set must be DERIVED from the catalog,
   // not a hand-maintained list that drifts. Asserts the derived set covers catalog ids a stale
   // manual list missed (fable-5/antig-opus/dare/opencode/kimi were all absent before).
-  it('rule B cat-id set is derived from the catalog (no manual drift)', () => {
-    assert.ok(KNOWN_CAT_IDS.length >= 10, `expected a populated derived cat-id set, got ${KNOWN_CAT_IDS.length}`);
+  it('rule B agent-id set is derived from the catalog (no manual drift)', () => {
+    assert.ok(KNOWN_CAT_IDS.length >= 10, `expected a populated derived agent-id set, got ${KNOWN_CAT_IDS.length}`);
     for (const id of ['fable-5', 'antig-opus', 'dare', 'opencode', 'kimi', 'gemini25', 'sonnet']) {
       assert.ok(
         KNOWN_CAT_IDS.includes(id),
-        `derived cat-id set must include catalog id '${id}' (drift would silently un-guard it)`,
+        `derived agent-id set must include catalog id '${id}' (drift would silently un-guard it)`,
       );
     }
   });

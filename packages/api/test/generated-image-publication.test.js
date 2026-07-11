@@ -10,8 +10,8 @@ describe('publishGeneratedImage', () => {
   let previousUploadDir;
 
   beforeEach(async () => {
-    sourceDir = await mkdtemp(join(tmpdir(), 'cat-cafe-generated-image-source-'));
-    uploadDir = await mkdtemp(join(tmpdir(), 'cat-cafe-generated-image-upload-'));
+    sourceDir = await mkdtemp(join(tmpdir(), 'agent-studio-generated-image-source-'));
+    uploadDir = await mkdtemp(join(tmpdir(), 'agent-studio-generated-image-upload-'));
     previousUploadDir = process.env.UPLOAD_DIR;
   });
 
@@ -24,10 +24,10 @@ describe('publishGeneratedImage', () => {
 
   it('publishes a generated image as a canonical /uploads artifact with media_gallery block', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
-    const sourcePath = join(sourceDir, 'cat.png');
+    const sourcePath = join(sourceDir, 'agent.png');
     await writeFile(sourcePath, Buffer.from('fake-png'));
 
     const published = await publishGeneratedImage({
@@ -36,7 +36,7 @@ describe('publishGeneratedImage', () => {
       publicationKey: 'codex-imagegen-001',
       provider: 'codex',
       toolName: 'image_gen',
-      prompt: 'silver tabby maine coon cuddle',
+      prompt: 'silver tabby owen cuddle',
       uploadDir,
       title: 'codex:image_gen',
       alt: 'generated image',
@@ -48,15 +48,15 @@ describe('publishGeneratedImage', () => {
     assert.equal(published.richBlock.items[0].alt, 'generated image');
     assert.equal(published.provenance.originalPath, sourcePath);
     assert.equal(published.provenance.publishedPath, published.urlPath);
-    assert.equal(published.provenance.prompt, 'silver tabby maine coon cuddle');
+    assert.equal(published.provenance.prompt, 'silver tabby owen cuddle');
   });
 
   it('returns the same published artifact on repeated publicationKey replay', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
-    const sourcePath = join(sourceDir, 'cat.png');
+    const sourcePath = join(sourceDir, 'agent.png');
     await writeFile(sourcePath, Buffer.from('fake-png'));
 
     const input = {
@@ -65,7 +65,7 @@ describe('publishGeneratedImage', () => {
       publicationKey: 'codex-imagegen-001',
       provider: 'codex',
       toolName: 'image_gen',
-      prompt: 'silver tabby maine coon cuddle',
+      prompt: 'silver tabby owen cuddle',
       uploadDir,
       title: 'codex:image_gen',
       alt: 'generated image',
@@ -81,10 +81,10 @@ describe('publishGeneratedImage', () => {
 
   it('keeps publication idempotency when publicationKey sanitizes to empty', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
-    const sourcePath = join(sourceDir, 'cat.png');
+    const sourcePath = join(sourceDir, 'agent.png');
     await writeFile(sourcePath, Buffer.from('fake-png'));
 
     const input = {
@@ -106,7 +106,7 @@ describe('publishGeneratedImage', () => {
 
   it('does not reuse artifacts for distinct publicationKeys that sanitize to the same stem', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
     const firstSourcePath = join(sourceDir, 'first.png');
@@ -117,7 +117,7 @@ describe('publishGeneratedImage', () => {
     const first = await publishGeneratedImage({
       sourcePath: firstSourcePath,
       mimeType: 'image/png',
-      publicationKey: 'cat/image',
+      publicationKey: 'agent/image',
       provider: 'codex',
       toolName: 'image_gen',
       uploadDir,
@@ -125,7 +125,7 @@ describe('publishGeneratedImage', () => {
     const second = await publishGeneratedImage({
       sourcePath: secondSourcePath,
       mimeType: 'image/png',
-      publicationKey: 'cat:image',
+      publicationKey: 'agent:image',
       provider: 'codex',
       toolName: 'image_gen',
       uploadDir,
@@ -138,7 +138,7 @@ describe('publishGeneratedImage', () => {
 
   it('does not collide when one key already looks like a derived publication stem', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
     const firstSourcePath = join(sourceDir, 'first.png');
@@ -149,7 +149,7 @@ describe('publishGeneratedImage', () => {
     const first = await publishGeneratedImage({
       sourcePath: firstSourcePath,
       mimeType: 'image/png',
-      publicationKey: 'cat/image',
+      publicationKey: 'agent/image',
       provider: 'codex',
       toolName: 'image_gen',
       uploadDir,
@@ -171,12 +171,12 @@ describe('publishGeneratedImage', () => {
 
   it('uses UPLOAD_DIR when uploadDir override is omitted', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
     process.env.UPLOAD_DIR = uploadDir;
 
-    const sourcePath = join(sourceDir, 'cat.png');
+    const sourcePath = join(sourceDir, 'agent.png');
     await writeFile(sourcePath, Buffer.from('fake-png'));
 
     const published = await publishGeneratedImage({
@@ -193,10 +193,10 @@ describe('publishGeneratedImage', () => {
 
   it('bounds publication filenames for very long publicationKeys', async () => {
     const { publishGeneratedImage } = await import(
-      '../dist/domains/cats/services/agents/providers/generated-image-publication.js'
+      '../dist/domains/agents/services/agents/providers/generated-image-publication.js'
     );
 
-    const sourcePath = join(sourceDir, 'cat.png');
+    const sourcePath = join(sourceDir, 'agent.png');
     await writeFile(sourcePath, Buffer.from('fake-png'));
 
     const published = await publishGeneratedImage({

@@ -40,9 +40,9 @@ describe('F98 Route Inject: session-transcript', () => {
   });
 
   async function setup() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
     const { sessionTranscriptRoutes } = await import('../dist/routes/session-transcript.js');
 
     const sessionChainStore = new SessionChainStore();
@@ -65,13 +65,13 @@ describe('F98 Route Inject: session-transcript', () => {
     const record = sessionChainStore.create({
       cliSessionId: 'cli-1',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
     const sessInfo = {
       sessionId: record.id,
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       cliSessionId: 'cli-1',
       seq: 0,
     };
@@ -130,7 +130,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events`,
-      headers: { 'x-cat-cafe-user': 'other-user' },
+      headers: { 'x-agent-studio-user': 'other-user' },
     });
     assert.equal(res.statusCode, 403);
   });
@@ -140,7 +140,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/sessions/nonexistent/events',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -154,7 +154,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events?view=banana`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
@@ -168,7 +168,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events?view=raw`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -183,7 +183,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -197,7 +197,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events?view=chat`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -215,7 +215,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/events?view=handoff`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -243,7 +243,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/sessions/nonexistent/invocations/inv-xyz',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -255,7 +255,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/invocations/inv-nonexistent`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -267,7 +267,7 @@ describe('F98 Route Inject: session-transcript', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/sessions/${record.id}/invocations/${invId}`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -281,13 +281,13 @@ describe('F98 Route Inject: session-transcript', () => {
 
 describe('Cloud P1-1: chat view handles production event type (text)', () => {
   it('includes type:text events as role:assistant', async () => {
-    const { formatEventsChat } = await import('../dist/domains/cats/services/session/TranscriptFormatter.js');
+    const { formatEventsChat } = await import('../dist/domains/agents/services/session/TranscriptFormatter.js');
     const events = [
       {
         v: 1,
         t: 1000,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         invocationId: 'inv-1',
@@ -298,7 +298,7 @@ describe('Cloud P1-1: chat view handles production event type (text)', () => {
         v: 1,
         t: 1001,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         invocationId: 'inv-1',
@@ -317,13 +317,13 @@ describe('Cloud P1-1: chat view handles production event type (text)', () => {
 
 describe('Cloud P1-2: handoff view reads toolName field', () => {
   it('extracts tool names from toolName (production format)', async () => {
-    const { formatEventsHandoff } = await import('../dist/domains/cats/services/session/TranscriptFormatter.js');
+    const { formatEventsHandoff } = await import('../dist/domains/agents/services/session/TranscriptFormatter.js');
     const events = [
       {
         v: 1,
         t: 1000,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         invocationId: 'inv-1',
@@ -334,7 +334,7 @@ describe('Cloud P1-2: handoff view reads toolName field', () => {
         v: 1,
         t: 1001,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         invocationId: 'inv-1',
@@ -348,13 +348,13 @@ describe('Cloud P1-2: handoff view reads toolName field', () => {
   });
 
   it('extracts key messages from type:text events', async () => {
-    const { formatEventsHandoff } = await import('../dist/domains/cats/services/session/TranscriptFormatter.js');
+    const { formatEventsHandoff } = await import('../dist/domains/agents/services/session/TranscriptFormatter.js');
     const events = [
       {
         v: 1,
         t: 1000,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         invocationId: 'inv-1',
@@ -373,13 +373,13 @@ describe('Cloud P1-2: handoff view reads toolName field', () => {
 
 describe('P2-1: extractTextContent rejects non-string text', () => {
   it('skips content items where text is not a string', async () => {
-    const { formatEventsChat } = await import('../dist/domains/cats/services/session/TranscriptFormatter.js');
+    const { formatEventsChat } = await import('../dist/domains/agents/services/session/TranscriptFormatter.js');
     const events = [
       {
         v: 1,
         t: 1000,
         threadId: 't',
-        catId: 'opus',
+        agentId: 'opus',
         sessionId: 's',
         cliSessionId: 'c',
         eventNo: 0,
@@ -403,13 +403,13 @@ describe('P2-1: extractTextContent rejects non-string text', () => {
 
 describe('P2-2: handoff keyMessages capped at 5', () => {
   it('limits keyMessages to 5 per invocation', async () => {
-    const { formatEventsHandoff } = await import('../dist/domains/cats/services/session/TranscriptFormatter.js');
+    const { formatEventsHandoff } = await import('../dist/domains/agents/services/session/TranscriptFormatter.js');
     // Create 10 assistant events in same invocation
     const events = Array.from({ length: 10 }, (_, i) => ({
       v: 1,
       t: 1000 + i,
       threadId: 't',
-      catId: 'opus',
+      agentId: 'opus',
       sessionId: 's',
       cliSessionId: 'c',
       invocationId: 'inv-many',

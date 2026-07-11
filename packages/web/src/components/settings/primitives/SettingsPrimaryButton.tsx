@@ -14,7 +14,7 @@ export function SettingsPrimaryButton({ onClick, disabled, children, ...rest }: 
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="shrink-0 rounded-full bg-cafe-accent px-4 py-1.5 text-xs font-semibold text-[var(--cafe-accent-foreground)] hover:bg-cafe-accent-hover disabled:cursor-not-allowed disabled:opacity-50 transition"
+      className="shrink-0 rounded-full bg-studio-accent px-4 py-1.5 text-xs font-semibold text-[var(--studio-accent-foreground)] hover:bg-studio-accent-hover disabled:cursor-not-allowed disabled:opacity-50 transition"
       {...rest}
     >
       {children}

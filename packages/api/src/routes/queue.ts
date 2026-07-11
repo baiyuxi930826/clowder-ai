@@ -8,40 +8,40 @@
  * PATCH  /api/threads/:threadId/queue/:entryId/move → 重排序（上移/下移）
  * PATCH  /api/threads/:threadId/queue/reorder       → F175: 批量设置 position（拖拽重排）
  * DELETE /api/threads/:threadId/queue               → 清空队列
- * POST   /api/threads/:threadId/cancel/:catId       → F122B AC-B9: Per-cat cancel
+ * POST   /api/threads/:threadId/cancel/:agentId       → F122B AC-B9: Per-agent cancel
  */
 
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { getThreadLiveInvocations } from '../domains/cats/services/agents/invocation/getThreadLiveInvocations.js';
+import { getThreadLiveInvocations } from '../domains/agents/services/agents/invocation/getThreadLiveInvocations.js';
 import {
   type InvocationQueue,
   isSystemPinnedQueueEntry,
-} from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { QueueProcessor } from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import { reconcileZombies } from '../domains/cats/services/agents/invocation/reconcileZombies.js';
-import type { TaskProgressStore } from '../domains/cats/services/agents/invocation/TaskProgressStore.js';
-import type { IDraftStore } from '../domains/cats/services/stores/ports/DraftStore.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { QueueProcessor } from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import { reconcileZombies } from '../domains/agents/services/agents/invocation/reconcileZombies.js';
+import type { TaskProgressStore } from '../domains/agents/services/agents/invocation/TaskProgressStore.js';
+import type { IDraftStore } from '../domains/agents/services/stores/ports/DraftStore.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { buildCancelMessages, type SocketManager } from '../infrastructure/websocket/index.js';
 import { emitQueueUpdated, enrichQueueEntries } from '../utils/queue-enrichment.js';
 import { resolveUserId } from '../utils/request-identity.js';
 import { getMultiMentionOrchestrator } from './callback-multi-mention-routes.js';
 
 interface InvocationTrackerLike {
-  has(threadId: string, catId?: string): boolean;
-  getUserId(threadId: string, catId: string): string | null;
+  has(threadId: string, agentId?: string): boolean;
+  getUserId(threadId: string, agentId: string): string | null;
   cancel(
     threadId: string,
-    catId: string,
+    agentId: string,
     requestUserId?: string,
     abortReason?: string,
-  ): { cancelled: boolean; catIds: string[] };
+  ): { cancelled: boolean; agentIds: string[] };
   /** Issue #83: Get all active slots for a thread (F5 refresh recovery) */
-  getActiveSlots(threadId: string): Array<{ catId: string; startedAt: number }>;
+  getActiveSlots(threadId: string): Array<{ agentId: string; startedAt: number }>;
   /** F-invocation-stale-recovery: Cancel ALL active slots for a thread (abort controllers + delete slots). */
   cancelAll?(threadId: string, requestUserId?: string, abortReason?: string): string[];
 }
@@ -64,19 +64,19 @@ export interface QueueRoutesOptions {
    *  cleanup still marks records `failed` even without this. */
   taskProgressStore?: TaskProgressStore;
   /** F194 Phase Z (KD-22): InvocationRegistry — provides namespace bridge between
-   *  parent recordStore invocation and per-cat-turn child registry invocation.
+   *  parent recordStore invocation and per-agent-turn child registry invocation.
    *  When wired, helper uses parentInvocationId / latestId to detect parent+child
-   *  chain liveness and cat-slot reuse zombies. Optional for backward compat;
+   *  chain liveness and agent-slot reuse zombies. Optional for backward compat;
    *  fall-back to single-namespace classification when absent. */
   invocationRegistry?: {
     getRecord(invocationId: string): Promise<{
       parentInvocationId?: string | undefined;
       threadId: string;
       userId: string;
-      catId: string;
+      agentId: string;
       createdAt: number;
     } | null>;
-    getLatestId(threadId: string, catId: string): Promise<string | undefined>;
+    getLatestId(threadId: string, agentId: string): Promise<string | undefined>;
   };
 }
 
@@ -138,7 +138,7 @@ async function resolveActiveInvocations(
   log: { info: (obj: unknown, msg?: string) => void; warn: (obj: unknown, msg?: string) => void },
   taskProgressStore?: TaskProgressStore,
   invocationRegistry?: QueueRoutesOptions['invocationRegistry'],
-): Promise<Array<{ catId: string; startedAt: number }>> {
+): Promise<Array<{ agentId: string; startedAt: number }>> {
   if (!recordStore || !draftStore) {
     return invocationTracker.getActiveSlots(threadId);
   }
@@ -148,7 +148,7 @@ async function resolveActiveInvocations(
       getActiveSlots: (tid) => invocationTracker.getActiveSlots(tid),
       getTrackerUserId: (tid, cid) => invocationTracker.getUserId(tid, cid),
       getDrafts: (uid, tid) => draftStore.getByThread(uid, tid),
-      // F194 Phase Z (KD-22): namespace bridge — parent recordStore invocation ↔ per-cat-turn
+      // F194 Phase Z (KD-22): namespace bridge — parent recordStore invocation ↔ per-agent-turn
       // child registry invocation. Wraps InvocationRegistry.getRecord (parentInvocationId field)
       // + getLatestId. Optional — when absent, helper falls back to legacy single-namespace path.
       ...(invocationRegistry
@@ -160,11 +160,11 @@ async function resolveActiveInvocations(
                 parentInvocationId: rec.parentInvocationId,
                 threadId: rec.threadId,
                 userId: rec.userId,
-                catId: rec.catId,
+                agentId: rec.agentId,
                 createdAt: rec.createdAt,
               };
             },
-            getLatestTurnInvocationId: (tid: string, cat: string) => invocationRegistry.getLatestId(tid, cat),
+            getLatestTurnInvocationId: (tid: string, agent: string) => invocationRegistry.getLatestId(tid, agent),
           }
         : {}),
       // F194 AC-B12: route diagnostic events into request log. NB: do NOT spread `source: 'F194'`
@@ -182,24 +182,24 @@ async function resolveActiveInvocations(
         log,
       }).catch((err) => log.warn({ err, feature: 'F194' }, 'reconcileZombies failed'));
     }
-    // 砚砚 R5 P2: filter null catId — frontend turns queue.activeInvocations[].catId into a
-    // real target cat slot identifier (replaceThreadTargetCats / hydrated-{threadId}-{catId}).
-    // null catId can only happen for the corner case where a record has no targetCats AND no
+    // 砚砚 R5 P2: filter null agentId — frontend turns queue.activeInvocations[].agentId into a
+    // real target agent slot identifier (replaceThreadTargetAgents / hydrated-{threadId}-{agentId}).
+    // null agentId can only happen for the corner case where a record has no targetAgents AND no
     // draft — those entries can't surface as actionable queue slots, so drop them here.
     //
-    // Cloud R15 P2: dedup by catId. Helper can yield multiple LiveInvocations for the same cat
+    // Cloud R15 P2: dedup by agentId. Helper can yield multiple LiveInvocations for the same agent
     // during recovery windows (e.g., two concurrent `running` records). Frontend
-    // replaceThreadTargetCats treats activeInvocations[].catId as cat-level state, so duplicates
-    // would render the same cat slot twice. Keep earliest startedAt as the canonical slot age.
-    const byCatId = new Map<string, { catId: string; startedAt: number }>();
+    // replaceThreadTargetAgents treats activeInvocations[].agentId as agent-level state, so duplicates
+    // would render the same agent slot twice. Keep earliest startedAt as the canonical slot age.
+    const byAgentId = new Map<string, { agentId: string; startedAt: number }>();
     for (const s of result.active) {
-      if (s.catId === null || s.catId === undefined) continue;
-      const existing = byCatId.get(s.catId);
+      if (s.agentId === null || s.agentId === undefined) continue;
+      const existing = byAgentId.get(s.agentId);
       if (!existing || s.startedAt < existing.startedAt) {
-        byCatId.set(s.catId, { catId: s.catId, startedAt: s.startedAt });
+        byAgentId.set(s.agentId, { agentId: s.agentId, startedAt: s.startedAt });
       }
     }
-    return Array.from(byCatId.values());
+    return Array.from(byAgentId.values());
   } catch (err) {
     // F194 AC-B13: fallback metric — split-brain protection bypassed when this fires.
     log.warn(
@@ -347,46 +347,46 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
       }
 
       // mode === 'immediate'
-      const steerCatId = entry.targetCats[0] ?? 'unknown';
-      if (invocationTracker.has(threadId, steerCatId)) {
-        const activeUserId = invocationTracker.getUserId(threadId, steerCatId);
+      const steerAgentId = entry.targetAgents[0] ?? 'unknown';
+      if (invocationTracker.has(threadId, steerAgentId)) {
+        const activeUserId = invocationTracker.getUserId(threadId, steerAgentId);
         if (activeUserId && activeUserId !== guard.userId) {
           reply.status(409);
           return { error: '当前有其他用户的调用在执行，无法立即执行', code: 'INVOCATION_ACTIVE' };
         }
-        const cancelResult = invocationTracker.cancel(threadId, steerCatId, guard.userId, 'preempted');
+        const cancelResult = invocationTracker.cancel(threadId, steerAgentId, guard.userId, 'preempted');
         // Broadcast cancel+done so frontend clears old invocation's "正在回复中" state.
         // Without this, activeInvocations retains the old invocationId permanently.
-        // Scope to steerCatId only — cancelResult.catIds may include co-dispatched cats
+        // Scope to steerAgentId only — cancelResult.agentIds may include co-dispatched agents
         // whose separate invocations should not be terminated.
         if (cancelResult.cancelled) {
-          const scopedResult = { ...cancelResult, catIds: [steerCatId] };
+          const scopedResult = { ...cancelResult, agentIds: [steerAgentId] };
           for (const m of buildCancelMessages(scopedResult)) {
             socketManager.broadcastAgentMessage(m, threadId);
           }
         }
-        // F108 P1-4 fix: abort only the target cat's dispatches, not the entire thread
-        getMultiMentionOrchestrator().abortBySlot(threadId, steerCatId as CatId);
-        if (!cancelResult.cancelled && invocationTracker.has(threadId, steerCatId)) {
+        // F108 P1-4 fix: abort only the target agent's dispatches, not the entire thread
+        getMultiMentionOrchestrator().abortBySlot(threadId, steerAgentId as AgentId);
+        if (!cancelResult.cancelled && invocationTracker.has(threadId, steerAgentId)) {
           reply.status(409);
           return { error: '当前调用无法取消，无法立即执行', code: 'INVOCATION_CANCEL_FAILED' };
         }
         // Real invocation just cancelled → free its slot so processNext can start the steered entry.
-        queueProcessor.clearPause(threadId, steerCatId);
-        queueProcessor.releaseSlot(threadId, steerCatId);
+        queueProcessor.clearPause(threadId, steerAgentId);
+        queueProcessor.releaseSlot(threadId, steerAgentId);
       } else {
         // 2026-06-02 fix (Steer 无法抢占 — race-safe, 云端 codex R3 P1): tracker has NO live
-        // invocation for steerCatId, but its processingSlot may still be occupied by an executeEntry
+        // invocation for steerAgentId, but its processingSlot may still be occupied by an executeEntry
         // stuck in the PRE-START window (processingSlots.set runs before `await
         // invocationRecordStore.create` + startAll — a window bounded by a Redis `eval`, NOT by any
-        // constant). Force-releasing that slot by age would double-start the cat once create returns.
+        // constant). Force-releasing that slot by age would double-start the agent once create returns.
         // Instead, mirror callback-a2a-trigger:194-217: TOMBSTONE the in-flight entry. executeEntry
         // re-checks entry presence right after startAll (QueueProcessor.ts F216-c3 guard) and
         // self-aborts before routeExecution, then frees its own slot; the promoted steered entry runs
         // via tryAutoExecute. Race-safe: no slot is force-released, no liveness heuristic.
-        const inflight = invocationQueue.findProcessingByCat(threadId, steerCatId);
+        const inflight = invocationQueue.findProcessingByAgent(threadId, steerAgentId);
         // 云端 R4 P1-b: cross-user guard — mirror the has()=true `activeUserId !== guard.userId`
-        // rejection. In a public/system thread another user can hold this cat's pre-start slot;
+        // rejection. In a public/system thread another user can hold this agent's pre-start slot;
         // one user must NOT interrupt another user's in-flight entry by steering their own.
         if (inflight && inflight.userId !== guard.userId) {
           reply.status(409);
@@ -404,7 +404,7 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
           const tombstonedMsgIds = [inflight.messageId, ...(inflight.mergedMessageIds ?? [])].filter(
             Boolean,
           ) as string[];
-          queueProcessor.clearPause(threadId, steerCatId);
+          queueProcessor.clearPause(threadId, steerAgentId);
           invocationQueue.removeProcessedAcrossUsers(threadId, inflight.id); // tombstone → self-abort
           // 云端 R7 P1: mirror the withdraw/clear F117 cleanup — the tombstoned in-flight entry's
           // executeEntry self-aborts BEFORE its markDelivered block, so without this the original
@@ -439,7 +439,7 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
         }
         // No in-flight processing entry occupies the slot → nothing unsafe to clear here.
         // Fall through to the normal promote + processNext (starts if the slot is genuinely free).
-        queueProcessor.clearPause(threadId, steerCatId);
+        queueProcessor.clearPause(threadId, steerAgentId);
       }
 
       invocationQueue.promote(threadId, guard.userId, entryId);
@@ -598,15 +598,15 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
     return { cleared };
   });
 
-  // POST /api/threads/:threadId/cancel/:catId — F122B AC-B9: Per-cat cancel
-  app.post<{ Params: { threadId: string; catId: string } }>(
-    '/api/threads/:threadId/cancel/:catId',
+  // POST /api/threads/:threadId/cancel/:agentId — F122B AC-B9: Per-agent cancel
+  app.post<{ Params: { threadId: string; agentId: string } }>(
+    '/api/threads/:threadId/cancel/:agentId',
     async (request, reply) => {
-      const { threadId, catId } = request.params;
+      const { threadId, agentId } = request.params;
       const guard = await guardThreadOwnership(request, reply, threadStore, threadId);
       if (!guard) return;
 
-      if (!invocationTracker.has(threadId, catId)) {
+      if (!invocationTracker.has(threadId, agentId)) {
         // F-invocation-stale-recovery: 404 short-circuit blocked orphan cleanup (Thread 1 bug).
         // When the in-memory tracker has no slot, the invocation may still have a persistent
         // running InvocationRecord (e.g., CLI exited before record was marked done, or process
@@ -614,31 +614,31 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
         // so F194 liveness won't classify it as a zombie forever.
         if (opts.invocationRecordStore) {
           const runningRecords = await opts.invocationRecordStore.listRunningByThread(threadId, guard.userId);
-          const orphanRecord = runningRecords.find((r) => (r.targetCats as string[]).includes(catId));
+          const orphanRecord = runningRecords.find((r) => (r.targetAgents as string[]).includes(agentId));
           if (orphanRecord) {
-            // P2 guard: only cancel the record when it's safe — i.e., when no sibling cat
-            // of this multi-cat invocation still has an active tracker slot.
+            // P2 guard: only cancel the record when it's safe — i.e., when no sibling agent
+            // of this multi-agent invocation still has an active tracker slot.
             // Marking a record canceled while siblings are still running would remove it from
             // liveness tracking prematurely, causing state inconsistency for the sibling.
-            const siblingCats = (orphanRecord.targetCats as string[]).filter((c) => c !== catId);
-            const siblingStillActive = siblingCats.some((c) => invocationTracker.has(threadId, c));
+            const siblingAgents = (orphanRecord.targetAgents as string[]).filter((c) => c !== agentId);
+            const siblingStillActive = siblingAgents.some((c) => invocationTracker.has(threadId, c));
             if (siblingStillActive) {
-              // Orphan cancel skipped — a sibling cat is still active; let normal lifecycle handle it
+              // Orphan cancel skipped — a sibling agent is still active; let normal lifecycle handle it
               reply.status(404);
-              return { error: '该猫当前未在执行', code: 'CAT_NOT_ACTIVE' };
+              return { error: '该智能体当前未在执行', code: 'AGENT_NOT_ACTIVE' };
             }
 
             await opts.invocationRecordStore.update(orphanRecord.id, { status: 'canceled' });
             // P2-1 + P2 (codex 第4轮 a5e8eea2): the WHOLE record is being canceled, so broadcast
-            // done + clear pause + release slot for EVERY targetCat — not just the requested one.
-            // Otherwise sibling cats in a multi-cat orphan record stay stuck in the client's active
+            // done + clear pause + release slot for EVERY targetAgent — not just the requested one.
+            // Otherwise sibling agents in a multi-agent orphan record stay stuck in the client's active
             // state and their processingSlots leak; and since the record is no longer running,
             // force-reset can't rediscover those siblings via listRunningByThread.
-            const orphanCats = orphanRecord.targetCats as string[];
-            for (const m of buildCancelMessages({ cancelled: true, catIds: orphanCats })) {
+            const orphanAgents = orphanRecord.targetAgents as string[];
+            for (const m of buildCancelMessages({ cancelled: true, agentIds: orphanAgents })) {
               socketManager.broadcastAgentMessage(m, threadId);
             }
-            for (const c of orphanCats) {
+            for (const c of orphanAgents) {
               queueProcessor.clearPause(threadId, c);
               queueProcessor.releaseSlot(threadId, c);
             }
@@ -646,17 +646,17 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
           }
         }
         reply.status(404);
-        return { error: '该猫当前未在执行', code: 'CAT_NOT_ACTIVE' };
+        return { error: '该智能体当前未在执行', code: 'AGENT_NOT_ACTIVE' };
       }
 
-      const cancelResult = invocationTracker.cancel(threadId, catId, guard.userId, 'user_cancel');
+      const cancelResult = invocationTracker.cancel(threadId, agentId, guard.userId, 'user_cancel');
       if (cancelResult.cancelled) {
-        const scopedResult = { ...cancelResult, catIds: [catId] };
+        const scopedResult = { ...cancelResult, agentIds: [agentId] };
         for (const m of buildCancelMessages(scopedResult)) {
           socketManager.broadcastAgentMessage(m, threadId);
         }
-        queueProcessor.clearPause(threadId, catId);
-        queueProcessor.releaseSlot(threadId, catId);
+        queueProcessor.clearPause(threadId, agentId);
+        queueProcessor.releaseSlot(threadId, agentId);
       }
 
       return { ok: true, cancelled: cancelResult.cancelled };
@@ -684,34 +684,34 @@ export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, o
     //    only 'cancel_all' suppresses auto-resume. A custom reason falls into the plain 'canceled'
     //    branch → pause + 10s auto-recover → queued work restarts, re-busying the thread right after
     //    reset. 'cancel_all' matches force-reset's "stop everything" intent and suppresses auto-resume.
-    const cancelledCatIds = invocationTracker.cancelAll?.(threadId, guard.userId, 'cancel_all') ?? [];
+    const cancelledAgentIds = invocationTracker.cancelAll?.(threadId, guard.userId, 'cancel_all') ?? [];
 
-    // 2+3. Collect EVERY user-owned cat whose processingSlot may still pin hasActiveExecution:
-    //    cancelledCatIds (tracker slots just aborted) ∪ running records' targetCats. The latter
+    // 2+3. Collect EVERY user-owned agent whose processingSlot may still pin hasActiveExecution:
+    //    cancelledAgentIds (tracker slots just aborted) ∪ running records' targetAgents. The latter
     //    covers the STALE case codex flagged — when the tracker slot is already gone (so cancelAll
     //    returned []) but the processingSlot + running record persist, force-reset must still
     //    release that orphan processingSlot or hasActiveExecution stays true until TTL.
     //    Both sources are guard.userId-scoped (cancelAll + listRunningByThread), so no cross-user
     //    slot leak on shared/system threads.
-    const slotsToRelease = new Set<string>(cancelledCatIds);
+    const slotsToRelease = new Set<string>(cancelledAgentIds);
     let canceledRecords = 0;
     if (opts.invocationRecordStore) {
       const runningRecords = await opts.invocationRecordStore.listRunningByThread(threadId, guard.userId);
       for (const record of runningRecords) {
-        for (const c of record.targetCats as string[]) slotsToRelease.add(c);
+        for (const c of record.targetAgents as string[]) slotsToRelease.add(c);
         await opts.invocationRecordStore.update(record.id, { status: 'canceled' });
         canceledRecords++;
       }
     }
 
-    // Broadcast cancel + clear pause + release processingSlot for EVERY user-owned cat in
-    // slotsToRelease (cancelled tracker slots ∪ stale records' targetCats). P2 (opus-4.6 cross-cat
-    // review): broadcasting only cancelledCatIds left stale records' cats without a done broadcast,
+    // Broadcast cancel + clear pause + release processingSlot for EVERY user-owned agent in
+    // slotsToRelease (cancelled tracker slots ∪ stale records' targetAgents). P2 (opus-4.6 cross-agent
+    // review): broadcasting only cancelledAgentIds left stale records' agents without a done broadcast,
     // so the frontend "正在回复中" never cleared after force-reset (user had to F5). Doing all three
     // over the full set keeps force-reset aligned with the orphan/normal cancel paths and covers the
     // stale case cancelAll missed.
     if (slotsToRelease.size > 0) {
-      for (const m of buildCancelMessages({ cancelled: true, catIds: [...slotsToRelease] })) {
+      for (const m of buildCancelMessages({ cancelled: true, agentIds: [...slotsToRelease] })) {
         socketManager.broadcastAgentMessage(m, threadId);
       }
     }

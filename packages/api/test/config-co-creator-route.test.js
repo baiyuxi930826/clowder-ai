@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,15 +13,15 @@ let savedTemplatePath;
 function makeTemplate() {
   return {
     version: 2,
-    breeds: [
+    roles: [
       {
-        id: 'ragdoll',
-        catId: 'opus',
-        name: '布偶猫',
-        displayName: '布偶猫',
+        id: 'lead-architect',
+        agentId: 'opus',
+        name: 'Lead Architect',
+        displayName: 'Lead Architect',
         avatar: '/avatars/opus.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@opus', '@布偶猫'],
+        mentionPatterns: ['@opus', '@Lead Architect'],
         roleDescription: '主架构师',
         defaultVariantId: 'opus-default',
         variants: [
@@ -37,7 +37,7 @@ function makeTemplate() {
     ],
     roster: {
       opus: {
-        family: 'ragdoll',
+        family: 'lead-architect',
         roles: ['architect'],
         lead: true,
         available: true,
@@ -62,11 +62,11 @@ function createProjectRoot() {
   const projectRoot = mkdtempSync(join(tmpdir(), 'config-owner-route-'));
   tempDirs.push(projectRoot);
   const template = makeTemplate();
-  writeFileSync(join(projectRoot, 'cat-template.json'), JSON.stringify(template, null, 2));
-  // F171: bootstrapCatCatalog now creates empty catalogs. Pre-seed the catalog with
-  // template breeds so conflict detection in assertUniqueMentionAliases finds cat aliases.
-  mkdirSync(join(projectRoot, '.cat-cafe'), { recursive: true });
-  writeFileSync(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(template, null, 2), 'utf-8');
+  writeFileSync(join(projectRoot, 'agent-template.json'), JSON.stringify(template, null, 2));
+  // F171: bootstrapAgentCatalog now creates empty catalogs. Pre-seed the catalog with
+  // template roles so conflict detection in assertUniqueMentionAliases finds agent aliases.
+  mkdirSync(join(projectRoot, '.agent-studio'), { recursive: true });
+  writeFileSync(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(template, null, 2), 'utf-8');
   return projectRoot;
 }
 
@@ -91,7 +91,7 @@ describe('PATCH /api/config/co-creator', () => {
   it('persists owner identity fields into the runtime catalog and returns updated snapshot', async () => {
     const projectRoot = createProjectRoot();
     savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'cat-template.json');
+    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     app = Fastify();
     await app.register(configRoutes, { projectRoot });
@@ -102,7 +102,7 @@ describe('PATCH /api/config/co-creator', () => {
       url: '/api/config/co-creator',
       headers: {
         'content-type': 'application/json',
-        'x-cat-cafe-user': 'codex',
+        'x-agent-studio-user': 'codex',
       },
       payload: {
         name: 'Lang',
@@ -124,10 +124,10 @@ describe('PATCH /api/config/co-creator', () => {
     assert.deepEqual(body.config.coCreator.color, { primary: '#D49266', secondary: '#FFE4D6' });
   });
 
-  it('rejects owner mention patterns that overlap cat aliases', async () => {
+  it('rejects owner mention patterns that overlap agent aliases', async () => {
     const projectRoot = createProjectRoot();
     savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'cat-template.json');
+    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     app = Fastify();
     await app.register(configRoutes, { projectRoot });
@@ -138,7 +138,7 @@ describe('PATCH /api/config/co-creator', () => {
       url: '/api/config/co-creator',
       headers: {
         'content-type': 'application/json',
-        'x-cat-cafe-user': 'codex',
+        'x-agent-studio-user': 'codex',
       },
       payload: {
         name: 'Co-worker',
@@ -148,13 +148,13 @@ describe('PATCH /api/config/co-creator', () => {
     });
 
     assert.equal(res.statusCode, 400);
-    assert.match(res.json().error, /co-creator mention alias "@opus" conflicts with cat "opus"/);
+    assert.match(res.json().error, /co-creator mention alias "@opus" conflicts with agent "opus"/);
   });
 
   it('rejects invalid owner timezone before writing runtime catalog', async () => {
     const projectRoot = createProjectRoot();
     savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'cat-template.json');
+    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     app = Fastify();
     await app.register(configRoutes, { projectRoot });
@@ -165,7 +165,7 @@ describe('PATCH /api/config/co-creator', () => {
       url: '/api/config/co-creator',
       headers: {
         'content-type': 'application/json',
-        'x-cat-cafe-user': 'codex',
+        'x-agent-studio-user': 'codex',
       },
       payload: {
         name: 'Co-worker',

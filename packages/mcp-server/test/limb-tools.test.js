@@ -18,22 +18,22 @@ describe('limb-tools schema', () => {
   it('limbListAvailableInputSchema has correct shape', () => {
     assert.equal(limbListAvailableInputSchema.type, 'object');
     assert.ok(limbListAvailableInputSchema.properties.capability);
-    assert.ok(limbListAvailableInputSchema.properties.agentKeyCatId);
+    assert.ok(limbListAvailableInputSchema.properties.agentKeyAgentId);
   });
 
   it('limbInvokeInputSchema has required fields', () => {
     assert.equal(limbInvokeInputSchema.type, 'object');
     assert.ok(limbInvokeInputSchema.properties.nodeId);
     assert.ok(limbInvokeInputSchema.properties.command);
-    assert.ok(limbInvokeInputSchema.properties.agentKeyCatId);
+    assert.ok(limbInvokeInputSchema.properties.agentKeyAgentId);
     assert.deepEqual(limbInvokeInputSchema.required, ['nodeId', 'command']);
   });
 
-  it('pairing schemas expose agentKeyCatId for shared Antigravity MCP', () => {
+  it('pairing schemas expose agentKeyAgentId for shared Antigravity MCP', () => {
     assert.equal(limbPairListInputSchema.type, 'object');
-    assert.ok(limbPairListInputSchema.properties.agentKeyCatId);
+    assert.ok(limbPairListInputSchema.properties.agentKeyAgentId);
     assert.equal(limbPairApproveInputSchema.type, 'object');
-    assert.ok(limbPairApproveInputSchema.properties.agentKeyCatId);
+    assert.ok(limbPairApproveInputSchema.properties.agentKeyAgentId);
   });
 
   it('limbTools array has 4 tools', () => {
@@ -59,7 +59,7 @@ describe('limb-tools handlers (no callback config)', () => {
 
   beforeEach(() => {
     // Clear callback env vars so handlers return error
-    for (const key of ['CAT_CAFE_API_URL', 'CAT_CAFE_INVOCATION_ID', 'CAT_CAFE_CALLBACK_TOKEN']) {
+    for (const key of ['AGENT_STUDIO_API_URL', 'AGENT_STUDIO_INVOCATION_ID', 'AGENT_STUDIO_CALLBACK_TOKEN']) {
       origEnv[key] = process.env[key];
       delete process.env[key];
     }
@@ -99,25 +99,25 @@ describe('limb-tools handlers (shared Antigravity agent-key path)', () => {
   beforeEach(() => {
     originalFetch = globalThis.fetch;
     for (const key of [
-      'CAT_CAFE_API_URL',
-      'CAT_CAFE_INVOCATION_ID',
-      'CAT_CAFE_CALLBACK_TOKEN',
-      'CAT_CAFE_AGENT_KEY_SECRET',
-      'CAT_CAFE_AGENT_KEY_FILE',
-      'CAT_CAFE_AGENT_KEY_FILES',
-      'CAT_CAFE_CALLBACK_RETRY_DELAYS_MS',
+      'AGENT_STUDIO_API_URL',
+      'AGENT_STUDIO_INVOCATION_ID',
+      'AGENT_STUDIO_CALLBACK_TOKEN',
+      'AGENT_STUDIO_AGENT_KEY_SECRET',
+      'AGENT_STUDIO_AGENT_KEY_FILE',
+      'AGENT_STUDIO_AGENT_KEY_FILES',
+      'AGENT_STUDIO_CALLBACK_RETRY_DELAYS_MS',
     ]) {
       origEnv[key] = process.env[key];
     }
     secretPath = join(tmpdir(), `limb-agent-key-${Date.now()}.secret`);
     writeFileSync(secretPath, 'variant-secret\n', { mode: 0o600 });
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
-    delete process.env.CAT_CAFE_INVOCATION_ID;
-    delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-    delete process.env.CAT_CAFE_AGENT_KEY_FILE;
-    process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': secretPath });
-    process.env.CAT_CAFE_CALLBACK_RETRY_DELAYS_MS = '0';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
+    delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+    delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': secretPath });
+    process.env.AGENT_STUDIO_CALLBACK_RETRY_DELAYS_MS = '0';
   });
 
   afterEach(() => {
@@ -129,7 +129,7 @@ describe('limb-tools handlers (shared Antigravity agent-key path)', () => {
     }
   });
 
-  it('handleLimbPairList uses variant-scoped agent-key when agentKeyCatId is provided', async () => {
+  it('handleLimbPairList uses variant-scoped agent-key when agentKeyAgentId is provided', async () => {
     let capturedUrl;
     let capturedOptions;
     globalThis.fetch = async (url, options) => {
@@ -141,7 +141,7 @@ describe('limb-tools handlers (shared Antigravity agent-key path)', () => {
       };
     };
 
-    const result = await handleLimbPairList({ agentKeyCatId: 'antig-opus' });
+    const result = await handleLimbPairList({ agentKeyAgentId: 'antig-opus' });
 
     assert.equal(result.isError, undefined);
     assert.ok(capturedUrl.includes('/api/callback/limb/pair/list'));

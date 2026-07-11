@@ -10,12 +10,12 @@ import type { CallerTraceContext } from './genai-semconv.js';
 import { AGENT_ID } from './genai-semconv.js';
 import { a2aDispatchCount } from './instruments.js';
 
-const tracer = trace.getTracer('cat-cafe-a2a');
+const tracer = trace.getTracer('agent-studio-a2a');
 
 export function wrapWithDispatchSpan(
   callerCtx: CallerTraceContext,
   targetCount: number,
-  sourceCatId?: string,
+  sourceAgentId?: string,
 ): CallerTraceContext {
   const remoteParent = trace.setSpanContext(ctxApi.active(), {
     traceId: callerCtx.traceId,
@@ -25,13 +25,13 @@ export function wrapWithDispatchSpan(
   });
 
   const dispatchSpan = tracer.startSpan(
-    'cat_cafe.mention_dispatch',
+    'agent_studio.mention_dispatch',
     { attributes: { 'dispatch.target_count': targetCount, 'dispatch.source': 'callback' } },
     remoteParent,
   );
 
   // F153 Phase I: counter for Step Summary aggregate; only AGENT_ID attribute when known.
-  a2aDispatchCount.add(1, sourceCatId ? { [AGENT_ID]: sourceCatId } : {});
+  a2aDispatchCount.add(1, sourceAgentId ? { [AGENT_ID]: sourceAgentId } : {});
 
   const sc = dispatchSpan.spanContext();
   dispatchSpan.end();

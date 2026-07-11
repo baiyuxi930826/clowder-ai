@@ -11,7 +11,7 @@ describe('useConnectionStatus localhost handling', () => {
   });
 
   it('still treats remote API targets as offline when the browser reports offline', () => {
-    expect(shouldForceBrowserOffline(false, 'https://api.clowder-ai.com')).toBe(true);
+    expect(shouldForceBrowserOffline(false, 'https://api.baiyuxi.local')).toBe(true);
   });
 
   it('does not downgrade a live loopback socket just because navigator.onLine is false', () => {
@@ -19,6 +19,6 @@ describe('useConnectionStatus localhost handling', () => {
   });
 
   it('marks an unknown remote socket offline when the browser reports offline', () => {
-    expect(deriveSocketLevel(false, null, 'https://api.clowder-ai.com')).toBe('offline');
+    expect(deriveSocketLevel(false, null, 'https://api.baiyuxi.local')).toBe('offline');
   });
 });

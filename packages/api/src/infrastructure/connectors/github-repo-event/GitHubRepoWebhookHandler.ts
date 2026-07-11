@@ -3,7 +3,7 @@
  *
  * Pipeline: HMAC → event filter → allowlist → validate → dedup → normalize → bind thread → deliver → trigger → confirm
  */
-import type { CatId, CommunityEvent, CommunityEventKind, ConnectorSource } from '@cat-cafe/shared';
+import type { AgentId, CommunityEvent, CommunityEventKind, ConnectorSource } from '@agent-studio/shared';
 import type { ICommunityEventLog } from '../../../domains/community/CommunityEventLog.js';
 import { issueCommentEventId } from '../../../domains/community/community-keys.js';
 import type { WebhookHandleResult } from '../../../routes/connector-webhooks.js';
@@ -57,7 +57,7 @@ export interface GitHubRepoHandlerDeps {
   readonly invokeTrigger: {
     trigger(
       threadId: string,
-      catId: CatId,
+      agentId: AgentId,
       userId: string,
       message: string,
       messageId: string,
@@ -204,16 +204,16 @@ export class GitHubRepoWebhookHandler {
       delivered = await this.deps.deliverFn(this.deps.deliveryDeps ?? ({} as ConnectorDeliveryDeps), {
         threadId,
         userId: this.config.defaultUserId,
-        catId: this.config.inboxCatId,
+        agentId: this.config.inboxAgentId,
         content,
         source,
       });
 
-      // 12. Trigger cat (KD-17)
+      // 12. Trigger agent (KD-17)
       void Promise.resolve(
         this.deps.invokeTrigger.trigger(
           threadId,
-          this.config.inboxCatId as CatId,
+          this.config.inboxAgentId as AgentId,
           this.config.defaultUserId,
           content,
           delivered.messageId,

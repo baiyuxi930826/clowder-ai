@@ -1,7 +1,7 @@
 import { access, readdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import type { SuggestedCrossPostAction } from '@cat-cafe/shared';
+import type { SuggestedCrossPostAction } from '@agent-studio/shared';
 import type { EntityMatch, EvidenceDrillDown } from '../domains/memory/interfaces.js';
 
 export interface EvidenceFreshness {
@@ -82,7 +82,7 @@ export interface EvidenceResult {
 export type BoostSource = 'authority_boost' | 'retrieval_rerank' | 'compression_summary' | 'legacy';
 
 export function normalizeTags(input: string | string[] | undefined, defaultOrigin = 'origin:git'): string[] {
-  const defaults = ['project:cat-cafe', defaultOrigin];
+  const defaults = ['project:agent-studio', defaultOrigin];
   if (input == null) return defaults;
 
   const tags = (Array.isArray(input) ? input : [input])
@@ -92,9 +92,9 @@ export function normalizeTags(input: string | string[] | undefined, defaultOrigi
 
   if (tags.length === 0) return defaults;
 
-  // project:cat-cafe is always present (P0 governance constraint)
-  if (!tags.includes('project:cat-cafe')) {
-    tags.unshift('project:cat-cafe');
+  // project:agent-studio is always present (P0 governance constraint)
+  if (!tags.includes('project:agent-studio')) {
+    tags.unshift('project:agent-studio');
   }
 
   return tags;
@@ -142,7 +142,7 @@ export function mapKindToSourceType(kind: string): EvidenceSourceType {
 
 export function sanitizeEvidenceDrillDown(drillDown?: EvidenceDrillDown): EvidenceDrillDown | undefined {
   if (!drillDown) return undefined;
-  if (drillDown.tool === 'cat_cafe_read_file_slice') {
+  if (drillDown.tool === 'agent_studio_read_file_slice') {
     const filePath = drillDown.params.path;
     if (!filePath || isAbsolute(filePath)) return undefined;
   }

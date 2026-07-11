@@ -8,12 +8,12 @@ import { describe, test } from 'node:test';
 
 describe('MessageStore', () => {
   test('append() stores message and returns with id', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const result = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Hello',
       mentions: [],
       timestamp: Date.now(),
@@ -27,12 +27,12 @@ describe('MessageStore', () => {
   });
 
   test('augmentStreamMetadata() enriches callback messages without replacing canonical content', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const callbackMsg = store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Callback content remains canonical',
       mentions: [],
       timestamp: 1,
@@ -68,14 +68,14 @@ describe('MessageStore', () => {
   });
 
   test('getRecent() returns last N messages', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
 
     for (let i = 0; i < 5; i++) {
       store.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `Message ${i}`,
         mentions: [],
         timestamp: i,
@@ -89,28 +89,28 @@ describe('MessageStore', () => {
     assert.equal(recent[2].content, 'Message 4');
   });
 
-  test('getMentionsFor() returns messages mentioning a specific cat', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  test('getMentionsFor() returns messages mentioning a specific agent', async () => {
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
 
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus help',
       mentions: ['opus'],
       timestamp: 1,
     });
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex review',
       mentions: ['codex'],
       timestamp: 2,
     });
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus and @codex',
       mentions: ['opus', 'codex'],
       timestamp: 3,
@@ -126,14 +126,14 @@ describe('MessageStore', () => {
   });
 
   test('truncates when exceeding maxMessages', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore({ maxMessages: 5 });
 
     for (let i = 0; i < 8; i++) {
       store.append({
         userId: 'user-1',
-        catId: null,
+        agentId: null,
         content: `Message ${i}`,
         mentions: [],
         timestamp: i,
@@ -147,12 +147,12 @@ describe('MessageStore', () => {
   });
 
   test('getRecent() filters by userId when provided', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: null, content: 'A from user-1', mentions: [], timestamp: 1 });
-    store.append({ userId: 'user-2', catId: null, content: 'B from user-2', mentions: [], timestamp: 2 });
-    store.append({ userId: 'user-1', catId: 'opus', content: 'C from user-1 opus', mentions: [], timestamp: 3 });
+    store.append({ userId: 'user-1', agentId: null, content: 'A from user-1', mentions: [], timestamp: 1 });
+    store.append({ userId: 'user-2', agentId: null, content: 'B from user-2', mentions: [], timestamp: 2 });
+    store.append({ userId: 'user-1', agentId: 'opus', content: 'C from user-1 opus', mentions: [], timestamp: 3 });
 
     const user1 = store.getRecent(10, 'user-1');
     assert.equal(user1.length, 2);
@@ -169,11 +169,11 @@ describe('MessageStore', () => {
   });
 
   test('getMentionsFor() filters by userId when provided', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: null, content: '@opus from user-1', mentions: ['opus'], timestamp: 1 });
-    store.append({ userId: 'user-2', catId: null, content: '@opus from user-2', mentions: ['opus'], timestamp: 2 });
+    store.append({ userId: 'user-1', agentId: null, content: '@opus from user-1', mentions: ['opus'], timestamp: 1 });
+    store.append({ userId: 'user-2', agentId: null, content: '@opus from user-2', mentions: ['opus'], timestamp: 2 });
 
     const user1Mentions = store.getMentionsFor('opus', 10, 'user-1');
     assert.equal(user1Mentions.length, 1);
@@ -185,12 +185,12 @@ describe('MessageStore', () => {
   });
 
   test('getMentionsFor() filters by threadId when provided', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-A',
       mentions: ['opus'],
       timestamp: 1,
@@ -198,7 +198,7 @@ describe('MessageStore', () => {
     });
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-B',
       mentions: ['opus'],
       timestamp: 2,
@@ -206,7 +206,7 @@ describe('MessageStore', () => {
     });
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus in thread-A again',
       mentions: ['opus'],
       timestamp: 3,
@@ -230,12 +230,12 @@ describe('MessageStore', () => {
   });
 
   test('getMentionsFor() combines userId and threadId filters', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus u1-tA',
       mentions: ['opus'],
       timestamp: 1,
@@ -243,7 +243,7 @@ describe('MessageStore', () => {
     });
     store.append({
       userId: 'user-2',
-      catId: null,
+      agentId: null,
       content: '@opus u2-tA',
       mentions: ['opus'],
       timestamp: 2,
@@ -251,7 +251,7 @@ describe('MessageStore', () => {
     });
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus u1-tB',
       mentions: ['opus'],
       timestamp: 3,
@@ -265,12 +265,12 @@ describe('MessageStore', () => {
   });
 
   test('getBefore() returns messages before timestamp', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'u', catId: null, content: 'old', mentions: [], timestamp: 100 });
-    store.append({ userId: 'u', catId: null, content: 'mid', mentions: [], timestamp: 200 });
-    store.append({ userId: 'u', catId: null, content: 'new', mentions: [], timestamp: 300 });
+    store.append({ userId: 'u', agentId: null, content: 'old', mentions: [], timestamp: 100 });
+    store.append({ userId: 'u', agentId: null, content: 'mid', mentions: [], timestamp: 200 });
+    store.append({ userId: 'u', agentId: null, content: 'new', mentions: [], timestamp: 300 });
 
     const before = store.getBefore(300, 10);
     assert.equal(before.length, 2);
@@ -279,12 +279,12 @@ describe('MessageStore', () => {
   });
 
   test('getBefore() filters by userId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'alice', catId: null, content: 'alice old', mentions: [], timestamp: 100 });
-    store.append({ userId: 'bob', catId: null, content: 'bob old', mentions: [], timestamp: 150 });
-    store.append({ userId: 'alice', catId: null, content: 'alice new', mentions: [], timestamp: 200 });
+    store.append({ userId: 'alice', agentId: null, content: 'alice old', mentions: [], timestamp: 100 });
+    store.append({ userId: 'bob', agentId: null, content: 'bob old', mentions: [], timestamp: 150 });
+    store.append({ userId: 'alice', agentId: null, content: 'alice new', mentions: [], timestamp: 200 });
 
     const before = store.getBefore(200, 10, 'alice');
     assert.equal(before.length, 1);
@@ -292,7 +292,7 @@ describe('MessageStore', () => {
   });
 
   test('empty store returns empty arrays', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     assert.deepEqual(store.getRecent(), []);
@@ -302,13 +302,13 @@ describe('MessageStore', () => {
 
   test('append() defaults threadId to "default"', async () => {
     const { MessageStore, DEFAULT_THREAD_ID } = await import(
-      '../dist/domains/cats/services/stores/ports/MessageStore.js'
+      '../dist/domains/agents/services/stores/ports/MessageStore.js'
     );
 
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'hi',
       mentions: [],
       timestamp: 1,
@@ -317,12 +317,12 @@ describe('MessageStore', () => {
   });
 
   test('append() preserves explicit threadId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'hi',
       mentions: [],
       timestamp: 1,
@@ -332,12 +332,12 @@ describe('MessageStore', () => {
   });
 
   test('append() with same idempotencyKey returns existing message', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const first = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'kickoff',
       mentions: [],
       timestamp: 10,
@@ -347,7 +347,7 @@ describe('MessageStore', () => {
 
     const second = store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'kickoff retried',
       mentions: [],
       timestamp: 20,
@@ -361,13 +361,13 @@ describe('MessageStore', () => {
   });
 
   test('getByThread() returns messages for a specific thread', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'u', catId: null, content: 'A', mentions: [], timestamp: 1, threadId: 'th-1' });
-    store.append({ userId: 'u', catId: null, content: 'B', mentions: [], timestamp: 2, threadId: 'th-2' });
-    store.append({ userId: 'u', catId: null, content: 'C', mentions: [], timestamp: 3, threadId: 'th-1' });
-    store.append({ userId: 'u', catId: null, content: 'D', mentions: [], timestamp: 4 }); // default thread
+    store.append({ userId: 'u', agentId: null, content: 'A', mentions: [], timestamp: 1, threadId: 'th-1' });
+    store.append({ userId: 'u', agentId: null, content: 'B', mentions: [], timestamp: 2, threadId: 'th-2' });
+    store.append({ userId: 'u', agentId: null, content: 'C', mentions: [], timestamp: 3, threadId: 'th-1' });
+    store.append({ userId: 'u', agentId: null, content: 'D', mentions: [], timestamp: 4 }); // default thread
 
     const th1 = store.getByThread('th-1');
     assert.equal(th1.length, 2);
@@ -384,13 +384,13 @@ describe('MessageStore', () => {
   });
 
   test('getByThreadBefore() paginates within a thread', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'u', catId: null, content: 'A', mentions: [], timestamp: 100, threadId: 'th-1' });
-    store.append({ userId: 'u', catId: null, content: 'B', mentions: [], timestamp: 200, threadId: 'th-1' });
-    store.append({ userId: 'u', catId: null, content: 'C', mentions: [], timestamp: 300, threadId: 'th-1' });
-    store.append({ userId: 'u', catId: null, content: 'X', mentions: [], timestamp: 250, threadId: 'th-2' }); // different thread
+    store.append({ userId: 'u', agentId: null, content: 'A', mentions: [], timestamp: 100, threadId: 'th-1' });
+    store.append({ userId: 'u', agentId: null, content: 'B', mentions: [], timestamp: 200, threadId: 'th-1' });
+    store.append({ userId: 'u', agentId: null, content: 'C', mentions: [], timestamp: 300, threadId: 'th-1' });
+    store.append({ userId: 'u', agentId: null, content: 'X', mentions: [], timestamp: 250, threadId: 'th-2' }); // different thread
 
     const before300 = store.getByThreadBefore('th-1', 300, 10);
     assert.equal(before300.length, 2);
@@ -399,7 +399,7 @@ describe('MessageStore', () => {
   });
 
   test('append() preserves contentBlocks', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const blocks = [
@@ -408,7 +408,7 @@ describe('MessageStore', () => {
     ];
     const msg = store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'hello',
       mentions: [],
       timestamp: 1,
@@ -418,7 +418,7 @@ describe('MessageStore', () => {
   });
 
   test('append() preserves toolEvents', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const toolEvents = [
@@ -427,7 +427,7 @@ describe('MessageStore', () => {
     ];
     const msg = store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'done',
       mentions: [],
       timestamp: 1,
@@ -442,12 +442,12 @@ describe('MessageStore', () => {
   });
 
   test('hardDelete() clears toolEvents', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hi',
       mentions: [],
       timestamp: 1,
@@ -461,12 +461,12 @@ describe('MessageStore', () => {
   });
 
   test('hardDelete() clears thinking (F045 security)', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'response',
       mentions: [],
       timestamp: 1,
@@ -482,19 +482,19 @@ describe('MessageStore', () => {
   // --- System-user visibility (scheduler messages must be visible to all) ---
 
   test('getByThread() includes scheduler messages when filtering by userId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: 'opus', content: 'hello', mentions: [], timestamp: 1, threadId: 'th' });
+    store.append({ userId: 'user-1', agentId: 'opus', content: 'hello', mentions: [], timestamp: 1, threadId: 'th' });
     store.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] reminder',
       mentions: [],
       timestamp: 2,
       threadId: 'th',
     });
-    store.append({ userId: 'user-2', catId: null, content: 'other user', mentions: [], timestamp: 3, threadId: 'th' });
+    store.append({ userId: 'user-2', agentId: null, content: 'other user', mentions: [], timestamp: 3, threadId: 'th' });
 
     const msgs = store.getByThread('th', 50, 'user-1');
     assert.equal(msgs.length, 2, 'should include own message + scheduler message');
@@ -503,19 +503,19 @@ describe('MessageStore', () => {
   });
 
   test('getByThreadBefore() includes scheduler messages when filtering by userId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: 'opus', content: 'hello', mentions: [], timestamp: 100, threadId: 'th' });
+    store.append({ userId: 'user-1', agentId: 'opus', content: 'hello', mentions: [], timestamp: 100, threadId: 'th' });
     store.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] reminder',
       mentions: [],
       timestamp: 200,
       threadId: 'th',
     });
-    store.append({ userId: 'user-1', catId: null, content: 'follow-up', mentions: [], timestamp: 300, threadId: 'th' });
+    store.append({ userId: 'user-1', agentId: null, content: 'follow-up', mentions: [], timestamp: 300, threadId: 'th' });
 
     const msgs = store.getByThreadBefore('th', 350, 50, undefined, 'user-1');
     assert.equal(msgs.length, 3, 'should include all own messages + scheduler');
@@ -523,12 +523,12 @@ describe('MessageStore', () => {
   });
 
   test('getByThreadAfter() includes scheduler messages when filtering by userId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
     const first = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'start',
       mentions: [],
       timestamp: 100,
@@ -536,27 +536,27 @@ describe('MessageStore', () => {
     });
     store.append({
       userId: 'scheduler',
-      catId: 'system',
+      agentId: 'system',
       content: '[定时任务] digest',
       mentions: [],
       timestamp: 200,
       threadId: 'th',
     });
-    store.append({ userId: 'user-2', catId: null, content: 'other', mentions: [], timestamp: 300, threadId: 'th' });
+    store.append({ userId: 'user-2', agentId: null, content: 'other', mentions: [], timestamp: 300, threadId: 'th' });
 
     const msgs = store.getByThreadAfter('th', first.id, undefined, 'user-1');
     assert.equal(msgs.length, 1, 'should include scheduler message after cursor');
     assert.equal(msgs[0].userId, 'scheduler');
   });
 
-  test('P1: forged userId=scheduler with non-system catId does NOT bypass filter', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  test('P1: forged userId=scheduler with non-system agentId does NOT bypass filter', async () => {
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: 'opus', content: 'legit', mentions: [], timestamp: 1, threadId: 'th' });
+    store.append({ userId: 'user-1', agentId: 'opus', content: 'legit', mentions: [], timestamp: 1, threadId: 'th' });
     store.append({
       userId: 'scheduler',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'forged system message',
       mentions: [],
       timestamp: 2,
@@ -568,14 +568,14 @@ describe('MessageStore', () => {
     assert.equal(msgs[0].content, 'legit');
   });
 
-  test('getByThread() includes system messages persisted with catId=null when filtering by userId', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  test('getByThread() includes system messages persisted with agentId=null when filtering by userId', async () => {
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const store = new MessageStore();
-    store.append({ userId: 'user-1', catId: null, content: 'hello', mentions: [], timestamp: 1, threadId: 'th' });
+    store.append({ userId: 'user-1', agentId: null, content: 'hello', mentions: [], timestamp: 1, threadId: 'th' });
     store.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'Error: stream_idle_stall: Gemini stopped responding',
       mentions: [],
       timestamp: 2,
@@ -585,6 +585,6 @@ describe('MessageStore', () => {
     const msgs = store.getByThread('th', 50, 'user-1');
     assert.equal(msgs.length, 2, 'should include own message + persisted system error');
     assert.equal(msgs[1].userId, 'system');
-    assert.equal(msgs[1].catId, null);
+    assert.equal(msgs[1].agentId, null);
   });
 });

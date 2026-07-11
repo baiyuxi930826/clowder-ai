@@ -186,7 +186,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...(opts.projectPath ? { projectPath: opts.projectPath } : {}),
-            ...(opts.preferredCats?.length ? { preferredCats: opts.preferredCats } : {}),
+            ...(opts.preferredAgents?.length ? { preferredAgents: opts.preferredAgents } : {}),
             ...(opts.title ? { title: opts.title } : {}),
             ...(opts.pinned ? { pinned: opts.pinned } : {}),
             ...(opts.backlogItemId ? { backlogItemId: opts.backlogItemId } : {}),
@@ -203,8 +203,8 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         // F33: Bind external sessions after thread creation (best-effort, parallel)
         if (opts.sessionBindings?.length) {
           const results = await Promise.allSettled(
-            opts.sessionBindings.map(({ catId, cliSessionId }) =>
-              apiFetch(`/api/threads/${thread.id}/sessions/${catId}/bind`, {
+            opts.sessionBindings.map(({ agentId, cliSessionId }) =>
+              apiFetch(`/api/threads/${thread.id}/sessions/${agentId}/bind`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ cliSessionId }),
@@ -332,14 +332,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
     [],
   );
 
-  const handleUpdatePreferredCats = useCallback(async (threadId: string, cats: string[]) => {
+  const handleUpdatePreferredAgents = useCallback(async (threadId: string, agents: string[]) => {
     const res = await apiFetch(`/api/threads/${threadId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preferredCats: cats }),
+      body: JSON.stringify({ preferredAgents: agents }),
     });
     if (!res.ok) throw new Error('保存失败');
-    useChatStore.getState().updateThreadPreferredCats(threadId, cats);
+    useChatStore.getState().updateThreadPreferredAgents(threadId, agents);
   }, []);
 
   const handleUpdateLabels = useCallback(async (threadId: string, labels: string[]) => {
@@ -456,7 +456,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   const ORGANIZER_TITLE = 'Thread 整理助手';
 
   const buildTriggerContent = useCallback(() => {
-    const uncatList = uncategorizedThreads
+    const uncategorizedList = uncategorizedThreads
       .slice(0, 50)
       .map((t) => `- id: "${t.id}" title: "${t.title || t.id}"`)
       .join('\n');
@@ -469,7 +469,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         `当前有 ${uncategorizedThreads.length} 个未分类 thread，可用标签：${labelInfo}`,
         '',
         '## 未分类 Thread',
-        uncatList,
+        uncategorizedList,
         '',
         '请在回复末尾附上机器可读建议（用 HTML 注释包裹，modal 会自动解析）：',
         '<!-- SUGGESTIONS_JSON:{"threadId1":["labelId1"],"threadId2":["labelId2","labelId3"]} -->',
@@ -483,7 +483,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
       `当前有 ${uncategorizedThreads.length} 个未分类 thread（无标签）`,
       '',
       '## 未分类 Thread',
-      uncatList,
+      uncategorizedList,
       '',
       '请在回复末尾附上机器可读建议（用 HTML 注释包裹，modal 会自动解析）：',
       '<!-- SUGGESTIONS_JSON:{"newLabels":[{"name":"标签名","color":"#hex"}],"assignments":{"threadId1":["标签名"]}} -->',
@@ -535,7 +535,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
     [uncategorizedThreads, labels],
   );
 
-  const handleOrganizeWithCat = useCallback(async () => {
+  const handleOrganizeWithAgent = useCallback(async () => {
     setShowOrganizer(true);
     setSuggestLoading(true);
     setSuggestions(undefined);
@@ -561,12 +561,12 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         const msgRes = await apiFetch(`/api/messages?threadId=${encodeURIComponent(threadId)}&limit=5`);
         if (!msgRes.ok) continue;
         const data = await msgRes.json();
-        const catMsgs = (data.messages ?? []).filter(
-          (m: { catId?: string; timestamp: number; isDraft?: boolean }) =>
-            m.catId && m.timestamp > sentAt && !m.isDraft,
+        const agentMsgs = (data.messages ?? []).filter(
+          (m: { agentId?: string; timestamp: number; isDraft?: boolean }) =>
+            m.agentId && m.timestamp > sentAt && !m.isDraft,
         );
-        if (catMsgs.length === 0) continue;
-        const withJson = catMsgs.find((m: { content: string }) => /<!-- SUGGESTIONS_JSON:/.test(m.content as string));
+        if (agentMsgs.length === 0) continue;
+        const withJson = agentMsgs.find((m: { content: string }) => /<!-- SUGGESTIONS_JSON:/.test(m.content as string));
         if (!withJson) continue;
         const match = (withJson.content as string).match(/<!-- SUGGESTIONS_JSON:([\s\S]*?) -->/);
         if (match?.[1]) {
@@ -581,7 +581,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
     } catch {
       useToastStore
         .getState()
-        .addToast({ type: 'error', title: '分析失败', message: '猫猫无法分析，请重试', duration: 5000 });
+        .addToast({ type: 'error', title: '分析失败', message: 'Agent无法分析，请重试', duration: 5000 });
     } finally {
       setSuggestLoading(false);
     }
@@ -607,12 +607,12 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         const msgRes = await apiFetch(`/api/messages?threadId=${encodeURIComponent(threadId)}&limit=5`);
         if (!msgRes.ok) continue;
         const data = await msgRes.json();
-        const catMsgs = (data.messages ?? []).filter(
-          (m: { catId?: string; timestamp: number; isDraft?: boolean }) =>
-            m.catId && m.timestamp > sentAt && !m.isDraft,
+        const agentMsgs = (data.messages ?? []).filter(
+          (m: { agentId?: string; timestamp: number; isDraft?: boolean }) =>
+            m.agentId && m.timestamp > sentAt && !m.isDraft,
         );
-        if (catMsgs.length === 0) continue;
-        const withJson = catMsgs.find((m: { content: string }) => /<!-- SUGGESTIONS_JSON:/.test(m.content as string));
+        if (agentMsgs.length === 0) continue;
+        const withJson = agentMsgs.find((m: { content: string }) => /<!-- SUGGESTIONS_JSON:/.test(m.content as string));
         if (!withJson) continue;
         const match = (withJson.content as string).match(/<!-- SUGGESTIONS_JSON:([\s\S]*?) -->/);
         if (match?.[1]) {
@@ -720,15 +720,15 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
 
   return (
     <>
-      <aside className={`${sidebarWidthClass} bg-[var(--console-panel-bg)] flex flex-col h-full`}>
-        <div className="px-3 pt-3 pb-2 flex items-center justify-between">
-          <span className="text-sm font-semibold text-cafe-black">对话</span>
+      <aside className={`console-sidebar ${sidebarWidthClass} bg-[var(--console-panel-bg)] flex flex-col h-full`}>
+        <div className="console-sidebar-header px-3 pt-3 pb-2 flex items-center justify-between">
+          <span className="text-sm font-semibold text-studio-black">对话</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowBootcampList(true)}
-              className="p-1.5 rounded-lg text-cafe-accent hover:bg-accent-50 transition-colors"
-              title="猫猫训练营"
+              className="p-1.5 rounded-lg text-studio-accent hover:bg-accent-50 transition-colors"
+              title="Agent 新手工作流"
               data-testid="sidebar-bootcamp"
               data-guide-id="sidebar.bootcamp"
             >
@@ -758,14 +758,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="搜索对话、项目或 ID..."
-              className="flex-1 min-w-0 rounded-lg bg-[var(--console-card-soft-bg)] px-2.5 py-1.5 text-xs text-cafe-secondary placeholder:text-cafe-muted focus:outline-none focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+              className="flex-1 min-w-0 rounded-md bg-[var(--console-card-soft-bg)] px-2.5 py-1.5 text-xs text-studio-secondary ring-1 ring-[var(--console-border-soft)] placeholder:text-studio-muted focus:outline-none focus:ring-1 focus:ring-[var(--console-input-stroke)]"
             />
             {unreadIds.size > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={isMarkingAllRead}
-                className="shrink-0 rounded-md bg-transparent px-2 py-0.5 text-micro text-cafe-secondary hover:bg-[var(--console-hover-bg)] hover:text-cafe-black disabled:opacity-40 transition-colors whitespace-nowrap"
+                className="shrink-0 rounded-md bg-transparent px-2 py-0.5 text-micro text-studio-secondary hover:bg-[var(--console-hover-bg)] hover:text-studio-black disabled:opacity-40 transition-colors whitespace-nowrap"
                 data-testid="mark-all-read-btn"
               >
                 {isMarkingAllRead ? '...' : '全部已读'}
@@ -779,13 +779,13 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           selectedFilter={labelFilter}
           onSelect={setLabelFilter}
           uncategorizedCount={uncategorizedCount}
-          onOrganize={handleOrganizeWithCat}
+          onOrganize={handleOrganizeWithAgent}
           onManualOrganize={() => setShowOrganizer(true)}
         />
 
         <div ref={scrollContainerRef} onScroll={handleScrollAnchor} className="flex-1 overflow-y-auto">
           {isLoadingThreads && threads.length === 0 && (
-            <div className="text-center py-4 text-xs text-cafe-muted">加载中...</div>
+            <div className="text-center py-4 text-xs text-studio-muted">加载中...</div>
           )}
 
           {showDefaultThread && (
@@ -805,16 +805,16 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
               <button
                 type="button"
                 onClick={expandAll}
-                className="text-micro text-cafe-muted hover:text-cafe-accent transition-colors"
+                className="text-micro text-studio-muted hover:text-studio-accent transition-colors"
                 data-testid="expand-all-btn"
               >
                 全部展开
               </button>
-              <span className="text-micro text-cafe-muted mx-1">/</span>
+              <span className="text-micro text-studio-muted mx-1">/</span>
               <button
                 type="button"
                 onClick={collapseAll}
-                className="text-micro text-cafe-muted hover:text-cafe-accent transition-colors"
+                className="text-micro text-studio-muted hover:text-studio-accent transition-colors"
                 data-testid="collapse-all-btn"
               >
                 全部折叠
@@ -883,14 +883,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                             onRename={handleRename}
                             onTogglePin={handleTogglePin}
                             onToggleFavorite={handleToggleFavorite}
-                            onUpdatePreferredCats={handleUpdatePreferredCats}
+                            onUpdatePreferredAgents={handleUpdatePreferredAgents}
                             onUpdateLabels={handleUpdateLabels}
                             isPinned={t.pinned}
                             isFavorited={t.favorited}
                             threadState={getThreadState(t.id)}
                             projectPath={t.projectPath}
                             indented
-                            preferredCats={t.preferredCats}
+                            preferredAgents={t.preferredAgents}
                             threadLabels={t.labels}
                             isHubThread={!!t.connectorHubState}
                           />
@@ -955,14 +955,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                     onRename={handleRename}
                     onTogglePin={handleTogglePin}
                     onToggleFavorite={handleToggleFavorite}
-                    onUpdatePreferredCats={handleUpdatePreferredCats}
+                    onUpdatePreferredAgents={handleUpdatePreferredAgents}
                     onUpdateLabels={handleUpdateLabels}
                     isPinned={t.pinned}
                     isFavorited={t.favorited}
                     threadState={getThreadState(t.id)}
                     projectPath={t.projectPath}
                     indented={group.type === 'project'}
-                    preferredCats={t.preferredCats}
+                    preferredAgents={t.preferredAgents}
                     threadLabels={t.labels}
                     isHubThread={!!t.connectorHubState}
                   />
@@ -972,7 +972,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           })}
 
           {normalizedQuery.length > 0 && threadGroups.length === 0 && !showDefaultThread && (
-            <div className="px-3 py-4 text-xs text-cafe-muted">没有匹配的对话</div>
+            <div className="px-3 py-4 text-xs text-studio-muted">没有匹配的对话</div>
           )}
         </div>
 
@@ -981,7 +981,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           <button
             type="button"
             onClick={handleToggleTrash}
-            className="flex w-full items-center gap-2 h-9 px-2.5 rounded-xl bg-[var(--console-card-soft-bg)] text-xs text-cafe-secondary hover:text-cafe-accent transition-colors"
+            className="flex w-full items-center gap-2 h-9 px-2.5 rounded-lg bg-[var(--console-card-soft-bg)] text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)] hover:text-studio-accent transition-colors"
             data-testid="trash-bin-toggle"
           >
             <svg
@@ -1010,20 +1010,20 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           </button>
           {showTrash && (
             <div className="max-h-48 overflow-y-auto mt-1">
-              {isLoadingTrash && <div className="px-3 py-2 text-micro text-cafe-muted">加载中...</div>}
+              {isLoadingTrash && <div className="px-3 py-2 text-micro text-studio-muted">加载中...</div>}
               {!isLoadingTrash && trashedThreads.length === 0 && (
-                <div className="px-3 py-2 text-micro text-cafe-muted">回收站是空的</div>
+                <div className="px-3 py-2 text-micro text-studio-muted">回收站是空的</div>
               )}
               {trashedThreads.map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center gap-2 px-3 py-1.5 text-xs text-cafe-secondary hover:bg-[var(--console-hover-bg)] rounded-lg group"
+                  className="flex items-center gap-2 px-3 py-1.5 text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)] rounded-lg group"
                 >
                   <span className="truncate flex-1">{t.title ?? '未命名对话'}</span>
                   <button
                     type="button"
                     onClick={() => handleRestore(t.id)}
-                    className="sm:opacity-0 sm:group-hover:opacity-100 text-micro text-cafe-accent hover:text-cafe-interactive transition-all shrink-0"
+                    className="sm:opacity-0 sm:group-hover:opacity-100 text-micro text-studio-accent hover:text-studio-interactive transition-all shrink-0"
                     data-testid={`restore-btn-${t.id}`}
                   >
                     恢复
@@ -1118,41 +1118,41 @@ function DeleteConfirmDialog({
       onClick={onCancel}
     >
       <div
-        className="bg-cafe-surface rounded-xl shadow-2xl p-5 max-w-sm w-full mx-4"
+        className="bg-studio-surface rounded-xl shadow-2xl p-5 max-w-sm w-full mx-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-bold text-cafe mb-2">{isSystem ? '删除系统对话' : '确认删除对话'}</h3>
-        <p className="text-sm text-cafe-secondary mb-1">即将删除「{title}」</p>
+        <h3 className="text-base font-bold text-studio mb-2">{isSystem ? '删除系统对话' : '确认删除对话'}</h3>
+        <p className="text-sm text-studio-secondary mb-1">即将删除「{title}」</p>
         {isSystem ? (
           <>
             <p className="text-xs text-conn-red-text mb-2">
               这是系统级对话。删除可能影响平台功能（连接器路由或定时评估）。
             </p>
-            <p className="text-xs text-cafe-secondary mb-2">请输入对话名称以确认删除：</p>
+            <p className="text-xs text-studio-secondary mb-2">请输入对话名称以确认删除：</p>
             <input
               ref={confirmInputRef}
               value={typedName}
               onChange={(e) => setTypedName(e.target.value)}
               placeholder={title}
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-cafe focus:outline-none focus:border-conn-red-ring mb-4"
+              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-studio focus:outline-none focus:border-conn-red-ring mb-4"
             />
           </>
         ) : (
-          <p className="text-xs text-cafe-secondary mb-4">
+          <p className="text-xs text-studio-secondary mb-4">
             对话将移入回收站，30 天后自动清理。你可以随时从回收站恢复。
           </p>
         )}
         <div className="flex gap-2 justify-end">
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 text-sm rounded-lg border border-cafe hover:bg-cafe-surface-elevated transition-colors"
+            className="px-3 py-1.5 text-sm rounded-lg border border-studio hover:bg-studio-surface-elevated transition-colors"
           >
             取消
           </button>
           <button
             onClick={onConfirm}
             disabled={!confirmed}
-            className={`px-3 py-1.5 text-sm rounded-lg text-[var(--cafe-surface)] transition-colors ${
+            className={`px-3 py-1.5 text-sm rounded-lg text-[var(--studio-surface)] transition-colors ${
               isSystem
                 ? 'bg-conn-red-text hover:bg-conn-red-hover disabled:bg-conn-red-ring disabled:cursor-not-allowed'
                 : 'bg-conn-amber-text hover:bg-conn-amber-hover'

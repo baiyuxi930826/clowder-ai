@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
 
 describe('TaskStore', () => {
   /** @type {InstanceType<typeof TaskStore>} */
@@ -28,7 +28,7 @@ describe('TaskStore', () => {
       assert.equal(task.why, '超过 200 行了');
       assert.equal(task.createdBy, 'opus');
       assert.equal(task.status, 'todo');
-      assert.equal(task.ownerCatId, null);
+      assert.equal(task.ownerAgentId, null);
       assert.ok(task.createdAt > 0);
       assert.ok(task.updatedAt > 0);
     });
@@ -43,9 +43,9 @@ describe('TaskStore', () => {
       assert.equal(store.get('nonexistent'), null);
     });
 
-    it('creates task with explicit ownerCatId', () => {
-      const task = store.create(makeInput({ ownerCatId: 'codex' }));
-      assert.equal(task.ownerCatId, 'codex');
+    it('creates task with explicit ownerAgentId', () => {
+      const task = store.create(makeInput({ ownerAgentId: 'codex' }));
+      assert.equal(task.ownerAgentId, 'codex');
     });
   });
 
@@ -56,10 +56,10 @@ describe('TaskStore', () => {
       assert.equal(updated.status, 'doing');
     });
 
-    it('updates ownerCatId', () => {
+    it('updates ownerAgentId', () => {
       const task = store.create(makeInput());
-      const updated = store.update(task.id, { ownerCatId: 'gemini' });
-      assert.equal(updated.ownerCatId, 'gemini');
+      const updated = store.update(task.id, { ownerAgentId: 'gemini' });
+      assert.equal(updated.ownerAgentId, 'gemini');
     });
 
     it('updates title and why', () => {
@@ -83,9 +83,9 @@ describe('TaskStore', () => {
     });
 
     it('preserves unchanged fields', () => {
-      const task = store.create(makeInput({ ownerCatId: 'opus' }));
+      const task = store.create(makeInput({ ownerAgentId: 'opus' }));
       const updated = store.update(task.id, { status: 'doing' });
-      assert.equal(updated.ownerCatId, 'opus');
+      assert.equal(updated.ownerAgentId, 'opus');
       assert.equal(updated.title, '重构 AgentRouter');
     });
   });
@@ -147,7 +147,7 @@ describe('TaskStore', () => {
           subjectKey: 'pr:owner/repo#43',
           threadId: 'thread-owner',
           title: 'Legacy PR tracking',
-          ownerCatId: 'opus',
+          ownerAgentId: 'opus',
         }),
       );
 
@@ -159,7 +159,7 @@ describe('TaskStore', () => {
               subjectKey: 'pr:owner/repo#43',
               threadId: 'thread-attacker',
               title: 'Hijacked PR tracking',
-              ownerCatId: 'codex',
+              ownerAgentId: 'codex',
               userId: 'user-attacker',
             }),
           ),
@@ -169,7 +169,7 @@ describe('TaskStore', () => {
       const entry = store.getBySubject('pr:owner/repo#43');
       assert.equal(entry.id, original.id);
       assert.equal(entry.threadId, 'thread-owner');
-      assert.equal(entry.ownerCatId, 'opus');
+      assert.equal(entry.ownerAgentId, 'opus');
       assert.equal(entry.userId, undefined);
     });
   });

@@ -20,7 +20,7 @@ import { SqliteSignalSources } from './SqliteSignalSources.js';
 export interface SignalMessage {
   id: string;
   userId?: string | null;
-  catId?: string | null;
+  agentId?: string | null;
   /** Plain text content string (StoredMessage.content is a string, not parsed blocks). */
   content: string;
   /** F097: Connector source. Present = connector/system message (not human-posted). */
@@ -171,7 +171,7 @@ export class ThreadAwareSignalSources implements OutputVerifiedSignalSources {
 
   /**
    * AC-D2.1: Detect operator (co-creator) acceptance by scanning thread messages.
-   * Only human user messages count — cat messages are ignored.
+   * Only human user messages count — agent messages are ignored.
    * Latest decision wins: iterate newest→oldest, first match determines result.
    */
   async isCvoAcceptedForThread(threadId: string): Promise<boolean> {
@@ -179,8 +179,8 @@ export class ThreadAwareSignalSources implements OutputVerifiedSignalSources {
     // Iterate newest→oldest so the latest operator decision takes precedence.
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i];
-      // Human (operator) message: catId is null/undefined/empty. Cat messages have catId set.
-      if (msg.catId) continue;
+      // Human (operator) message: agentId is null/undefined/empty. Agent messages have agentId set.
+      if (msg.agentId) continue;
       // Skip connector/system messages (e.g. CI notifications with "CI 通过").
       if (msg.source) continue;
       const text = extractText(msg);
@@ -199,7 +199,7 @@ export class ThreadAwareSignalSources implements OutputVerifiedSignalSources {
 
   /**
    * AC-D2.1: Detect reviewer approval by scanning thread messages.
-   * Only cat messages count — human messages are ignored.
+   * Only agent messages count — human messages are ignored.
    * Latest decision wins: iterate newest→oldest, first match determines result.
    */
   async isReviewerApprovedForThread(threadId: string): Promise<boolean> {
@@ -207,9 +207,9 @@ export class ThreadAwareSignalSources implements OutputVerifiedSignalSources {
     // Iterate newest→oldest so the latest reviewer decision takes precedence.
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i];
-      // Cat (reviewer) message: catId is set. Human messages have catId null.
-      if (!msg.catId) continue;
-      // Skip connector/system messages — CiCdRouter sends with catId but also source.
+      // Agent (reviewer) message: agentId is set. Human messages have agentId null.
+      if (!msg.agentId) continue;
+      // Skip connector/system messages — CiCdRouter sends with agentId but also source.
       if (msg.source) continue;
       const text = extractText(msg);
       if (!text) continue;

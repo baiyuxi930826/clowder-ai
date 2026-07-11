@@ -42,7 +42,7 @@ export function formatLiveVerdictMarkdown(
   ].join('\n');
 }
 
-/** 砚砚 R1 P2 (a2a R14 mirror): idempotent metric: prefix; cat-submitted packets may already
+/** 砚砚 R1 P2 (a2a R14 mirror): idempotent metric: prefix; agent-submitted packets may already
  * carry `metric:foo` — strip-then-add ensures single prefix, never `metric:metric:foo`. */
 export function formatMetricRefBullet(ref: string): string {
   const bare = ref.startsWith('metric:') ? ref.slice(7) : ref;

@@ -3,15 +3,15 @@
  * 消息相关的类型定义
  */
 
-import type { CatId, MessageId, ThreadId, UserId } from './ids.js';
+import type { AgentId, MessageId, ThreadId, UserId } from './ids.js';
 import { generateMessageId } from './ids.js';
 
 /**
- * Message sender - user or cat
+ * Message sender - user or agent
  */
 export type MessageSender =
   | { readonly type: 'user'; readonly userId: UserId }
-  | { readonly type: 'cat'; readonly catId: CatId };
+  | { readonly type: 'agent'; readonly agentId: AgentId };
 
 /**
  * Text content
@@ -123,11 +123,11 @@ export function createUserMessage(params: {
 }
 
 /**
- * Create a cat message
+ * Create a agent message
  */
-export function createCatMessage(params: {
+export function createAgentMessage(params: {
   readonly threadId: ThreadId;
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly content: readonly MessageContent[];
   readonly status?: MessageStatus;
   readonly metadata?: Record<string, unknown>;
@@ -136,7 +136,7 @@ export function createCatMessage(params: {
   const result: Message = {
     id: generateMessageId(),
     threadId: params.threadId,
-    sender: { type: 'cat', catId: params.catId },
+    sender: { type: 'agent', agentId: params.agentId },
     content: params.content,
     status: params.status ?? 'complete',
     createdAt: now,

@@ -7,8 +7,8 @@ import { TagEditor } from './hub-tag-editor';
 export function AccountsSummaryCard() {
   return (
     <div className="rounded-2xl bg-[var(--console-card-bg)] p-[18px]">
-      <p className="text-sm font-semibold text-cafe-accent">系统配置 &gt; 账号配置</p>
-      <p className="mt-2 text-sm leading-6 text-cafe-muted">
+      <p className="text-sm font-semibold text-studio-accent">系统配置 &gt; 账号配置</p>
+      <p className="mt-2 text-sm leading-6 text-studio-muted">
         每个账号可添加或删除模型。账号配置全局共享，所有项目通用。
       </p>
     </div>
@@ -61,8 +61,8 @@ export function CreateApiKeyAccountSection({
         className="flex w-full items-center justify-between text-left"
         data-guide-id="accounts.create-form"
       >
-        <h4 className="text-base font-bold text-cafe-accent">+ 新建 API Key 账号</h4>
-        <span className="text-sm text-cafe-accent/70">{expanded ? '▾ 收起' : '▸ 展开'}</span>
+        <h4 className="text-base font-bold text-studio-accent">+ 新建 API Key 账号</h4>
+        <span className="text-sm text-studio-accent/70">{expanded ? '▾ 收起' : '▸ 展开'}</span>
       </button>
       {expanded && (
         <div className="mt-4 space-y-3" data-guide-id="accounts.create-details">
@@ -70,13 +70,13 @@ export function CreateApiKeyAccountSection({
             value={displayName}
             onChange={(e) => onDisplayNameChange(e.target.value)}
             placeholder="账号显示名，如 my-glm"
-            className="w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface px-3 py-2 text-sm placeholder:text-cafe-muted"
+            className="w-full rounded border border-[var(--console-border-soft)] bg-studio-surface px-3 py-2 text-sm placeholder:text-studio-muted"
           />
           <input
             value={baseUrl}
             onChange={(e) => onBaseUrlChange(e.target.value)}
             placeholder="API 服务地址，如 https://api.example.com/v1"
-            className="w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface px-3 py-2 text-sm placeholder:text-cafe-muted"
+            className="w-full rounded border border-[var(--console-border-soft)] bg-studio-surface px-3 py-2 text-sm placeholder:text-studio-muted"
           />
           <input
             type="password"
@@ -84,11 +84,11 @@ export function CreateApiKeyAccountSection({
             value={apiKey}
             onChange={(e) => onApiKeyChange(e.target.value)}
             placeholder="sk-xxxxxxxxxxxxxxxx"
-            className="w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface px-3 py-2 text-sm placeholder:text-cafe-muted"
+            className="w-full rounded border border-[var(--console-border-soft)] bg-studio-surface px-3 py-2 text-sm placeholder:text-studio-muted"
             data-guide-id="accounts.api-key"
           />
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-cafe-muted">可用模型 *</p>
+            <p className="text-xs font-semibold text-studio-muted">可用模型 *</p>
             <TagEditor
               tags={models}
               tone="purple"
@@ -103,7 +103,7 @@ export function CreateApiKeyAccountSection({
             type="button"
             onClick={onCreate}
             disabled={busy || !canCreate}
-            className="rounded bg-cafe-accent px-3 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-cafe-accent-hover disabled:opacity-50"
+            className="rounded bg-studio-accent px-3 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-studio-accent-hover disabled:opacity-50"
             data-guide-id="accounts.create-submit"
           >
             {busy ? '创建中...' : '创建'}

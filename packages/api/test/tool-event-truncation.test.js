@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 const { truncateDetail, toStoredToolEvent } = await import(
-  '../dist/domains/cats/services/agents/routing/route-helpers.js'
+  '../dist/domains/agents/services/agents/routing/route-helpers.js'
 );
 
 /** Build a realistic worst-case 5-result evidence output with max-length snippets */
@@ -39,7 +39,7 @@ describe('tool_result truncation (F102 Issue 3)', () => {
 
     const msg = {
       type: 'tool_result',
-      catId: 'opus',
+      agentId: 'opus',
       content: evidence,
       timestamp: Date.now(),
     };

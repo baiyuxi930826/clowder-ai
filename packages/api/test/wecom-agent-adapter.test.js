@@ -357,12 +357,12 @@ describe('WeComAgentAdapter', () => {
   describe('parseEvent()', () => {
     it('parses text message', () => {
       const xml =
-        '<xml><MsgType>text</MsgType><FromUserName>user_a</FromUserName><Content>Hello cat!</Content><MsgId>123</MsgId></xml>';
+        '<xml><MsgType>text</MsgType><FromUserName>user_a</FromUserName><Content>Hello agent!</Content><MsgId>123</MsgId></xml>';
       const result = makeAdapter().parseEvent(xml);
       assert.ok(result);
       assert.equal(result.chatId, 'user_a');
       assert.equal(result.senderId, 'user_a');
-      assert.equal(result.text, 'Hello cat!');
+      assert.equal(result.text, 'Hello agent!');
       assert.equal(result.messageId, '123');
     });
 
@@ -696,7 +696,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Hello world',
         origin: 'direct',
       };
@@ -705,7 +705,7 @@ describe('WeComAgentAdapter', () => {
 
       const body = JSON.parse(calls[0].opts.body);
       assert.equal(body.msgtype, 'markdown');
-      assert.ok(body.markdown.content.includes('🐱 布偶猫'));
+      assert.ok(body.markdown.content.includes('▶ Lead Architect'));
       assert.ok(body.markdown.content.includes('Hello world'));
     });
 
@@ -716,7 +716,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         body: 'Callback content',
         origin: 'callback',
       };
@@ -733,7 +733,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         subtitle: 'Sub info',
         body: 'Body',
         origin: 'direct',
@@ -750,7 +750,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         body: 'Body',
         footer: 'Footer text',
         origin: 'direct',
@@ -769,14 +769,14 @@ describe('WeComAgentAdapter', () => {
       const envelope = {
         header: 'Notification',
         body: 'Card body text content here',
-        footer: '查看详情 https://cat.cafe/thread/123',
+        footer: '查看详情 https://agent.studio/thread/123',
         origin: 'direct',
       };
       await adapter.sendFormattedReply('u', envelope);
       const body = JSON.parse(calls[0].opts.body);
       assert.equal(body.msgtype, 'textcard');
       assert.equal(body.textcard.title, 'Notification');
-      assert.ok(body.textcard.url.includes('https://cat.cafe/thread/123'));
+      assert.ok(body.textcard.url.includes('https://agent.studio/thread/123'));
     });
 
     it('textcard callback origin includes 📨 prefix in title', async () => {
@@ -786,7 +786,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         body: 'Content',
         footer: 'https://example.com',
         origin: 'callback',
@@ -804,7 +804,7 @@ describe('WeComAgentAdapter', () => {
       adapter._injectFetch(fn);
 
       const envelope = {
-        header: 'Cat',
+        header: 'Agent',
         body: '中'.repeat(700), // > 2048 bytes
         origin: 'direct',
       };
@@ -1223,8 +1223,8 @@ describe('WeComAgentAdapter', () => {
 
     it('chunkMessage with 4-byte emoji characters', () => {
       const adapter = makeAdapter();
-      // 4-byte emoji: 🐱 = 4 bytes
-      const text = '🐱'.repeat(600); // 600 * 4 = 2400 bytes > 2048
+      // 4-byte emoji: ▶ = 4 bytes
+      const text = '▶'.repeat(600); // 600 * 4 = 2400 bytes > 2048
       const result = adapter.chunkMessage(text, 2048);
       assert.ok(result.length >= 2);
       for (const chunk of result) {

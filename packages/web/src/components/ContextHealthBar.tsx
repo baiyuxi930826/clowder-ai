@@ -3,20 +3,18 @@
 import { useEffect, useState } from 'react';
 import type { ContextHealthData } from '@/stores/chat-types';
 
-const CAT_BG_COLORS: Record<string, string> = {
+const AGENT_BG_COLORS: Record<string, string> = {
   opus: 'var(--color-opus-primary)',
   codex: 'var(--color-codex-primary)',
   gemini: 'var(--color-gemini-primary)',
-  gpt52: 'var(--color-gpt52-primary)',
-  'opus-45': 'var(--color-opus-45-primary)',
-  sonnet: 'var(--color-sonnet-primary)',
+  kimi: 'var(--color-kimi-primary)',
 };
 
 const WARN_COLOR = 'var(--semantic-warning)';
 const DANGER_COLOR = 'var(--semantic-critical)';
 
 export interface ContextHealthBarProps {
-  catId: string;
+  agentId: string;
   health: ContextHealthData;
   /** Warning threshold (default 0.70) */
   warnThreshold?: number;
@@ -40,12 +38,12 @@ function describeContextHealthSource(health: ContextHealthData): string {
 /**
  * F24: Context health progress bar.
  * Thin bar showing context window fill ratio with color coding:
- * - Below warn: cat brand color
+ * - Below warn: agent brand color
  * - warn ~ danger: amber
  * - Above danger: red + pulse animation
  */
 export function ContextHealthBar({
-  catId,
+  agentId,
   health,
   warnThreshold = 0.7,
   dangerThreshold = 0.85,
@@ -66,7 +64,7 @@ export function ContextHealthBar({
   } else if (isWarn) {
     barColor = WARN_COLOR;
   } else {
-    barColor = CAT_BG_COLORS[catId] ?? CAT_BG_COLORS.opus;
+    barColor = AGENT_BG_COLORS[agentId] ?? AGENT_BG_COLORS.opus;
   }
 
   const approxPrefix = health.source === 'approx' || health.usedFrom === 'total' ? '~' : '';
@@ -74,9 +72,9 @@ export function ContextHealthBar({
   const tooltip = `${describeContextHealthSource(health)}: ${approxPrefix}${percent}% (${formatTokenCount(health.usedTokens)} / ${formatTokenCount(health.windowTokens)} tokens)`;
 
   return (
-    <div className="mt-1" title={tooltip} data-testid={`context-health-${catId}`}>
+    <div className="mt-1" title={tooltip} data-testid={`context-health-${agentId}`}>
       <div className="flex items-center gap-1.5">
-        <div className="flex-1 h-[3px] rounded-full bg-cafe-surface overflow-hidden">
+        <div className="flex-1 h-[3px] rounded-full bg-studio-surface overflow-hidden">
           <div
             className={`h-full rounded-full ${isDanger ? 'animate-pulse' : ''}`}
             style={{
@@ -86,7 +84,7 @@ export function ContextHealthBar({
             }}
           />
         </div>
-        <span className="text-micro text-cafe-muted tabular-nums w-8 text-right">
+        <span className="text-micro text-studio-muted tabular-nums w-8 text-right">
           {approxPrefix}
           {percent}%
         </span>

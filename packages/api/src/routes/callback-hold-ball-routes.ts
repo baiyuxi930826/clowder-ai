@@ -4,8 +4,8 @@
  *
  * Semantic note (gpt52 review on PR #1289):
  * The hold counter is a ROLLING WINDOW counter, not a true "consecutive" counter.
- * A cat can hold up to MAX_HOLDS_PER_WINDOW times within HOLD_WINDOW_MS per
- * (threadId, catId); the window slides on each increment. State is process-local
+ * A agent can hold up to MAX_HOLDS_PER_WINDOW times within HOLD_WINDOW_MS per
+ * (threadId, agentId); the window slides on each increment. State is process-local
  * (in-memory Map) — best-effort only. API restart or multi-instance deployments
  * will reset the counter. Durable enforcement would require sharing state with the
  * reminder scheduler; that is intentionally deferred.
@@ -14,8 +14,8 @@
 import { trace } from '@opentelemetry/api';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import { C1_ZOMBIE_HOLD_EVENT_NAME } from '../infrastructure/harness-eval/c1-zombie-hold-sample-evidence.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import type { DynamicTaskStore } from '../infrastructure/scheduler/DynamicTaskStore.js';
@@ -48,8 +48,8 @@ export const HOLD_WINDOW_MS = 3_600_000;
 
 const holdCounts = new Map<string, { count: number; lastAt: number }>();
 
-export function getHoldCount(threadId: string, catId: string, now: number = Date.now()): number {
-  const key = `${threadId}:${catId}`;
+export function getHoldCount(threadId: string, agentId: string, now: number = Date.now()): number {
+  const key = `${threadId}:${agentId}`;
   const entry = holdCounts.get(key);
   if (!entry) return 0;
   if (now - entry.lastAt > HOLD_WINDOW_MS) {
@@ -59,8 +59,8 @@ export function getHoldCount(threadId: string, catId: string, now: number = Date
   return entry.count;
 }
 
-export function incrementHoldCount(threadId: string, catId: string, now: number = Date.now()): number {
-  const key = `${threadId}:${catId}`;
+export function incrementHoldCount(threadId: string, agentId: string, now: number = Date.now()): number {
+  const key = `${threadId}:${agentId}`;
   const entry = holdCounts.get(key);
   if (!entry || now - entry.lastAt > HOLD_WINDOW_MS) {
     holdCounts.set(key, { count: 1, lastAt: now });
@@ -96,7 +96,7 @@ export interface HoldBallRouteDeps {
     taskId: string;
     threadId: string;
     userId: string;
-    catId: string;
+    agentId: string;
   }) => void | Promise<void>;
 }
 
@@ -115,20 +115,20 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
     }
 
     const { reason, nextStep, wakeAfterMs } = parsed.data;
-    const { threadId, catId, userId } = actor;
-    const catIdStr = catId as string;
+    const { threadId, agentId, userId } = actor;
+    const agentIdStr = agentId as string;
 
-    const currentCount = getHoldCount(threadId, catIdStr);
+    const currentCount = getHoldCount(threadId, agentIdStr);
     if (currentCount >= MAX_HOLDS_PER_WINDOW) {
       log.warn(
-        { threadId, catId: catIdStr, currentCount, windowMs: HOLD_WINDOW_MS },
+        { threadId, agentId: agentIdStr, currentCount, windowMs: HOLD_WINDOW_MS },
         'F167 C1: hold_ball rejected — maxHoldsPerWindow reached',
       );
       reply.status(429);
       return {
         error:
           `maxHoldsPerWindow (${MAX_HOLDS_PER_WINDOW} per ~1h window) reached. ` +
-          'You MUST pass the ball now: @ another cat or @co-creator.',
+          'You MUST pass the ball now: @ another agent or @co-creator.',
         holdsInWindow: currentCount,
         maxHoldsPerWindow: MAX_HOLDS_PER_WINDOW,
         windowMs: HOLD_WINDOW_MS,
@@ -143,9 +143,9 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
     }
 
     // F167 Phase G (KD-23): single-slot semantics. Before scheduling a new hold
-    // wake, cancel + remove any pending hold task for the same (threadId, catId).
-    // Keyed on `createdBy === 'hold-ball:{catId}'` + `deliveryThreadId === threadId`.
-    // Per-cat rolling window counter is orthogonal (still enforced above).
+    // wake, cancel + remove any pending hold task for the same (threadId, agentId).
+    // Keyed on `createdBy === 'hold-ball:{agentId}'` + `deliveryThreadId === threadId`.
+    // Per-agent rolling window counter is orthogonal (still enforced above).
     //
     // P1 fix (cloud Codex review on c04c5552a): the old sequence was
     // "cancel prior → insert new → register new", so if insert/register threw
@@ -157,7 +157,7 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
     // forgeable. Anchor on id prefix: `hold-ball-*` ids are only minted by this
     // route; `/api/schedule/tasks` mints `dyn-*`. Combine with templateId +
     // createdBy + deliveryThreadId for defense in depth.
-    const pendingHoldCreatedBy = `hold-ball:${catIdStr}`;
+    const pendingHoldCreatedBy = `hold-ball:${agentIdStr}`;
     const pendingHolds = dynamicTaskStore
       .getAll()
       .filter(
@@ -172,7 +172,7 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
     const fireAt = Date.now() + wakeAfterMs;
     // F167 Phase M (M-2): de-frozen wake copy — guide re-evaluation instead of
     // commanding execution of a possibly-stale reason. The wake fires later (or after
-    // defer), by which time the awaited condition may have changed; so prompt the cat
+    // defer), by which time the awaited condition may have changed; so prompt the agent
     // to re-judge rather than replay "球仍在你手上，现在执行".
     const wakeMessage =
       `持球唤醒：你之前因为「${reason}」持球。先重新评估当前是否还需要等——` +
@@ -182,9 +182,9 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
       trigger: { type: 'once' as const, fireAt },
       params: {
         message: wakeMessage,
-        targetCatId: catIdStr,
+        targetAgentId: agentIdStr,
         triggerUserId: userId,
-        // F167 Phase M (M-1 activation): pre-fire defer. If this cat's thread is busy
+        // F167 Phase M (M-1 activation): pre-fire defer. If this agent's thread is busy
         // when the wake fires, the scheduler re-arms instead of delivering a stale wake.
         // Mechanism is scheduler-generic (firePolicy); hold_ball opts in here.
         deferWhileThreadBusy: true,
@@ -200,13 +200,13 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
       trigger: { type: 'once', fireAt },
       params: taskParams.params,
       display: {
-        label: `持球唤醒 (${catIdStr})`,
+        label: `持球唤醒 (${agentIdStr})`,
         category: 'system',
         description: wakeMessage.slice(0, 100),
       },
       deliveryThreadId: threadId,
       enabled: true,
-      createdBy: `hold-ball:${catIdStr}`,
+      createdBy: `hold-ball:${agentIdStr}`,
       createdAt: new Date().toISOString(),
     });
     // Atomic swap: try register; on failure, remove the just-inserted row so
@@ -216,7 +216,7 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
     } catch (err) {
       dynamicTaskStore.remove(taskId);
       log.error(
-        { threadId, catId: catIdStr, taskId, err },
+        { threadId, agentId: agentIdStr, taskId, err },
         'F167 Phase G P1: taskRunner.registerDynamic failed — rolled back insert; prior hold (if any) retained',
       );
       reply.status(500);
@@ -259,7 +259,7 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
       const priorFireAt = (prior.trigger as { fireAt?: number }).fireAt ?? cancelNow;
       const wakeBucket = bucketWakeDelay(priorFireAt, cancelNow);
       const c1FireAttr: Record<string, string> = {
-        [AGENT_ID]: catIdStr,
+        [AGENT_ID]: agentIdStr,
         [THREAD_SYSTEM_KIND]: threadSystemKind,
         [TRIGGER]: wakeBucket,
       };
@@ -274,14 +274,14 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
         // explicit `Hash` suffix in the attr keys, mirroring PerFireSample
         // schema's messageIdHash convention.
         try {
-          const sampleSpan = trace.getTracer('cat-cafe-api', '0.1.0').startSpan('cat_cafe.a2a.c1.zombie_hold_sample');
+          const sampleSpan = trace.getTracer('agent-studio-api', '0.1.0').startSpan('agent_studio.a2a.c1.zombie_hold_sample');
           sampleSpan.addEvent(C1_ZOMBIE_HOLD_EVENT_NAME, {
             // Class C — redactor HMACs on event end:
             messageId: prior.id, // semantically "what got cancelled" — duplicate of priorTaskIdHash post-redaction
             invocationId: actor.invocationId,
             threadId,
             // Class D / labels:
-            [AGENT_ID]: catIdStr,
+            [AGENT_ID]: agentIdStr,
             [THREAD_SYSTEM_KIND]: threadSystemKind,
             [TRIGGER]: wakeBucket,
             // Pre-hashed (key not in Class C allowlist — explicit `Hash` suffix marks redaction):
@@ -293,26 +293,26 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
           /* best-effort sample emission */
         }
         log.info(
-          { threadId, catId: catIdStr, priorTaskId: prior.id, newTaskId: taskId, wakeBucket, threadSystemKind },
+          { threadId, agentId: agentIdStr, priorTaskId: prior.id, newTaskId: taskId, wakeBucket, threadSystemKind },
           'F167 Phase G: cancelled prior pending hold wake (single-slot replace)',
         );
       } catch (err) {
         log.warn(
-          { threadId, catId: catIdStr, priorTaskId: prior.id, err, wakeBucket, threadSystemKind },
-          'F167 Phase G: failed to cancel prior hold — cat may see 2 wakes (prior + new)',
+          { threadId, agentId: agentIdStr, priorTaskId: prior.id, err, wakeBucket, threadSystemKind },
+          'F167 Phase G: failed to cancel prior hold — agent may see 2 wakes (prior + new)',
         );
       }
     }
 
-    const newCount = incrementHoldCount(threadId, catIdStr);
+    const newCount = incrementHoldCount(threadId, agentIdStr);
 
     const wakeAtStr = new Date(fireAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    const holdMessage = `🏓 ${catIdStr} 持球中 — ${reason}。预计 ${wakeAtStr} 唤醒，下一步：${nextStep}`;
-    const holdSource = { ...HOLD_BALL_SOURCE, meta: { taskId, threadId, catId: catIdStr } };
+    const holdMessage = `🏓 ${agentIdStr} 持球中 — ${reason}。预计 ${wakeAtStr} 唤醒，下一步：${nextStep}`;
+    const holdSource = { ...HOLD_BALL_SOURCE, meta: { taskId, threadId, agentId: agentIdStr } };
     try {
       const stored = await messageStore.append({
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: holdMessage,
         mentions: [],
         timestamp: Date.now(),
@@ -330,13 +330,13 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
         },
       });
     } catch (err) {
-      log.warn({ threadId, catId: catIdStr, err }, 'F167 C1: failed to post hold_ball visibility message');
+      log.warn({ threadId, agentId: agentIdStr, err }, 'F167 C1: failed to post hold_ball visibility message');
     }
 
     log.info(
       {
         threadId,
-        catId: catIdStr,
+        agentId: agentIdStr,
         reason,
         nextStep,
         wakeAfterMs,

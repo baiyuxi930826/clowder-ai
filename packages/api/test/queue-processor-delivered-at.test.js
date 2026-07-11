@@ -8,8 +8,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
 function stubDeps(overrides = {}) {
   return {
@@ -30,7 +30,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -69,7 +69,7 @@ describe('QueueProcessor deliveredAt backfill', () => {
       userId: 'u1',
       content: 'hello',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     deps.queue.backfillMessageId('t1', 'u1', result.entry.id, 'msg-1');
@@ -94,7 +94,7 @@ describe('QueueProcessor deliveredAt backfill', () => {
       userId: 'u1',
       content: 'first',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     deps.queue.backfillMessageId('t1', 'u1', result.entry.id, 'msg-1');
@@ -114,7 +114,7 @@ describe('QueueProcessor deliveredAt backfill', () => {
       userId: 'u1',
       content: 'hello',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     deps.queue.backfillMessageId('t1', 'u1', result.entry.id, 'msg-1');
@@ -143,7 +143,7 @@ describe('QueueProcessor deliveredAt backfill', () => {
       userId: 'u1',
       content: 'hello',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     deps.queue.backfillMessageId('t1', 'u1', result.entry.id, 'msg-1');
@@ -170,7 +170,7 @@ describe('QueueProcessor deliveredAt backfill', () => {
       userId: 'u1',
       content: 'hello',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     deps.queue.backfillMessageId('t1', 'u1', result.entry.id, 'msg-missing');

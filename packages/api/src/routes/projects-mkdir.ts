@@ -18,7 +18,7 @@ export const mkdirRoute: FastifyPluginAsync = async (app) => {
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const body = request.body as { parentPath?: string; name?: string } | null;

@@ -29,9 +29,9 @@ export function cleanStoreState(currentThreadId = 'thread-1') {
     hasMore: true,
     hasActiveInvocation: false,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     activeInvocations: {},
     currentGame: null,
     threadStates: {},
@@ -124,12 +124,12 @@ export function installBackgroundHarness() {
 export function flatCodexStreamBubbles(): ChatMessage[] {
   return useChatStore
     .getState()
-    .messages.filter((m: ChatMessage) => m.type === 'assistant' && m.origin === 'stream' && m.catId === 'codex');
+    .messages.filter((m: ChatMessage) => m.type === 'assistant' && m.origin === 'stream' && m.agentId === 'codex');
 }
 
 export function threadCodexStreamBubbles(threadId: string): ChatMessage[] {
   return useChatStore
     .getState()
     .getThreadState(threadId)
-    .messages.filter((m: ChatMessage) => m.type === 'assistant' && m.origin === 'stream' && m.catId === 'codex');
+    .messages.filter((m: ChatMessage) => m.type === 'assistant' && m.origin === 'stream' && m.agentId === 'codex');
 }

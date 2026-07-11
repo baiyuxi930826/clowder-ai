@@ -8,7 +8,7 @@ created: 2026-05-18
 
 # F206: Settings UI Convergence — 组件语言归一
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-05-21
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-05-21
 
 ## Why
 
@@ -18,7 +18,7 @@ operator experience（2026-05-18）：
 
 PR #1758 完成了颜色 token 迁移（hex→semantic），但组件级视觉语言仍碎片化。本 feat 解决结构层归一，完成后才做全量 outbound sync 到开源。
 
-三猫共识（opus-46 + opus-47 + codex）：**归一 ≠ 砍功能学开源**。开源一致是因为功能简单，我们要"功能保留 + 抽象到 primitives"。
+团队共识（opus-46 + opus-47 + codex）：**归一 ≠ 砍功能学开源**。开源一致是因为功能简单，我们要"功能保留 + 抽象到 primitives"。
 
 ## What
 
@@ -63,7 +63,7 @@ operator 2026-05-18 反馈：重启 runtime 后发现 Signals 等非 Settings �
 
 社区 clowder-ai#723 + operator 2026-05-20 反馈：Phase A-C 后仍有视觉碎片化残留。
 
-1. **线条色值统一**：全局 border token 归一到 `--console-border-soft` / `border-cafe-subtle/20`，消除各处自造 raw hex 边框
+1. **线条色值统一**：全局 border token 归一到 `--console-border-soft` / `border-studio-subtle/20`，消除各处自造 raw hex 边框
 2. **Memory/Signals 背景边框**：MemoryHub/MemoryNav/SignalNav/SignalSourcesView 的 raw colors、独立 gradient、硬编码 border 改走 semantic token
 3. **Settings primitives 边框残留**：SettingsCard/SettingsRow/SettingsSection 的边框对齐 KD-4 规则（内容卡片避免四周包边）
 4. **字体碎片化**：跨页面 `text-[Npx]` 不统一，归一到设计系统字号层级
@@ -75,7 +75,7 @@ operator 2026-05-18 反馈：重启 runtime 后发现 Signals 等非 Settings �
 
 Phase D 审计后发现 7 个文件仍有 raw hex，机械性 token 替换 + 新建 field-status token 家族。
 
-1. **7 文件 ~100 处 raw hex → semantic token**：ThreadExecutionBar(3) / DirectoryBrowser(6) / WorkspacePanel(8) / hub-cat-editor-voice(~14) / hub-cat-editor.sections(~12) / UnifiedAuthModal(~48) / hub-cat-editor-fields(~12)
+1. **7 文件 ~100 处 raw hex → semantic token**：ThreadExecutionBar(3) / DirectoryBrowser(6) / WorkspacePanel(8) / hub-agent-editor-voice(~14) / hub-agent-editor.sections(~12) / UnifiedAuthModal(~48) / hub-agent-editor-fields(~12)
 2. **新增 CSS custom properties**：`--field-success-*`（sage green, 6 tokens）+ `--field-persist-*`（warm orange, 4 tokens），独立于 `--semantic-success-*`（Material green），light+dark mode 都有
 
 ### Phase F: MissionControl 22 文件 semantic token 迁移 ✅
@@ -95,17 +95,17 @@ Phase E 后审计显示 `mission-control/` 目录有 356 处 raw hex，是全仓
 
 ### Phase G: Border sweep + data-viz UI chrome ✅
 
-Phase F 后Maine Coon post-merge audit 识别 5 个文件的边界残留 + data-viz 豁免标注缺失。
+Phase F 后Owen post-merge audit 识别 5 个文件的边界残留 + data-viz 豁免标注缺失。
 
 1. **CollectionGraphParts border 迁移**：3 处 `border-[#eee3d6]` → `border-[var(--console-border-soft)]`（UI chrome section dividers）
 2. **RebuildButton 进度条 token**：`bg-[#6BAF8D]` → `bg-[var(--memory-progress-fill)]`（新增 dedicated token，不复用 field-scoped）
-3. **MobileStatusSheet KD-4 去边框**：3 个 section 移除 `border border-cafe`（内容块不用框线）
+3. **MobileStatusSheet KD-4 去边框**：3 个 section 移除 `border border-studio`（内容块不用框线）
 4. **Data-viz palette exempt 注释**：CollectionGraphModel / CollectionGraphParts / HealthReport 的图表色 hex 添加豁免标注，防止未来审计反复 reopen
 5. **新增 CSS token**：`--memory-progress-fill`（light `#6baf8d` / dark `#7cc9a0`）
 
 ### Phase H: Workspace browser chrome hex → ws-* semantic tokens ✅
 
-Phase G 后Maine Coon post-merge audit 识别 workspace/browser chrome 5 文件共 31 处 raw hex。
+Phase G 后Owen post-merge audit 识别 workspace/browser chrome 5 文件共 31 处 raw hex。
 
 1. **10 新 `--ws-*` CSS token**：7 warm UI chrome（surface/hover/warm/alert/accent/accent-hover/text）+ 3 dark editor（editor-bg/editor-surface/editor-hover），7 dark-mode `color-mix()` overrides
 2. **BrowserPanel 迁移**：6 hex → ws-* tokens（main container bg, HMR status, text, accent）
@@ -118,7 +118,7 @@ Phase G 后Maine Coon post-merge audit 识别 workspace/browser chrome 5 文件�
 
 ### Phase I: Workspace editor/terminal hex → 16 always-dark semantic tokens ✅
 
-Phase H 后Maine Coon post-merge audit 识别 workspace editor/terminal 7 文件共 43 处 raw hex。
+Phase H 后Owen post-merge audit 识别 workspace editor/terminal 7 文件共 43 处 raw hex。
 
 1. **16 新 always-dark CSS tokens**：3 `ws-editor-*` extensions（deep/fg/gutter）+ 13 `terminal-*`（chrome/fg/text/btn/status），无 dark-mode overrides
 2. **CodeViewer 迁移**：6 hex → ws-editor-*/ws-accent tokens（EditorView.theme）
@@ -132,7 +132,7 @@ Phase H 后Maine Coon post-merge audit 识别 workspace editor/terminal 7 文件
 
 ### Phase J: Hub visual raw-hex sweep + ChangesPanel ws-editor-deep fix ✅
 
-Phase I 后Maine Coon post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 ~152 处 raw hex + ChangesPanel 1 处 workspace 漏网。
+Phase I 后Owen post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 ~152 处 raw hex + ChangesPanel 1 处 workspace 漏网。
 
 1. **45 新 `--hub-*` CSS tokens**（light + dark mode）到 `console-shell.css`：
    - `--hub-surface-*`（6 tokens）— Hub 面板/页脚/表单背景
@@ -140,10 +140,10 @@ Phase I 后Maine Coon post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 
    - `--hub-border-*`（5 tokens）— 边框/暖调/柔和/强调/表单
    - `--hub-accent-*`（4 tokens）— 主操作/hover/面包屑/暖调
    - `--hub-btn-*`（3 tokens）— 深色按钮/hover
-   - `--hub-cat-*`（6 tokens）— 工具使用 3 类别色 + 背景
+   - `--hub-agent-*`（6 tokens）— 工具使用 3 类别色 + 背景
    - `--hub-lb-*`（8 tokens）— 排行榜文字/强调/卡片/section/badge/progress 背景
    - `--hub-quota-*`（6 tokens）— 额度标签/错误色
-2. **HubToolUsageTab 迁移**：~41 hex → hub-* tokens（summary cards/daily trend/top tools/by-cat）
+2. **HubToolUsageTab 迁移**：~41 hex → hub-* tokens（summary cards/daily trend/top tools/by-agent）
 3. **HubCoCreatorEditor 迁移**：~27 hex → hub-* + ws-accent tokens（modal chrome/form fields/avatar）
 4. **HubQuotaBoardTab 迁移**：~27 hex → hub-* + field-success-* tokens（quota pools/error banner/tags）
 5. **HubCatEditor 迁移**：~24 hex → hub-* + field-success-focus tokens（member editor modal）
@@ -154,11 +154,11 @@ Phase I 后Maine Coon post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 
 
 ### Phase K: Hub residual mini sweep + exempt annotations ✅
 
-Phase J post-merge audit（Maine Coon）识别 5 个 Hub 文件仍有 ~27 处 real UI raw hex + 3 个文件需 exempt 标注。原定 text-[10px] bulk 顺延 Phase L。
+Phase J post-merge audit（Owen）识别 5 个 Hub 文件仍有 ~27 处 real UI raw hex + 3 个文件需 exempt 标注。原定 text-[10px] bulk 顺延 Phase L。
 
 1. **HubLeaderboardTab 迁移**：~5 hex → 复用 Phase J 的 hub-lb-*/hub-surface-* tokens
 2. **hub-tag-editor 迁移**：~8 hex → hub-*/field-* tokens（tag/status UI 色）
-3. **hub-cat-editor-advanced 迁移**：~10 hex → hub-*/hub-surface-* tokens（advanced 面板）
+3. **hub-agent-editor-advanced 迁移**：~10 hex → hub-*/hub-surface-* tokens（advanced 面板）
 4. **HubConnectorConfigTab + HubPermissionsTab 迁移**：~4 rgba shadow → token 化或统一 shadow utility
 5. **HubConfigIcons exempt 标注**：16 处 connector/icon palette → exempt comment
 6. **HubMemberOverviewCard exempt 标注**：2 处 coCreator config default color → exempt comment
@@ -166,7 +166,7 @@ Phase J post-merge audit（Maine Coon）识别 5 个 Hub 文件仍有 ~27 处 re
 
 ### Phase L: text-[10px] bulk migration → text-micro ✅
 
-Phase K post-merge audit（Maine Coon）确认 `text-[10px]` 精确 510 处 across 135 files。Phase D 已注册 `text-micro` token（`10px/14px`），仅迁移了 2 处作为 proof-of-concept。本 Phase 完成全量迁移。
+Phase K post-merge audit（Owen）确认 `text-[10px]` 精确 510 处 across 135 files。Phase D 已注册 `text-micro` token（`10px/14px`），仅迁移了 2 处作为 proof-of-concept。本 Phase 完成全量迁移。
 
 1. **全量替换 `text-[10px]` → `text-micro`**：135 files, 510 occurrences，纯 className 字符串替换
 2. **分布**：root 185 / workspace 100 / mission-control 80 / memory 46 / ThreadSidebar 38 / signals 23 / game 20 / audit 12 / settings 6
@@ -175,18 +175,18 @@ Phase K post-merge audit（Maine Coon）确认 `text-[10px]` 精确 510 处 acro
 
 ### Phase M: settings tone unify (purple cards + sidebar bg) ✅
 
-operator 2026-05-21 指出两个视觉问题：成员管理里所有已启用猫猫卡片显示紫色背景（connector purple token 错误用作 generic active 状态）+ 设置栏与对话栏侧栏底色不统一。
+operator 2026-05-21 指出两个视觉问题：成员管理里所有已启用智能体卡片显示紫色背景（connector purple token 错误用作 generic active 状态）+ 设置栏与对话栏侧栏底色不统一。
 
 1. **SettingsRow active tone 修复**：`bg-conn-purple-bg` (#f3e8ff) → `bg-[var(--console-card-bg)]` (#fffdfb)，enabled/disabled 区分靠 badge + inactive 灰色背景
 2. **SettingsShell sidebar 对齐**：`--console-panel-bg` (#f6efe7) → `--console-shell-bg` (#fcfaf7)，和 ThreadSidebar 一致
 
 ### Phase P: Settings residual primitive sweep ✅
 
-Phase O post-merge audit（Maine Coon）识别 5 个 Settings/Voice 文件仍有 legacy cafe-* token + custom eyebrow pattern。
+Phase O post-merge audit（Owen）识别 5 个 Settings/Voice 文件仍有 legacy studio-* token + custom eyebrow pattern。
 
-1. **VoiceSettingsPanel 迁移**：4x `focus:border-cafe-accent` → `focus:border-[var(--console-border-strong)]`、2x `border-cafe-accent/40` → `border-[var(--console-border-soft)]`、2x `bg-cafe-surface-elevated` code pills → `bg-[var(--console-panel-bg)]`
-2. **InstallPreviewModal 迁移**：1x `border-cafe` input → `border-[var(--console-border-soft)]`
-3. **SettingsInlineItem primitive 修复**：`bg-cafe-surface` → `bg-[var(--console-card-bg)]`（primitive 自身残留，优先级最高）
+1. **VoiceSettingsPanel 迁移**：4x `focus:border-studio-accent` → `focus:border-[var(--console-border-strong)]`、2x `border-studio-accent/40` → `border-[var(--console-border-soft)]`、2x `bg-studio-surface-elevated` code pills → `bg-[var(--console-panel-bg)]`
+2. **InstallPreviewModal 迁移**：1x `border-studio` input → `border-[var(--console-border-soft)]`
+3. **SettingsInlineItem primitive 修复**：`bg-studio-surface` → `bg-[var(--console-card-bg)]`（primitive 自身残留，优先级最高）
 4. **SkillConflictBanner 修复**：`bg-white` → `bg-[var(--console-card-bg)]`（adaptive dark mode）
 5. **Uppercase eyebrow 保留**：`uppercase tracking-[0.22em]` 是跨文件一致的 typography pattern（VoiceSettingsPanel/ServiceStatusPanel/InstallPreviewModal），本 Phase 不改——改需 design decision
 
@@ -208,7 +208,7 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 **实现规则：**
 
 1. 主框架边界允许用线：ThreadSidebar ↔ Chat、Chat ↔ input/status、右侧状态栏/辅助栏 ↔ 主内容。
-2. 线条必须统一走同一组淡色 token（优先 `--console-border-soft` / `border-cafe-subtle/20` 级别），禁止每块自造 raw hex、深色边框或高对比描边。
+2. 线条必须统一走同一组淡色 token（优先 `--console-border-soft` / `border-studio-subtle/20` 级别），禁止每块自造 raw hex、深色边框或高对比描边。
 3. 线条是“结构边界”，不是“卡片轮廓”。除了对话主区域的必要框架线，状态栏、统计块、消息统计、Session Chain、Memory/Signals/Settings 内部模块等能不用卡片外框就不用外框，优先用背景、间距、分组标题、轻量 divider。
 4. Review 时不要一刀切套 CDS §1.1：先判断区域角色。框架边界可用线；内容卡片/统计卡/列表项不应回到四周包边。
 5. 视觉验收要看“线条强度”：如果截图里边框先于内容被看见，视为过强，需要降到更淡 token 或改为背景/间距分隔。
@@ -246,7 +246,7 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 - [x] AC-D7: 关键页面 before/after 截图验证（deferred to reviewer browser verification）
 
 ### Phase E（7 out-of-scope 文件 semantic token 迁移）
-- [x] AC-E1: 7 个 Phase D 未覆盖文件的 ~100 处 raw hex 全部迁移到 semantic token（ThreadExecutionBar/DirectoryBrowser/WorkspacePanel/hub-cat-editor-voice/hub-cat-editor.sections/UnifiedAuthModal/hub-cat-editor-fields）
+- [x] AC-E1: 7 个 Phase D 未覆盖文件的 ~100 处 raw hex 全部迁移到 semantic token（ThreadExecutionBar/DirectoryBrowser/WorkspacePanel/hub-agent-editor-voice/hub-agent-editor.sections/UnifiedAuthModal/hub-agent-editor-fields）
 - [x] AC-E2: 新增 `--field-success-*`（sage green, 6 tokens）+ `--field-persist-*`（warm orange, 4 tokens）CSS custom properties，light+dark mode
 - [x] AC-E3: `pnpm test` + `pnpm check` 全绿
 
@@ -292,7 +292,7 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 ### Phase K（Hub residual mini sweep + exempt annotations）
 - [x] AC-K1: HubLeaderboardTab ~5 hex → hub-lb-*/hub-surface-* tokens
 - [x] AC-K2: hub-tag-editor ~8 hex → hub-*/field-* tokens
-- [x] AC-K3: hub-cat-editor-advanced ~10 hex → hub-* tokens
+- [x] AC-K3: hub-agent-editor-advanced ~10 hex → hub-* tokens
 - [x] AC-K4: HubConnectorConfigTab + HubPermissionsTab ~4 rgba → shadow token/utility
 - [x] AC-K5: HubConfigIcons 16 connector/icon palette colors → exempt comment
 - [x] AC-K6: HubMemberOverviewCard + HubObservabilityTab config/data-viz → exempt comment
@@ -310,22 +310,22 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 
 ### Phase N（console page shell convergence）
 - [x] AC-N1: MemoryHub shell bg + header border migrated to console tokens (--console-shell-bg, --console-border-soft)
-- [x] AC-N2: MemoryNav tab pills migrated from cafe-accent/surface-sunken to console-border-strong/card-bg/button-emphasis
+- [x] AC-N2: MemoryNav tab pills migrated from studio-accent/surface-sunken to console-border-strong/card-bg/button-emphasis
 - [x] AC-N3: MissionControlPage root bg aligned from --console-panel-bg to --console-shell-bg
-- [x] AC-N4: ChatContainer export mode bg migrated from bg-cafe-surface to --console-shell-bg
+- [x] AC-N4: ChatContainer export mode bg migrated from bg-studio-surface to --console-shell-bg
 - [x] AC-N5: `pnpm gate` 全绿
 
 ### Phase O（Memory/Mission inner control primitive sweep）
 - [x] AC-O1: 10 Memory files migrated — form inputs, search bars, filter dropdowns, chip badges, passage borders all use console-* tokens
-- [x] AC-O2: 15 Mission-control files migrated — form inputs (bg-cafe-surface → --console-card-bg), focus borders (border-cafe-accent → --console-border-strong), badge/card bg (bg-cafe-surface-elevated → --console-card-bg), section borders (border-cafe-subtle → --console-border-soft)
-- [x] AC-O3: CTA buttons exempt — bg-cafe-accent/bg-cafe-primary semantic action tokens preserved (WCAG AA contrast, --console-button-emphasis dark mode 3.31:1 with text-white fails threshold)
+- [x] AC-O2: 15 Mission-control files migrated — form inputs (bg-studio-surface → --console-card-bg), focus borders (border-studio-accent → --console-border-strong), badge/card bg (bg-studio-surface-elevated → --console-card-bg), section borders (border-studio-subtle → --console-border-soft)
+- [x] AC-O3: CTA buttons exempt — bg-studio-accent/bg-studio-primary semantic action tokens preserved (WCAG AA contrast, --console-button-emphasis dark mode 3.31:1 with text-white fails threshold)
 - [x] AC-O4: Chip/badge hierarchy preserved — child elements use --console-panel-bg (not --console-card-bg same as parent) to maintain visual distinction
 - [x] AC-O5: `pnpm gate` 全绿
 
 ### Phase P（Settings residual primitive sweep）
 - [x] AC-P1: VoiceSettingsPanel — 4x focus border + 2x edit border + 2x code pill bg migrated to console tokens
-- [x] AC-P2: InstallPreviewModal — border-cafe input migrated to --console-border-soft
-- [x] AC-P3: SettingsInlineItem — bg-cafe-surface migrated to --console-card-bg (primitive self-heal)
+- [x] AC-P2: InstallPreviewModal — border-studio input migrated to --console-border-soft
+- [x] AC-P3: SettingsInlineItem — bg-studio-surface migrated to --console-card-bg (primitive self-heal)
 - [x] AC-P4: SkillConflictBanner — bg-white migrated to --console-card-bg (adaptive)
 - [x] AC-P5: `pnpm gate` 全绿
 
@@ -356,7 +356,7 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 不走remote review，opus coding + codex review + opus-47 愿景守护 | operator directive：快速路，减少社区分叉。Guardian 47 是同 family (ragdoll) 不同个体（fallback path per 五条铁律 #2），operator 指定。理想 cross-family 选项是 @gemini，本次因速度优先 + 47 未参与 review 而采用 fallback。 | 2026-05-18 |
+| KD-1 | 不走remote review，opus coding + codex review + opus-47 愿景守护 | operator directive：快速路，减少社区分叉。Guardian 47 是同 family (ethan) 不同个体（fallback path per 五条铁律 #2），operator 指定。理想 cross-family 选项是 @gemini，本次因速度优先 + 47 未参与 review 而采用 fallback。 | 2026-05-18 |
 | KD-2 | 归一 ≠ 砍功能学开源 | 开源一致是功能简单，我们要功能保留+抽象到 primitives | 2026-05-18 |
 | KD-3 | 先归一再 outbound sync | 同步出去的代码是社区二次参考点，混乱版污染下游 | 2026-05-18 |
 | KD-4 | 框架边界可用极淡统一线条，内容卡片避免四周包边 | operator 2026-05-20 明确：Thread 栏/对话栏/状态栏可统一底色 + 淡线分隔；状态栏等内容块仍应”能不要框线就不要框线”，避免改着改着忘回卡片包边 | 2026-05-20 |

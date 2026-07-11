@@ -1,4 +1,4 @@
-import type { SignalArticle, SignalSource } from '@cat-cafe/shared';
+import type { SignalArticle, SignalSource } from '@agent-studio/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchSignalSources,

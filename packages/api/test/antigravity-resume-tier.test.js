@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { classifyAntigravityResumeTier } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-resume-tier.js';
+import { classifyAntigravityResumeTier } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-resume-tier.js';
 
 function entry(overrides = {}) {
   return {
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     cascadeId: 'cascade-1',
     stepIndex: 1,
     stepType: 'CORTEX_STEP_TYPE_RUN_COMMAND',
@@ -135,7 +135,7 @@ describe('F201 Antigravity resume tier classifier', () => {
       entry({
         effectType: 'code',
         operation: 'write',
-        target: '/tmp/cat-cafe-antigravity-owned/sentinel.json',
+        target: '/tmp/agent-studio-antigravity-owned/sentinel.json',
         idempotencyKey: 'done:code:write:owned123',
       }),
     ]);
@@ -146,21 +146,21 @@ describe('F201 Antigravity resume tier classifier', () => {
 
     const unownedProbe = classifyAntigravityResumeTier({
       journalSummary: ownedWorktreeSummary,
-      probes: [ownedProbe('/tmp/cat-cafe-antigravity-owned/sentinel.json', { owned: false })],
+      probes: [ownedProbe('/tmp/agent-studio-antigravity-owned/sentinel.json', { owned: false })],
     });
     assert.equal(unownedProbe.tier, 'tier4_manual_irreversible');
     assert.equal(unownedProbe.canAutoResume, false);
 
     const unreliableProbe = classifyAntigravityResumeTier({
       journalSummary: ownedWorktreeSummary,
-      probes: [ownedProbe('/tmp/cat-cafe-antigravity-owned/sentinel.json', { reliable: false })],
+      probes: [ownedProbe('/tmp/agent-studio-antigravity-owned/sentinel.json', { reliable: false })],
     });
     assert.equal(unreliableProbe.tier, 'tier4_manual_irreversible');
     assert.equal(unreliableProbe.canAutoResume, false);
 
     const provedOwned = classifyAntigravityResumeTier({
       journalSummary: ownedWorktreeSummary,
-      probes: [ownedProbe('/tmp/cat-cafe-antigravity-owned/sentinel.json')],
+      probes: [ownedProbe('/tmp/agent-studio-antigravity-owned/sentinel.json')],
     });
     assert.equal(provedOwned.tier, 'tier2_auto_probe_owned');
     assert.equal(provedOwned.canAutoResume, true);
@@ -168,7 +168,7 @@ describe('F201 Antigravity resume tier classifier', () => {
   });
 
   test('ignores Tier 1-safe entries when requiring Tier 2 probe evidence', () => {
-    const ownedTarget = '/tmp/cat-cafe-antigravity-owned/sentinel.json';
+    const ownedTarget = '/tmp/agent-studio-antigravity-owned/sentinel.json';
     const mixedSummary = summary([
       entry({ target: 'pnpm test -- --runInBand' }),
       entry({
@@ -196,7 +196,7 @@ describe('F201 Antigravity resume tier classifier', () => {
       'git push --force origin main',
       'gh pr merge 1741 --squash',
       'gh release create v1.0.0',
-      'cat > .env.local',
+      'agent > .env.local',
     ];
 
     for (const target of forbiddenTargets) {
@@ -210,7 +210,7 @@ describe('F201 Antigravity resume tier classifier', () => {
   });
 
   test('hard-refuses split rm recursive force flags before Tier 2 probes', () => {
-    const target = 'rm -r -f /tmp/cat-cafe-antigravity-owned';
+    const target = 'rm -r -f /tmp/agent-studio-antigravity-owned';
     const decision = classifyAntigravityResumeTier({
       journalSummary: summary([entry({ target, operation: 'run_command' })]),
       probes: [ownedProbe(target)],
@@ -223,8 +223,8 @@ describe('F201 Antigravity resume tier classifier', () => {
 
   test('hard-refuses shell-wrapped rm recursive force before Tier 2 probes', () => {
     const targets = [
-      'bash -lc "rm -rf /tmp/cat-cafe-antigravity-owned"',
-      'bash -euo pipefail -lc "rm -r -f /tmp/cat-cafe-antigravity-owned"',
+      'bash -lc "rm -rf /tmp/agent-studio-antigravity-owned"',
+      'bash -euo pipefail -lc "rm -r -f /tmp/agent-studio-antigravity-owned"',
     ];
     for (const target of targets) {
       const decision = classifyAntigravityResumeTier({
@@ -239,7 +239,7 @@ describe('F201 Antigravity resume tier classifier', () => {
   });
 
   test('hard-refuses force push with git global options before Tier 2 probes', () => {
-    const target = 'git -C /tmp/cat-cafe-antigravity-owned push --force origin main';
+    const target = 'git -C /tmp/agent-studio-antigravity-owned push --force origin main';
     const decision = classifyAntigravityResumeTier({
       journalSummary: summary([entry({ target, operation: 'run_command' })]),
       probes: [ownedProbe(target)],
@@ -312,7 +312,7 @@ describe('F201 Antigravity resume tier classifier', () => {
         target: 'docs/features/F201-antigravity-reliability-contract.md',
       }),
       entry({ effectType: 'shell', operation: 'run_command', target: 'gh pr comment 1741 --body ready' }),
-      entry({ effectType: 'mcp', operation: 'mcp_tool', target: 'cat_cafe_cross_post_message' }),
+      entry({ effectType: 'mcp', operation: 'mcp_tool', target: 'agent_studio_cross_post_message' }),
     ];
 
     for (const journalEntry of sharedTargets) {
@@ -327,14 +327,14 @@ describe('F201 Antigravity resume tier classifier', () => {
       ['docs/lessons-learned.md', { effectType: 'code', operation: 'write' }],
       ['touch docs/features/F201-command-path.md', {}],
       ['cp /tmp/output packages/api/src/CatRouter.ts', {}],
-      ['git -C /tmp/cat-cafe-antigravity-owned push origin main', {}],
+      ['git -C /tmp/agent-studio-antigravity-owned push origin main', {}],
       ['bash -lc "git merge main"', {}],
       ['bash -euo pipefail -lc "git merge main"', {}],
       ['git merge main', {}],
       ['git pull --rebase origin main', {}],
       ['gh pr edit 1743 --title Task4', {}],
       ['gh pr create --title Task4 --body ready', {}],
-      ['/workspace/cat-cafe/packages/api/src/domains/cats/CatRouter.ts', { effectType: 'code', operation: 'write' }],
+      ['/workspace/agent-studio/packages/api/src/domains/agents/CatRouter.ts', { effectType: 'code', operation: 'write' }],
     ];
 
     for (const [target, overrides] of probedManualTargets) {

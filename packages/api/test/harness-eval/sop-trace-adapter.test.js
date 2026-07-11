@@ -8,7 +8,7 @@ const validInput = {
   observedStage: 'merge',
   commands: [
     { command: 'pnpm gate', exitCode: 0 },
-    { command: 'gh pr merge 1913 --squash --delete-branch', cwd: '/home/user/cat-cafe', exitCode: 0 },
+    { command: 'gh pr merge 1913 --squash --delete-branch', cwd: '/home/user/agent-studio', exitCode: 0 },
   ],
   envSnapshot: {
     REDIS_URL: 'redis://localhost:6398',
@@ -19,7 +19,7 @@ const validInput = {
     ahead: 0,
     behind: 0,
     clean: true,
-    worktreeRoot: '/home/user/cat-cafe',
+    worktreeRoot: '/home/user/agent-studio',
   },
   handles: {
     author: 'opus',

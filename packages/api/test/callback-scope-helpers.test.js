@@ -4,14 +4,14 @@ import { describe, test } from 'node:test';
 const { deriveCallbackActor, resolveBoundThreadScope, resolveScopedThreadId } = await import(
   '../dist/routes/callback-scope-helpers.js'
 );
-const { DEFAULT_THREAD_ID } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+const { DEFAULT_THREAD_ID } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
 describe('callback-scope-helpers', () => {
   const record = {
     invocationId: 'inv-1',
     threadId: 'thread-a',
     userId: 'user-1',
-    catId: 'opus',
+    agentId: 'opus',
   };
 
   test('deriveCallbackActor returns the verified actor fields used by callback routes', () => {
@@ -19,7 +19,7 @@ describe('callback-scope-helpers', () => {
       invocationId: 'inv-1',
       threadId: 'thread-a',
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
     });
   });
 

@@ -19,7 +19,7 @@ const {
   resolveAcpBootstrapCommand,
   resolveAcpBootstrapCwd,
   resolveAcpBootstrapRoot,
-} = await import('../../dist/domains/cats/services/agents/providers/acp/acp-bootstrap-cwd.js');
+} = await import('../../dist/domains/agents/services/agents/providers/acp/acp-bootstrap-cwd.js');
 
 describe('acp bootstrap cwd', () => {
   const createdDirs = new Set();
@@ -32,7 +32,7 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('creates a deterministic bootstrap dir outside the project root', () => {
-    const projectRoot = resolve('/tmp/cat-cafe-project');
+    const projectRoot = resolve('/tmp/agent-studio-project');
     const bootstrapRoot = resolveAcpBootstrapRoot();
 
     const first = resolveAcpBootstrapCwd(projectRoot, 'gemini-default');
@@ -50,7 +50,7 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('recreates the deterministic bootstrap dir when it was cleaned up between cold starts', () => {
-    const projectRoot = resolve('/tmp/cat-cafe-project');
+    const projectRoot = resolve('/tmp/agent-studio-project');
     createdDirs.add(resolveAcpBootstrapRoot());
 
     const first = resolveAcpBootstrapCwd(projectRoot, 'recreate-guard');
@@ -63,7 +63,7 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('enforces owner-only permissions on the bootstrap cwd', () => {
-    const projectRoot = resolve('/tmp/cat-cafe-project');
+    const projectRoot = resolve('/tmp/agent-studio-project');
     const dir = resolveAcpBootstrapCwd(projectRoot, 'mode-guard');
     createdDirs.add(dir);
     createdDirs.add(resolveAcpBootstrapRoot());
@@ -71,11 +71,16 @@ describe('acp bootstrap cwd', () => {
     chmodSync(dir, 0o755);
     resolveAcpBootstrapCwd(projectRoot, 'mode-guard');
 
-    assert.equal(statSync(dir).mode & 0o777, 0o700);
+    const mode = statSync(dir).mode & 0o777;
+    if (process.platform !== 'win32') {
+      assert.equal(mode, 0o700);
+    } else {
+      assert.equal((mode & 0o600) === 0o600, true);
+    }
   });
 
   it('sanitizes provider profile so it cannot escape the bootstrap root', () => {
-    const projectRoot = resolve('/tmp/cat-cafe-project');
+    const projectRoot = resolve('/tmp/agent-studio-project');
     const bootstrapRoot = resolveAcpBootstrapRoot();
 
     const escaped = resolveAcpBootstrapCwd(projectRoot, '../rogue/profile');
@@ -94,7 +99,7 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('rejects a pre-created symlink at the bootstrap cwd path', () => {
-    const projectRoot = resolve('/tmp/cat-cafe-project');
+    const projectRoot = resolve('/tmp/agent-studio-project');
     const bootstrapRoot = resolveAcpBootstrapRoot();
     const target = mkdtempSync(join(tmpdir(), 'gemini-acp-target-'));
     const bootstrapPath = resolveAcpBootstrapCwd(projectRoot, 'symlink-guard');
@@ -108,12 +113,12 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('uses platform-safe containment checks for Windows-style paths', () => {
-    assert.equal(isPathWithinRoot('C:\\tmp\\cat-cafe-gemini-acp', 'C:\\tmp\\cat-cafe-gemini-acp\\child', win32), true);
+    assert.equal(isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'C:\\tmp\\agent-studio-gemini-acp\\child', win32), true);
     assert.equal(
-      isPathWithinRoot('C:\\tmp\\cat-cafe-gemini-acp', 'C:\\tmp\\cat-cafe-gemini-acp-evil\\child', win32),
+      isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'C:\\tmp\\agent-studio-gemini-acp-evil\\child', win32),
       false,
     );
-    assert.equal(isPathWithinRoot('C:\\tmp\\cat-cafe-gemini-acp', 'D:\\tmp\\cat-cafe-gemini-acp\\child', win32), false);
+    assert.equal(isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'D:\\tmp\\agent-studio-gemini-acp\\child', win32), false);
   });
 
   it('resolves relative ACP commands against the project root', () => {
@@ -159,7 +164,7 @@ describe('acp bootstrap cwd', () => {
     const root = resolveAcpBootstrapRoot();
     assert.ok(root.startsWith(tmpdir()), `bootstrap root should stay under tmpdir(), got ${root}`);
     assert.ok(
-      /cat-cafe-gemini-acp-(uid|user)-/.test(root),
+      /agent-studio-gemini-acp-(uid|user)-/.test(root),
       `bootstrap root should be namespaced per owner identity, got ${root}`,
     );
   });
@@ -186,7 +191,7 @@ describe('acp bootstrap cwd', () => {
 
   it('guards helper against TOCTTOU existsSync + mkdirSync creation', () => {
     const source = readFileSync(
-      new URL('../../src/domains/cats/services/agents/providers/acp/acp-bootstrap-cwd.ts', import.meta.url),
+      new URL('../../src/domains/agents/services/agents/providers/acp/acp-bootstrap-cwd.ts', import.meta.url),
       'utf-8',
     );
     assert.ok(

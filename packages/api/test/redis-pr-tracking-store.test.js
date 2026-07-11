@@ -86,25 +86,25 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     if (skipIfNoRedis()) return;
 
     const input = {
-      repoFullName: 'zts212653/cat-cafe',
+      repoFullName: 'baiyuxi930826/agent-studio',
       prNumber: 42,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       userId: 'user-1',
     };
 
     const entry = await store.register(input);
-    assert.strictEqual(entry.repoFullName, 'zts212653/cat-cafe');
+    assert.strictEqual(entry.repoFullName, 'baiyuxi930826/agent-studio');
     assert.strictEqual(entry.prNumber, 42);
-    assert.strictEqual(entry.catId, 'opus');
+    assert.strictEqual(entry.agentId, 'opus');
     assert.strictEqual(entry.threadId, 'thread-1');
     assert.strictEqual(typeof entry.registeredAt, 'number');
 
-    const found = await store.get('zts212653/cat-cafe', 42);
+    const found = await store.get('baiyuxi930826/agent-studio', 42);
     assert.ok(found);
-    assert.strictEqual(found.repoFullName, 'zts212653/cat-cafe');
+    assert.strictEqual(found.repoFullName, 'baiyuxi930826/agent-studio');
     assert.strictEqual(found.prNumber, 42);
-    assert.strictEqual(found.catId, 'opus');
+    assert.strictEqual(found.agentId, 'opus');
   });
 
   it('returns null for non-existent PR', async () => {
@@ -119,7 +119,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 10,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-old',
       userId: 'user-1',
     });
@@ -127,14 +127,14 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 10,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-new',
       userId: 'user-2',
     });
 
     const found = await store.get('owner/repo', 10);
     assert.ok(found);
-    assert.strictEqual(found.catId, 'codex');
+    assert.strictEqual(found.agentId, 'codex');
     assert.strictEqual(found.threadId, 'thread-new');
   });
 
@@ -144,7 +144,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 5,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       userId: 'user-1',
     });
@@ -167,7 +167,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 1,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-1',
       userId: 'u-1',
     });
@@ -177,7 +177,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 2,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't-2',
       userId: 'u-1',
     });
@@ -194,7 +194,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo-a',
       prNumber: 1,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-a',
       userId: 'u-1',
     });
@@ -202,7 +202,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo-b',
       prNumber: 1,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't-b',
       userId: 'u-1',
     });
@@ -211,8 +211,8 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     const b = await store.get('owner/repo-b', 1);
     assert.ok(a);
     assert.ok(b);
-    assert.strictEqual(a.catId, 'opus');
-    assert.strictEqual(b.catId, 'codex');
+    assert.strictEqual(a.agentId, 'opus');
+    assert.strictEqual(b.agentId, 'codex');
   });
 
   it('self-heals stale sorted set members in listAll', async () => {
@@ -221,7 +221,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 1,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-1',
       userId: 'u-1',
     });
@@ -245,7 +245,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 77,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-1',
       userId: 'u-1',
     });
@@ -268,7 +268,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     await store.register({
       repoFullName: 'owner/repo',
       prNumber: 88,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-1',
       userId: 'u-1',
     });

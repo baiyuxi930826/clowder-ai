@@ -6,9 +6,9 @@ const MOCK_ITEMS = [
   {
     id: 'pencil',
     type: 'mcp' as const,
-    source: 'cat-cafe' as const,
+    source: 'agent-studio' as const,
     enabled: true,
-    cats: {},
+    agents: {},
     description: 'Pencil design tool',
     tools: [{ name: 'draw_frame', description: 'Render a Pencil frame' }],
     mcpServer: {
@@ -26,7 +26,7 @@ const MOCK_ITEMS = [
     type: 'mcp' as const,
     source: 'external' as const,
     enabled: true,
-    cats: { opus: true },
+    agents: { opus: true },
     description: 'External MCP',
     mcpServer: {
       transport: 'stdio' as const,
@@ -38,11 +38,11 @@ const MOCK_ITEMS = [
     layer: 'L1' as const,
   },
   {
-    id: 'cross-cat-handoff',
+    id: 'cross-agent-handoff',
     type: 'skill' as const,
-    source: 'cat-cafe' as const,
+    source: 'agent-studio' as const,
     enabled: true,
-    cats: { opus: true },
+    agents: { opus: true },
     description: 'Should stay hidden on the MCP settings page',
     layer: 'L2' as const,
   },
@@ -52,7 +52,7 @@ const ITEMS_RESPONSE = {
   ok: true,
   json: async () => ({
     items: MOCK_ITEMS,
-    catFamilies: [{ id: 'ragdoll', name: 'Ragdoll', catIds: ['opus'] }],
+    agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
     projectPath: '/test/project',
     skillHealth: null,
   }),
@@ -133,7 +133,7 @@ describe('McpManageContent', () => {
     expect(container.textContent).toContain('新增 MCP');
     expect(container.textContent).toContain('pencil');
     expect(container.textContent).toContain('custom-mcp');
-    expect(container.textContent).not.toContain('cross-cat-handoff');
+    expect(container.textContent).not.toContain('cross-agent-handoff');
   });
 
   it('uses the settings section header without duplicating MCP titles', async () => {
@@ -256,7 +256,7 @@ describe('McpManageContent', () => {
             description: 'Plugin owned MCP',
           },
         ],
-        catFamilies: [{ id: 'ragdoll', name: 'Ragdoll', catIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/test/project',
         skillHealth: null,
       }),
@@ -272,7 +272,7 @@ describe('McpManageContent', () => {
     const toggle = card?.querySelector('.settings-resource-toggle') as HTMLButtonElement | null;
     expect(toggle?.disabled).toBe(true);
     expect(card?.querySelector('button[title="卸载此 MCP"]')).toBeFalsy();
-    expect(card?.querySelector('button[title="按猫开关"]')).toBeFalsy();
+    expect(card?.querySelector('button[title="按角色开关"]')).toBeFalsy();
 
     mockFetch.mockClear();
     await act(async () => {
@@ -304,7 +304,7 @@ describe('McpManageContent', () => {
       ok: true,
       json: async () => ({
         items: [{ ...MOCK_ITEMS[1], id: 'fast-mcp' }],
-        catFamilies: [{ id: 'ragdoll', name: 'Ragdoll', catIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/tmp/fast-project',
         skillHealth: null,
       }),
@@ -333,7 +333,7 @@ describe('McpManageContent', () => {
     await act(async () => {
       resolveSlowJson({
         items: [{ ...MOCK_ITEMS[1], id: 'slow-mcp' }],
-        catFamilies: [{ id: 'ragdoll', name: 'Ragdoll', catIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/tmp/slow-project',
         skillHealth: null,
       });

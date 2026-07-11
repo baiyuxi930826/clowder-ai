@@ -8,9 +8,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('F155 Guide callback routes', () => {
   let registry;
@@ -24,10 +24,10 @@ describe('F155 Guide callback routes', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { InMemoryGuideSessionStore, createGuideStoreBridge } = await import(
       '../dist/domains/guides/GuideSessionRepository.js'
     );
@@ -287,17 +287,17 @@ describe('F155 Guide callback routes', () => {
     test('derives default guide availability from the authenticated thread projectPath only', async () => {
       const app = await createApp();
       const emptyProjectRoot = mkdtempSync(join(tmpdir(), 'guide-availability-'));
-      const registrySnapshot = Object.entries(catRegistry.getAllConfigs());
+      const registrySnapshot = Object.entries(agentRegistry.getAllConfigs());
       const { invocationId, callbackToken } = await createCreds(emptyProjectRoot);
 
       try {
-        catRegistry.reset();
-        catRegistry.register('foreign-runtime-cat', {
-          id: 'foreign-runtime-cat',
-          displayName: 'Foreign Runtime Cat',
-          nickname: '外部猫',
-          mentionPatterns: ['@foreign-runtime-cat'],
-          breed: 'maine-coon',
+        agentRegistry.reset();
+        agentRegistry.register('foreign-runtime-agent', {
+          id: 'foreign-runtime-agent',
+          displayName: 'Foreign Runtime Agent',
+          nickname: '外部智能体',
+          mentionPatterns: ['@foreign-runtime-agent'],
+          role: 'code-reviewer',
           clientId: 'openai',
           defaultModel: 'gpt-5.4',
           color: { primary: '#111111', secondary: '#ffffff' },
@@ -318,9 +318,9 @@ describe('F155 Guide callback routes', () => {
           false,
         );
       } finally {
-        catRegistry.reset();
+        agentRegistry.reset();
         for (const [id, config] of registrySnapshot) {
-          catRegistry.register(id, config);
+          agentRegistry.register(id, config);
         }
         rmSync(emptyProjectRoot, { recursive: true, force: true });
       }

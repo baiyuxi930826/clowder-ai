@@ -14,8 +14,8 @@ const FIRST_PARTY_ACTION_ROUTES = [/\/api\/workspace\/navigate\b/, /\/api\/previ
 const FIRST_PARTY_HOST_HINTS = [
   /https?:\/\/(?:localhost|127\.0\.0\.1|\[?::1\]?)(?::\d+)?/i,
   /(?:^|[\s"'`(])(?:localhost|127\.0\.0\.1|\[?::1\]?)(?::\d+)?(?:\/|\s|$)/i,
-  /\b(?:API_SERVER_PORT|API_PORT|CAT_CAFE_API_URL|NEXT_PUBLIC_API_URL)\b/,
-  /\$\{?(?:API_SERVER_PORT|API_PORT|CAT_CAFE_API_URL|NEXT_PUBLIC_API_URL)\}?/,
+  /\b(?:API_SERVER_PORT|API_PORT|AGENT_STUDIO_API_URL|NEXT_PUBLIC_API_URL)\b/,
+  /\$\{?(?:API_SERVER_PORT|API_PORT|AGENT_STUDIO_API_URL|NEXT_PUBLIC_API_URL)\}?/,
 ];
 
 const NEGATIVE_GUIDANCE_PATTERNS = [
@@ -37,8 +37,8 @@ function asArray(value) {
 }
 
 function isMarkdownTarget(relPath) {
-  if (relPath.startsWith('cat-cafe-skills/refs/') && relPath.endsWith('.md')) return true;
-  return /(^|\/)SKILL\.md$/.test(relPath) && relPath.startsWith('cat-cafe-skills/');
+  if (relPath.startsWith('agent-studio-skills/refs/') && relPath.endsWith('.md')) return true;
+  return /(^|\/)SKILL\.md$/.test(relPath) && relPath.startsWith('agent-studio-skills/');
 }
 
 function walkMarkdownTargets(rootDir, baseDir = rootDir) {
@@ -60,7 +60,7 @@ function walkMarkdownTargets(rootDir, baseDir = rootDir) {
 }
 
 function collectSkillSurfaceTargets(repoRoot) {
-  return walkMarkdownTargets(join(repoRoot, 'cat-cafe-skills'), repoRoot).sort();
+  return walkMarkdownTargets(join(repoRoot, 'agent-studio-skills'), repoRoot).sort();
 }
 
 function validateAllowlistEntry(entry, index) {

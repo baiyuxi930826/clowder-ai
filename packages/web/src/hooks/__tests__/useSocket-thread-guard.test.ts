@@ -3,7 +3,7 @@
  *
  * Tests the actual useSocket hook with a mock socket.io EventEmitter,
  * verifying that intent_mode and agent_message events from a non-active
- * thread are NOT forwarded to callbacks (preventing the "duplicate cat" bug).
+ * thread are NOT forwarded to callbacks (preventing the "duplicate agent" bug).
  *
  * Red→Green: Before the fix, intent_mode had no threadIdRef guard in useSocket,
  * so events from thread A would leak into thread B's callback after a switch.
@@ -38,7 +38,7 @@ vi.mock('socket.io-client', () => ({
 const mockAddMessageToThread = vi.fn();
 const mockAppendToThreadMessage = vi.fn();
 const mockAppendToolEventToThread = vi.fn();
-const mockSetThreadCatInvocation = vi.fn();
+const mockSetThreadAgentInvocation = vi.fn();
 const mockSetThreadMessageMetadata = vi.fn();
 const mockSetThreadMessageUsage = vi.fn();
 const mockSetThreadMessageStreaming = vi.fn();
@@ -50,12 +50,12 @@ const mockSetQueue = vi.fn((threadId: string, queue: unknown[]) => {
 const mockSetQueuePaused = vi.fn();
 const mockSetQueueFull = vi.fn();
 const mockSetThreadIntentMode = vi.fn();
-const mockSetThreadTargetCats = vi.fn();
-const mockReplaceThreadTargetCats = vi.fn();
-const mockUpdateThreadCatStatus = vi.fn();
+const mockSetThreadTargetAgents = vi.fn();
+const mockReplaceThreadTargetAgents = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
 const mockClearThreadActiveInvocation = vi.fn();
 const mockAddActiveInvocation = vi.fn();
-const mockSetCatStatus = vi.fn();
+const mockSetAgentStatus = vi.fn();
 const mockRemoveActiveInvocation = vi.fn();
 const mockAddToast = vi.fn();
 const mockThreadQueues = new Map<string, unknown[]>();
@@ -66,9 +66,9 @@ const mockGetThreadState = vi.fn(() => ({
   hasMore: true,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   currentGame: null,
 
   unreadCount: 0,
@@ -83,7 +83,7 @@ vi.mock('@/stores/chatStore', () => {
     addMessageToThread: mockAddMessageToThread,
     appendToThreadMessage: mockAppendToThreadMessage,
     appendToolEventToThread: mockAppendToolEventToThread,
-    setThreadCatInvocation: mockSetThreadCatInvocation,
+    setThreadAgentInvocation: mockSetThreadAgentInvocation,
     setThreadMessageMetadata: mockSetThreadMessageMetadata,
     setThreadMessageUsage: mockSetThreadMessageUsage,
     setThreadMessageStreaming: mockSetThreadMessageStreaming,
@@ -93,16 +93,16 @@ vi.mock('@/stores/chatStore', () => {
     setQueuePaused: mockSetQueuePaused,
     setQueueFull: mockSetQueueFull,
     setThreadIntentMode: mockSetThreadIntentMode,
-    setThreadTargetCats: mockSetThreadTargetCats,
-    replaceThreadTargetCats: mockReplaceThreadTargetCats,
-    updateThreadCatStatus: mockUpdateThreadCatStatus,
+    setThreadTargetAgents: mockSetThreadTargetAgents,
+    replaceThreadTargetAgents: mockReplaceThreadTargetAgents,
+    updateThreadAgentStatus: mockUpdateThreadAgentStatus,
     clearThreadActiveInvocation: mockClearThreadActiveInvocation,
-    clearThreadCatStatuses: vi.fn(),
+    clearThreadAgentStatuses: vi.fn(),
     addThreadActiveInvocation: mockAddActiveInvocation,
     addActiveInvocation: vi.fn(),
     removeActiveInvocation: mockRemoveActiveInvocation,
-    setCatStatus: mockSetCatStatus,
-    activeInvocations: {} as Record<string, { catId: string; mode: string }>,
+    setAgentStatus: mockSetAgentStatus,
+    activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
     getThreadState: mockGetThreadState,
   });
   const useChatStore = ((selector?: (state: ReturnType<typeof getState>) => unknown) =>
@@ -141,7 +141,7 @@ import { type SocketCallbacks, useSocket } from '../useSocket';
 const GUIDE_FLOW: OrchestrationFlow = {
   id: 'add-member',
   name: 'Add Member',
-  steps: [{ id: 'step-1', target: 'cats.add-member', tips: 'Add member', advance: 'click' }],
+  steps: [{ id: 'step-1', target: 'agents.add-member', tips: 'Add member', advance: 'click' }],
 };
 
 /**
@@ -189,14 +189,14 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     window.sessionStorage.clear();
     window.sessionStorage.removeItem(invocationDebugConstants.STORAGE_KEY);
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
     mockUserId = 'test-user';
     mockStoreCurrentThreadId = 'thread-B';
     mockThreadQueues.clear();
     mockAddMessageToThread.mockClear();
     mockAppendToThreadMessage.mockClear();
     mockAppendToolEventToThread.mockClear();
-    mockSetThreadCatInvocation.mockClear();
+    mockSetThreadAgentInvocation.mockClear();
     mockSetThreadMessageMetadata.mockClear();
     mockSetThreadMessageUsage.mockClear();
     mockSetThreadMessageStreaming.mockClear();
@@ -206,9 +206,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     mockSetQueuePaused.mockClear();
     mockSetQueueFull.mockClear();
     mockSetThreadIntentMode.mockClear();
-    mockSetThreadTargetCats.mockClear();
-    mockReplaceThreadTargetCats.mockClear();
-    mockUpdateThreadCatStatus.mockClear();
+    mockSetThreadTargetAgents.mockClear();
+    mockReplaceThreadTargetAgents.mockClear();
+    mockUpdateThreadAgentStatus.mockClear();
     mockClearThreadActiveInvocation.mockClear();
     mockAddActiveInvocation.mockClear();
     mockAddToast.mockClear();
@@ -226,7 +226,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     container.remove();
     window.sessionStorage.removeItem(invocationDebugConstants.STORAGE_KEY);
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
     useGuideStore.setState({ session: null, completionPersisted: false, completionFailed: false, pendingStart: null });
   });
 
@@ -247,7 +247,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-A',
         mode: 'execute',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
     });
 
@@ -255,7 +255,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     expect(onIntentMode).toHaveBeenCalledWith({
       threadId: 'thread-A',
       mode: 'execute',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
   });
 
@@ -276,7 +276,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-A',
         mode: 'execute',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
     });
 
@@ -287,7 +287,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     expect(mockSetThreadLoading).toHaveBeenCalledWith('thread-A', true);
     expect(mockSetThreadHasActiveInvocation).toHaveBeenCalledWith('thread-A', true);
     expect(mockSetThreadIntentMode).toHaveBeenCalledWith('thread-A', 'execute');
-    expect(mockSetThreadTargetCats).toHaveBeenCalledWith('thread-A', ['opus']);
+    expect(mockSetThreadTargetAgents).toHaveBeenCalledWith('thread-A', ['opus']);
   });
 
   it('guide_complete from active thread is reduced into guide store state', () => {
@@ -413,7 +413,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-A',
         mode: 'execute',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
     });
 
@@ -426,7 +426,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-B',
         mode: 'ideate',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
       });
     });
 
@@ -434,7 +434,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     expect(onIntentMode).toHaveBeenCalledWith({
       threadId: 'thread-B',
       mode: 'ideate',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
   });
 
@@ -452,7 +452,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         content: 'hello from thread A',
         timestamp: Date.now(),
@@ -484,7 +484,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B',
         content: 'from thread B during switch window',
         timestamp: Date.now(),
@@ -523,7 +523,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B',
         content: 'belongs to thread-B per store truth',
         timestamp: Date.now(),
@@ -559,7 +559,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-B',
         mode: 'execute',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
     });
 
@@ -582,7 +582,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('spawn_started', {
         threadId: 'thread-B',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         invocationId: 'inv-1',
       });
     });
@@ -605,7 +605,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B',
         toolName: 'TodoWrite',
         toolInput: { tasks: ['A', 'B'] },
@@ -619,7 +619,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     // useAgentMessages 内部判断 active vs background 并调 bg helpers (mockAddMessageToThread,
     // mockAppendToolEventToThread)。这里 onMessage 是 vi.fn() 不真跑——仅验 forward。
     expect(onMessage).toHaveBeenCalledTimes(1);
-    expect(onMessage.mock.calls[0]?.[0]).toMatchObject({ type: 'tool_use', threadId: 'thread-B', catId: 'opus' });
+    expect(onMessage.mock.calls[0]?.[0]).toMatchObject({ type: 'tool_use', threadId: 'thread-B', agentId: 'opus' });
   });
 
   it('queue_updated processing marks thread as active invocation (P1 regression)', () => {
@@ -652,7 +652,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: async () => ({
-        activeInvocations: [{ catId: 'gpt52', startedAt: 1234 }],
+        activeInvocations: [{ agentId: 'gpt52', startedAt: 1234 }],
       }),
     });
 
@@ -674,8 +674,8 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
 
     expect(mockApiFetch).toHaveBeenCalledWith('/api/threads/thread-B/queue');
     expect(mockClearThreadActiveInvocation).toHaveBeenCalledWith('thread-B');
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-B', ['gpt52']);
-    expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith('thread-B', 'gpt52', 'streaming');
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-B', ['gpt52']);
+    expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith('thread-B', 'gpt52', 'streaming');
     // F173 PR-C Task 10: reconcile uses thread-scoped writer; first arg is threadId.
     expect(mockAddActiveInvocation).toHaveBeenCalledWith(
       'thread-B',
@@ -689,12 +689,12 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('ignores stale queue-processing hydrate after current-thread done is followed by queue completion', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ catId: string; startedAt: number }> }) => void) | null =
+    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
       null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
-        new Promise<{ activeInvocations: Array<{ catId: string; startedAt: number }> }>((resolve) => {
+        new Promise<{ activeInvocations: Array<{ agentId: string; startedAt: number }> }>((resolve) => {
           resolveQueueJson = resolve;
         }),
     });
@@ -718,7 +718,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'done',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         threadId: 'thread-B',
         isFinal: true,
         timestamp: Date.now(),
@@ -734,7 +734,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     });
 
     await act(async () => {
-      resolveQueueJson?.({ activeInvocations: [{ catId: 'gpt52', startedAt: 1234 }] });
+      resolveQueueJson?.({ activeInvocations: [{ agentId: 'gpt52', startedAt: 1234 }] });
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -743,24 +743,24 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       expect.objectContaining({
         type: 'done',
         threadId: 'thread-B',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         isFinal: true,
       }),
     );
-    expect(mockReplaceThreadTargetCats).not.toHaveBeenCalled();
-    expect(mockUpdateThreadCatStatus).not.toHaveBeenCalled();
+    expect(mockReplaceThreadTargetAgents).not.toHaveBeenCalled();
+    expect(mockUpdateThreadAgentStatus).not.toHaveBeenCalled();
     expect(mockAddActiveInvocation).not.toHaveBeenCalled();
   });
 
-  it('keeps queue-processing hydrate alive when done is non-final and another cat may still be running', async () => {
+  it('keeps queue-processing hydrate alive when done is non-final and another agent may still be running', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ catId: string; startedAt: number }> }) => void) | null =
+    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
       null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
-        new Promise<{ activeInvocations: Array<{ catId: string; startedAt: number }> }>((resolve) => {
+        new Promise<{ activeInvocations: Array<{ agentId: string; startedAt: number }> }>((resolve) => {
           resolveQueueJson = resolve;
         }),
     });
@@ -784,7 +784,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'done',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         threadId: 'thread-B',
         isFinal: false,
         timestamp: Date.now(),
@@ -792,7 +792,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     });
 
     await act(async () => {
-      resolveQueueJson?.({ activeInvocations: [{ catId: 'codex', startedAt: 5678 }] });
+      resolveQueueJson?.({ activeInvocations: [{ agentId: 'codex', startedAt: 5678 }] });
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -801,12 +801,12 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       expect.objectContaining({
         type: 'done',
         threadId: 'thread-B',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         isFinal: false,
       }),
     );
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-B', ['codex']);
-    expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith('thread-B', 'codex', 'streaming');
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-B', ['codex']);
+    expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith('thread-B', 'codex', 'streaming');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith(
       'thread-B',
       'hydrated-thread-B-codex',
@@ -816,15 +816,15 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     );
   });
 
-  it('keeps queue-processing hydrate alive when a cat emits isFinal=true but queue still shows processing', async () => {
+  it('keeps queue-processing hydrate alive when a agent emits isFinal=true but queue still shows processing', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ catId: string; startedAt: number }> }) => void) | null =
+    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
       null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
-        new Promise<{ activeInvocations: Array<{ catId: string; startedAt: number }> }>((resolve) => {
+        new Promise<{ activeInvocations: Array<{ agentId: string; startedAt: number }> }>((resolve) => {
           resolveQueueJson = resolve;
         }),
     });
@@ -848,7 +848,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     act(() => {
       simulateServerEvent('agent_message', {
         type: 'done',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         threadId: 'thread-B',
         isFinal: true,
         timestamp: Date.now(),
@@ -856,7 +856,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     });
 
     await act(async () => {
-      resolveQueueJson?.({ activeInvocations: [{ catId: 'codex', startedAt: 6789 }] });
+      resolveQueueJson?.({ activeInvocations: [{ agentId: 'codex', startedAt: 6789 }] });
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -865,12 +865,12 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       expect.objectContaining({
         type: 'done',
         threadId: 'thread-B',
-        catId: 'gpt52',
+        agentId: 'gpt52',
         isFinal: true,
       }),
     );
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-B', ['codex']);
-    expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith('thread-B', 'codex', 'streaming');
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-B', ['codex']);
+    expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith('thread-B', 'codex', 'streaming');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith(
       'thread-B',
       'hydrated-thread-B-codex',
@@ -883,12 +883,12 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('keeps queue-processing hydrate alive when cleared only removes queued siblings in the background', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ catId: string; startedAt: number }> }) => void) | null =
+    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
       null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
-        new Promise<{ activeInvocations: Array<{ catId: string; startedAt: number }> }>((resolve) => {
+        new Promise<{ activeInvocations: Array<{ agentId: string; startedAt: number }> }>((resolve) => {
           resolveQueueJson = resolve;
         }),
     });
@@ -927,13 +927,13 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     });
 
     await act(async () => {
-      resolveQueueJson?.({ activeInvocations: [{ catId: 'gpt52', startedAt: 1234 }] });
+      resolveQueueJson?.({ activeInvocations: [{ agentId: 'gpt52', startedAt: 1234 }] });
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-B', ['gpt52']);
-    expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith('thread-B', 'gpt52', 'streaming');
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-B', ['gpt52']);
+    expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith('thread-B', 'gpt52', 'streaming');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith(
       'thread-B',
       'hydrated-thread-B-gpt52',
@@ -946,12 +946,12 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('invalidates completed-state hydrate before a stale processing fetch resolves', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ catId: string; startedAt: number }> }) => void) | null =
+    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
       null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
-        new Promise<{ activeInvocations: Array<{ catId: string; startedAt: number }> }>((resolve) => {
+        new Promise<{ activeInvocations: Array<{ agentId: string; startedAt: number }> }>((resolve) => {
           resolveQueueJson = resolve;
         }),
     });
@@ -980,13 +980,13 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     });
 
     await act(async () => {
-      resolveQueueJson?.({ activeInvocations: [{ catId: 'gpt52', startedAt: 1234 }] });
+      resolveQueueJson?.({ activeInvocations: [{ agentId: 'gpt52', startedAt: 1234 }] });
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    expect(mockReplaceThreadTargetCats).not.toHaveBeenCalled();
-    expect(mockUpdateThreadCatStatus).not.toHaveBeenCalled();
+    expect(mockReplaceThreadTargetAgents).not.toHaveBeenCalled();
+    expect(mockUpdateThreadAgentStatus).not.toHaveBeenCalled();
     expect(mockAddActiveInvocation).not.toHaveBeenCalled();
   });
 
@@ -997,7 +997,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       root.render(React.createElement(HookWrapper, { callbacks, threadId: 'thread-B' }));
     });
 
-    expect((window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug).toBeUndefined();
+    expect((window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug).toBeUndefined();
   });
 
   it('debug disabled: queue_updated does not read thread snapshot metadata', () => {
@@ -1047,7 +1047,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       root.render(React.createElement(HookWrapper, { callbacks, threadId: 'thread-B' }));
     });
 
-    const debugApi = (window as typeof window & { __catCafeDebug?: WindowDebugApi }).__catCafeDebug;
+    const debugApi = (window as typeof window & { __agentStudioDebug?: WindowDebugApi }).__agentStudioDebug;
     expect(debugApi).toBeDefined();
 
     expect(() => {
@@ -1076,7 +1076,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       root.render(React.createElement(HookWrapper, { callbacks, threadId: 'thread-B' }));
     });
 
-    const debugApi = (window as typeof window & { __catCafeDebug?: WindowDebugApi }).__catCafeDebug;
+    const debugApi = (window as typeof window & { __agentStudioDebug?: WindowDebugApi }).__agentStudioDebug;
     expect(debugApi).toBeDefined();
 
     act(() => {
@@ -1160,7 +1160,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
       simulateServerEvent('intent_mode', {
         threadId: 'thread-A',
         mode: 'execute',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
     });
 
@@ -1170,7 +1170,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
 
   it('rejoins persisted thread rooms on connect after refresh', () => {
     window.sessionStorage.setItem(
-      'cat-cafe:ws:joined-rooms:v1:test-user',
+      'agent-studio:ws:joined-rooms:v1:test-user',
       JSON.stringify(['thread:thread-A', 'thread:thread-B']),
     );
 
@@ -1192,11 +1192,11 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     expect(new Set(joinedRooms)).toEqual(new Set(['thread:thread-A', 'thread:thread-B']));
   });
 
-  // thread_summary tests removed (clowder-ai#343): listener and callback no longer exist.
+  // thread_summary tests removed (baiyuxi-agent-studio#343): listener and callback no longer exist.
 
   it('does not restore rooms persisted by another user id', () => {
-    window.sessionStorage.setItem('cat-cafe:ws:joined-rooms:v1:alice', JSON.stringify(['thread:alice-secret']));
-    window.sessionStorage.setItem('cat-cafe:ws:joined-rooms:v1:bob', JSON.stringify(['thread:bob-work']));
+    window.sessionStorage.setItem('agent-studio:ws:joined-rooms:v1:alice', JSON.stringify(['thread:alice-secret']));
+    window.sessionStorage.setItem('agent-studio:ws:joined-rooms:v1:bob', JSON.stringify(['thread:bob-work']));
     mockUserId = 'bob';
 
     const callbacks: SocketCallbacks = { onMessage: vi.fn() };

@@ -152,7 +152,7 @@ describe('World API Routes', () => {
         url: '/api/worlds/w1/actions',
         payload: {
           sceneId: 's1',
-          actorCatId: 'opus',
+          actorAgentId: 'opus',
           mode: 'build',
           actions: [{ type: 'narrate', content: '夜幕降临' }],
           idempotencyKey: 'k1',
@@ -189,7 +189,7 @@ describe('World API Routes', () => {
         url: '/api/worlds/w1/actions',
         payload: {
           sceneId: 'nonexistent',
-          actorCatId: 'opus',
+          actorAgentId: 'opus',
           mode: 'build',
           actions: [{ type: 'narrate', content: 'test' }],
           idempotencyKey: 'k-bad-scene',
@@ -216,7 +216,7 @@ describe('World API Routes', () => {
         url: '/api/worlds/w1/actions',
         payload: {
           sceneId: 's1',
-          actorCatId: 'opus',
+          actorAgentId: 'opus',
           mode: 'build',
           actions: [{ type: 'narrate', content: '夜幕降临' }],
           idempotencyKey: 'k1',
@@ -331,7 +331,7 @@ describe('World API Routes', () => {
         url: '/api/worlds/w1/actions',
         payload: {
           sceneId: 's1',
-          actorCatId: 'opus',
+          actorAgentId: 'opus',
           mode: 'build',
           actions: [{ type: 'narrate', content: 'hijack' }],
           idempotencyKey: 'k-attack',
@@ -386,7 +386,7 @@ describe('World API Routes', () => {
         url: '/api/worlds/w1/actions',
         payload: {
           sceneId: 's1',
-          actorCatId: 'opus',
+          actorAgentId: 'opus',
           mode: 'build',
           actions: [{ type: 'narrate', content: 'test' }],
           idempotencyKey: 'k1',

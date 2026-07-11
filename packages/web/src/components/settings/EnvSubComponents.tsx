@@ -187,23 +187,23 @@ function PathAction({
 function buildConfigFiles(projectRoot: string) {
   return [
     {
-      name: 'cat-template.json',
-      path: `${projectRoot}/cat-template.json`,
-      desc: '猫猫模板（只读 seed）',
+      name: 'agent-template.json',
+      path: `${projectRoot}/agent-template.json`,
+      desc: 'Agent模板（只读 seed）',
       isDir: false,
     },
     {
-      name: '.cat-cafe/cat-catalog.json',
-      path: `${projectRoot}/.cat-cafe/cat-catalog.json`,
+      name: '.agent-studio/agent-catalog.json',
+      path: `${projectRoot}/.agent-studio/agent-catalog.json`,
       desc: '运行时成员真相源',
       isDir: false,
     },
     { name: '.env', path: `${projectRoot}/.env`, desc: '可编辑环境变量真相源（不含认证凭证）', isDir: false },
     { name: '.env.local', path: `${projectRoot}/.env.local`, desc: '本地环境变量覆盖', isDir: false },
     { name: 'start-dev.sh', path: `${projectRoot}/scripts/start-dev.sh`, desc: '开发启动脚本', isDir: false },
-    { name: 'CLAUDE.md', path: `${projectRoot}/CLAUDE.md`, desc: '布偶猫项目指引', isDir: false },
-    { name: 'AGENTS.md', path: `${projectRoot}/AGENTS.md`, desc: '缅因猫项目指引', isDir: false },
-    { name: 'GEMINI.md', path: `${projectRoot}/GEMINI.md`, desc: '暹罗猫项目指引', isDir: false },
+    { name: 'CLAUDE.md', path: `${projectRoot}/CLAUDE.md`, desc: 'Ethan（任务主控与实现）项目指引', isDir: false },
+    { name: 'AGENTS.md', path: `${projectRoot}/AGENTS.md`, desc: 'Owen（验证与审查）项目指引', isDir: false },
+    { name: 'GEMINI.md', path: `${projectRoot}/GEMINI.md`, desc: 'Andy（界面与视觉）项目指引', isDir: false },
   ];
 }
 

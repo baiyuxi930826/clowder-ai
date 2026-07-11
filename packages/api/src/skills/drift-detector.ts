@@ -3,7 +3,7 @@
  *
  * Three data layers, each compared only to its adjacent:
  *
- *   cat-cafe-skills/ source
+ *   agent-studio-skills/ source
  *           ↕ checkGlobal (registration: source ↔ global config)
  *   Global capabilities.json
  *           ↕ checkProject (config sync: global ↔ project config)
@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { lstat, readdir, readlink, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import { pathsEqual } from '../utils/project-path.js';
 import { buildSkillMountTargets, isManagedDirectoryLevelSkillsSymlink } from '../utils/skill-mount.js';
 import {
@@ -155,7 +155,7 @@ function buildSkillIssues(scenarios: {
 }
 
 export interface CheckGlobalOpts {
-  /** Skills registered in global capabilities.json (cat-cafe managed). */
+  /** Skills registered in global capabilities.json (agent-studio managed). */
   globalConfigSkills: ReadonlySet<string>;
   disabledSkills: Iterable<string>;
   skillMountPaths: SkillMountPathInput;
@@ -332,11 +332,20 @@ async function checkMountDrift(
   const invalidDirMounts = new Map<string, string | undefined>();
   for (const target of mountTargets) {
     try {
-      if (await isManagedDirectoryLevelSkillsSymlink(target.dir, skillsSource, platformName)) {
-        legacyDirMounts.add(target.key);
+      const stat = await lstat(target.dir);
+      if (stat.isSymbolicLink()) {
+        if (await isManagedDirectoryLevelSkillsSymlink(target.dir, skillsSource, platformName)) {
+          legacyDirMounts.add(target.key);
+        } else {
+          invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+        }
+      } else if (!stat.isDirectory()) {
+        invalidDirMounts.set(target.key, undefined);
       }
-    } catch {
-      invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+      }
     }
   }
   if (legacyDirMounts.size > 0) {
@@ -362,8 +371,12 @@ async function checkMountDrift(
       for (const target of mountTargets.filter((t) => skillAllowsMountPoint(policy, skillName, t.mountPointId))) {
         if (legacyDirMounts.has(target.key)) continue;
         if (invalidDirMounts.has(target.key)) {
-          const c: DriftConflict = { skill: skillName, kind: 'other-symlink', mountPointId: target.mountPointId };
           const pt = invalidDirMounts.get(target.key);
+          const c: DriftConflict = {
+            skill: skillName,
+            kind: pt ? 'other-symlink' : 'file',
+            mountPointId: target.mountPointId,
+          };
           if (pt) c.pointsTo = pt;
           skillConflicts.push(c);
           continue;

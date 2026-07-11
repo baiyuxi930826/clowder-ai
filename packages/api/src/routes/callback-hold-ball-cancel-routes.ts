@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import type { DynamicTaskStore } from '../infrastructure/scheduler/DynamicTaskStore.js';
 import type { TaskRunnerV2 } from '../infrastructure/scheduler/TaskRunnerV2.js';
@@ -14,7 +14,7 @@ const log = createModuleLogger('routes/callback-hold-ball-cancel');
 const holdBallFeedbackSchema = z.object({
   threadId: z.string().min(1).max(100),
   taskId: z.string().min(1).max(200).optional(),
-  catId: z.string().min(1).max(100).optional(),
+  agentId: z.string().min(1).max(100).optional(),
 });
 
 export interface HoldBallCancelRouteDeps {
@@ -27,7 +27,7 @@ export interface HoldBallCancelRouteDeps {
     taskId: string;
     threadId: string;
     userId: string;
-    catId: string;
+    agentId: string;
   }) => void | Promise<void>;
 }
 
@@ -71,12 +71,12 @@ export function registerHoldBallCancelRoutes(app: FastifyInstance, deps: HoldBal
       }
 
       executeHoldCancel(task, { dynamicTaskStore, taskRunner });
-      const catId = task.createdBy?.replace('hold-ball:', '') ?? 'unknown';
-      log.info({ taskId, threadId, catId, userId }, 'F167 Phase J: hold_ball cancelled by user');
+      const agentId = task.createdBy?.replace('hold-ball:', '') ?? 'unknown';
+      log.info({ taskId, threadId, agentId, userId }, 'F167 Phase J: hold_ball cancelled by user');
 
       if (withFeedback && threadId && deps.onHoldBallCancelFeedback) {
         try {
-          await deps.onHoldBallCancelFeedback({ taskId, threadId, userId, catId });
+          await deps.onHoldBallCancelFeedback({ taskId, threadId, userId, agentId });
         } catch (err) {
           log.warn({ taskId, threadId, err }, 'F222 UX-3: failed to trigger hold_ball cancel feedback');
         }
@@ -84,10 +84,10 @@ export function registerHoldBallCancelRoutes(app: FastifyInstance, deps: HoldBal
 
       if (threadId) {
         try {
-          const cancelMessage = `🏓 ${catId} 持球已取消`;
+          const cancelMessage = `🏓 ${agentId} 持球已取消`;
           const stored = await messageStore.append({
             userId: 'system',
-            catId: null,
+            agentId: null,
             content: cancelMessage,
             mentions: [],
             timestamp: Date.now(),
@@ -126,7 +126,7 @@ export function registerHoldBallCancelRoutes(app: FastifyInstance, deps: HoldBal
       return { error: 'Invalid request body', details: parsed.error.issues };
     }
 
-    const { threadId, taskId, catId } = parsed.data;
+    const { threadId, taskId, agentId } = parsed.data;
     if (!(await authorizeThreadAccess(deps, userId, threadId, reply))) {
       return { error: 'Not authorized to report hold feedback in this thread' };
     }
@@ -140,7 +140,7 @@ export function registerHoldBallCancelRoutes(app: FastifyInstance, deps: HoldBal
       taskId: taskId ?? 'hold-ball-stale',
       threadId,
       userId,
-      catId: catId ?? 'unknown',
+      agentId: agentId ?? 'unknown',
     });
 
     return { status: 'ok', feedback: true };

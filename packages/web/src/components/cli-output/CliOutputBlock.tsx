@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
-import { UNKNOWN_CAT_COLOR } from '@/lib/color-defaults';
+import { UNKNOWN_AGENT_COLOR } from '@/lib/color-defaults';
 import type { CliEvent, CliStatus } from '@/stores/chat-types';
 import typographyTokens from '@/styles/typography-tokens.json';
 
@@ -27,7 +27,7 @@ function lighten(hex: string, ratio: number): string {
   return `rgb(${lr}, ${lg}, ${lb})`;
 }
 
-/* ── Divider stays neutral; surface colors are now breed-tinted (see buildSurface) ── */
+/* ── Divider stays neutral; surface colors are now role-tinted (see buildSurface) ── */
 const DIVIDER = 'var(--console-border-strong)';
 
 /* ── Inline SVG icons (Lucide-style, from Pencil design) ── */
@@ -60,7 +60,7 @@ function WrenchIcon({ color }: { color?: string }) {
       height="11"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color || 'var(--cat-msg-inset-text)'}
+      stroke={color || 'var(--agent-msg-inset-text)'}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -109,7 +109,7 @@ function LoaderIcon({ color }: { color?: string }) {
   );
 }
 
-function PawPrint() {
+function SharedContextIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -117,16 +117,16 @@ function PawPrint() {
       height="12"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="var(--console-cli-paw-fg)"
+      stroke="var(--console-cli-status-fg)"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="flex-shrink-0"
     >
-      <circle cx="11" cy="4" r="2" />
-      <circle cx="18" cy="8" r="2" />
-      <circle cx="20" cy="16" r="2" />
-      <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
+      <circle cx="6" cy="12" r="2" />
+      <circle cx="18" cy="7" r="2" />
+      <circle cx="18" cy="17" r="2" />
+      <path d="M8 12h3.2L16 8M11.2 12 16 16" />
     </svg>
   );
 }
@@ -209,7 +209,7 @@ function ToolRow({
 }) {
   const [rowExpanded, setRowExpanded] = useState(false);
   const hasResult = event.detail != null;
-  // Design: active = breed bg 20% + left border 2px + lighter text
+  // Design: active = role bg 20% + left border 2px + lighter text
   const accentLight = lighten(accent, 0.6); // ~#C084FC equivalent
   const accentVeryLight = lighten(accent, 0.9); // ~#F5F3FF equivalent
 
@@ -233,13 +233,13 @@ function ToolRow({
         {/* Status icon */}
         {isActive ? <LoaderIcon color={accentLight} /> : hasResult ? <CheckIcon /> : null}
         {/* Wrench icon — design: #E2E8F0 normal, #F5F3FF active */}
-        <WrenchIcon color={isActive ? accentVeryLight : 'var(--cat-msg-inset-text)'} />
+        <WrenchIcon color={isActive ? accentVeryLight : 'var(--agent-msg-inset-text)'} />
         {/* Tool label (full) */}
-        <span className="truncate" style={{ color: isActive ? accentVeryLight : 'var(--cat-msg-inset-text)' }}>
+        <span className="truncate" style={{ color: isActive ? accentVeryLight : 'var(--agent-msg-inset-text)' }}>
           <span className="font-medium">{event.label?.split(' ')[0]}</span>
           {event.label?.includes(' ') && (
             <span
-              style={{ color: isActive ? accentLight : 'var(--cat-msg-inset-text)' }}
+              style={{ color: isActive ? accentLight : 'var(--agent-msg-inset-text)' }}
             >{` ${event.label.split(' ').slice(1).join(' ')}`}</span>
           )}
         </span>
@@ -247,7 +247,10 @@ function ToolRow({
       {/* Detail — hidden by default, shown on click */}
       {hasResult && !rowExpanded && <ChevronIcon expanded={false} />}
       {rowExpanded && hasResult && event.detail && (
-        <div className="w-full mt-1 pl-7 whitespace-pre-wrap text-micro" style={{ color: 'var(--cat-msg-inset-text)' }}>
+        <div
+          className="w-full mt-1 pl-7 whitespace-pre-wrap text-micro"
+          style={{ color: 'var(--agent-msg-inset-text)' }}
+        >
           {event.detail}
         </div>
       )}
@@ -299,7 +302,7 @@ function ToolsSection({
         type="button"
         data-testid="tools-section-toggle"
         className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-mono rounded transition-colors"
-        style={{ color: 'var(--cat-msg-inset-text)' }}
+        style={{ color: 'var(--agent-msg-inset-text)' }}
         onClick={() => {
           toolsUserInteracted.current = true;
           setToolsExpanded((v) => !v);
@@ -336,7 +339,7 @@ interface CliOutputBlockProps {
   status: CliStatus;
   thinkingMode?: 'debug' | 'play';
   defaultExpanded?: boolean;
-  breedColor?: string;
+  accentColor?: string;
 }
 
 export function CliOutputBlock({
@@ -344,7 +347,7 @@ export function CliOutputBlock({
   status,
   thinkingMode,
   defaultExpanded = false,
-  breedColor,
+  accentColor,
 }: CliOutputBlockProps) {
   const isExport =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('export') === 'true';
@@ -382,7 +385,7 @@ export function CliOutputBlock({
       return;
     }
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
     }
   }, [expanded]);
 
@@ -393,7 +396,7 @@ export function CliOutputBlock({
   const toolResults = events.filter((e) => e.kind === 'tool_result');
   const textEvents = events.filter((e) => e.kind === 'text');
   const lastToolId = status === 'streaming' ? [...events].reverse().find((e) => e.kind === 'tool_use')?.id : undefined;
-  const accent = breedColor || UNKNOWN_CAT_COLOR.primary;
+  const accent = accentColor || UNKNOWN_AGENT_COLOR.primary;
 
   const handleToggle = () => {
     userInteracted.current = true;
@@ -401,13 +404,13 @@ export function CliOutputBlock({
   };
 
   return (
-    <div className="mt-2 mb-1 overflow-hidden" style={{ backgroundColor: 'var(--cat-msg-inset)', borderRadius: 10 }}>
-      {/* Header — design: chevron(accent) + summary(slate-400) + paw chip */}
+    <div className="mt-2 mb-1 overflow-hidden" style={{ backgroundColor: 'var(--agent-msg-inset)', borderRadius: 10 }}>
+      {/* Header — design: chevron(accent) + summary(slate-400) + status chip */}
       <button
         type="button"
         onClick={handleToggle}
         className="w-full flex items-center gap-2 text-xs font-mono transition-colors"
-        style={{ padding: '8px 12px', color: 'var(--cat-msg-inset-text)', backgroundColor: 'var(--cat-msg-inset)' }}
+        style={{ padding: '8px 12px', color: 'var(--agent-msg-inset-text)', backgroundColor: 'var(--agent-msg-inset)' }}
       >
         <span style={{ color: accent }}>
           <ChevronIcon expanded={expanded} />
@@ -415,11 +418,11 @@ export function CliOutputBlock({
         <span className="font-medium min-w-0 truncate text-left">{summary}</span>
         <span
           className="ml-auto flex items-center gap-1 flex-shrink-0"
-          style={{ color: 'var(--cat-msg-inset-text)', fontSize: typographyTokens.fontSizePx.micro }}
+          style={{ color: 'var(--agent-msg-inset-text)', fontSize: typographyTokens.fontSizePx.micro }}
         >
           {thinkingMode === 'debug' ? (
             <>
-              <PawPrint />
+              <SharedContextIcon />
               <span>shared</span>
             </>
           ) : (
@@ -430,7 +433,7 @@ export function CliOutputBlock({
 
       {/* Expanded body */}
       {expanded && (
-        <div data-testid="cli-output-body" style={{ backgroundColor: 'var(--cat-msg-inset)' }}>
+        <div data-testid="cli-output-body" style={{ backgroundColor: 'var(--agent-msg-inset)' }}>
           <div style={{ height: 1, backgroundColor: DIVIDER }} />
           {toolUses.length > 0 && (
             <ToolsSection
@@ -454,7 +457,7 @@ export function CliOutputBlock({
                       padding: '8px 12px 4px 12px',
                       fontFamily: 'JetBrains Mono, monospace',
                       fontSize: typographyTokens.fontSizePx.micro,
-                      color: 'var(--cat-msg-inset-text)',
+                      color: 'var(--agent-msg-inset-text)',
                     }}
                   >
                     ─── stdout ───
@@ -465,7 +468,7 @@ export function CliOutputBlock({
                 style={{ padding: '8px 12px 10px 12px' }}
                 className="font-mono text-xs leading-relaxed cli-output-md"
               >
-                <span style={{ color: 'var(--cat-msg-inset-text)' }}>
+                <span style={{ color: 'var(--agent-msg-inset-text)' }}>
                   <MarkdownContent content={textEvents.map((e) => e.content).join('\n')} />
                 </span>
               </div>

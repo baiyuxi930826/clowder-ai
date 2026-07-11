@@ -2,18 +2,18 @@
  * F108 Phase B: Whisper/targeted messages use slot-level delivery mode.
  *
  * Core behavior:
- * - Whisper to idle cat → immediate (side-dispatch), even if another cat is busy
- * - Whisper to busy cat → queue (same as before)
+ * - Whisper to idle agent → immediate (side-dispatch), even if another agent is busy
+ * - Whisper to busy agent → queue (same as before)
  * - Broadcast (no whisper) → thread-level check (any busy → queue)
  */
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 
 function buildDeps(overrides = {}) {
   const invocationQueue = new InvocationQueue();
@@ -31,11 +31,11 @@ function buildDeps(overrides = {}) {
     },
     router: {
       resolveTargetsAndIntent: mock.fn(async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute' },
       })),
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
@@ -50,17 +50,17 @@ function buildDeps(overrides = {}) {
       complete: mock.fn(),
       completeAll: mock.fn(),
       // Slot-aware has(): thread-level returns true (opus busy), slot-level varies
-      has: mock.fn((threadId, catId) => {
-        if (catId === 'opus') return true; // opus is busy
-        if (catId === 'codex') return false; // codex is idle
-        // No catId → thread-level: true (something is busy)
-        return !catId ? true : false;
+      has: mock.fn((threadId, agentId) => {
+        if (agentId === 'opus') return true; // opus is busy
+        if (agentId === 'codex') return false; // codex is idle
+        // No agentId → thread-level: true (something is busy)
+        return !agentId ? true : false;
       }),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       cancelAll: mock.fn(() => ['opus']),
       cancelInvocation: mock.fn(() => ['opus']),
       isDeleting: mock.fn(() => false),
-      getActiveSlots: mock.fn(() => [{ catId: 'opus', startedAt: Date.now() }]),
+      getActiveSlots: mock.fn(() => [{ agentId: 'opus', startedAt: Date.now() }]),
     },
     invocationRecordStore: {
       create: mock.fn(async () => ({
@@ -98,19 +98,19 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     if (app) await app.close();
   });
 
-  it('whisper to idle cat (codex) → immediate dispatch, not queued', async () => {
+  it('whisper to idle agent (codex) → immediate dispatch, not queued', async () => {
     // opus is busy, codex is idle. Whisper targets codex.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: { intent: 'execute' },
     }));
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
-        content: '缅因猫你反思一下',
+        content: 'Code Reviewer你反思一下',
         threadId: 'thread-1',
         visibility: 'whisper',
         whisperTo: ['codex'],
@@ -120,7 +120,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
 
     assert.equal(res.statusCode, 200, `Expected 200 (immediate), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.status, 'processing', 'whisper to idle cat should be immediate, not queued');
+    assert.equal(body.status, 'processing', 'whisper to idle agent should be immediate, not queued');
 
     // Should have created InvocationRecord (immediate path)
     assert.ok(
@@ -129,22 +129,22 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     );
 
     // Queue should be empty
-    assert.equal(deps.invocationQueue.list('thread-1', 'user-1').length, 0, 'whisper to idle cat should not enqueue');
+    assert.equal(deps.invocationQueue.list('thread-1', 'user-1').length, 0, 'whisper to idle agent should not enqueue');
   });
 
-  it('whisper to busy cat (opus) → queued', async () => {
+  it('whisper to busy agent (opus) → queued', async () => {
     // opus is busy. Whisper targets opus.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute' },
     }));
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
-        content: '布偶猫这个 bug 先放一放',
+        content: 'Lead Architect这个 bug 先放一放',
         threadId: 'thread-1',
         visibility: 'whisper',
         whisperTo: ['opus'],
@@ -153,15 +153,15 @@ describe('F108B: whisper slot-aware delivery mode', () => {
 
     assert.equal(res.statusCode, 202, `Expected 202 (queued), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.status, 'queued', 'whisper to busy cat should queue');
+    assert.equal(body.status, 'queued', 'whisper to busy agent should queue');
   });
 
-  it('broadcast (no whisper) with active cat → still queued (thread-level)', async () => {
+  it('broadcast (no whisper) with active agent → still queued (thread-level)', async () => {
     // opus is busy. No whisper → broadcast. Should queue.
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '大家注意',
         threadId: 'thread-1',
@@ -171,14 +171,14 @@ describe('F108B: whisper slot-aware delivery mode', () => {
 
     assert.equal(res.statusCode, 202, `Expected 202 (queued), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.status, 'queued', 'broadcast with active cat should queue');
+    assert.equal(body.status, 'queued', 'broadcast with active agent should queue');
   });
 
-  it('AC-B4: broadcast @mention to idle cat → immediate (slot-level check)', async () => {
+  it('AC-B4: broadcast @mention to idle agent → immediate (slot-level check)', async () => {
     // opus is busy, codex is idle. Message @mentions codex explicitly.
     // resolveTargetsAndIntent returns hasMentions: true because @codex was parsed.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: { intent: 'execute' },
       hasMentions: true,
     }));
@@ -186,7 +186,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '@codex 帮我看看这个函数',
         threadId: 'thread-1',
@@ -196,14 +196,14 @@ describe('F108B: whisper slot-aware delivery mode', () => {
 
     assert.equal(res.statusCode, 200, `Expected 200 (immediate), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.status, 'processing', '@mention to idle cat should dispatch immediately');
-    assert.equal(deps.invocationQueue.list('thread-1', 'user-1').length, 0, '@mention to idle cat should not enqueue');
+    assert.equal(body.status, 'processing', '@mention to idle agent should dispatch immediately');
+    assert.equal(deps.invocationQueue.list('thread-1', 'user-1').length, 0, '@mention to idle agent should not enqueue');
   });
 
-  it('AC-B4: broadcast @mention to busy cat → queued', async () => {
+  it('AC-B4: broadcast @mention to busy agent → queued', async () => {
     // opus is busy. Message @mentions opus explicitly.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute' },
       hasMentions: true,
     }));
@@ -211,7 +211,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '@opus 停一下',
         threadId: 'thread-1',
@@ -220,14 +220,14 @@ describe('F108B: whisper slot-aware delivery mode', () => {
 
     assert.equal(res.statusCode, 202, `Expected 202 (queued), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.status, 'queued', '@mention to busy cat should queue');
+    assert.equal(body.status, 'queued', '@mention to busy agent should queue');
   });
 
   it('AC-B4: broadcast without @mention (fallback routing) → thread-level queue', async () => {
     // opus is busy. No @mention → fallback routing resolves to opus.
     // hasMentions: false → thread-level check → queued.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute' },
       hasMentions: false,
     }));
@@ -235,7 +235,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '帮我看看这个函数',
         threadId: 'thread-1',
@@ -248,10 +248,10 @@ describe('F108B: whisper slot-aware delivery mode', () => {
   });
 
   it('P1: multi @mention with mixed busy/idle → queued (any busy = queue)', async () => {
-    // @codex(idle) + @opus(busy). hasMentions: true, targetCats: ['codex', 'opus'].
+    // @codex(idle) + @opus(busy). hasMentions: true, targetAgents: ['codex', 'opus'].
     // Even though codex is idle, opus is busy → entire message should queue.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['codex', 'opus'],
+      targetAgents: ['codex', 'opus'],
       intent: { intent: 'execute' },
       hasMentions: true,
     }));
@@ -259,7 +259,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '@codex @opus 帮我看看',
         threadId: 'thread-1',
@@ -274,7 +274,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
   it('P1: multi @mention with reversed order (busy first) → queued', async () => {
     // @opus(busy) + @codex(idle). Order reversed — should still queue.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: { intent: 'execute' },
       hasMentions: true,
     }));
@@ -282,7 +282,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '@opus @codex 帮我看看',
         threadId: 'thread-1',
@@ -297,7 +297,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
   it('P1: multi @mention all idle → immediate', async () => {
     // @codex(idle) + @gemini(idle). Both idle → immediate.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['codex', 'gemini'],
+      targetAgents: ['codex', 'gemini'],
       intent: { intent: 'execute' },
       hasMentions: true,
     }));
@@ -305,7 +305,7 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
         content: '@codex @gemini 帮我看看',
         threadId: 'thread-1',
@@ -320,16 +320,16 @@ describe('F108B: whisper slot-aware delivery mode', () => {
   it('explicit deliveryMode=force on whisper → cancels target slot and executes', async () => {
     // opus is busy. Whisper to opus with force → should cancel and execute immediately.
     deps.router.resolveTargetsAndIntent.mock.mockImplementation(async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute' },
     }));
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: {
-        content: '布偶猫停下来',
+        content: 'Lead Architect停下来',
         threadId: 'thread-1',
         visibility: 'whisper',
         whisperTo: ['opus'],

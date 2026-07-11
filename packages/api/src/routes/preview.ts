@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
-import { AuditEventTypes, type EventAuditLog, getEventAuditLog } from '../domains/cats/services/index.js';
+import { AuditEventTypes, type EventAuditLog, getEventAuditLog } from '../domains/agents/services/index.js';
 import type { PortDiscoveryService } from '../domains/preview/port-discovery.js';
 import { validatePort } from '../domains/preview/port-validator.js';
 import { getDefaultUploadDir } from '../utils/upload-paths.js';
@@ -45,20 +45,20 @@ export const previewRoutes: FastifyPluginAsync<PreviewRouteOpts> = async (app, o
   });
 
   // P1-3: Consolidated audit endpoints for preview lifecycle
-  app.post<{ Body: { port: number; host?: string; threadId?: string; catId?: string } }>(
+  app.post<{ Body: { port: number; host?: string; threadId?: string; agentId?: string } }>(
     '/api/preview/open',
     async (req) => {
       if (!gatewayAvailable) {
         return { allowed: false, reason: 'Preview gateway unavailable' };
       }
-      const { port, host, threadId, catId } = req.body;
+      const { port, host, threadId, agentId } = req.body;
       const result = validatePort(port, { host, gatewaySelfPort: gatewayPort, runtimePorts });
       if (result.allowed) {
         auditLog
           .append({
             type: AuditEventTypes.BROWSER_PREVIEW_OPEN,
             threadId,
-            data: { port, host: host ?? 'localhost', gatewayPort, catId },
+            data: { port, host: host ?? 'localhost', gatewayPort, agentId },
           })
           .catch(() => {});
       }
@@ -69,41 +69,41 @@ export const previewRoutes: FastifyPluginAsync<PreviewRouteOpts> = async (app, o
     },
   );
 
-  app.post<{ Body: { port: number; threadId?: string; catId?: string } }>('/api/preview/close', async (req) => {
-    const { port, threadId, catId } = req.body;
+  app.post<{ Body: { port: number; threadId?: string; agentId?: string } }>('/api/preview/close', async (req) => {
+    const { port, threadId, agentId } = req.body;
     auditLog
       .append({
         type: AuditEventTypes.BROWSER_PREVIEW_CLOSE,
         threadId,
-        data: { port, catId },
+        data: { port, agentId },
       })
       .catch(() => {});
     return { ok: true };
   });
 
-  app.post<{ Body: { port: number; url: string; threadId?: string; catId?: string } }>(
+  app.post<{ Body: { port: number; url: string; threadId?: string; agentId?: string } }>(
     '/api/preview/navigate',
     async (req) => {
-      const { port, url, threadId, catId } = req.body;
+      const { port, url, threadId, agentId } = req.body;
       auditLog
         .append({
           type: AuditEventTypes.BROWSER_PREVIEW_NAVIGATE,
           threadId,
-          data: { port, url, catId },
+          data: { port, url, agentId },
         })
         .catch(() => {});
       return { ok: true };
     },
   );
 
-  // F120 Phase C: Cat-initiated auto-open — skips toast, directly opens browser panel
-  app.post<{ Body: { port: number; path?: string; threadId?: string; worktreeId?: string; catId?: string } }>(
+  // F120 Phase C: Agent-initiated auto-open — skips toast, directly opens browser panel
+  app.post<{ Body: { port: number; path?: string; threadId?: string; worktreeId?: string; agentId?: string } }>(
     '/api/preview/auto-open',
     async (req) => {
       if (!gatewayAvailable) {
         return { allowed: false, reason: 'Preview gateway unavailable' };
       }
-      const { port, path, threadId, worktreeId, catId } = req.body;
+      const { port, path, threadId, worktreeId, agentId } = req.body;
       const result = validatePort(port, { host: 'localhost', gatewaySelfPort: gatewayPort, runtimePorts });
       if (!result.allowed) {
         return result;
@@ -123,7 +123,7 @@ export const previewRoutes: FastifyPluginAsync<PreviewRouteOpts> = async (app, o
         .append({
           type: AuditEventTypes.BROWSER_PREVIEW_OPEN,
           threadId,
-          data: { port, host: 'localhost', gatewayPort, autoOpen: true, worktreeId, catId },
+          data: { port, host: 'localhost', gatewayPort, autoOpen: true, worktreeId, agentId },
         })
         .catch(() => {});
       return { allowed: true, port, path };

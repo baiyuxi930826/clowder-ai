@@ -69,7 +69,7 @@ export function MermaidDiagram({ source }: { source: string }) {
   return (
     <div
       data-testid="mermaid-diagram"
-      className="my-3 overflow-x-auto rounded-md border border-cafe bg-cafe-white p-3 text-cafe-primary"
+      className="my-3 overflow-x-auto rounded-md border border-studio bg-studio-white p-3 text-studio-primary"
     >
       {renderState.status === 'ready' ? (
         <div
@@ -79,12 +79,12 @@ export function MermaidDiagram({ source }: { source: string }) {
         />
       ) : null}
       {renderState.status === 'loading' ? (
-        <div className="text-xs text-cafe-muted">正在渲染 Mermaid 图表...</div>
+        <div className="text-xs text-studio-muted">正在渲染 Mermaid 图表...</div>
       ) : null}
       {renderState.status === 'error' ? (
         <div className="space-y-2">
           <div className="text-xs font-medium text-conn-red-text">Mermaid 图表渲染失败：{renderState.error}</div>
-          <pre className="overflow-x-auto rounded bg-cafe-surface-sunken p-3 text-xs leading-5 text-cafe-secondary">
+          <pre className="overflow-x-auto rounded bg-studio-surface-sunken p-3 text-xs leading-5 text-studio-secondary">
             {normalizedSource}
           </pre>
         </div>

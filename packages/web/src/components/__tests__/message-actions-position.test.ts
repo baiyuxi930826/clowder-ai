@@ -86,7 +86,7 @@ describe('MessageActions position', () => {
           message: {
             id: 'msg-assistant-1',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: 'hello',
             timestamp: Date.now(),
           },

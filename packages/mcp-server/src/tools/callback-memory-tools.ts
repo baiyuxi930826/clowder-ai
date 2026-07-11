@@ -11,7 +11,7 @@ export const callbackEvidenceSearchInputSchema = {
   query: z.string().trim().min(1).describe('Evidence query string'),
   limit: z.number().int().min(1).max(20).optional().describe('Maximum number of results (default: 5)'),
   budget: z.enum(['low', 'mid', 'high']).optional().describe('Recall budget profile'),
-  tags: z.string().optional().describe('Comma-separated tags (example: project:cat-cafe,kind:decision)'),
+  tags: z.string().optional().describe('Comma-separated tags (example: project:agent-studio,kind:decision)'),
   tagsMatch: z.enum(['any', 'all', 'any_strict', 'all_strict']).optional().describe('Tag matching strategy'),
 };
 
@@ -52,7 +52,7 @@ export async function handleCallbackRetainMemory(input: {
 }): Promise<ToolResult> {
   // F174 Phase E (AC-E2/E5): explicit kind:'none'. Local memory file fallback
   // would diverge from the central evidence store; better to surface auth
-  // failure clearly so cats see the `[degrade]` hint and can re-establish
+  // failure clearly so agents see the `[degrade]` hint and can re-establish
   // session before retrying.
   return withDegradation({
     toolName: 'retain_memory_callback',
@@ -70,12 +70,12 @@ export const callbackMemoryTools = [
   // D16: search_evidence_callback and reflect_callback removed — merged into
   // the public search_evidence / reflect tools (route supports both auth modes).
   {
-    name: 'cat_cafe_retain_memory_callback',
+    name: 'agent_studio_retain_memory_callback',
     description:
-      'Retain a durable memory item through Clowder AI callback endpoint. ' +
+      'Retain a durable memory item through Baiyuxi Agent Studio callback endpoint. ' +
       'Use when you discover an important insight, decision, or lesson that should persist across sessions. ' +
       'Examples: architectural decisions made during discussion, gotchas discovered while debugging, ' +
-      'cross-cat agreements. NOT for transient notes — only for knowledge worth remembering long-term. ' +
+      'cross-agent agreements. NOT for transient notes — only for knowledge worth remembering long-term. ' +
       'TIP: Add descriptive tags (e.g. ["redis", "pitfall"]) so future search_evidence queries can find it.',
     inputSchema: callbackRetainMemoryInputSchema,
     handler: handleCallbackRetainMemory,

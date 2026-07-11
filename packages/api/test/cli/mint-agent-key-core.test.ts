@@ -50,11 +50,11 @@ function makeFsStub(opts: FsStubOpts): { fsOps: MintFsOps; log: FsCallLog } {
 
 function makeArgs(overrides: Partial<MintArgs> = {}): MintArgs {
   return {
-    catId: 'fable-5',
+    agentId: 'fable-5',
     redisUrl: 'redis://127.0.0.1:6398',
     execute: false,
     userId: 'default-user',
-    keyFile: '/tmp/cat-cafe-test/fable-5.secret',
+    keyFile: '/tmp/agent-studio-test/fable-5.secret',
     iUnderstandRuntimeRedis: false,
     ...overrides,
   };
@@ -69,7 +69,7 @@ interface RevokeCall {
 
 function makeProvider(
   opts: {
-    issueImpl?: (catId: unknown, userId: unknown) => Promise<{ agentKeyId: string; secret: string }>;
+    issueImpl?: (agentId: unknown, userId: unknown) => Promise<{ agentKeyId: string; secret: string }>;
     invocations?: { count: number };
     revokeImpl?: (agentKeyId: string, reason: string) => Promise<boolean>;
     revokeCalls?: RevokeCall[];
@@ -101,19 +101,19 @@ function makeDeps(overrides: Partial<MintDeps> = {}): MintDeps {
 
 // ============ Preflight ============
 
-describe('mintAgentKey — catId allowlist', () => {
-  it('rejects unknown catId fail-closed', async () => {
+describe('mintAgentKey — agentId allowlist', () => {
+  it('rejects unknown agentId fail-closed', async () => {
     const outcome = await mintAgentKey(
-      makeArgs({ catId: 'bogus-cat' }),
+      makeArgs({ agentId: 'bogus-agent' }),
       makeDeps({ allowlist: new Set(['fable-5', 'opus']) }),
     );
     assert.equal(outcome.ok, false);
-    assert.equal(outcome.errorCode, 'cat_not_in_allowlist');
-    assert.match(outcome.message, /not in cat-config\.json roster/);
+    assert.equal(outcome.errorCode, 'agent_not_in_allowlist');
+    assert.match(outcome.message, /not in agent-config\.json roster/);
     assert.match(outcome.message, /Available: fable-5, opus/);
   });
 
-  it('accepts catId present in allowlist', async () => {
+  it('accepts agentId present in allowlist', async () => {
     const outcome = await mintAgentKey(makeArgs(), makeDeps());
     assert.equal(outcome.ok, true);
   });
@@ -191,14 +191,14 @@ describe('mintAgentKey — dry-run discipline', () => {
 // ============ Lazy registryProvider (codex §P1#3) ============
 
 describe('mintAgentKey — lazy registryProvider (codex §P1#3)', () => {
-  it('preflight rejects (unknown catId) → registryProvider NOT invoked even on execute=true', async () => {
+  it('preflight rejects (unknown agentId) → registryProvider NOT invoked even on execute=true', async () => {
     const invocations = { count: 0 };
     const outcome = await mintAgentKey(
-      makeArgs({ catId: 'bogus-cat', execute: true }),
+      makeArgs({ agentId: 'bogus-agent', execute: true }),
       makeDeps({ registryProvider: makeProvider({ invocations }), allowlist: new Set(['fable-5']) }),
     );
     assert.equal(outcome.ok, false);
-    assert.equal(outcome.errorCode, 'cat_not_in_allowlist');
+    assert.equal(outcome.errorCode, 'agent_not_in_allowlist');
     assert.equal(invocations.count, 0, 'allowlist rejection must short-circuit before Redis');
   });
 
@@ -242,14 +242,14 @@ describe('mintAgentKey — lazy registryProvider (codex §P1#3)', () => {
 describe('mintAgentKey — execute path', () => {
   it('execute=true: writes secret with mode 0o600 + flag wx + chmod verify', async () => {
     const stub = makeFsStub({ statMode: 0o600 });
-    let issuedFor: { catId: unknown; userId: unknown } | null = null;
+    let issuedFor: { agentId: unknown; userId: unknown } | null = null;
     const outcome = await mintAgentKey(
       makeArgs({ execute: true }),
       makeDeps({
         fsOps: stub.fsOps,
         registryProvider: makeProvider({
-          issueImpl: async (catId: unknown, userId: unknown) => {
-            issuedFor = { catId, userId };
+          issueImpl: async (agentId: unknown, userId: unknown) => {
+            issuedFor = { agentId, userId };
             return { agentKeyId: 'ak_test_minted', secret: 'deadbeef'.repeat(8) };
           },
         }),
@@ -259,7 +259,7 @@ describe('mintAgentKey — execute path', () => {
     assert.equal(outcome.dryRun, false);
     assert.equal(outcome.agentKeyId, 'ak_test_minted');
     assert.ok(issuedFor, 'registry.issue called');
-    assert.equal((issuedFor as { catId: unknown; userId: unknown }).userId, 'default-user');
+    assert.equal((issuedFor as { agentId: unknown; userId: unknown }).userId, 'default-user');
     assert.equal(stub.log.mkdir.length, 1);
     assert.equal(stub.log.mkdir[0].options.mode, 0o700);
     assert.equal(stub.log.mkdir[0].options.recursive, true);

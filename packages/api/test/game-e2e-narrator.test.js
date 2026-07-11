@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createGameDriver } from '../dist/domains/cats/services/game/createGameDriver.js';
-import { GameNarratorDriver, TIME_BUDGETS } from '../dist/domains/cats/services/game/GameNarratorDriver.js';
+import { createGameDriver } from '../dist/domains/agents/services/game/createGameDriver.js';
+import { GameNarratorDriver, TIME_BUDGETS } from '../dist/domains/agents/services/game/GameNarratorDriver.js';
 
 function make7pRuntime(phaseOverride, extraOverrides = {}) {
   return {
@@ -31,12 +31,12 @@ function make7pRuntime(phaseOverride, extraOverrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'spark', role: 'hunter', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'spark', role: 'hunter', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
       { seatId: 'P7', actorType: 'human', actorId: 'you', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: phaseOverride ?? 'night_wolf',
@@ -93,7 +93,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
       async forceSettle() {},
     };
 
-    const wakeCat = async (params) => {
+    const wakeAgent = async (params) => {
       wakes.push({ ...params, _phase: currentRuntime.currentPhase });
     };
 
@@ -133,7 +133,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
     const driver = new GameNarratorDriver({
       gameStore,
       orchestrator,
-      wakeCat,
+      wakeAgent,
       actionNotifier,
       messageStore,
       socketManager,
@@ -188,16 +188,16 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
     }
 
     const wolfWakes = wakes.filter(
-      (w) => (w.catId === 'opus' || w.catId === 'codex') && w.timeoutMs === TIME_BUDGETS.nightPerRole,
+      (w) => (w.agentId === 'opus' || w.agentId === 'codex') && w.timeoutMs === TIME_BUDGETS.nightPerRole,
     );
     assert.ok(wolfWakes.length >= 2, `wolves woken: ${wolfWakes.length}`);
 
     assert.ok(
-      wakes.some((w) => w.catId === 'gemini' && w.timeoutMs === TIME_BUDGETS.nightPerRole),
+      wakes.some((w) => w.agentId === 'gemini' && w.timeoutMs === TIME_BUDGETS.nightPerRole),
       'seer woken',
     );
     assert.ok(
-      wakes.some((w) => w.catId === 'gpt52' && w.timeoutMs === TIME_BUDGETS.nightPerRole),
+      wakes.some((w) => w.agentId === 'gpt52' && w.timeoutMs === TIME_BUDGETS.nightPerRole),
       'witch woken',
     );
 
@@ -215,7 +215,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
       'parallel vote wait',
     );
 
-    const wolfBriefing = wakes.find((w) => w.catId === 'opus');
+    const wolfBriefing = wakes.find((w) => w.agentId === 'opus');
     assert.ok(wolfBriefing.briefing.includes('狼人'), 'wolf briefing mentions role');
   });
 
@@ -226,7 +226,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
       narratorDeps: {
         gameStore: { getGame: async () => null, listActiveGames: async () => [] },
         orchestrator: { broadcastGameState: async () => {} },
-        wakeCat: async () => {},
+        wakeAgent: async () => {},
         actionNotifier: {
           waitForAction: async () => true,
           waitForAllActions: async () => {},
@@ -248,7 +248,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
         listActiveGames: async () => [],
       },
       orchestrator: { broadcastGameState: async () => {} },
-      wakeCat: async (params) => {
+      wakeAgent: async (params) => {
         wakes.push(params);
       },
       actionNotifier: {
@@ -262,7 +262,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
     driver.startLoop('game-e2e-001');
     await new Promise((r) => setTimeout(r, 300));
 
-    assert.equal(wakes.length, 0, 'no cats woken for ended game');
+    assert.equal(wakes.length, 0, 'no agents woken for ended game');
   });
 
   it('wolf briefing does not leak seer/witch identity (info isolation)', async () => {
@@ -276,7 +276,7 @@ describe('E2E: 7-person game lifecycle via GameNarratorDriver [AC-I10]', () => {
         updateGame: async () => {},
       },
       orchestrator: { broadcastGameState: async () => {} },
-      wakeCat: async (params) => {
+      wakeAgent: async (params) => {
         wakes.push(params);
       },
       actionNotifier: {

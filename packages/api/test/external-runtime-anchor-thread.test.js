@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,10 +13,10 @@ afterEach(async () => {
 });
 
 async function buildApp() {
-  const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-  const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-  const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
-  const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
+  const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+  const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+  const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
+  const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
   const { sessionChainRoutes } = await import('../dist/routes/session-chain.js');
   const { sessionTranscriptRoutes } = await import('../dist/routes/session-transcript.js');
 
@@ -47,14 +47,14 @@ async function createSealedTranscript({ sessionChainStore, transcriptWriter, thr
   const record = sessionChainStore.create({
     cliSessionId: 'cascade-1',
     threadId,
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
   });
 
   const session = {
     sessionId: record.id,
     threadId,
-    catId: record.catId,
+    agentId: record.agentId,
     cliSessionId: record.cliSessionId,
     seq: record.seq,
   };
@@ -74,7 +74,7 @@ async function createSealedTranscript({ sessionChainStore, transcriptWriter, thr
 
 describe('External runtime anchor thread', () => {
   test('creates deterministic hidden anchor threads per runtime and user', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const threadStore = new ThreadStore();
 
     const first = await threadStore.ensureExternalRuntimeAnchorThread('antigravity-desktop', 'user-1');
@@ -110,21 +110,21 @@ describe('External runtime anchor thread', () => {
       const sessionRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
       assert.equal(sessionRes.statusCode, 200);
 
       const digestRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}/digest`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
       assert.equal(digestRes.statusCode, 200);
 
       const foreignRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}`,
-        headers: { 'x-cat-cafe-user': 'user-2' },
+        headers: { 'x-agent-studio-user': 'user-2' },
       });
       assert.equal(foreignRes.statusCode, 403);
     } finally {
@@ -133,7 +133,7 @@ describe('External runtime anchor thread', () => {
   });
 
   test('session transcript routes allow the session owner to drill into shared default-thread runtime sessions', async () => {
-    const { DEFAULT_THREAD_ID } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { DEFAULT_THREAD_ID } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { app, sessionChainStore, transcriptWriter } = await buildApp();
     try {
       const session = await createSealedTranscript({
@@ -145,21 +145,21 @@ describe('External runtime anchor thread', () => {
       const eventsRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}/events`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
       assert.equal(eventsRes.statusCode, 200);
 
       const digestRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}/digest`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
       assert.equal(digestRes.statusCode, 200);
 
       const foreignRes = await app.inject({
         method: 'GET',
         url: `/api/sessions/${session.id}/events`,
-        headers: { 'x-cat-cafe-user': 'user-2' },
+        headers: { 'x-agent-studio-user': 'user-2' },
       });
       assert.equal(foreignRes.statusCode, 403);
     } finally {

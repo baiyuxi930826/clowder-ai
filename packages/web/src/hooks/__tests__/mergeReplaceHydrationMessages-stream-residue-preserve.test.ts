@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CatInvocationInfo, ChatMessage } from '../../stores/chat-types';
+import type { AgentInvocationInfo, ChatMessage } from '../../stores/chat-types';
 import { mergeReplaceHydrationMessages } from '../useChatHistory';
 import {
   HISTORY_TURN_ID,
@@ -20,7 +20,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
       content: 'previous turn under the same parent',
       toolEvents: [
         makeToolEvent('tool-unrelated-1', {
-          detail: '/bin/zsh -lc "gh pr view 999 --repo zts212653/clowder-ai"',
+          detail: '/bin/zsh -lc "gh pr view 999 --repo baiyuxi930826/clowder-ai"',
         }),
       ],
       extra: {
@@ -79,7 +79,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
   });
 
   it('preserves terminal residue when persisted sibling has fewer duplicate tool payloads', () => {
-    const duplicateTool = { detail: '/bin/zsh -lc "gh pr view 931 --repo zts212653/clowder-ai"' };
+    const duplicateTool = { detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/clowder-ai"' };
     const history: ChatMessage[] = [
       makeMsg({
         id: '0001781577227533-000193-f22d6fb6',
@@ -210,7 +210,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
     expect(result.stats.preservedLocalCount).toBe(1);
   });
 
-  it('preserves terminal residue when same-parent A2A turns are separated by another cat assistant turn', () => {
+  it('preserves terminal residue when same-parent A2A turns are separated by another agent assistant turn', () => {
     const history: ChatMessage[] = [
       makeMsg({
         id: '0001781577000000-000120-earlier-a2a-turn',
@@ -225,9 +225,9 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
         },
       }),
       makeMsg({
-        id: '0001781577100000-000151-other-cat',
-        catId: 'opus48',
-        content: 'another cat answered in the same A2A parent chain',
+        id: '0001781577100000-000151-other-agent',
+        agentId: 'opus48',
+        content: 'another agent answered in the same A2A parent chain',
         timestamp: 1781577100000,
         toolEvents: undefined,
         extra: {
@@ -249,7 +249,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
 
     expect(result.messages.map((msg) => msg.id).sort()).toEqual([
       '0001781577000000-000120-earlier-a2a-turn',
-      '0001781577100000-000151-other-cat',
+      '0001781577100000-000151-other-agent',
       `msg-${RESIDUE_TURN_ID}-codex`,
     ]);
     expect(result.stats.preservedLocalCount).toBe(1);
@@ -268,14 +268,14 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
     expect(result.stats.preservedLocalCount).toBe(1);
   });
 
-  it('preserves empty msg-* stream residue while the live cat invocation still claims it', () => {
+  it('preserves empty msg-* stream residue while the live agent invocation still claims it', () => {
     const history: ChatMessage[] = [makeHistoryMessage()];
     const current: ChatMessage[] = [makeLocalResidue()];
-    const currentCatInvocations: Record<string, CatInvocationInfo> = {
+    const currentAgentInvocations: Record<string, AgentInvocationInfo> = {
       codex: { invocationId: PARENT_INVOCATION_ID, turnInvocationId: RESIDUE_TURN_ID },
     };
 
-    const result = mergeReplaceHydrationMessages(history, current, currentCatInvocations);
+    const result = mergeReplaceHydrationMessages(history, current, currentAgentInvocations);
 
     expect(result.messages.map((msg) => msg.id).sort()).toEqual([
       '0001781577227533-000193-f22d6fb6',

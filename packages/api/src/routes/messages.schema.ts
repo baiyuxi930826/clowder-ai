@@ -4,7 +4,7 @@
  * Extracted from parse-multipart.ts for better organization.
  */
 
-import { catIdSchema } from '@cat-cafe/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import { z } from 'zod';
 
 /**
@@ -14,16 +14,16 @@ import { z } from 'zod';
 export const sendMessageSchema = z
   .object({
     content: z.string().min(1).max(100000),
-    /** Legacy fallback only; preferred identity source is X-Cat-Cafe-User header. */
+    /** Legacy fallback only; preferred identity source is X-Agent-Studio-User header. */
     userId: z.string().min(1).max(100).optional(),
-    mentions: z.array(catIdSchema()).optional(),
+    mentions: z.array(agentIdSchema()).optional(),
     threadId: z.string().min(1).max(100).optional(),
     /** Client-provided idempotency key (UUID). Optional — server generates one if absent. */
     idempotencyKey: z.string().uuid().optional(),
     /** F35: Message visibility. Default 'public'. 'whisper' requires whisperTo. */
     visibility: z.enum(['public', 'whisper']).optional(),
     /** F35: Whisper recipients. Required when visibility='whisper'. */
-    whisperTo: z.array(catIdSchema()).optional(),
+    whisperTo: z.array(agentIdSchema()).optional(),
     /** F39: Delivery mode. undefined = smart default (queue when active, immediate otherwise). */
     deliveryMode: z.enum(['immediate', 'queue', 'force']).optional(),
     /** #699: ID of message being replied to (quote). */

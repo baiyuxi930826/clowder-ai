@@ -1,23 +1,23 @@
 /**
  * F33: Session Strategy Configuration
  *
- * Configurable per-cat session lifecycle strategies:
+ * Configurable per-agent session lifecycle strategies:
  *   - handoff: seal at threshold → new session (current default behavior)
  *   - compress: let CLI compress, don't intervene
  *   - hybrid: allow N compressions, then seal (hook-capable providers only)
  *
  * Lookup order (Phase 3):
- *   test override → runtime override (Redis, per-variant) → resolved cat config (breed) → STRATEGY_BY_BREED → provider default → global default
+ *   test override → runtime override (Redis, per-variant) → resolved agent config (role) → STRATEGY_BY_ROLE → provider default → global default
  *
  * Phase 2: seal-thresholds.ts merged into this file; runtime config integration added.
  * Phase 3: Runtime override via Redis + settings UI.
  */
 
-import type { ContextHealthConfig, SessionStrategyConfig, StrategyAction } from '@cat-cafe/shared';
-import { catRegistry } from '@cat-cafe/shared';
+import type { ContextHealthConfig, SessionStrategyConfig, StrategyAction } from '@agent-studio/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import { createModuleLogger } from '../infrastructure/logger.js';
-import { resolveBreedId } from './breed-resolver.js';
-import { getConfigSessionStrategy } from './cat-config-loader.js';
+import { getConfigSessionStrategy } from './agent-config-loader.js';
+import { resolveRoleId } from './role-resolver.js';
 import { getRuntimeOverride } from './session-strategy-overrides.js';
 
 const log = createModuleLogger('session-strategy');
@@ -50,7 +50,7 @@ const DEFAULT_STRATEGY_BY_PROVIDER: Record<string, SessionStrategyConfig> = {
     turnBudget: 12_000,
     safetyMargin: 4_000,
   },
-  // clowder#915: opencode (golden chinchilla / GLM-5.1) was falling through to
+  // agent-studio#915: opencode (tooling engineer / GLM-5.1) was falling through to
   // GLOBAL_DEFAULT_STRATEGY because it had no entry here. The fallback values
   // happened to be correct (handoff @ 0.75/0.85) but the gap masked an
   // architectural issue: opencode had no first-class strategy provenance, and
@@ -63,10 +63,10 @@ const DEFAULT_STRATEGY_BY_PROVIDER: Record<string, SessionStrategyConfig> = {
   },
 };
 
-/** breedId-keyed overrides (same breed's variants share strategy) */
-const STRATEGY_BY_BREED: Record<string, Partial<SessionStrategyConfig>> = {
-  // Example: ragdoll hybrid — allow 1 compression then handoff
-  // ragdoll: {
+/** roleId-keyed overrides (same role's variants share strategy) */
+const STRATEGY_BY_ROLE: Record<string, Partial<SessionStrategyConfig>> = {
+  // Example: lead-architect hybrid — allow 1 compression then handoff
+  // lead-architect: {
   //   strategy: 'hybrid',
   //   hybrid: { maxCompressions: 1 },
   // },
@@ -76,14 +76,14 @@ const STRATEGY_BY_BREED: Record<string, Partial<SessionStrategyConfig>> = {
 const HOOK_CAPABLE_PROVIDERS = new Set(['anthropic']);
 
 /**
- * Test-only: per-cat strategy override. Cleared between tests.
+ * Test-only: per-agent strategy override. Cleared between tests.
  * Use _setTestStrategyOverride / _clearTestStrategyOverrides.
  */
 const _testOverrides = new Map<string, SessionStrategyConfig>();
 
-/** @internal Test-only: set a strategy override for a specific cat. */
-export function _setTestStrategyOverride(catName: string, config: SessionStrategyConfig): void {
-  _testOverrides.set(catName, config);
+/** @internal Test-only: set a strategy override for a specific agent. */
+export function _setTestStrategyOverride(agentName: string, config: SessionStrategyConfig): void {
+  _testOverrides.set(agentName, config);
 }
 
 /** @internal Test-only: clear all test overrides. */
@@ -94,76 +94,76 @@ export function _clearTestStrategyOverrides(): void {
 // ── Lookup ──
 
 /** Source of the effective strategy config — tells the UI where the value came from. */
-export type StrategySource = 'runtime_override' | 'config_file' | 'breed_code' | 'provider_default' | 'global_default';
+export type StrategySource = 'runtime_override' | 'config_file' | 'role_code' | 'provider_default' | 'global_default';
 
 /**
- * Get session strategy config for a cat.
+ * Get session strategy config for a agent.
  *
  * Lookup order (Phase 3):
  * 1. Test override (testing only)
  * 2. Runtime override (Redis, per-variant) — Phase 3 UI writes here
- * 3. Resolved cat config features.sessionStrategy (Phase 2: config-driven, breed level)
- * 4. STRATEGY_BY_BREED code override
+ * 3. Resolved agent config features.sessionStrategy (Phase 2: config-driven, role level)
+ * 4. STRATEGY_BY_ROLE code override
  * 5. Provider default → global default
  */
-export function getSessionStrategy(catName: string): SessionStrategyConfig {
-  return getSessionStrategyWithSource(catName).effective;
+export function getSessionStrategy(agentName: string): SessionStrategyConfig {
+  return getSessionStrategyWithSource(agentName).effective;
 }
 
 /**
  * Get session strategy + its source. Used by the settings UI API to show
  * where the effective config comes from.
  */
-export function getSessionStrategyWithSource(catName: string): {
+export function getSessionStrategyWithSource(agentName: string): {
   effective: SessionStrategyConfig;
   source: StrategySource;
 } {
   // Test-only override (highest priority)
-  const testOverride = _testOverrides.get(catName);
+  const testOverride = _testOverrides.get(agentName);
   if (testOverride) return { effective: testOverride, source: 'runtime_override' };
 
-  // Resolve the full fallback chain first (config-file → breed → provider → global)
-  const fallback = resolveFallbackStrategy(catName);
+  // Resolve the full fallback chain first (config-file → role → provider → global)
+  const fallback = resolveFallbackStrategy(agentName);
 
   // Phase 3: Runtime override layers ON TOP of the resolved fallback,
   // so partial runtime overrides preserve lower-layer values.
-  const runtimeOverride = getRuntimeOverride(catName);
+  const runtimeOverride = getRuntimeOverride(agentName);
   if (runtimeOverride) {
     const merged = mergeStrategyConfig(fallback.effective, runtimeOverride);
-    return { effective: validateProviderCapability(merged, catName), source: 'runtime_override' };
+    return { effective: validateProviderCapability(merged, agentName), source: 'runtime_override' };
   }
 
   return {
-    effective: validateProviderCapability(fallback.effective, catName),
+    effective: validateProviderCapability(fallback.effective, agentName),
     source: fallback.source,
   };
 }
 
 /**
  * Resolve the non-runtime fallback chain:
- *   config-file → breed code → provider default → global default
+ *   config-file → role code → provider default → global default
  */
-function resolveFallbackStrategy(catName: string): {
+function resolveFallbackStrategy(agentName: string): {
   effective: SessionStrategyConfig;
   source: StrategySource;
 } {
-  const base = getBaseStrategy(catName);
+  const base = getBaseStrategy(agentName);
 
-  // Phase 2: resolved cat config features.sessionStrategy (breed level)
-  const configOverride = getConfigSessionStrategy(catName);
+  // Phase 2: resolved agent config features.sessionStrategy (role level)
+  const configOverride = getConfigSessionStrategy(agentName);
   if (configOverride) {
     return { effective: mergeStrategyConfig(base, configOverride), source: 'config_file' };
   }
 
-  // Code-level breedId override
-  const breedId = resolveBreedId(catName);
-  const breedOverride = (breedId ? STRATEGY_BY_BREED[breedId] : undefined) ?? STRATEGY_BY_BREED[catName];
-  if (breedOverride) {
-    return { effective: mergeStrategyConfig(base, breedOverride), source: 'breed_code' };
+  // Code-level roleId override
+  const roleId = resolveRoleId(agentName);
+  const roleOverride = (roleId ? STRATEGY_BY_ROLE[roleId] : undefined) ?? STRATEGY_BY_ROLE[agentName];
+  if (roleOverride) {
+    return { effective: mergeStrategyConfig(base, roleOverride), source: 'role_code' };
   }
 
   // Provider default or global default
-  const provider = catRegistry.tryGet(catName)?.config.clientId;
+  const provider = agentRegistry.tryGet(agentName)?.config.clientId;
   if (provider && DEFAULT_STRATEGY_BY_PROVIDER[provider]) {
     return { effective: base, source: 'provider_default' };
   }
@@ -189,9 +189,9 @@ export function mergeStrategyConfig(
   } as SessionStrategyConfig;
 }
 
-function getBaseStrategy(catName: string): SessionStrategyConfig {
-  // Read from catRegistry (.cat-cafe/cat-catalog.json)
-  const provider = catRegistry.tryGet(catName)?.config.clientId;
+function getBaseStrategy(agentName: string): SessionStrategyConfig {
+  // Read from agentRegistry (.agent-studio/agent-catalog.json)
+  const provider = agentRegistry.tryGet(agentName)?.config.clientId;
   if (provider) {
     const providerDefault = DEFAULT_STRATEGY_BY_PROVIDER[provider];
     if (providerDefault) return providerDefault;
@@ -203,15 +203,15 @@ function getBaseStrategy(catName: string): SessionStrategyConfig {
  * Phase 1 guard: hybrid requires hook-capable provider.
  * If provider lacks compression signal, degrade to handoff + log warning.
  */
-function validateProviderCapability(config: SessionStrategyConfig, catName: string): SessionStrategyConfig {
+function validateProviderCapability(config: SessionStrategyConfig, agentName: string): SessionStrategyConfig {
   if (config.strategy !== 'hybrid') return config;
 
-  const entry = catRegistry.tryGet(catName);
+  const entry = agentRegistry.tryGet(agentName);
   const provider = entry?.config.clientId;
 
   if (!provider || !HOOK_CAPABLE_PROVIDERS.has(provider)) {
     log.warn(
-      { catName, provider },
+      { agentName, provider },
       'hybrid strategy configured but provider lacks compression signal hook, degrading to handoff',
     );
     return { ...config, strategy: 'handoff' };
@@ -285,14 +285,14 @@ export function shouldTakeAction(
 // ── Backward Compatibility (merged from seal-thresholds.ts in Phase 2) ──
 
 /**
- * Get seal threshold config for a cat.
+ * Get seal threshold config for a agent.
  * Thin adapter: converts SessionStrategyConfig → ContextHealthConfig format.
  *
  * @deprecated Prefer getSessionStrategy() + shouldTakeAction() for new code.
  * Kept for existing tests and consumers during migration.
  */
-export function getSealConfig(catName: string): ContextHealthConfig {
-  const strategy = getSessionStrategy(catName);
+export function getSealConfig(agentName: string): ContextHealthConfig {
+  const strategy = getSessionStrategy(agentName);
   return {
     warnThreshold: strategy.thresholds.warn,
     sealThreshold: strategy.thresholds.action,

@@ -4,8 +4,8 @@ import { useGuideStore } from '../guideStore';
 
 const MOCK_STEPS: OrchestrationStep[] = [
   { id: 's1', target: 'hub.trigger', tips: 'Click here', advance: 'click' },
-  { id: 's2', target: 'cats.overview', tips: 'Navigate here', advance: 'click' },
-  { id: 's3', target: 'cats.add-member', tips: 'Add a member', advance: 'click', timeoutSec: 30 },
+  { id: 's2', target: 'agents.overview', tips: 'Navigate here', advance: 'click' },
+  { id: 's3', target: 'agents.add-member', tips: 'Add a member', advance: 'click', timeoutSec: 30 },
 ];
 
 const MOCK_FLOW: OrchestrationFlow = {

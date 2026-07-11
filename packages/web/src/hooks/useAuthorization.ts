@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
 
 export interface AuthPendingRequest {
   requestId: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   action: string;
   reason: string;
@@ -23,13 +23,13 @@ export function __resetAuthorizationCacheForTest() {
 }
 
 /* ── Desktop notification + tab title flash ─────────────── */
-function notifyAuthRequest(data: AuthPendingRequest, catLabel: string) {
-  const cat = catLabel;
+function notifyAuthRequest(data: AuthPendingRequest, agentLabel: string) {
+  const agent = agentLabel;
 
   // Desktop notification (even when tab is in background)
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-    const n = new Notification('🔐 猫猫需要权限', {
-      body: `${cat} 请求: ${data.action}\n${data.reason}`,
+    const n = new Notification('授权请求', {
+      body: `${agent} 请求: ${data.action}\n${data.reason}`,
       tag: `auth-${data.requestId}`,
       requireInteraction: true,
     });
@@ -44,7 +44,7 @@ function notifyAuthRequest(data: AuthPendingRequest, catLabel: string) {
     const original = document.title;
     let flash = true;
     const iv = setInterval(() => {
-      document.title = flash ? `🔐 ${cat} 等你批准!` : original;
+      document.title = flash ? `${agent} 等你批准!` : original;
       flash = !flash;
     }, 1000);
     const stop = () => {
@@ -63,7 +63,7 @@ function notifyAuthRequest(data: AuthPendingRequest, catLabel: string) {
 
 export function useAuthorization(threadId: string) {
   const [pending, setPending] = useState<AuthPendingRequest[]>([]);
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const permissionRequested = useRef(false);
 
   // Request notification permission on first mount
@@ -144,11 +144,11 @@ export function useAuthorization(threadId: string) {
       // Notify outside updater; dedup via ref to handle concurrent-mode replays
       if (!notifiedRef.current.has(data.requestId)) {
         notifiedRef.current.add(data.requestId);
-        const label = getCatById(data.catId)?.displayName ?? data.catId;
+        const label = getAgentById(data.agentId)?.displayName ?? data.agentId;
         notifyAuthRequest(data, label);
       }
     },
-    [getCatById, threadId],
+    [getAgentById, threadId],
   );
 
   // Socket event: authorization resolved (by another client or tab)

@@ -1,10 +1,10 @@
 /**
  * Red tests: Cancel invariant for invocation stall scenarios.
  *
- * Bug: "猫猫正在回复中" displayed for 30+ minutes with no cancel button.
+ * Bug: "Agent 正在回复中" displayed for 30+ minutes with no cancel button.
  *
  * Root cause (frontend):
- * 1. ChatInput shows "猫猫正在回复中" based on hasActiveInvocation alone
+ * 1. ChatInput shows "Agent 正在回复中" based on hasActiveInvocation alone
  *    but has no cancel entry point in that banner.
  * 2. ThinkingIndicator's alive_but_silent state (2min+) shows warning
  *    but has no cancel button — only suspected_stall (5min+) has cancel.
@@ -14,7 +14,7 @@
  *
  * Invariant to lock:
  * - alive_but_silent MUST have a cancel button
- * - ChatInput "猫猫正在回复中" banner MUST include cancel affordance
+ * - ChatInput "Agent 正在回复中" banner MUST include cancel affordance
  */
 
 import React, { act } from 'react';
@@ -23,17 +23,17 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const mockCancelInvocation = vi.fn();
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    getCatById: (id: string) => (id === 'codex' ? { displayName: '缅因猫 (Codex)', catId: 'codex' } : null),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Owen（验证与审查） (Codex)', agentId: 'codex' } : null),
   }),
 }));
 
 const storeState: Record<string, unknown> = {
-  targetCats: ['codex'],
-  activeInvocations: { 'inv-1': { catId: 'codex', mode: 'execute', startedAt: Date.now() - 300_000 } },
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: ['codex'],
+  activeInvocations: { 'inv-1': { agentId: 'codex', mode: 'execute', startedAt: Date.now() - 300_000 } },
+  agentStatuses: {},
+  agentInvocations: {},
   currentThreadId: 'thread-1',
 };
 
@@ -63,10 +63,10 @@ describe('Invocation stall cancel invariant', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     mockCancelInvocation.mockClear();
-    storeState.targetCats = ['codex'];
-    storeState.activeInvocations = { 'inv-1': { catId: 'codex', mode: 'execute', startedAt: Date.now() - 300_000 } };
-    storeState.catStatuses = {};
-    storeState.catInvocations = {};
+    storeState.targetAgents = ['codex'];
+    storeState.activeInvocations = { 'inv-1': { agentId: 'codex', mode: 'execute', startedAt: Date.now() - 300_000 } };
+    storeState.agentStatuses = {};
+    storeState.agentInvocations = {};
     storeState.currentThreadId = 'thread-1';
   });
 
@@ -81,8 +81,8 @@ describe('Invocation stall cancel invariant', () => {
   // RED TEST 1: alive_but_silent MUST have cancel button
   // ─────────────────────────────────────────────────────────────────────────
   it('alive_but_silent state shows cancel button (not just suspected_stall)', async () => {
-    storeState.catStatuses = { codex: 'alive_but_silent' };
-    storeState.catInvocations = {
+    storeState.agentStatuses = { codex: 'alive_but_silent' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'alive_but_silent',
@@ -98,7 +98,7 @@ describe('Invocation stall cancel invariant', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, catId?: string) => void }>, {
+        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
           onCancel: mockCancelInvocation,
         }),
       );
@@ -113,9 +113,9 @@ describe('Invocation stall cancel invariant', () => {
   // ─────────────────────────────────────────────────────────────────────────
   // RED TEST 2: alive_but_silent cancel fires onCancel with correct args
   // ─────────────────────────────────────────────────────────────────────────
-  it('alive_but_silent cancel button calls onCancel with threadId and catId', async () => {
-    storeState.catStatuses = { codex: 'alive_but_silent' };
-    storeState.catInvocations = {
+  it('alive_but_silent cancel button calls onCancel with threadId and agentId', async () => {
+    storeState.agentStatuses = { codex: 'alive_but_silent' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'alive_but_silent',
@@ -131,7 +131,7 @@ describe('Invocation stall cancel invariant', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, catId?: string) => void }>, {
+        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
           onCancel: mockCancelInvocation,
         }),
       );
@@ -149,9 +149,9 @@ describe('Invocation stall cancel invariant', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// ChatInput "猫猫正在回复中" banner cancel invariant (structural contract)
+// ChatInput "Agent 正在回复中" banner cancel invariant (structural contract)
 //
-// P1-1 from review: ChatInput banner shows "猫猫正在回复中" but had no
+// P1-1 from review: ChatInput banner shows "Agent 正在回复中" but had no
 // cancel affordance. ChatInput is too complex to render in isolation (many
 // hooks), so we verify the contract structurally: when hasActiveInvocation
 // renders the banner, it MUST contain a cancel/stop button.

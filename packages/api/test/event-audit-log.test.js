@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { AuditEventTypes, EventAuditLog } from '../dist/domains/cats/services/orchestration/EventAuditLog.js';
+import { AuditEventTypes, EventAuditLog } from '../dist/domains/agents/services/orchestration/EventAuditLog.js';
 
 const TEST_AUDIT_DIR = './test-audit-logs';
 
@@ -70,9 +70,9 @@ describe('EventAuditLog', () => {
   });
 
   test('readByType filters events', async () => {
-    await auditLog.append({ type: 'winner', data: { cat: 'codex' } });
+    await auditLog.append({ type: 'winner', data: { agent: 'codex' } });
     await auditLog.append({ type: 'other', data: {} });
-    await auditLog.append({ type: 'winner', data: { cat: 'opus' } });
+    await auditLog.append({ type: 'winner', data: { agent: 'opus' } });
 
     const winners = await auditLog.readByType('winner', { days: 1 });
     assert.equal(winners.length, 2);

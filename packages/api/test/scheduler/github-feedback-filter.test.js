@@ -16,9 +16,9 @@ import { describe, it } from 'node:test';
 describe('createGitHubFeedbackFilter (post-E.2 cutover — Rule A only)', () => {
   it('skips self-authored comments and reviews (Rule A)', async () => {
     const { createGitHubFeedbackFilter } = await import('../../dist/infrastructure/email/github-feedback-filter.js');
-    const filter = createGitHubFeedbackFilter({ selfGitHubLogin: 'zts212653' });
-    assert.equal(filter.shouldSkipComment({ author: 'zts212653' }), true);
-    assert.equal(filter.shouldSkipReview({ author: 'zts212653' }), true);
+    const filter = createGitHubFeedbackFilter({ selfGitHubLogin: 'baiyuxi930826' });
+    assert.equal(filter.shouldSkipComment({ author: 'baiyuxi930826' }), true);
+    assert.equal(filter.shouldSkipReview({ author: 'baiyuxi930826' }), true);
     assert.equal(filter.shouldSkipComment({ author: 'alice' }), false);
     assert.equal(filter.shouldSkipReview({ author: 'alice' }), false);
   });
@@ -57,14 +57,14 @@ describe('createGitHubFeedbackFilter (post-E.2 cutover — Rule A only)', () => 
   it('disables self-filter when selfGitHubLogin is undefined', async () => {
     const { createGitHubFeedbackFilter } = await import('../../dist/infrastructure/email/github-feedback-filter.js');
     const filter = createGitHubFeedbackFilter({});
-    assert.equal(filter.shouldSkipComment({ author: 'zts212653' }), false);
+    assert.equal(filter.shouldSkipComment({ author: 'baiyuxi930826' }), false);
     assert.equal(filter.shouldSkipReview({ author: 'anyone' }), false);
   });
 
   it('isSelfAuthored matches selfGitHubLogin only', async () => {
     const { createGitHubFeedbackFilter } = await import('../../dist/infrastructure/email/github-feedback-filter.js');
-    const filter = createGitHubFeedbackFilter({ selfGitHubLogin: 'zts212653' });
-    assert.equal(filter.isSelfAuthored('zts212653'), true);
+    const filter = createGitHubFeedbackFilter({ selfGitHubLogin: 'baiyuxi930826' });
+    assert.equal(filter.isSelfAuthored('baiyuxi930826'), true);
     assert.equal(filter.isSelfAuthored('chatgpt-codex-connector[bot]'), false);
     assert.equal(filter.isSelfAuthored('alice'), false);
   });
@@ -74,14 +74,14 @@ describe('createGitHubFeedbackFilter (post-E.2 cutover — Rule A only)', () => 
     let selfLogin;
     const filter = createGitHubFeedbackFilter({ getSelfGitHubLogin: () => selfLogin });
 
-    assert.equal(filter.shouldSkipComment({ author: 'zts212653' }), false);
+    assert.equal(filter.shouldSkipComment({ author: 'baiyuxi930826' }), false);
 
-    selfLogin = 'zts212653';
-    assert.equal(filter.shouldSkipComment({ author: 'zts212653' }), true);
-    assert.equal(filter.shouldSkipReview({ author: 'zts212653' }), true);
+    selfLogin = 'baiyuxi930826';
+    assert.equal(filter.shouldSkipComment({ author: 'baiyuxi930826' }), true);
+    assert.equal(filter.shouldSkipReview({ author: 'baiyuxi930826' }), true);
 
     selfLogin = 'mindfn';
-    assert.equal(filter.shouldSkipComment({ author: 'zts212653' }), false);
+    assert.equal(filter.shouldSkipComment({ author: 'baiyuxi930826' }), false);
     assert.equal(filter.shouldSkipComment({ author: 'mindfn' }), true);
   });
 });

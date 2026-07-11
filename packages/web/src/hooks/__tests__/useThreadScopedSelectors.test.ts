@@ -24,9 +24,9 @@ function makeState(overrides: Partial<ChatState> = {}): ChatState {
     hasActiveInvocation: false,
     hasDraft: false,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     currentGame: null,
     threadStates: {},
     viewMode: 'single',
@@ -47,7 +47,7 @@ describe('F173 Phase C — selectThreadMessages', () => {
       currentThreadId: 'thread-a',
       messages: [
         { id: 'm1', type: 'user', content: 'hi', timestamp: 1 },
-        { id: 'm2', type: 'assistant', catId: 'opus', content: 'hello', timestamp: 2 },
+        { id: 'm2', type: 'assistant', agentId: 'opus', content: 'hello', timestamp: 2 },
       ],
     });
 
@@ -74,10 +74,10 @@ describe('F173 Phase C — selectThreadMessages', () => {
           hasActiveInvocation: false,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 0,
           hasUserMention: false,
@@ -118,19 +118,19 @@ describe('F173 Phase C — selectThreadLiveness', () => {
     const state = makeState({
       currentThreadId: 'thread-a',
       hasActiveInvocation: true,
-      catStatuses: { opus: 'streaming' },
-      activeInvocations: { 'inv-1': { catId: 'opus', mode: 'execute' } },
+      agentStatuses: { opus: 'streaming' },
+      activeInvocations: { 'inv-1': { agentId: 'opus', mode: 'execute' } },
       intentMode: 'execute',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
 
     const result = selectThreadLiveness(state, 'thread-a');
 
     expect(result.hasActive).toBe(true);
-    expect(result.catStatuses).toEqual({ opus: 'streaming' });
-    expect(result.activeInvocations).toEqual({ 'inv-1': { catId: 'opus', mode: 'execute' } });
+    expect(result.agentStatuses).toEqual({ opus: 'streaming' });
+    expect(result.activeInvocations).toEqual({ 'inv-1': { agentId: 'opus', mode: 'execute' } });
     expect(result.intentMode).toBe('execute');
-    expect(result.targetCats).toEqual(['opus']);
+    expect(result.targetAgents).toEqual(['opus']);
   });
 
   it('returns threadStates liveness when threadId !== currentThreadId', () => {
@@ -144,12 +144,12 @@ describe('F173 Phase C — selectThreadLiveness', () => {
           isLoadingHistory: false,
           hasMore: true,
           hasActiveInvocation: true,
-          activeInvocations: { 'inv-b': { catId: 'codex', mode: 'execute' } },
+          activeInvocations: { 'inv-b': { agentId: 'codex', mode: 'execute' } },
           intentMode: 'ideate',
-          targetCats: ['codex'],
-          catStatuses: { codex: 'pending' },
-          catStatusDetails: {},
-          catInvocations: {},
+          targetAgents: ['codex'],
+          agentStatuses: { codex: 'pending' },
+          agentStatusDetails: {},
+          agentInvocations: {},
           currentGame: null,
           unreadCount: 0,
           hasUserMention: false,
@@ -168,19 +168,19 @@ describe('F173 Phase C — selectThreadLiveness', () => {
     const result = selectThreadLiveness(state, 'thread-b');
 
     expect(result.hasActive).toBe(true);
-    expect(result.catStatuses).toEqual({ codex: 'pending' });
+    expect(result.agentStatuses).toEqual({ codex: 'pending' });
     expect(result.intentMode).toBe('ideate');
-    expect(result.targetCats).toEqual(['codex']);
+    expect(result.targetAgents).toEqual(['codex']);
   });
 
   it('returns inert defaults when threadId has no entry', () => {
     const state = makeState({ currentThreadId: 'thread-a', threadStates: {} });
     const result = selectThreadLiveness(state, 'thread-unknown');
     expect(result.hasActive).toBe(false);
-    expect(result.catStatuses).toEqual({});
+    expect(result.agentStatuses).toEqual({});
     expect(result.activeInvocations).toEqual({});
     expect(result.intentMode).toBeNull();
-    expect(result.targetCats).toEqual([]);
+    expect(result.targetAgents).toEqual([]);
   });
 
   it('returns inert defaults when threadId is null', () => {
@@ -189,10 +189,10 @@ describe('F173 Phase C — selectThreadLiveness', () => {
     expect(result.hasActive).toBe(false);
   });
 
-  it('returns catInvocations from threadStates path (Task 3)', () => {
+  it('returns agentInvocations from threadStates path (Task 3)', () => {
     const state = makeState({
       currentThreadId: 'thread-a',
-      catInvocations: { opus: { invocationId: 'inv-flat-a', startedAt: 1 } },
+      agentInvocations: { opus: { invocationId: 'inv-flat-a', startedAt: 1 } },
       threadStates: {
         'thread-b': {
           messages: [],
@@ -202,10 +202,10 @@ describe('F173 Phase C — selectThreadLiveness', () => {
           hasActiveInvocation: true,
           activeInvocations: {},
           intentMode: null,
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: { codex: { invocationId: 'inv-b-codex', startedAt: 2 } },
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: { codex: { invocationId: 'inv-b-codex', startedAt: 2 } },
           currentGame: null,
           unreadCount: 0,
           hasUserMention: false,
@@ -221,13 +221,13 @@ describe('F173 Phase C — selectThreadLiveness', () => {
       },
     });
 
-    // Current thread → flat catInvocations
-    expect(selectThreadLiveness(state, 'thread-a').catInvocations).toEqual({
+    // Current thread → flat agentInvocations
+    expect(selectThreadLiveness(state, 'thread-a').agentInvocations).toEqual({
       opus: { invocationId: 'inv-flat-a', startedAt: 1 },
     });
 
-    // Other thread → threadStates catInvocations
-    expect(selectThreadLiveness(state, 'thread-b').catInvocations).toEqual({
+    // Other thread → threadStates agentInvocations
+    expect(selectThreadLiveness(state, 'thread-b').agentInvocations).toEqual({
       codex: { invocationId: 'inv-b-codex', startedAt: 2 },
     });
   });

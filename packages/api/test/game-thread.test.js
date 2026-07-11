@@ -9,7 +9,7 @@ describe('Independent Game Thread', () => {
     assert.equal(result.gameType, 'werewolf');
     assert.equal(result.humanRole, 'god-view');
     assert.equal(result.playerCount, 7);
-    assert.deepEqual(result.catIds, ['opus', 'sonnet', 'codex']);
+    assert.deepEqual(result.agentIds, ['opus', 'sonnet', 'codex']);
     assert.equal(result.voiceMode, true);
   });
 
@@ -17,12 +17,12 @@ describe('Independent Game Thread', () => {
     const seats = buildGameSeats({
       humanRole: 'god-view',
       userId: 'owner',
-      catIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'dare', 'spark'],
+      agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'dare', 'spark'],
       playerCount: 7,
     });
     assert.equal(seats.length, 7);
-    // god-view: all seats are cats
-    assert.ok(seats.every((s) => s.actorType === 'cat'));
+    // god-view: all seats are agents
+    assert.ok(seats.every((s) => s.actorType === 'agent'));
   });
 
   it('game thread should use projectPath games/werewolf', () => {

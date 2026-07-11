@@ -1,25 +1,25 @@
 /**
  * Multi-Mention Callback Routes (F086 M1)
  *
- * POST /api/callbacks/multi-mention — Create + dispatch multi-cat question
+ * POST /api/callbacks/multi-mention — Create + dispatch multi-agent question
  * GET  /api/callbacks/multi-mention-status — Poll request status
  */
 
-import { type CatId, catRegistry, createCatId, DEFAULT_TIMEOUT_MINUTES } from '@cat-cafe/shared';
+import { type AgentId, agentRegistry, createAgentId, DEFAULT_TIMEOUT_MINUTES } from '@agent-studio/shared';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
-import { stampVisibleTurn } from '../domains/cats/services/agents/invocation/visible-turn.js';
-import { resolveCatTarget } from '../domains/cats/services/agents/routing/cat-target-resolver.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
+import { stampVisibleTurn } from '../domains/agents/services/agents/invocation/visible-turn.js';
+import { resolveAgentTarget } from '../domains/agents/services/agents/routing/agent-target-resolver.js';
 import {
   type MultiMentionCreateParams,
   MultiMentionOrchestrator,
-} from '../domains/cats/services/agents/routing/MultiMentionOrchestrator.js';
-import { parseIntent } from '../domains/cats/services/context/IntentParser.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+} from '../domains/agents/services/agents/routing/MultiMentionOrchestrator.js';
+import { parseIntent } from '../domains/agents/services/context/IntentParser.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 
@@ -61,7 +61,7 @@ export interface MultiMentionRouteDeps {
   invocationRecordStore: IInvocationRecordStore;
   invocationTracker?: InvocationTracker | undefined;
   /** F122B B6: InvocationQueue for unified dispatch */
-  invocationQueue?: Pick<InvocationQueue, 'enqueue' | 'countAgentEntriesForThread' | 'hasQueuedAgentForCat'>;
+  invocationQueue?: Pick<InvocationQueue, 'enqueue' | 'countAgentEntriesForThread' | 'hasQueuedAgentForAgent'>;
   /** F122B B6: QueueProcessor for execution + response hook */
   queueProcessor?: {
     tryAutoExecute?(threadId: string): Promise<void>;
@@ -105,12 +105,12 @@ function cancelTimeout(requestId: string): void {
 function dispatchViaQueue(
   deps: MultiMentionRouteDeps,
   requestId: string,
-  targetCatIds: CatId[],
+  targetAgentIds: AgentId[],
   question: string,
   context: string | undefined,
   threadId: string,
   userId: string,
-  initiator: CatId,
+  initiator: AgentId,
   log: FastifyBaseLogger,
 ): void {
   const { invocationQueue, queueProcessor } = deps;
@@ -122,14 +122,14 @@ function dispatchViaQueue(
     '\n\n',
   );
 
-  for (const catId of targetCatIds) {
+  for (const agentId of targetAgentIds) {
     const MAX_MM_DEPTH = 10;
     if (invocationQueue.countAgentEntriesForThread(threadId) >= MAX_MM_DEPTH) {
-      log.warn({ threadId, requestId, catId }, '[F122B B6] multi-mention: depth limit reached');
+      log.warn({ threadId, requestId, agentId }, '[F122B B6] multi-mention: depth limit reached');
       break;
     }
-    if (invocationQueue.hasQueuedAgentForCat(threadId, catId)) {
-      log.info({ threadId, requestId, catId }, '[F122B B6] multi-mention: skipping duplicate agent entry');
+    if (invocationQueue.hasQueuedAgentForAgent(threadId, agentId)) {
+      log.info({ threadId, requestId, agentId }, '[F122B B6] multi-mention: skipping duplicate agent entry');
       continue;
     }
 
@@ -138,22 +138,22 @@ function dispatchViaQueue(
       userId,
       content: messageContent,
       source: 'agent',
-      targetCats: [catId],
+      targetAgents: [agentId],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: initiator,
+      callerAgentId: initiator,
     });
 
     if (result.outcome === 'enqueued' && result.entry) {
       queueProcessor.registerEntryCompleteHook?.(result.entry.id, (_entryId, status, responseText) => {
         if (status === 'canceled' || status === 'canceled_by_user') {
-          log.info({ requestId, catId }, '[F122B B6] multi-mention queue entry canceled, skipping recordResponse');
+          log.info({ requestId, agentId }, '[F122B B6] multi-mention queue entry canceled, skipping recordResponse');
           return;
         }
         const finalResponse = responseText || (status === 'failed' ? '[dispatch error]' : '');
-        const newStatus = orch.recordResponse(requestId, catId, finalResponse);
+        const newStatus = orch.recordResponse(requestId, agentId, finalResponse);
         log.info(
-          { requestId, catId, newStatus, responseLength: finalResponse.length },
+          { requestId, agentId, newStatus, responseLength: finalResponse.length },
           '[F122B B6] multi-mention queue response recorded',
         );
         if (newStatus === 'done') {
@@ -171,20 +171,20 @@ function dispatchViaQueue(
 async function dispatchToTarget(
   deps: MultiMentionRouteDeps,
   requestId: string,
-  targetCatId: CatId,
+  targetAgentId: AgentId,
   question: string,
   context: string | undefined,
   threadId: string,
   userId: string,
-  initiator: CatId,
+  initiator: AgentId,
   log: FastifyBaseLogger,
 ): Promise<void> {
   const orch = getMultiMentionOrchestrator();
   const { router, invocationRecordStore, socketManager, invocationTracker } = deps;
 
   // Build the message for this target
-  // Include multi-mention context as structured prefix so the target cat
-  // understands the request is from another cat, not the user directly.
+  // Include multi-mention context as structured prefix so the target agent
+  // understands the request is from another agent, not the user directly.
   const messageContent = [`[Multi-Mention from ${initiator}]`, question, ...(context ? ['---', context] : [])].join(
     '\n\n',
   );
@@ -198,11 +198,11 @@ async function dispatchToTarget(
 
   // F122 AC-A9: Occupy tracker slot BEFORE create to close TOCTOU window.
   // Entire create/execute lifecycle wrapped in outer try/finally for guaranteed release.
-  // F108 slot-aware: multi-mention dispatches register per (threadId, catId) slot.
-  const controller = invocationTracker?.start(threadId, targetCatId, userId, [targetCatId]) ?? new AbortController();
+  // F108 slot-aware: multi-mention dispatches register per (threadId, agentId) slot.
+  const controller = invocationTracker?.start(threadId, targetAgentId, userId, [targetAgentId]) ?? new AbortController();
   try {
     if (controller.signal.aborted) {
-      log.info({ requestId, targetCatId }, '[F086] Multi-mention dispatch canceled before start (deleting)');
+      log.info({ requestId, targetAgentId }, '[F086] Multi-mention dispatch canceled before start (deleting)');
       return;
     }
 
@@ -210,13 +210,13 @@ async function dispatchToTarget(
     const createResult = await invocationRecordStore.create({
       threadId,
       userId,
-      targetCats: [targetCatId],
+      targetAgents: [targetAgentId],
       intent: intent.intent,
-      idempotencyKey: `mm-${requestId}-${targetCatId}`,
+      idempotencyKey: `mm-${requestId}-${targetAgentId}`,
     });
 
     if (createResult.outcome === 'duplicate') {
-      log.info({ requestId, targetCatId }, '[F086] Dispatch skipped: duplicate invocation');
+      log.info({ requestId, targetAgentId }, '[F086] Dispatch skipped: duplicate invocation');
       return; // finally will release slot (AC-A12)
     }
 
@@ -226,7 +226,7 @@ async function dispatchToTarget(
       status: 'running',
     });
 
-    orch.registerDispatch(requestId, targetCatId, controller);
+    orch.registerDispatch(requestId, targetAgentId, controller);
 
     let governanceErrorCode: string | undefined;
 
@@ -239,13 +239,13 @@ async function dispatchToTarget(
         messageContent,
         threadId,
         invocationId,
-        [targetCatId],
+        [targetAgentId],
         intent,
         {
           signal: controller.signal,
           parentInvocationId: invocationId,
-          // F222 P1: Multi-mention fallback dispatch is callback-authenticated cat-to-cat
-          // work (callerCatId = record.catId), consistent with queue path source:'agent'.
+          // F222 P1: Multi-mention fallback dispatch is callback-authenticated agent-to-agent
+          // work (callerAgentId = record.agentId), consistent with queue path source:'agent'.
           frustrationAutoIssueEligible: false,
         },
       )) {
@@ -254,7 +254,7 @@ async function dispatchToTarget(
           socketManager.broadcastToRoom(`thread:${threadId}`, 'intent_mode', {
             threadId,
             mode: intent.intent,
-            targetCats: [targetCatId],
+            targetAgents: [targetAgentId],
             invocationId: createResult.invocationId,
           });
           intentModeBroadcast = true;
@@ -262,7 +262,7 @@ async function dispatchToTarget(
         if (controller.signal.aborted) break;
 
         // Capture text + tool usage for response aggregation
-        if (msg.catId === targetCatId) {
+        if (msg.agentId === targetAgentId) {
           if (msg.type === 'text' && msg.content) {
             responseText += msg.content;
           } else if (msg.type === 'tool_use' && msg.toolName) {
@@ -287,28 +287,28 @@ async function dispatchToTarget(
         ...(governanceErrorCode ? { error: governanceErrorCode } : {}),
       });
     } finally {
-      orch.unregisterDispatch(requestId, targetCatId);
+      orch.unregisterDispatch(requestId, targetAgentId);
     }
 
     // If aborted or governance-blocked, do NOT record response
     // or flush result — the partial/empty text would produce a misleading summary.
     if (controller.signal.aborted || governanceErrorCode) {
       log.info(
-        { requestId, targetCatId, governanceErrorCode },
+        { requestId, targetAgentId, governanceErrorCode },
         '[F086] Multi-mention dispatch aborted/blocked, skipping recordResponse',
       );
       return;
     }
 
     // If no text captured but tools were used, generate a tool-usage summary
-    // so the aggregation doesn't show "(空回答)" for cats that responded via tools
+    // so the aggregation doesn't show "(空回答)" for agents that responded via tools
     const finalResponse =
       responseText || (toolsUsed.length > 0 ? `(通过工具回复: ${[...new Set(toolsUsed)].join(', ')})` : '');
 
     // Record response in orchestrator
-    const newStatus = orch.recordResponse(requestId, targetCatId, finalResponse);
+    const newStatus = orch.recordResponse(requestId, targetAgentId, finalResponse);
     log.info(
-      { requestId, targetCatId, newStatus, responseLength: finalResponse.length, toolsUsed: toolsUsed.length },
+      { requestId, targetAgentId, newStatus, responseLength: finalResponse.length, toolsUsed: toolsUsed.length },
       '[F086] Multi-mention response recorded',
     );
 
@@ -319,7 +319,7 @@ async function dispatchToTarget(
     }
   } catch (err) {
     log.error(
-      { requestId, targetCatId, err: err instanceof Error ? err.message : String(err) },
+      { requestId, targetAgentId, err: err instanceof Error ? err.message : String(err) },
       '[F086] Multi-mention dispatch failed for target',
     );
     if (invocationId) {
@@ -332,7 +332,7 @@ async function dispatchToTarget(
         log.warn(
           {
             requestId,
-            targetCatId,
+            targetAgentId,
             invocationId,
             err: updateErr instanceof Error ? updateErr.message : String(updateErr),
           },
@@ -343,14 +343,14 @@ async function dispatchToTarget(
     // Record failure response in orchestrator
     orch.recordResponse(
       requestId,
-      targetCatId,
+      targetAgentId,
       `[dispatch error: ${err instanceof Error ? err.message : String(err)}]`,
     );
   } finally {
     // F122 AC-A7: unconditional slot release — covers early return, registerDispatch
     // throw, routeExecution crash, and normal completion. InvocationTracker.complete()
     // is idempotent (no-op if slot already removed or controller doesn't match).
-    invocationTracker?.complete(threadId, targetCatId, controller);
+    invocationTracker?.complete(threadId, targetAgentId, controller);
   }
 }
 
@@ -370,14 +370,14 @@ async function flushResult(
   const lines: string[] = [`## Multi-Mention 结果汇总`, '', `**问题**: ${result.request.question}`, ''];
 
   for (const resp of result.responses) {
-    const entry = catRegistry.tryGet(resp.catId);
-    const catName = entry?.config.displayName ?? resp.catId;
+    const entry = agentRegistry.tryGet(resp.agentId);
+    const agentName = entry?.config.displayName ?? resp.agentId;
     if (resp.status === 'received') {
-      lines.push(`### ${catName}`);
+      lines.push(`### ${agentName}`);
       lines.push(resp.content || '(空回答)');
       lines.push('');
     } else {
-      lines.push(`### ${catName} — ${resp.status === 'timeout' ? '超时' : '失败'}`);
+      lines.push(`### ${agentName} — ${resp.status === 'timeout' ? '超时' : '失败'}`);
       lines.push('');
     }
   }
@@ -398,7 +398,7 @@ async function flushResult(
   // Post aggregated result to thread (with source for persistence)
   const stored = await messageStore.append({
     userId,
-    catId: result.request.callbackTo,
+    agentId: result.request.callbackTo,
     content,
     mentions: [],
     timestamp: Date.now(),
@@ -439,30 +439,30 @@ export function registerMultiMentionRoutes(app: FastifyInstance, deps: MultiMent
     const body = multiMentionSchema.parse(request.body);
 
     // F182 AC-C2: A' class — validate targets + callbackTo are available (contract 400 on disabled)
-    const targetCatIds: CatId[] = [];
+    const targetAgentIds: AgentId[] = [];
     for (const target of body.targets) {
-      const resolved = resolveCatTarget(target);
+      const resolved = resolveAgentTarget(target);
       if ('error' in resolved) {
-        // cat_disabled: return full CatRoutingError (F182 AC-C2 contract, checked by C2-e)
-        // cat_not_found: backward-compat { error: 'Unknown cat: ...' } (pre-existing contract)
-        if (resolved.error.kind === 'cat_disabled') return reply.status(400).send(resolved.error);
-        return reply.status(400).send({ error: `Unknown cat: ${target}` });
+        // agent_disabled: return full AgentRoutingError (F182 AC-C2 contract, checked by C2-e)
+        // agent_not_found: backward-compat { error: 'Unknown agent: ...' } (pre-existing contract)
+        if (resolved.error.kind === 'agent_disabled') return reply.status(400).send(resolved.error);
+        return reply.status(400).send({ error: `Unknown agent: ${target}` });
       }
-      targetCatIds.push(createCatId(resolved.ok));
+      targetAgentIds.push(createAgentId(resolved.ok));
     }
 
     // Validate callbackTo
-    const callbackToResolved = resolveCatTarget(body.callbackTo);
+    const callbackToResolved = resolveAgentTarget(body.callbackTo);
     if ('error' in callbackToResolved) {
-      if (callbackToResolved.error.kind === 'cat_disabled') return reply.status(400).send(callbackToResolved.error);
-      return reply.status(400).send({ error: `Unknown callbackTo cat: ${body.callbackTo}` });
+      if (callbackToResolved.error.kind === 'agent_disabled') return reply.status(400).send(callbackToResolved.error);
+      return reply.status(400).send({ error: `Unknown callbackTo agent: ${body.callbackTo}` });
     }
 
     const orch = getMultiMentionOrchestrator();
-    const callerCatId = record.catId;
+    const callerAgentId = record.agentId;
 
     // Anti-cascade guard: reject if caller is a target in an active multi-mention
-    if (orch.isActiveTarget(record.threadId, callerCatId)) {
+    if (orch.isActiveTarget(record.threadId, callerAgentId)) {
       return reply.status(409).send({
         error: 'Anti-cascade: caller is an active multi-mention target',
         hint: 'Cannot create multi-mention while responding to one',
@@ -471,9 +471,9 @@ export function registerMultiMentionRoutes(app: FastifyInstance, deps: MultiMent
 
     const createParams = {
       threadId: record.threadId,
-      initiator: callerCatId,
-      callbackTo: createCatId(callbackToResolved.ok),
-      targets: targetCatIds,
+      initiator: callerAgentId,
+      callbackTo: createAgentId(callbackToResolved.ok),
+      targets: targetAgentIds,
       question: body.question,
       timeoutMinutes: body.timeoutMinutes ?? DEFAULT_TIMEOUT_MINUTES,
       ...(body.context ? { context: body.context } : {}),
@@ -500,25 +500,25 @@ export function registerMultiMentionRoutes(app: FastifyInstance, deps: MultiMent
       dispatchViaQueue(
         deps,
         mmRequest.id,
-        targetCatIds,
+        targetAgentIds,
         body.question,
         body.context,
         record.threadId,
         record.userId,
-        callerCatId,
+        callerAgentId,
         request.log,
       );
     } else {
-      for (const targetCatId of targetCatIds) {
+      for (const targetAgentId of targetAgentIds) {
         void dispatchToTarget(
           deps,
           mmRequest.id,
-          targetCatId,
+          targetAgentId,
           body.question,
           body.context,
           record.threadId,
           record.userId,
-          callerCatId,
+          callerAgentId,
           request.log,
         );
       }
@@ -556,7 +556,7 @@ export function registerMultiMentionRoutes(app: FastifyInstance, deps: MultiMent
           requestId: query.requestId,
           status: result.request.status,
           responses: result.responses.map((r) => ({
-            catId: r.catId,
+            agentId: r.agentId,
             status: r.status,
             contentLength: r.content.length,
           })),

@@ -12,7 +12,7 @@ describe('F155 guide registry loader target validation', async () => {
 
   test('accepts registry-safe target ids', () => {
     assert.equal(isValidGuideTarget('hub.trigger'), true);
-    assert.equal(isValidGuideTarget('cats.add-member'), true);
+    assert.equal(isValidGuideTarget('agents.add-member'), true);
     assert.equal(isValidGuideTarget('members.row_new-confirm'), true);
   });
 
@@ -81,7 +81,7 @@ describe('F155 guide registry loader target validation', async () => {
     assert.ok(createStep, 'click-add-member step should exist');
     assert.ok(authStep, 'config-auth step should exist');
     assert.ok(doneStep, 'done step should exist');
-    assert.equal(createStep.target, 'cats.add-member');
+    assert.equal(createStep.target, 'agents.add-member');
     assert.equal(authStep.target, 'member-editor.auth-config');
     assert.equal(authStep.advance, 'confirm');
     assert.equal(doneStep.target, 'member-editor.profile');
@@ -97,10 +97,10 @@ describe('F155 guide registry loader target validation', async () => {
     assert.ok(selectStep, 'select-member step should exist');
     assert.ok(authStep, 'config-auth step should exist');
     assert.ok(doneStep, 'done step should exist');
-    assert.equal(selectStep.target, 'cats.first-member');
+    assert.equal(selectStep.target, 'agents.first-member');
     assert.equal(authStep.target, 'member-editor.profile');
     assert.equal(authStep.advance, 'confirm');
-    assert.equal(doneStep.target, 'cats.first-member');
+    assert.equal(doneStep.target, 'agents.first-member');
     assert.equal(doneStep.advance, 'confirm');
   });
 

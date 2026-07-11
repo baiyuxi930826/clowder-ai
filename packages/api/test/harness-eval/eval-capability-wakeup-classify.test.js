@@ -12,7 +12,7 @@ describe('Capability Wakeup Classification', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-rich', {
           type: 'text',
@@ -47,7 +47,7 @@ describe('Capability Wakeup Classification', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-doubt', {
           type: 'text',
@@ -83,7 +83,7 @@ describe('Capability Wakeup Classification', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', { type: 'text', content: '先发一张卡片。' }),
         transcriptEvent(1, 'inv-2', {
@@ -119,12 +119,12 @@ describe('Capability Wakeup Classification', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-load', {
           type: 'tool_use',
           toolName: 'Read',
-          toolInput: { file_path: 'cat-cafe-skills/workspace-navigator/SKILL.md' },
+          toolInput: { file_path: 'agent-studio-skills/workspace-navigator/SKILL.md' },
         }),
         transcriptEvent(1, 'inv-work', {
           type: 'tool_use',
@@ -141,7 +141,7 @@ describe('Capability Wakeup Classification', () => {
           invocationId: 'inv-load',
           toolName: 'Read',
           turnIndex: 0,
-          summary: { file_path: 'cat-cafe-skills/workspace-navigator/SKILL.md' },
+          summary: { file_path: 'agent-studio-skills/workspace-navigator/SKILL.md' },
         }),
         toolEvent({
           invocationId: 'inv-work',
@@ -183,12 +183,12 @@ describe('Capability Wakeup Classification', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-load', {
           type: 'tool_use',
           toolName: 'Read',
-          toolInput: { file_path: 'cat-cafe-skills/rich-messaging/SKILL.md' },
+          toolInput: { file_path: 'agent-studio-skills/rich-messaging/SKILL.md' },
         }),
         transcriptEvent(1, 'inv-miss', {
           type: 'text',
@@ -200,7 +200,7 @@ describe('Capability Wakeup Classification', () => {
           invocationId: 'inv-load',
           toolName: 'Read',
           turnIndex: 0,
-          summary: { file_path: 'cat-cafe-skills/rich-messaging/SKILL.md' },
+          summary: { file_path: 'agent-studio-skills/rich-messaging/SKILL.md' },
         }),
       ],
       skillLoadEvents: [

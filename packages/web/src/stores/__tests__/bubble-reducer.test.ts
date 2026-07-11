@@ -6,7 +6,7 @@ function streamPlaceholder(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id: 'msg-inv-1-codex',
     type: 'assistant',
-    catId: 'codex',
+    agentId: 'codex',
     content: '',
     timestamp: 1000,
     isStreaming: true,
@@ -42,7 +42,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.nextMessages[0]).toMatchObject({
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       isStreaming: true,
       origin: 'stream',
@@ -221,7 +221,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const liveStream: ChatMessage = {
       id: 'msg-live-stream',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'I am streaming meaningful content',
       timestamp: 1000,
       isStreaming: true,
@@ -285,7 +285,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const richPlaceholder: ChatMessage = {
       id: 'msg-rich-placeholder',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '', // empty content
       timestamp: 1000,
       isStreaming: true,
@@ -328,7 +328,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const liveA: ChatMessage = {
       id: 'msg-live-A',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'streaming A content',
       timestamp: 1000,
       isStreaming: true,
@@ -338,7 +338,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const liveB: ChatMessage = {
       id: 'msg-live-B',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'streaming B content',
       timestamp: 1100,
       isStreaming: true,
@@ -381,7 +381,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const richA: ChatMessage = {
       id: 'msg-rich-A',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       timestamp: 1000,
       isStreaming: true,
@@ -394,7 +394,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const richB: ChatMessage = {
       id: 'msg-rich-B',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       timestamp: 1100,
       isStreaming: true,
@@ -441,7 +441,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const finalizedRichPlaceholder: ChatMessage = {
       id: 'msg-rich-finalized',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '', // empty content
       timestamp: 1000,
       isStreaming: false, // ← FINALIZED by done/error before callback arrives
@@ -556,7 +556,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const thinking: ChatMessage = {
       id: 'msg-inv-1-codex-thinking',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       thinking: 'pondering...',
       timestamp: 900,
@@ -587,7 +587,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'older invocation',
       timestamp: 1000,
       origin: 'callback',
@@ -618,7 +618,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existingLocal: ChatMessage = {
       id: 'local-thread-1-codex-500-0',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'pre-existing local',
       timestamp: 500,
       origin: 'stream',
@@ -660,7 +660,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const localPlaceholder: ChatMessage = {
       id: 'local-thread-1-codex-500-0',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'partial stream',
       timestamp: 500,
       isStreaming: true,
@@ -699,7 +699,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const localPlaceholder: ChatMessage = {
       id: 'local-thread-1-codex-500-0',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'partial',
       timestamp: 500,
       isStreaming: true,
@@ -720,7 +720,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
 
     expect(output.nextMessages).toHaveLength(1);
     expect(output.nextMessages[0]).toMatchObject({
-      catId: 'codex',
+      agentId: 'codex',
       content: 'partial continued',
       isStreaming: true,
       extra: { stream: { invocationId: 'inv-1' } },
@@ -733,7 +733,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const localA: ChatMessage = {
       id: 'local-thread-1-codex-100-0',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'placeholder A',
       timestamp: 100,
       isStreaming: true,
@@ -742,7 +742,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const localB: ChatMessage = {
       id: 'local-thread-1-codex-200-0',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'placeholder B',
       timestamp: 200,
       isStreaming: true,
@@ -783,7 +783,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existingThinking: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       thinking: 'older thinking',
       timestamp: 1000,
@@ -818,7 +818,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existingTool: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       toolEvents: [{ id: 't1', kind: 'tool_use', name: 'shell' } as never],
       timestamp: 1000,
@@ -853,7 +853,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const hydratedCallback: ChatMessage = {
       id: 'msg-old-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'historical content',
       timestamp: 500,
       // No isStreaming (undefined) — common for hydrated messages
@@ -916,7 +916,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const finalized: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'final answer',
       timestamp: 1500,
       isStreaming: false,
@@ -990,7 +990,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existing: ChatMessage = {
       id: 'local-thread-1-codex-1000-1',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'existing local with non-zero suffix',
       timestamp: 1000,
       isStreaming: true,
@@ -1046,7 +1046,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const streamBubble: ChatMessage = {
       id: 'msg-inv-1-codex-assistant_text', // fallback id (no backend messageId during streaming)
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'streaming...',
       timestamp: 1000,
       isStreaming: true,
@@ -1126,7 +1126,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.recoveryAction).toBe('none');
   });
 
-  it('B1.3: done event finalizes ALL bubbles for the same invocation+cat (text + tool/rich co-existing)', () => {
+  it('B1.3: done event finalizes ALL bubbles for the same invocation+agent (text + tool/rich co-existing)', () => {
     const text = streamPlaceholder({ id: 'text-1', content: 'analysis', isStreaming: true });
     const tool = streamPlaceholder({
       id: 'tool-1',
@@ -1153,7 +1153,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.recoveryAction).toBe('none');
   });
 
-  it('B1.3: done event no-op when no matching bubble for invocation+cat (silent, no violation)', () => {
+  it('B1.3: done event no-op when no matching bubble for invocation+agent (silent, no violation)', () => {
     const otherInv = streamPlaceholder({
       id: 'msg-inv-2-codex',
       content: 'other invocation alive',
@@ -1196,7 +1196,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.recoveryAction).toBe('none');
   });
 
-  it('B1.3: error event adds visible system error bubble with cat + content', () => {
+  it('B1.3: error event adds visible system error bubble with agent + content', () => {
     const streaming = streamPlaceholder({ content: 'streaming when error fires' });
     const output = applyBubbleEvent({
       threadId: 'thread-1',
@@ -1223,7 +1223,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.nextMessages[1]).toMatchObject({
       type: 'system',
       variant: 'error',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Error: Provider returned 503',
     });
     expect(output.violations).toEqual([]);
@@ -1248,7 +1248,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     expect(output.nextMessages[0]).toMatchObject({
       type: 'system',
       variant: 'error',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Error: Stream timed out',
     });
     expect(output.recoveryAction).toBe('none');
@@ -1400,7 +1400,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existing: ChatMessage = {
       id: 'msg-stream-target',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'partial stream content',
       timestamp: 1000,
       isStreaming: true,
@@ -1553,7 +1553,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const unrelated: ChatMessage = {
       id: 'msg-unrelated',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'unrelated stream',
       timestamp: 1000,
       isStreaming: true,
@@ -1598,7 +1598,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existingText: ChatMessage = {
       id: 'msg-inv-tool-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'analyzing...',
       timestamp: 1000,
       isStreaming: true,
@@ -1640,7 +1640,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const existingText: ChatMessage = {
       id: 'msg-inv-tool2-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       timestamp: 1000,
       isStreaming: true,
@@ -1740,7 +1740,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const seed: ChatMessage = {
       id: 'msg-inv-tool-seq-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       timestamp: 1000,
       isStreaming: true,
@@ -1802,7 +1802,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const seedWithThinking: ChatMessage = {
       id: 'msg-inv-thinking-first-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: '',
       thinking: 'same thinking preview',
       timestamp: 1000,
@@ -1866,7 +1866,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const seedWithThinking: ChatMessage = {
       id: 'msg-inv-late-thinking-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: '',
       thinking: 'same thinking preview',
       timestamp: 1000,
@@ -1927,7 +1927,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const canonical: ChatMessage = {
       id: 'msg-inv-z7-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'visible stdout',
       timestamp: 1000,
       isStreaming: true,
@@ -1938,7 +1938,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const localDuplicate: ChatMessage = {
       id: 'local-thread-1-opus-1002-0',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'visible stdout',
       timestamp: 1002,
       isStreaming: true,
@@ -1974,7 +1974,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const canonical: ChatMessage = {
       id: 'msg-inv-z7-old-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'old stdout',
       timestamp: 1000,
       isStreaming: true,
@@ -1984,7 +1984,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const nextTurnLocal: ChatMessage = {
       id: 'local-thread-1-opus-1300-0',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'new turn has started',
       timestamp: 1300,
       isStreaming: true,
@@ -2015,7 +2015,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const canonical: ChatMessage = {
       id: 'msg-inv-z7-no-ts-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'old stdout',
       timestamp: 1000,
       isStreaming: true,
@@ -2025,7 +2025,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const possibleNextTurnLocal: ChatMessage = {
       id: 'local-thread-1-opus-1300-0',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'new turn has started',
       timestamp: 1300,
       isStreaming: true,
@@ -2061,7 +2061,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const thinkingBubble: ChatMessage = {
       id: 'msg-thinking-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       thinking: 'reasoning step 1',
       timestamp: 1000,
@@ -2072,7 +2072,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
     const assistantTextBubble: ChatMessage = {
       id: 'msg-text-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'partial answer',
       timestamp: 1100,
       isStreaming: true,
@@ -2108,7 +2108,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
   // F183 follow-up (R2/R4/R5 close blocker, 2026-05-02): co-creator 报告
   // A→B→A 模式下第二个 A 的回复会"滑到第一个 A 的折叠里"。砚砚 R1 怀疑
   // store 层 invocation binding 错（或 UI sort/collapse 错）。用 RED probe
-  // 先把 store 层钉死：reducer 应该按 (catId, invocationId, bubbleKind)
+  // 先把 store 层钉死：reducer 应该按 (agentId, invocationId, bubbleKind)
   // 三件套创建 3 条独立稳定气泡。
   describe('F183 follow-up: A→B→A invocation binding', () => {
     function eventFor(
@@ -2148,7 +2148,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
         currentMessages: nextMessages,
       }));
       expect(nextMessages).toHaveLength(2);
-      expect(nextMessages.find((m) => m.catId === 'codex')?.content).toBe('B1 reply');
+      expect(nextMessages.find((m) => m.agentId === 'codex')?.content).toBe('B1 reply');
 
       // Step 3: A inv-A2 (NEW invocation) stream + content
       ({ nextMessages } = applyBubbleEvent({
@@ -2200,7 +2200,7 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
 
   // F194 Phase Z3 R2 (砚砚 catch 2026-05-09 18:22): live reducer must keep dual id contract.
   describe('F194 Phase Z3 R2: live reducer dual id (canonical=turn, chain=parent)', () => {
-    it('same parent + same cat 2 turns produce 2 bubbles + extra preserves parent+turn', () => {
+    it('same parent + same agent 2 turns produce 2 bubbles + extra preserves parent+turn', () => {
       const parentId = 'parent-chain-z3';
       const out1 = applyBubbleEvent({
         threadId: 'thread-1',
@@ -2338,10 +2338,10 @@ describe('F183 Phase B1 — BubbleReducer core', () => {
 
     it('AC-Z14 R2: reducer canonical path stream_started → tool_event → stream_chunk stays single bubble (砚砚 R1 P1#2)', () => {
       // 砚砚 R1 P1#2 复现链路: reducer's ensureMessageId 在 caller 不传 messageId 时
-      // 自创建 canonical `msg-{turn}-{cat}-{kind}` id (kind suffix)。然后 tool_event
+      // 自创建 canonical `msg-{turn}-{agent}-{kind}` id (kind suffix)。然后 tool_event
       // 让 bubble kind 漂成 tool_or_cli，subsequent stream_chunk 找不到 assistant_text
       // target → canonical-split 丢 content。修法：bubble-invariants UI-compat 白名单
-      // 加 `msg-{turn}-{cat}-assistant_text` id pattern，让 kind 不漂移。
+      // 加 `msg-{turn}-{agent}-assistant_text` id pattern，让 kind 不漂移。
       // 链路: stream_started (no messageId) → tool_event (no messageId) → stream_chunk
 
       // Step 1: stream_started — reducer 创建 canonical `msg-T1R-codex-assistant_text`

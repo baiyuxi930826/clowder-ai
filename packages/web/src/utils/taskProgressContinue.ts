@@ -1,11 +1,11 @@
 import type { TaskProgressState } from '@/stores/chat-types';
 
-export function buildContinueMessage(catId: string, progress: TaskProgressState): string {
+export function buildContinueMessage(agentId: string, progress: TaskProgressState): string {
   const tasks = progress.tasks ?? [];
   const remaining = tasks.filter((t) => t.status !== 'completed');
 
   const lines: string[] = [];
-  lines.push(`@${catId} 🔁 继续上次任务（已中断，上次 checklist 见下）`);
+  lines.push(`@${agentId} 🔁 继续上次任务（已中断，上次 checklist 见下）`);
   lines.push('');
 
   const render = (label: string, list: typeof tasks) => {

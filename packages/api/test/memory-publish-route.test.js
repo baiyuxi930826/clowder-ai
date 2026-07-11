@@ -3,11 +3,11 @@
  * Phase 5.0 Step 2a: POST /api/memory/publish
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { MemoryGovernanceStore } from '../dist/domains/cats/services/stores/ports/MemoryGovernanceStore.js';
+import { MemoryGovernanceStore } from '../dist/domains/agents/services/stores/ports/MemoryGovernanceStore.js';
 import { memoryPublishRoutes } from '../dist/routes/memory-publish.js';
 
 /** @returns {import('fastify').FastifyInstance} */

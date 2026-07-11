@@ -4,7 +4,7 @@
  * Spec contract (`docs/features/F194-invocation-liveness-canonical-read-model.md:190-191`):
  *   AC-B3: under (record running + tracker missing + fresh draft), `/api/messages` and
  *          `/api/threads/:threadId/queue` MUST agree on liveness — the draft must surface
- *          on /messages AND the cat must surface in /queue.activeInvocations.
+ *          on /messages AND the agent must surface in /queue.activeInvocations.
  *   AC-B4: under (record running + tracker missing + no fresh draft + age past zombie grace),
  *          BOTH endpoints MUST filter the invocation out (no draft, no active slot).
  *
@@ -17,9 +17,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const { DraftStore } = await import('../dist/domains/cats/services/stores/ports/DraftStore.js');
-const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { DraftStore } = await import('../dist/domains/agents/services/stores/ports/DraftStore.js');
+const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 const { messagesRoutes } = await import('../dist/routes/messages.js');
 const { queueRoutes } = await import('../dist/routes/queue.js');
 
@@ -29,7 +29,7 @@ const USER_ID = 'user-1';
 function makeStubRouter() {
   return {
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute', promptTags: [], targets: ['opus'] },
     }),
     route: async function* () {},
@@ -77,7 +77,7 @@ function makeTracker({ activeSlotsByThread = {}, userIds = {} } = {}) {
   return {
     has: () => false,
     getUserId: (tid, cid) => userIds[`${tid}:${cid}`] ?? null,
-    cancel: () => ({ cancelled: false, catIds: [] }),
+    cancel: () => ({ cancelled: false, agentIds: [] }),
     getActiveSlots: (tid) => activeSlotsByThread[tid] ?? [],
   };
 }
@@ -88,14 +88,14 @@ function makeRecord({
   userId = USER_ID,
   status = 'running',
   updatedAt,
-  targetCats = ['opus'],
+  targetAgents = ['opus'],
 }) {
   return {
     id,
     threadId,
     userId,
     userMessageId: null,
-    targetCats,
+    targetAgents,
     intent: 'execute',
     status,
     idempotencyKey: `key-${id}`,
@@ -144,7 +144,7 @@ async function injectMessages(app) {
   const res = await app.inject({
     method: 'GET',
     url: `/api/messages?threadId=${THREAD_ID}`,
-    headers: { 'x-cat-cafe-user': USER_ID },
+    headers: { 'x-agent-studio-user': USER_ID },
   });
   return { statusCode: res.statusCode, body: res.json() };
 }
@@ -153,7 +153,7 @@ async function injectQueue(app) {
   const res = await app.inject({
     method: 'GET',
     url: `/api/threads/${THREAD_ID}/queue`,
-    headers: { 'x-cat-cafe-user': USER_ID },
+    headers: { 'x-agent-studio-user': USER_ID },
   });
   return { statusCode: res.statusCode, body: res.json() };
 }
@@ -167,7 +167,7 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
       userId: USER_ID,
       threadId: THREAD_ID,
       invocationId: 'inv-running',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'streaming...',
       createdAt: now - 50_000,
       updatedAt: now - 100,
@@ -192,19 +192,19 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
         msgs.body.messages?.find?.((m) => m.id === 'draft-inv-running');
       assert.ok(draftItem, '/messages must surface the live draft (canonical record+draft)');
       assert.equal(draftItem.isDraft, true);
-      assert.equal(draftItem.catId, 'opus');
+      assert.equal(draftItem.agentId, 'opus');
 
       // /queue: activeInvocations must contain opus active slot
       assert.equal(queue.body.activeInvocations.length, 1, '/queue must surface invocation as active');
-      assert.equal(queue.body.activeInvocations[0].catId, 'opus');
+      assert.equal(queue.body.activeInvocations[0].agentId, 'opus');
 
       // Hard consistency assertion: both endpoints agree the invocation is live
-      const messagesLiveCats = new Set([draftItem].map((m) => m.catId));
-      const queueLiveCats = new Set(queue.body.activeInvocations.map((s) => s.catId));
+      const messagesLiveCats = new Set([draftItem].map((m) => m.agentId));
+      const queueLiveCats = new Set(queue.body.activeInvocations.map((s) => s.agentId));
       assert.deepEqual(
         [...messagesLiveCats].sort(),
         [...queueLiveCats].sort(),
-        'AC-B3: messages and queue must agree on which cats are live',
+        'AC-B3: messages and queue must agree on which agents are live',
       );
     } finally {
       Date.now = origNow;
@@ -236,8 +236,8 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
     };
     const cleared = [];
     const taskProgressStore = {
-      deleteSnapshot: async (threadId, catId) => {
-        cleared.push({ threadId, catId });
+      deleteSnapshot: async (threadId, agentId) => {
+        cleared.push({ threadId, agentId });
       },
     };
     const tracker = makeTracker();
@@ -277,7 +277,7 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
 
       assert.equal(zombieRecord.status, 'failed', 'reconcileZombies must mark record failed');
       assert.equal(zombieRecord.error, 'zombie_record_detected');
-      assert.deepEqual(cleared, [{ threadId: THREAD_ID, catId: 'opus' }], 'TaskProgress cleared');
+      assert.deepEqual(cleared, [{ threadId: THREAD_ID, agentId: 'opus' }], 'TaskProgress cleared');
     } finally {
       Date.now = origNow;
       if (app) await app.close();
@@ -313,8 +313,8 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
     };
     const cleared = [];
     const taskProgressStore = {
-      deleteSnapshot: async (threadId, catId) => {
-        cleared.push({ threadId, catId });
+      deleteSnapshot: async (threadId, agentId) => {
+        cleared.push({ threadId, agentId });
       },
     };
     const tracker = makeTracker(); // empty
@@ -342,7 +342,7 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
       const res = await app.inject({
         method: 'GET',
         url: `/api/messages?threadId=${THREAD_ID}`,
-        headers: { 'x-cat-cafe-user': USER_ID },
+        headers: { 'x-agent-studio-user': USER_ID },
       });
       assert.equal(res.statusCode, 200);
 
@@ -351,7 +351,7 @@ describe('F194 Phase B — paired /messages + /queue canonical liveness consiste
 
       assert.equal(zombieRecord.status, 'failed', 'reconcileZombies must fire from /messages even without drafts');
       assert.equal(zombieRecord.error, 'zombie_record_detected');
-      assert.deepEqual(cleared, [{ threadId: THREAD_ID, catId: 'opus' }], 'TaskProgress cleared via /messages path');
+      assert.deepEqual(cleared, [{ threadId: THREAD_ID, agentId: 'opus' }], 'TaskProgress cleared via /messages path');
     } finally {
       Date.now = origNow;
       if (app) await app.close();

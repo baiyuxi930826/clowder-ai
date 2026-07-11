@@ -1,13 +1,13 @@
 /**
- * Shell Tools — read-only shell exec for Bengal (F061 Bug-F workaround)
+ * Shell Tools — read-only shell exec for Andy (F061 Bug-F workaround)
  *
- * Bengal (Antigravity) runs into UI permission gate on pwd/git/curl via cascade
+ * Andy (Antigravity) runs into UI permission gate on pwd/git/curl via cascade
  * native `run_command`. MCP stdio doesn't pass through that gate, so this tool
- * gives Bengal a whitelist-guarded escape hatch for diagnostic / read-only shell
+ * gives Andy a whitelist-guarded escape hatch for diagnostic / read-only shell
  * commands that the Antigravity LS UI allowlist (`ls` only) doesn't cover.
  *
  * Safety (mirrors api RunCommandExecutor refusal rules):
- * - Read-only command whitelist (pwd/ls/cat/git log|status|rev-parse|diff|show)
+ * - Read-only command whitelist (pwd/ls/agent/git log|status|rev-parse|diff|show)
  * - Redis 6399 sanctum refusal
  * - Fork bomb / rm -rf / refusal
  * - Shell control (|;&><) / substitution ($()/backtick) / var expansion denied
@@ -16,6 +16,7 @@
  */
 
 import { exec } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
@@ -27,6 +28,16 @@ const execAsync = promisify(exec);
 
 const MAX_OUTPUT_BYTES = 256 * 1024; // 256 KB
 const TIMEOUT_MS = 30_000;
+const WINDOWS_SHELL_CANDIDATES = [
+  process.env.AGENT_STUDIO_READONLY_SHELL,
+  process.env.SHELL,
+  process.env.BASH,
+  'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+  'C:\\Program Files\\Git\\bin\\sh.exe',
+  'C:\\Program Files (x86)\\Git\\usr\\bin\\sh.exe',
+  'C:\\Program Files (x86)\\Git\\bin\\sh.exe',
+  'C:\\msys64\\usr\\bin\\sh.exe',
+].filter((candidate): candidate is string => Boolean(candidate));
 
 const REDIS_SANCTUM_REASON = 'Redis 6399 is user sanctum (read-only by rule)';
 const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
@@ -47,24 +58,24 @@ const SHELL_NEWLINE_PATTERN = /[\n\r]/;
 // any `$` is simpler and tighter than enumerating each form.
 const SHELL_DOLLAR_PATTERN = /\$/;
 // Glob metacharacters: * ? [ ] are expanded by /bin/sh before exec, so
-// `cat *` reads every file in cwd — if any is a symlink pointing outside
+// `agent *` reads every file in cwd — if any is a symlink pointing outside
 // allowed roots (e.g. cwd/link -> /etc/hosts), the path guard sees only
 // the literal `*` and lets it through. Refuse glob entirely; users with
 // glob needs go through cascade run_command + UI approval.
 // (codex peer review on a335d159 — 2026-04-25)
 const SHELL_GLOB_PATTERN = /[*?[\]]/;
 // Cloud P1 (e7889045 review): naive whitespace tokenizer cannot model /bin/sh's
-// escape/quote semantics. Refuse any backslash escape (e.g. `cat \/etc/passwd`,
+// escape/quote semantics. Refuse any backslash escape (e.g. `agent \/etc/passwd`,
 // shell strips the `\` → `/etc/passwd`, but our split sees `\/etc/passwd` as
 // in-workspace) and any quoted span with internal whitespace (e.g.
-// `cat "file with space"` — split() splits across the space and we lose the
-// path identity). Both are corner cases that don't show up in normal Bengal
+// `agent "file with space"` — split() splits across the space and we lose the
+// path identity). Both are corner cases that don't show up in normal Andy
 // usage but create real allowlist bypasses.
 const SHELL_BACKSLASH_PATTERN = /\\/;
 const SHELL_QUOTED_SPACE_PATTERN = /(["'])[^"'\n]*\s[^"'\n]*\1/;
 // `~user/...` (tilde with username) is expanded by /bin/sh only when `~`
 // starts a token. `HEAD~1` is Git rev syntax, not shell tilde expansion.
-// Without this gate, `cat ~root/.ssh/id_rsa` is path-validated as a literal
+// Without this gate, `agent ~root/.ssh/id_rsa` is path-validated as a literal
 // relative token under cwd (passes), then /bin/sh resolves it to an absolute
 // out-of-scope path at exec time.
 const SHELL_TILDE_USER_PATTERN = /(^|\s)~[A-Za-z0-9_]/;
@@ -72,7 +83,7 @@ const SHELL_TILDE_USER_PATTERN = /(^|\s)~[A-Za-z0-9_]/;
 const READ_ONLY_PATTERNS: RegExp[] = [
   /^\s*pwd(?:\s|$)/i,
   /^\s*ls(?:\s|$)/i,
-  /^\s*cat\s+[^><|;&]+$/i,
+  /^\s*agent\s+[^><|;&]+$/i,
   // git whitelist: log/status/rev-parse/diff/show only (no branch/checkout/commit)
   /^\s*git\s+(log|status|rev-parse)(?:\s|$)/i,
   /^\s*git\s+diff(?:\s|$)/i,
@@ -104,7 +115,7 @@ export function isReadOnlyShellCommand(commandLine: string): boolean {
 /**
  * Strip outer single/double quotes and expand leading `~` (or `~user` not
  * supported). Mirrors `/bin/sh` argument parsing for path-allow-check
- * purposes — without this, `cat '/etc/hosts'` and `cat ~/secret` are passed
+ * purposes — without this, `agent '/etc/hosts'` and `agent ~/secret` are passed
  * to shell as text but `path.resolve()` sees them as literal strings,
  * letting attacks slip past the path guard.
  */
@@ -130,7 +141,7 @@ function unquoteAndExpandTilde(rawToken: string): string {
 /**
  * Scan command-line tokens for path arguments and verify each resolves
  * inside allowed roots (per `isPathAllowed`). Mirrors `file-tools.ts` so
- * `cat_cafe_shell_exec` does not widen the persistent-readonly-MCP safety
+ * `agent_studio_shell_exec` does not widen the persistent-readonly-MCP safety
  * boundary beyond path-restricted file reads.
  *
  * Rules:
@@ -150,7 +161,7 @@ export function getPathBoundaryRefusalReason(commandLine: string, cwd: string): 
   // parser here.
   const tokens = commandLine.trim().split(/\s+/);
   if (tokens.length <= 1) return null;
-  // Skip first token — it's the command name (pwd / ls / cat / git).
+  // Skip first token — it's the command name (pwd / ls / agent / git).
   for (let i = 1; i < tokens.length; i++) {
     const original = tokens[i];
     if (!original) continue;
@@ -160,7 +171,7 @@ export function getPathBoundaryRefusalReason(commandLine: string, cwd: string): 
     // Resolve every non-flag arg as a potential path. Bare filenames will
     // resolve relative to cwd and pass isPathAllowed if cwd is allowed and
     // the file (after symlink-follow) is also inside allowed roots. This
-    // catches symlink-traversal attacks like `cat secret-link` where
+    // catches symlink-traversal attacks like `agent secret-link` where
     // `cwd/secret-link` -> `/etc/shadow`.
     const resolved = path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(cwd, expanded);
     if (!isPathAllowed(resolved)) {
@@ -175,15 +186,15 @@ export function getPathBoundaryRefusalReason(commandLine: string, cwd: string): 
  *
  * Antigravity spawns MCP server processes with cwd=`/`, so process.cwd() lands
  * outside ALLOWED_WORKSPACE_DIRS and every cwd-less call would self-reject.
- * Instead, prefer the first non-cat-cafe-data entry from ALLOWED_WORKSPACE_DIRS
- * (skip the cat-cafe data dir which is metadata-only, not a working repo).
+ * Instead, prefer the first non-agent-studio-data entry from ALLOWED_WORKSPACE_DIRS
+ * (skip the agent-studio data dir which is metadata-only, not a working repo).
  * Fall back to process.cwd() only if no workspace dir is configured (the
  * downstream guard will then reject it, which is correct).
  */
 function pickDefaultCwd(): string {
-  const { catCafeDir, allowedDirs } = getDefaultConfig();
+  const { agentStudioDir, allowedDirs } = getDefaultConfig();
   for (const dir of allowedDirs) {
-    if (path.resolve(dir) !== path.resolve(catCafeDir)) return dir;
+    if (path.resolve(dir) !== path.resolve(agentStudioDir)) return dir;
   }
   return process.cwd();
 }
@@ -201,6 +212,16 @@ function truncate(s: string, max: number): string {
   return `${s.slice(0, max)}\n…[truncated ${s.length - max} chars]`;
 }
 
+function isUsableWindowsShell(candidate: string): boolean {
+  if (!existsSync(candidate)) return false;
+  return !/\\(System32|WindowsApps)\\(?:ba)?sh\.exe$/i.test(candidate);
+}
+
+function resolveShellForExec(): string | undefined {
+  if (process.platform !== 'win32') return '/bin/sh';
+  return WINDOWS_SHELL_CANDIDATES.find(isUsableWindowsShell);
+}
+
 export async function handleShellExec(input: { commandLine: string; cwd?: string }): Promise<ToolResult> {
   const commandLine = input.commandLine.trim();
   if (!commandLine) return errorResult('commandLine is required');
@@ -212,7 +233,7 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
 
   if (!isReadOnlyShellCommand(commandLine)) {
     return errorResult(
-      `Refused: command is not on the read-only whitelist (allowed: pwd, ls, cat, git log/status/rev-parse/diff/show). ` +
+      `Refused: command is not on the read-only whitelist (allowed: pwd, ls, agent, git log/status/rev-parse/diff/show). ` +
         `Shell control chars (|;&>< \`$()) and variable expansion are also denied. ` +
         `Use cascade run_command + user approval for write operations.`,
     );
@@ -221,8 +242,8 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
   // Default cwd: prefer the first allowed workspace dir over process.cwd().
   // MCP server processes are spawned by Antigravity with cwd='/' by default, so
   // process.cwd() falls outside ALLOWED_WORKSPACE_DIRS and every cwd-less call
-  // would self-reject. Picking the first non-cat-cafe-data allowed dir matches
-  // Bengal's actual workspace root and lets `cat_cafe_shell_exec({ commandLine })`
+  // would self-reject. Picking the first non-agent-studio-data allowed dir matches
+  // Andy's actual workspace root and lets `agent_studio_shell_exec({ commandLine })`
   // work without the caller threading cwd through every invocation.
   const cwd = input.cwd ?? pickDefaultCwd();
   const resolvedCwd = path.resolve(cwd);
@@ -235,13 +256,17 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
   }
 
   const t0 = Date.now();
+  const shell = resolveShellForExec();
+  if (!shell) {
+    return errorResult('Refused: no POSIX-compatible shell found. Install Git for Windows or set AGENT_STUDIO_READONLY_SHELL.');
+  }
 
   try {
     const { stdout, stderr } = await execAsync(commandLine, {
       cwd: resolvedCwd,
       timeout: TIMEOUT_MS,
       maxBuffer: MAX_OUTPUT_BYTES,
-      shell: '/bin/sh',
+      shell,
     });
     const durationMs = Date.now() - t0;
     const parts = [`Status: success`, `Exit code: 0`, `Duration: ${durationMs}ms`, `Cwd: ${resolvedCwd}`];
@@ -271,9 +296,9 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
 
 export const shellTools = [
   {
-    name: 'cat_cafe_shell_exec',
+    name: 'agent_studio_shell_exec',
     description:
-      'Run a read-only shell command (pwd/ls/cat/git log|status|rev-parse|diff|show) and return stdout/stderr/exitCode. ' +
+      'Run a read-only shell command (pwd/ls/agent/git log|status|rev-parse|diff|show) and return stdout/stderr/exitCode. ' +
       'Bypasses Antigravity UI permission gate (F061 Bug-F workaround). ' +
       'Write operations (rm/mv/cp/mkdir/git branch|checkout|commit/npm install/etc.) are REFUSED — use cascade run_command + user approval for those. ' +
       'Redis 6399 port is sanctum and refused. 30s timeout, 256KB output cap.',

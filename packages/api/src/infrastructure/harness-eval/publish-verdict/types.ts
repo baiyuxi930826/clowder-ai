@@ -46,7 +46,7 @@ export interface GitPublisher {
 
 /**
  * a2a evidence refs — basenames of pre-sanitized YAML files. `kind` is OPTIONAL
- * for backward compat (existing cats publish without specifying kind, default
+ * for backward compat (existing agents publish without specifying kind, default
  * interpretation is a2a snapshot/attribution refs).
  *
  * 砚砚 R2 P2 cloud: must be basename (NOT path) — handler resolves under allowlist.
@@ -69,11 +69,11 @@ export interface TaskOutcomeSnapshotSourceRefs {
   windowStartMs: number;
   windowEndMs: number;
   databasePath?: string;
-  evidenceCatId?: string;
+  evidenceAgentId?: string;
   /**
    * Optional explicit 7-class episode verdict writeback. Packet-level verdict
    * remains the shared 4-class harness judgement; these entries are per-episode
-   * labels assigned by the eval cat after reading the replay window.
+   * labels assigned by the eval agent after reading the replay window.
    */
   episodeVerdicts?: Array<{
     episodeId: string;
@@ -91,14 +91,14 @@ export interface MemoryRecallSourceSelector {
   kind: 'memory-recall-snapshot';
   /** Inclusive window in days [1, 90] — recall API ceiling. */
   windowDays: number;
-  /** Optional — restrict to a specific cat id. */
-  catId?: string;
+  /** Optional — restrict to a specific agent id. */
+  agentId?: string;
   /** Optional — restrict to a specific recall tool. */
   toolName?: string;
 }
 
 /**
- * F192 sop-wiring — replayable SOP trace selector. Eval cat builds the trace
+ * F192 sop-wiring — replayable SOP trace selector. Eval agent builds the trace
  * from session observation; generator replays evaluation via predicate evaluator
  * and writes provenance artifacts. Trace is embedded (no persistent SOP trace
  * store yet), so the selector carries the full SopTraceInput.
@@ -189,7 +189,7 @@ export interface PublishVerdictDeps {
   gitPublisher?: GitPublisher;
   /** AC-H2: domain-specific generator (default throws — route-layer must inject per-domain). */
   generator?: VerdictGenerator;
-  /** 砚砚 R6 P1: Redis client for OQ-20 eval-cat overrides (symmetric with trigger-now). */
+  /** 砚砚 R6 P1: Redis client for OQ-20 eval-agent overrides (symmetric with trigger-now). */
   redis?: Redis;
   /** Runtime-configured task-outcome DB path (trusted server config, may be absolute). */
   taskOutcomeDbPath?: string;
@@ -200,8 +200,8 @@ export interface PublishVerdictDeps {
 export interface PublishVerdictInput {
   packet: unknown; // user-supplied — strict validation via VerdictHandoffPacket
   domain: string; // must match packet.domainId
-  /** AC-H3: catId derived from callback auth at MCP server layer. */
-  catId: string;
+  /** AC-H3: agentId derived from callback auth at MCP server layer. */
+  agentId: string;
   /** Server-trusted callback principal userId (not user-supplied). */
   ownerUserId?: string;
   /** 砚砚 R1 P1 #2: explicit evidence refs (sanitized YAML basenames OR replayable selector). Tool NEVER fabricates. */

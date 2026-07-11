@@ -51,10 +51,10 @@ describe('QueryReplayCompare (AC-E2)', () => {
       resultCount: 3,
       scope: 'docs',
       dimension: 'library',
-      collections: ['world:lexander', 'project:cat-cafe'],
+      collections: ['world:lexander', 'project:agent-studio'],
       topKPerCollection: {
         'world:lexander': { count: 2, anchors: ['world:lexander:doc/a', 'world:lexander:doc/b'] },
-        'project:cat-cafe': { count: 1, anchors: ['project:cat-cafe:doc/f186'] },
+        'project:agent-studio': { count: 1, anchors: ['project:agent-studio:doc/f186'] },
       },
     });
 
@@ -70,13 +70,13 @@ describe('QueryReplayCompare (AC-E2)', () => {
         ],
       },
       {
-        collectionId: 'project:cat-cafe',
+        collectionId: 'project:agent-studio',
         sensitivity: 'internal',
         status: 'ok',
         durationMs: 2,
         items: [
           {
-            anchor: 'project:cat-cafe:doc/f186',
+            anchor: 'project:agent-studio:doc/f186',
             kind: 'feature',
             status: 'active',
             title: 'F186',
@@ -96,7 +96,7 @@ describe('QueryReplayCompare (AC-E2)', () => {
     assert.deepEqual(result.params, {
       scope: 'docs',
       dimension: 'library',
-      collections: ['world:lexander', 'project:cat-cafe'],
+      collections: ['world:lexander', 'project:agent-studio'],
     });
 
     // Per-collection: world:lexander — captured [a, b], replayed [a, c]
@@ -108,23 +108,23 @@ describe('QueryReplayCompare (AC-E2)', () => {
     assert.deepEqual(wl.added, ['world:lexander:doc/c']);
     assert.deepEqual(wl.removed, ['world:lexander:doc/b']);
 
-    // Per-collection: project:cat-cafe — captured [f186], replayed [f186]
-    const pc = result.perCollection.find((c) => c.collectionId === 'project:cat-cafe');
+    // Per-collection: project:agent-studio — captured [f186], replayed [f186]
+    const pc = result.perCollection.find((c) => c.collectionId === 'project:agent-studio');
     assert.ok(pc);
     assert.equal(pc.captured, 1);
     assert.equal(pc.replayed, 1);
-    assert.deepEqual(pc.overlap, ['project:cat-cafe:doc/f186']);
+    assert.deepEqual(pc.overlap, ['project:agent-studio:doc/f186']);
     assert.deepEqual(pc.added, []);
     assert.deepEqual(pc.removed, []);
 
     // Aggregated Jaccard: intersection={a, f186}=2, union={a, b, c, f186}=4 → 0.5
     assert.deepEqual(result.aggregated.capturedAnchors.sort(), [
-      'project:cat-cafe:doc/f186',
+      'project:agent-studio:doc/f186',
       'world:lexander:doc/a',
       'world:lexander:doc/b',
     ]);
     assert.deepEqual(result.aggregated.replayedAnchors.sort(), [
-      'project:cat-cafe:doc/f186',
+      'project:agent-studio:doc/f186',
       'world:lexander:doc/a',
       'world:lexander:doc/c',
     ]);
@@ -137,9 +137,9 @@ describe('QueryReplayCompare (AC-E2)', () => {
       resultCount: 2,
       limit: 3,
       scope: 'docs',
-      collections: ['project:cat-cafe'],
+      collections: ['project:agent-studio'],
       topKPerCollection: {
-        'project:cat-cafe': { count: 2, anchors: ['project:cat-cafe:doc/a', 'project:cat-cafe:doc/b'] },
+        'project:agent-studio': { count: 2, anchors: ['project:agent-studio:doc/a', 'project:agent-studio:doc/b'] },
       },
     });
 
@@ -153,13 +153,13 @@ describe('QueryReplayCompare (AC-E2)', () => {
           query,
           collectionGroups: [
             {
-              collectionId: 'project:cat-cafe',
+              collectionId: 'project:agent-studio',
               sensitivity: 'internal',
               status: 'ok',
               durationMs: 1,
               items: [
                 {
-                  anchor: 'project:cat-cafe:doc/a',
+                  anchor: 'project:agent-studio:doc/a',
                   kind: 'feature',
                   status: 'active',
                   title: 'A',
@@ -295,9 +295,9 @@ describe('POST /api/f163/query-replay endpoint (AC-E2)', () => {
       query: 'test',
       resultCount: 1,
       scope: 'docs',
-      collections: ['project:cat-cafe'],
+      collections: ['project:agent-studio'],
       topKPerCollection: {
-        'project:cat-cafe': { count: 1, anchors: ['project:cat-cafe:doc/f186'] },
+        'project:agent-studio': { count: 1, anchors: ['project:agent-studio:doc/f186'] },
       },
     });
 
@@ -305,7 +305,7 @@ describe('POST /api/f163/query-replay endpoint (AC-E2)', () => {
       resolve: async () => ({
         results: [
           {
-            anchor: 'project:cat-cafe:doc/f186',
+            anchor: 'project:agent-studio:doc/f186',
             kind: 'feature',
             status: 'active',
             title: 'F186',
@@ -316,13 +316,13 @@ describe('POST /api/f163/query-replay endpoint (AC-E2)', () => {
         query: 'test',
         collectionGroups: [
           {
-            collectionId: 'project:cat-cafe',
+            collectionId: 'project:agent-studio',
             sensitivity: 'internal',
             status: 'ok',
             durationMs: 2,
             items: [
               {
-                anchor: 'project:cat-cafe:doc/f186',
+                anchor: 'project:agent-studio:doc/f186',
                 kind: 'feature',
                 status: 'active',
                 title: 'F186',

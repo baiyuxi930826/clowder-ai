@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import type { SignalSourceConfig } from '@cat-cafe/shared';
-import { SignalSourceConfigSchema } from '@cat-cafe/shared';
+import type { SignalSourceConfig } from '@agent-studio/shared';
+import { SignalSourceConfigSchema } from '@agent-studio/shared';
 import { parse, stringify } from 'yaml';
 import { DEFAULT_SIGNAL_SOURCES } from './default-sources.js';
 import type { SignalPaths } from './signal-paths.js';
 import { resolveSignalPaths } from './signal-paths.js';
 
-const SOURCE_FILE_BANNER = '# Clowder AI Signal Hunter sources config\n';
+const SOURCE_FILE_BANNER = '# Baiyuxi Agent Studio Signal Hunter sources config\n';
 
 function toYaml(config: SignalSourceConfig): string {
   return `${SOURCE_FILE_BANNER}${stringify(config)}`;

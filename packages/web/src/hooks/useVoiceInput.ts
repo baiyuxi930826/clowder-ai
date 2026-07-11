@@ -24,8 +24,8 @@ const DEFAULT_LLM_POSTPROCESS_URL = normalizeLoopbackUrl(
 );
 
 const DEFAULT_PROMPT =
-  '这是 Clowder AI 猫猫协作项目的对话。宪宪是布偶猫（Claude Opus），砚砚是缅因猫（Codex）。' +
-  'co-creator经常说：帮我看看、开个 worktree、跑一下测试、review 一下、rebase 到 main。' +
+  '这是 Baiyuxi Agent Studio 个人 Agent 能力工作台的对话。Ethan（任务主控与实现） 使用 Claude Opus，Owen（验证与审查） 使用 Codex。' +
+  'Baiyuxi 经常说：帮我看看、开个 worktree、跑一下测试、review 一下、rebase 到 main。' +
   '技术栈：MCP, Redis, Fastify, TypeScript, Whisper, NDJSON, Zustand, WebSocket, ' +
   'InvocationRecord, Hindsight, Codex, Gemini, Claude, Opus, Sonnet, Haiku, ADR, Lua, CAS。';
 

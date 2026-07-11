@@ -7,13 +7,13 @@
  * GET /api/capabilities/audit — audit log reader
  */
 
-import type { CapabilityEntry, McpInstallRequest } from '@cat-cafe/shared';
+import type { CapabilityEntry, McpInstallRequest } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { appendAuditEntry, readAuditLog } from '../config/capabilities/capability-audit.js';
 import { buildInstallPreview } from '../config/capabilities/capability-install.js';
 import {
   generateCliConfigs,
-  healCatCafeMcpTopology,
+  healAgentStudioMcpTopology,
   readCapabilitiesConfig,
   withCapabilityLock,
   writeCapabilitiesConfig,
@@ -231,12 +231,12 @@ export const capabilitiesMcpWriteRoutes: FastifyPluginAsync<{
       if (!config) {
         config = { version: 1, capabilities: [] };
       }
-      const catCafeRepoRoot = await resolveMainRepoPath();
+      const agentStudioRepoRoot = await resolveMainRepoPath();
       // F193 Phase C: full migration chain (codex round 7 P1) — install
       // path must run the same heal as GET so legacy-only configs auto-
       // migrate to split-only canonical state before the MCP install
       // mutation lands.
-      config = healCatCafeMcpTopology(config, { catCafeRepoRoot }).config;
+      config = healAgentStudioMcpTopology(config, { agentStudioRepoRoot }).config;
 
       const existingIdx = config.capabilities.findIndex((c) => c.id === body.id && c.type === 'mcp');
       const before = existingIdx >= 0 ? structuredClone(config.capabilities[existingIdx]) : null;
@@ -334,12 +334,12 @@ export const capabilitiesMcpWriteRoutes: FastifyPluginAsync<{
         reply.status(404);
         return { error: 'capabilities.json not found' };
       }
-      const catCafeRepoRoot = await resolveMainRepoPath();
+      const agentStudioRepoRoot = await resolveMainRepoPath();
       // F193 Phase C: full migration chain (codex round 7 P1) — delete
       // path must run the same heal as GET so legacy-only configs auto-
       // migrate to split-only canonical state before the MCP delete
       // mutation lands.
-      const nextConfig = healCatCafeMcpTopology(config, { catCafeRepoRoot }).config;
+      const nextConfig = healAgentStudioMcpTopology(config, { agentStudioRepoRoot }).config;
 
       const idx = nextConfig.capabilities.findIndex((c) => c.id === id && c.type === 'mcp');
       if (idx === -1) {
@@ -432,8 +432,8 @@ export const capabilitiesMcpWriteRoutes: FastifyPluginAsync<{
         return { error: 'capabilities.json not found' };
       }
 
-      const catCafeRepoRoot = await resolveMainRepoPath();
-      const nextConfig = healCatCafeMcpTopology(config, { catCafeRepoRoot }).config;
+      const agentStudioRepoRoot = await resolveMainRepoPath();
+      const nextConfig = healAgentStudioMcpTopology(config, { agentStudioRepoRoot }).config;
       const idx = nextConfig.capabilities.findIndex((c) => c.id === id && c.type === 'mcp');
       if (idx === -1) {
         reply.status(404);
@@ -485,7 +485,7 @@ export const capabilitiesMcpWriteRoutes: FastifyPluginAsync<{
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
     let projectRoot = getProjectRoot();
     const query = request.query as { projectPath?: string; limit?: string };

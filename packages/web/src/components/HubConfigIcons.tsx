@@ -67,7 +67,7 @@ export const DEFAULT_VISUAL: PlatformVisual = {
 
 export function StepBadge({ num }: { num: number }) {
   return (
-    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-conn-blue-text text-[var(--cafe-surface)] text-xs font-bold flex-shrink-0">
+    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-conn-blue-text text-[var(--studio-surface)] text-xs font-bold flex-shrink-0">
       {num}
     </span>
   );
@@ -101,7 +101,7 @@ export function ExternalLinkIcon() {
 
 export function WifiIcon() {
   return (
-    <svg className="w-3.5 h-3.5 text-cafe-secondary" viewBox="0 0 24 24" stroke="currentColor" {...SVG_PROPS}>
+    <svg className="w-3.5 h-3.5 text-studio-secondary" viewBox="0 0 24 24" stroke="currentColor" {...SVG_PROPS}>
       <path d="M5 13a10 10 0 0 1 14 0" />
       <path d="M8.5 16.5a5 5 0 0 1 7 0" />
       <path d="M2 8.82a15 15 0 0 1 20 0" />
@@ -227,7 +227,7 @@ export function connStatePill(p: PlatformStatus): { label: string; className: st
   if (p.connectionState === 'disconnected' && p.configured)
     return { label: '已配置', className: 'bg-conn-amber-bg text-conn-amber-text' };
   if (p.configured) return { label: '已配置', className: 'bg-conn-amber-bg text-conn-amber-text' };
-  return { label: '未配置', className: 'bg-cafe-surface-sunken text-cafe-muted' };
+  return { label: '未配置', className: 'bg-studio-surface-sunken text-studio-muted' };
 }
 
 export function formatHeartbeat(ts: number): string {

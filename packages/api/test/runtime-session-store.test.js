@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 async function loadModules() {
-  const metadata = await import('../dist/domains/cats/services/runtime-session/RuntimeSessionMetadata.js');
-  const store = await import('../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js');
+  const metadata = await import('../dist/domains/agents/services/runtime-session/RuntimeSessionMetadata.js');
+  const store = await import('../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js');
   return { ...metadata, ...store };
 }
 
@@ -13,12 +13,12 @@ function metadataFor(sessionId, overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: `cascade-${sessionId}`,
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
-    surface: 'cat-cafe-dispatch',
+    surface: 'agent-studio-dispatch',
     identityHistory: [
       {
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'session_init',
@@ -72,7 +72,7 @@ describe('RuntimeSessionStore', () => {
     assert.equal(store.getByRuntimeSession('antigravity-desktop', 'cascade-new').sessionId, 'session-1');
   });
 
-  test('active thread/cat lookup returns newest active metadata only', async () => {
+  test('active thread/agent lookup returns newest active metadata only', async () => {
     const { RuntimeSessionStore } = await loadModules();
     const store = new RuntimeSessionStore();
 
@@ -89,9 +89,9 @@ describe('RuntimeSessionStore', () => {
       }),
     );
     store.upsert(
-      metadataFor('session-other-cat', {
-        runtimeSessionId: 'cascade-other-cat',
-        catId: 'opus-47',
+      metadataFor('session-other-agent', {
+        runtimeSessionId: 'cascade-other-agent',
+        agentId: 'opus-47',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 4000 },
       }),
     );
@@ -102,24 +102,24 @@ describe('RuntimeSessionStore', () => {
       }),
     );
 
-    const active = store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus');
+    const active = store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus');
 
     assert.equal(active.sessionId, 'session-newer');
     assert.equal(active.runtimeSessionId, 'cascade-newer');
     assert.equal(
-      store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'opus-47').sessionId,
-      'session-other-cat',
+      store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'opus-47').sessionId,
+      'session-other-agent',
     );
-    assert.equal(store.getActiveByThreadCat('antigravity-desktop', 'missing-thread', 'antig-opus'), null);
+    assert.equal(store.getActiveByThreadAgent('antigravity-desktop', 'missing-thread', 'antig-opus'), null);
   });
 
-  test('active thread/cat lookup is removed when lifecycle leaves active', async () => {
+  test('active thread/agent lookup is removed when lifecycle leaves active', async () => {
     const { RuntimeSessionStore } = await loadModules();
     const store = new RuntimeSessionStore();
 
     store.upsert(metadataFor('session-1', { runtimeSessionId: 'cascade-1' }));
 
-    assert.equal(store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus').sessionId, 'session-1');
+    assert.equal(store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus').sessionId, 'session-1');
 
     store.updateLifecycle('session-1', {
       state: 'runtime_seal_pending',
@@ -127,10 +127,10 @@ describe('RuntimeSessionStore', () => {
       lastObservedAt: 3000,
     });
 
-    assert.equal(store.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus'), null);
+    assert.equal(store.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus'), null);
     assert.deepEqual(
       store
-        .listRecent({ runtime: 'antigravity-desktop', surface: 'cat-cafe-dispatch', catId: 'antig-opus' })
+        .listRecent({ runtime: 'antigravity-desktop', surface: 'agent-studio-dispatch', agentId: 'antig-opus' })
         .map((entry) => entry.sessionId),
       ['session-1'],
       'sealed/pending runtime metadata must stay discoverable for drilldown',
@@ -180,7 +180,7 @@ describe('RuntimeSessionStore', () => {
     );
   });
 
-  test('listRecent filters by runtime, surface, and cat newest first', async () => {
+  test('listRecent filters by runtime, surface, and agent newest first', async () => {
     const { RuntimeSessionStore } = await loadModules();
     const store = new RuntimeSessionStore();
 
@@ -201,14 +201,14 @@ describe('RuntimeSessionStore', () => {
     store.upsert(
       metadataFor('session-dispatch', {
         runtimeSessionId: 'cascade-dispatch',
-        surface: 'cat-cafe-dispatch',
+        surface: 'agent-studio-dispatch',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 4000 },
       }),
     );
     store.upsert(
-      metadataFor('session-other-cat', {
-        runtimeSessionId: 'cascade-other-cat',
-        catId: 'antigravity',
+      metadataFor('session-other-agent', {
+        runtimeSessionId: 'cascade-other-agent',
+        agentId: 'antigravity',
         surface: 'ide-direct',
         lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 5000 },
       }),
@@ -216,7 +216,7 @@ describe('RuntimeSessionStore', () => {
 
     assert.deepEqual(
       store
-        .listRecent({ runtime: 'antigravity-desktop', surface: 'ide-direct', catId: 'antig-opus', limit: 10 })
+        .listRecent({ runtime: 'antigravity-desktop', surface: 'ide-direct', agentId: 'antig-opus', limit: 10 })
         .map((entry) => entry.sessionId),
       ['session-new-ide', 'session-old-ide'],
     );
@@ -224,7 +224,7 @@ describe('RuntimeSessionStore', () => {
       store
         .listRecent({ runtime: 'antigravity-desktop', surface: 'ide-direct', limit: 1 })
         .map((entry) => entry.sessionId),
-      ['session-other-cat'],
+      ['session-other-agent'],
     );
     assert.deepEqual(
       store

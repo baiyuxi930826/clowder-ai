@@ -11,7 +11,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'tool_use',
@@ -62,11 +62,11 @@ describe('Capability Wakeup Trace', () => {
     assert.equal(trials[0].window.nextInvocationId, 'inv-2');
   });
 
-  it('filters transcript events to the requested cat and session before building windows', () => {
+  it('filters transcript events to the requested agent and session before building windows', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         {
           ...transcriptEvent(0, 'foreign-inv', {
@@ -74,7 +74,7 @@ describe('Capability Wakeup Trace', () => {
             toolName: 'Write',
             toolInput: { file_path: 'docs/foreign.md' },
           }),
-          catId: 'opus47',
+          agentId: 'opus47',
         },
         {
           ...transcriptEvent(1, 'foreign-sess', {
@@ -121,7 +121,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(3, 'inv-raw', {
           type: 'tool_use',
@@ -159,7 +159,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(5, 'inv-file-change', {
           type: 'tool_use',
@@ -180,7 +180,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(10, 'inv-gap', {
           type: 'tool_use',
@@ -229,7 +229,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         transcriptEvent(0, 'inv-web', {
@@ -263,7 +263,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         transcriptEvent(0, 'inv-web', {
@@ -297,7 +297,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         transcriptEvent(0, 'inv-web', {
@@ -331,7 +331,7 @@ describe('Capability Wakeup Trace', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         transcriptEvent(0, 'inv-web', {

@@ -9,7 +9,7 @@ const ORIGINAL_OWNER_ID = 'you';
 process.env.DEFAULT_OWNER_USER_ID = ORIGINAL_OWNER_ID;
 
 function buildIsolatedTestEnv(baseEnv = process.env) {
-  const env = Object.fromEntries(Object.entries(baseEnv).filter(([key]) => !/^CAT_CAFE_SERVICE_.*_ENABLED$/.test(key)));
+  const env = Object.fromEntries(Object.entries(baseEnv).filter(([key]) => !/^AGENT_STUDIO_SERVICE_.*_ENABLED$/.test(key)));
   for (const key of [
     'ASR_ENABLED',
     'TTS_ENABLED',
@@ -19,8 +19,8 @@ function buildIsolatedTestEnv(baseEnv = process.env) {
   ]) {
     delete env[key];
   }
-  env.CAT_CAFE_PROFILE = 'test';
-  env.CAT_CAFE_SERVICE_ASR_ENABLED = '0';
+  env.AGENT_STUDIO_PROFILE = 'test';
+  env.AGENT_STUDIO_SERVICE_ASR_ENABLED = '0';
   env.ASR_ENABLED = '0';
   return env;
 }

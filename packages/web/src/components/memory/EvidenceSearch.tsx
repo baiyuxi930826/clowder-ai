@@ -170,14 +170,14 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           placeholder="搜索项目知识..."
-          className="flex-1 min-w-0 h-8 rounded-lg bg-[var(--console-field-bg)] px-3 text-xs text-cafe-secondary placeholder:text-cafe-muted outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          className="flex-1 min-w-0 h-8 rounded-lg bg-[var(--console-field-bg)] px-3 text-xs text-studio-secondary placeholder:text-studio-muted outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
           data-testid="evidence-search-input"
         />
         <button
           type="button"
           onClick={handleSearch}
           disabled={isSearching || !query.trim()}
-          className="h-8 shrink-0 rounded-lg bg-cafe-accent px-4 text-compact font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50"
+          className="h-8 shrink-0 rounded-lg bg-studio-accent px-4 text-compact font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50"
           data-testid="evidence-search-button"
         >
           {isSearching ? '...' : '搜索'}
@@ -190,7 +190,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           value={depth === 'raw' ? 'lexical' : mode}
           onChange={(e) => setMode(e.target.value as EvidenceSearchParams['mode'])}
           disabled={depth === 'raw'}
-          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)] disabled:opacity-50"
+          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)] disabled:opacity-50"
         >
           <option value="hybrid">混合检索</option>
           <option value="lexical">精确检索</option>
@@ -202,7 +202,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           onChange={(e) =>
             setScope(e.target.value === 'all' ? undefined : (e.target.value as EvidenceSearchParams['scope']))
           }
-          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
         >
           <option value="all">全部范围</option>
           <option value="docs">文档</option>
@@ -215,7 +215,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           onChange={(e) =>
             setDepth(e.target.value === 'summary' ? undefined : (e.target.value as EvidenceSearchParams['depth']))
           }
-          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
         >
           {DEPTH_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -228,7 +228,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           onChange={(e) =>
             setDimension(e.target.value === 'all' ? undefined : (e.target.value as EvidenceSearchParams['dimension']))
           }
-          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          className="h-7 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
           data-testid="evidence-dimension-select"
         >
           <option value="all">全部维度</option>
@@ -261,23 +261,23 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
                 text={item.title}
                 as="h3"
                 clampClass="truncate"
-                className="text-sm font-medium text-cafe-black"
+                className="text-sm font-medium text-studio-black"
               />
             </div>
             <ExpandableText
               text={item.snippet}
               as="p"
               clampClass="line-clamp-3"
-              className="mt-1 text-xs text-cafe-secondary"
+              className="mt-1 text-xs text-studio-secondary"
             />
             {item.passages && item.passages.length > 0 && (
               <div className="mt-2 space-y-1 border-l-2 border-[var(--console-border-soft)] pl-2">
                 {item.passages.map((p) => (
-                  <div key={p.passageId} className="text-xs text-cafe-secondary">
-                    {p.speaker && <span className="font-medium text-cafe-black">{p.speaker}: </span>}
+                  <div key={p.passageId} className="text-xs text-studio-secondary">
+                    {p.speaker && <span className="font-medium text-studio-black">{p.speaker}: </span>}
                     <span className="italic">{p.content}</span>
                     {p.createdAt && (
-                      <span className="ml-1 text-micro text-cafe-secondary/60">
+                      <span className="ml-1 text-micro text-studio-secondary/60">
                         {new Date(p.createdAt).toLocaleString('zh-CN', {
                           month: 'short',
                           day: 'numeric',
@@ -289,7 +289,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
                     {p.context && p.context.length > 0 && (
                       <div className="ml-3 mt-0.5 space-y-0.5 border-l border-[var(--console-border-soft)]/30 pl-2">
                         {p.context.map((ctx) => (
-                          <div key={ctx.passageId} className="text-xs text-cafe-secondary/70">
+                          <div key={ctx.passageId} className="text-xs text-studio-secondary/70">
                             {ctx.speaker && <span className="font-medium">{ctx.speaker}: </span>}
                             <span>{ctx.content}</span>
                           </div>
@@ -303,7 +303,7 @@ export function EvidenceSearch({ initialQuery }: EvidenceSearchProps = {}) {
           </div>
         ))}
         {results.length === 0 && !isSearching && !error && query && (
-          <p className="text-sm text-cafe-secondary">无结果</p>
+          <p className="text-sm text-studio-secondary">无结果</p>
         )}
       </div>
     </div>

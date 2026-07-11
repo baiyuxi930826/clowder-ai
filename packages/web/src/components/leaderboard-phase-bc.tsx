@@ -1,26 +1,26 @@
 'use client';
 
-import type { Achievement, CvoLevel, GameStats, SillyCatEntry } from '@cat-cafe/shared';
-import { CatAvatar } from './CatAvatar';
-import { CafeIcon } from './rich/CafeIcons';
+import type { Achievement, CvoLevel, GameStats, SillyAgentEntry } from '@agent-studio/shared';
+import { AgentAvatar } from './AgentAvatar';
+import { StudioIcon } from './rich/StudioIcons';
 
-/** Phase B: Silly cats — 翻车现场 */
-export function SillyCatsList({ entries }: { entries: SillyCatEntry[] }) {
+/** Phase B: Silly agents — 翻车现场 */
+export function SillyAgentsList({ entries }: { entries: SillyAgentEntry[] }) {
   if (entries.length === 0)
     return (
-      <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+      <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
         暂无翻车记录
       </p>
     );
   return (
     <ul className="space-y-2">
       {entries.slice(0, 5).map((e) => (
-        <li key={e.catId} className="flex items-center gap-2">
-          <CatAvatar catId={e.catId} size={24} />
-          <span className="text-compact font-semibold" style={{ color: 'var(--cafe-text)' }}>
+        <li key={e.agentId} className="flex items-center gap-2">
+          <AgentAvatar agentId={e.agentId} size={24} />
+          <span className="text-compact font-semibold" style={{ color: 'var(--studio-text)' }}>
             {e.displayName}
           </span>
-          <span className="text-label ml-auto font-medium" style={{ color: 'var(--cafe-accent)' }}>
+          <span className="text-label ml-auto font-medium" style={{ color: 'var(--studio-accent)' }}>
             ×{e.count} {e.description}
           </span>
         </li>
@@ -34,33 +34,33 @@ export function GameArena({ stats }: { stats: GameStats }) {
   return (
     <div className="grid grid-cols-2 gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-accent)' }}>
-          {stats.catKill.wins}
+        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-accent)' }}>
+          {stats.agentTeamDrill.wins}
         </span>
-        <span className="text-label" style={{ color: 'var(--cafe-text-muted)' }}>
-          猫猫杀 胜场
+        <span className="text-label" style={{ color: 'var(--studio-text-muted)' }}>
+          Agent 对局 胜场
         </span>
-        {stats.catKill.topCat && (
-          <span className="text-label font-semibold" style={{ color: 'var(--cafe-accent)' }}>
+        {stats.agentTeamDrill.topAgent && (
+          <span className="text-label font-semibold" style={{ color: 'var(--studio-accent)' }}>
             <span className="inline-flex items-center gap-1">
-              <CafeIcon name="trophy" className="w-3 h-3" />
-              MVP: {stats.catKill.topCat.displayName}
+              <StudioIcon name="trophy" className="w-3 h-3" />
+              MVP: {stats.agentTeamDrill.topAgent.displayName}
             </span>
           </span>
         )}
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-accent)' }}>
+        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-accent)' }}>
           {stats.whoSpy.shameCount}
         </span>
-        <span className="text-label" style={{ color: 'var(--cafe-text-muted)' }}>
+        <span className="text-label" style={{ color: 'var(--studio-text-muted)' }}>
           谁是卧底 社死次数
         </span>
-        {stats.whoSpy.shameCat && (
-          <span className="text-label font-semibold" style={{ color: 'var(--cafe-accent)' }}>
+        {stats.whoSpy.shameAgent && (
+          <span className="text-label font-semibold" style={{ color: 'var(--studio-accent)' }}>
             <span className="inline-flex items-center gap-1">
-              <CafeIcon name="cross" className="w-3 h-3" />
-              社死王: {stats.whoSpy.shameCat.displayName}
+              <StudioIcon name="cross" className="w-3 h-3" />
+              社死王: {stats.whoSpy.shameAgent.displayName}
             </span>
           </span>
         )}
@@ -73,7 +73,7 @@ export function GameArena({ stats }: { stats: GameStats }) {
 export function AchievementWall({ achievements }: { achievements: Achievement[] }) {
   if (achievements.length === 0)
     return (
-      <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+      <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
         尚未解锁成就
       </p>
     );
@@ -83,19 +83,19 @@ export function AchievementWall({ achievements }: { achievements: Achievement[] 
         <div
           key={a.id}
           className="flex items-center gap-2 rounded-lg px-3 py-2"
-          style={{ background: 'color-mix(in srgb, var(--cafe-accent) 8%, transparent)' }}
+          style={{ background: 'color-mix(in srgb, var(--studio-accent) 8%, transparent)' }}
           title={a.description}
         >
           <span className="text-conn-amber-text" aria-hidden="true">
             {a.icon ? (
-              <CafeIcon name={a.icon} className="w-4 h-4" />
+              <StudioIcon name={a.icon} className="w-4 h-4" />
             ) : a.emoji ? (
               a.emoji
             ) : (
-              <CafeIcon name="star" className="w-4 h-4" />
+              <StudioIcon name="star" className="w-4 h-4" />
             )}
           </span>
-          <span className="text-xs font-semibold" style={{ color: 'var(--cafe-accent)' }}>
+          <span className="text-xs font-semibold" style={{ color: 'var(--studio-accent)' }}>
             {a.label}
           </span>
         </div>
@@ -110,24 +110,24 @@ export function CvoLevelCard({ level }: { level: CvoLevel }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--cafe-accent)' }}>
+        <span className="text-3xl font-medium" style={{ fontFamily: 'Fraunces, serif', color: 'var(--studio-accent)' }}>
           Lv.{level.level}
         </span>
-        <span className="text-sm font-semibold" style={{ color: 'var(--cafe-text)' }}>
+        <span className="text-sm font-semibold" style={{ color: 'var(--studio-text)' }}>
           {level.title}
         </span>
       </div>
-      <p className="text-label" style={{ color: 'var(--cafe-text-muted)' }}>
+      <p className="text-label" style={{ color: 'var(--studio-text-muted)' }}>
         {level.description}
       </p>
       <div
         className="h-2 rounded-full overflow-hidden"
-        style={{ background: 'color-mix(in srgb, var(--cafe-accent) 10%, transparent)' }}
+        style={{ background: 'color-mix(in srgb, var(--studio-accent) 10%, transparent)' }}
       >
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--cafe-accent)' }} />
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--studio-accent)' }} />
       </div>
       {level.nextTitle && (
-        <span className="text-label" style={{ color: 'var(--cafe-text-muted)' }}>
+        <span className="text-label" style={{ color: 'var(--studio-text-muted)' }}>
           距离「{level.nextTitle}」还需 {level.needed} 个 operator 成就
         </span>
       )}

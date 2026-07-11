@@ -57,7 +57,7 @@ export function SignalNav({ active, initialReferrerThread = null }: SignalNavPro
             className={`inline-flex items-center px-5 py-2.5 text-sm font-semibold transition-colors ${
               isActive
                 ? 'border-b-2 border-[var(--console-button-emphasis)] text-[var(--console-button-emphasis)]'
-                : 'text-cafe-muted hover:text-cafe-secondary'
+                : 'text-studio-muted hover:text-studio-secondary'
             }`}
           >
             {item.label}

@@ -8,9 +8,9 @@
  * pointers; the enrichment layer joins persisted message data at emit time.
  */
 
-import type { MessageContent } from '@cat-cafe/shared';
-import type { QueueEntry } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import type { MessageContent } from '@agent-studio/shared';
+import type { QueueEntry } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 /** Projection of StoredMessage fields useful for QueuePanel / recall-edit. */

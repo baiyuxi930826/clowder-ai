@@ -23,18 +23,18 @@ $env:PYTHONUNBUFFERED = "1"
 Normalize-SocksProxyEnv
 
 # Server scripts are spawned by the API without sourcing
-# python-resolve.ps1, so $env:CAT_CAFE_HOME may not be set. Mirror the
-# resolver's default (caller env override -> <repoRoot>/.cat-cafe) so
+# python-resolve.ps1, so $env:AGENT_STUDIO_HOME may not be set. Mirror the
+# resolver's default (caller env override -> <repoRoot>/.agent-studio) so
 # Join-Path doesn't receive $null.
-if (-not $env:CAT_CAFE_HOME) {
+if (-not $env:AGENT_STUDIO_HOME) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $env:CAT_CAFE_HOME = Join-Path $repoRoot '.cat-cafe'
+    $env:AGENT_STUDIO_HOME = Join-Path $repoRoot '.agent-studio'
 }
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "llm-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "llm-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 $ApiScript = Join-Path $PSScriptRoot "llm-postprocess-api.py"
-Write-Output "[start] resolved runtime: CAT_CAFE_HOME=$($env:CAT_CAFE_HOME); venv=$VenvDir; python=$VenvPython; api=$ApiScript; port=$Port"
+Write-Output "[start] resolved runtime: AGENT_STUDIO_HOME=$($env:AGENT_STUDIO_HOME); venv=$VenvDir; python=$VenvPython; api=$ApiScript; port=$Port"
 
 if (-not (Test-Path $VenvPython)) {
     throw "Venv not found: $VenvDir. Run llm-postprocess-install.ps1 first."

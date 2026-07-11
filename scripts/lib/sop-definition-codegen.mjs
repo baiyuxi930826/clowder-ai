@@ -149,7 +149,7 @@ export function buildGeneratedSopDefinitionsSource(runtimeDefinitions) {
 }
 
 function formatGeneratedSource(source) {
-  const tempDir = mkdtempSync(join(tmpdir(), 'cat-cafe-sop-definitions-'));
+  const tempDir = mkdtempSync(join(tmpdir(), 'agent-studio-sop-definitions-'));
   const tempFile = join(tempDir, 'sop-definition.generated.ts');
   try {
     writeFileSync(tempFile, source, 'utf-8');

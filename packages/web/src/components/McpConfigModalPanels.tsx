@@ -9,13 +9,13 @@ export function McpToolsSection({ tools }: { tools?: McpTool[] }) {
           <div className="max-h-[30vh] space-y-1 overflow-y-auto">
             {tools.map((tool) => (
               <div key={tool.name} className="rounded-xl bg-[var(--console-panel-bg)] px-3 py-2">
-                <p className="text-compact font-bold text-cafe">{tool.name}</p>
-                {tool.description && <p className="mt-0.5 text-label text-cafe-muted">{tool.description}</p>}
+                <p className="text-compact font-bold text-studio">{tool.name}</p>
+                {tool.description && <p className="mt-0.5 text-label text-studio-muted">{tool.description}</p>}
               </div>
             ))}
           </div>
         ) : (
-          <div className="rounded-xl bg-[var(--console-panel-bg)] px-3 py-2.5 text-xs text-cafe-muted">
+          <div className="rounded-xl bg-[var(--console-panel-bg)] px-3 py-2.5 text-xs text-studio-muted">
             未探测到工具（服务未连接或无已注册工具）
           </div>
         )}
@@ -29,14 +29,14 @@ export function McpPreviewSection({ preview }: { preview: McpInstallPreview | nu
   return (
     <FormSection>
       <FormItem label="安装预览">
-        <div className="space-y-2 rounded-xl bg-[var(--console-panel-bg)] px-3 py-2.5 text-xs text-cafe-secondary">
+        <div className="space-y-2 rounded-xl bg-[var(--console-panel-bg)] px-3 py-2.5 text-xs text-studio-secondary">
           <p>
-            标识：<span className="font-bold text-cafe">{preview.entry.id}</span>
+            标识：<span className="font-bold text-studio">{preview.entry.id}</span>
           </p>
           <p>将更新: {preview.cliConfigsAffected.join(', ') || '无'}</p>
           {preview.willProbe && <p>安装后会探测连接状态</p>}
           {preview.risks.map((risk) => (
-            <p key={risk} className="text-[var(--cafe-accent)]">
+            <p key={risk} className="text-[var(--studio-accent)]">
               {risk}
             </p>
           ))}
@@ -72,7 +72,7 @@ export function McpModalActions({
       <button
         type="button"
         onClick={onCancel}
-        className="h-9 rounded-xl px-4 text-sm font-bold text-cafe-secondary transition hover:bg-[var(--console-hover-bg)]"
+        className="h-9 rounded-xl px-4 text-sm font-bold text-studio-secondary transition hover:bg-[var(--console-hover-bg)]"
       >
         取消
       </button>
@@ -81,7 +81,7 @@ export function McpModalActions({
           type="button"
           onClick={onPreview}
           disabled={!id.trim() || previewing}
-          className="h-9 rounded-xl bg-[var(--console-hover-bg)] px-4 text-sm font-bold text-cafe-secondary transition hover:text-cafe disabled:opacity-50"
+          className="h-9 rounded-xl bg-[var(--console-hover-bg)] px-4 text-sm font-bold text-studio-secondary transition hover:text-studio disabled:opacity-50"
         >
           {previewing ? '预览中...' : '预览'}
         </button>
@@ -90,7 +90,7 @@ export function McpModalActions({
         type="button"
         onClick={onSaveOrInstall}
         disabled={!id.trim() || saving || installing || (!isEdit && !preview)}
-        className="h-9 rounded-xl bg-[var(--cafe-accent)] px-4 text-sm font-bold text-[var(--cafe-surface)] transition hover:bg-[var(--cafe-accent-hover)] disabled:opacity-50"
+        className="h-9 rounded-xl bg-[var(--studio-accent)] px-4 text-sm font-bold text-[var(--studio-surface)] transition hover:bg-[var(--studio-accent-hover)] disabled:opacity-50"
       >
         {isEdit ? (saving ? '保存中...' : '保存') : installing ? '安装中...' : '确认安装'}
       </button>

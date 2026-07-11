@@ -14,7 +14,7 @@
 import { lstat, mkdir, rm, symlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { readCapabilitiesConfig, withCapabilityLock } from '../config/capabilities/capability-orchestrator.js';
 import { requireLocalCapabilityWriteRequest } from '../config/capabilities/capability-write-guards.js';
@@ -76,7 +76,7 @@ export const mountRulesRoutes: FastifyPluginAsync<MountRulesRouteOptions> = asyn
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
     const { projectPath, scope } = (request.query ?? {}) as { projectPath?: string; scope?: string };
     if (scope === 'default') {
@@ -161,7 +161,7 @@ export const mountRulesRoutes: FastifyPluginAsync<MountRulesRouteOptions> = asyn
       if (projectRoot !== globalRoot) {
         const globalConfig = await readCapabilitiesConfig(globalRoot);
         const globalManagedCaps =
-          globalConfig?.capabilities.filter((c) => c.type === 'skill' && c.source === 'cat-cafe' && !c.pluginId) ?? [];
+          globalConfig?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId) ?? [];
         for (const cap of globalManagedCaps) {
           if (!(cap.globalEnabled ?? cap.enabled)) cascadeDisabled.add(cap.id);
         }

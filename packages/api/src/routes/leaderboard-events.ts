@@ -2,7 +2,7 @@
  * F075 Phase C — Event ingestion route
  * POST /api/leaderboard/events — accepts LeaderboardEvent, routes to stores.
  */
-import type { LeaderboardEvent } from '@cat-cafe/shared';
+import type { LeaderboardEvent } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import type { AchievementStore } from '../domains/leaderboard/achievement-store.js';
 import type { GameStore } from '../domains/leaderboard/game-store.js';
@@ -22,8 +22,8 @@ export const leaderboardEventsRoutes: FastifyPluginAsync<LeaderboardEventsOption
   app.post<{ Body: LeaderboardEvent }>('/api/leaderboard/events', async (req, reply) => {
     const event = req.body;
 
-    if (!event?.eventId || !event.catId || !event.eventType) {
-      return reply.status(400).send({ error: 'Missing required fields: eventId, catId, eventType' });
+    if (!event?.eventId || !event.agentId || !event.eventType) {
+      return reply.status(400).send({ error: 'Missing required fields: eventId, agentId, eventType' });
     }
     if (!VALID_SOURCES.has(event.source)) {
       return reply.status(400).send({ error: `Invalid source. Use: ${[...VALID_SOURCES].join(', ')}` });
@@ -48,7 +48,7 @@ export const leaderboardEventsRoutes: FastifyPluginAsync<LeaderboardEventsOption
       if (payload.game && payload.result) {
         opts.gameStore.append({
           game: payload.game,
-          catId: event.catId,
+          agentId: event.agentId,
           result: payload.result as 'win' | 'lose' | 'mvp' | 'shame',
           ...(payload.detail ? { detail: payload.detail } : {}),
           timestamp: Date.parse(event.timestamp) || Date.now(),

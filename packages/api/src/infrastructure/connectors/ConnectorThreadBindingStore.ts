@@ -1,4 +1,4 @@
-import type { ConnectorThreadBinding } from '@cat-cafe/shared';
+import type { ConnectorThreadBinding } from '@agent-studio/shared';
 
 export interface IConnectorThreadBindingStore {
   bind(

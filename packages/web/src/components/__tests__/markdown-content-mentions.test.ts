@@ -16,7 +16,7 @@ describe('MarkdownContent mention highlighting', () => {
     refreshMentionData([
       {
         id: 'codex',
-        displayName: '缅因猫',
+        displayName: 'Owen（验证与审查）',
         color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
         mentionPatterns: ['@砚砚', '@codex'],
         clientId: 'openai',
@@ -27,7 +27,7 @@ describe('MarkdownContent mention highlighting', () => {
       },
       {
         id: 'opus',
-        displayName: '布偶猫',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
         mentionPatterns: ['@宪宪', '@opus'],
         clientId: 'anthropic',
@@ -38,9 +38,9 @@ describe('MarkdownContent mention highlighting', () => {
       },
       {
         id: 'gemini',
-        displayName: '暹罗猫',
+        displayName: 'Andy（界面与视觉）',
         color: { primary: '#5B9BD5', secondary: '#E6F2FF' },
-        mentionPatterns: ['@siamese', '@gemini'],
+        mentionPatterns: ['@frontend-designer', '@gemini'],
         clientId: 'google',
         defaultModel: 'gemini-2.5-pro',
         avatar: '',
@@ -50,8 +50,8 @@ describe('MarkdownContent mention highlighting', () => {
     ]);
   });
 
-  it('highlights nickname and english-alias mentions with cat colors', () => {
-    const html = render('@砚砚 请看下，@宪宪 也看下，@siamese 收尾');
+  it('highlights nickname and english-alias mentions with agent colors', () => {
+    const html = render('@砚砚 请看下，@宪宪 也看下，@frontend-designer 收尾');
     // Dynamic colors now use inline style with hex values (not Tailwind classes)
     expect(html).toContain('color:#5B8C5A'); // codex
     expect(html).toContain('color:#9B7EBD'); // opus

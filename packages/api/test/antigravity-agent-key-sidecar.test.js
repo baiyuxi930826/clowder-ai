@@ -6,12 +6,12 @@ import { describe, test } from 'node:test';
 
 describe('ensureAntigravityAgentKeySidecar', () => {
   test('issues a registry-backed key and writes only the 0600 sidecar path into env', async () => {
-    const { AgentKeyRegistry } = await import('../dist/domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
+    const { AgentKeyRegistry } = await import('../dist/domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
     const { ensureAntigravityAgentKeySidecar } = await import(
-      '../dist/domains/cats/services/agents/agent-key/antigravity-agent-key-sidecar.js'
+      '../dist/domains/agents/services/agents/agent-key/antigravity-agent-key-sidecar.js'
     );
 
-    const dir = join(tmpdir(), `cat-cafe-agent-key-sidecar-${Date.now()}`);
+    const dir = join(tmpdir(), `agent-studio-agent-key-sidecar-${Date.now()}`);
     const filePath = join(dir, 'antigravity.secret');
     const env = {};
     try {
@@ -21,15 +21,19 @@ describe('ensureAntigravityAgentKeySidecar', () => {
       const verify = await registry.verify(secret);
       const mode = (await stat(filePath)).mode & 0o777;
 
-      assert.equal(env.CAT_CAFE_AGENT_KEY_FILE, filePath);
-      assert.ok(env.CAT_CAFE_AGENT_KEY_FILES, 'variant key file map should be exported');
-      assert.equal(env.CAT_CAFE_AGENT_KEY_SECRET, undefined);
-      assert.equal(mode, 0o600);
+      assert.equal(env.AGENT_STUDIO_AGENT_KEY_FILE, filePath);
+      assert.ok(env.AGENT_STUDIO_AGENT_KEY_FILES, 'variant key file map should be exported');
+      assert.equal(env.AGENT_STUDIO_AGENT_KEY_SECRET, undefined);
+      if (process.platform !== 'win32') {
+        assert.equal(mode, 0o600);
+      } else {
+        assert.equal((mode & 0o600) === 0o600, true);
+      }
       assert.equal(result.filePath, filePath);
       assert.equal(result.agentKeyFiles.antigravity, filePath);
       assert.equal(verify.ok, true);
       if (verify.ok) {
-        assert.equal(verify.record.catId, 'antigravity');
+        assert.equal(verify.record.agentId, 'antigravity');
         assert.equal(verify.record.userId, 'default-user');
       }
     } finally {
@@ -38,18 +42,18 @@ describe('ensureAntigravityAgentKeySidecar', () => {
   });
 
   test('issues separate variant-scoped sidecar keys for Antigravity Gemini and Claude variants', async () => {
-    const { AgentKeyRegistry } = await import('../dist/domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
+    const { AgentKeyRegistry } = await import('../dist/domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
     const { ensureAntigravityAgentKeySidecar } = await import(
-      '../dist/domains/cats/services/agents/agent-key/antigravity-agent-key-sidecar.js'
+      '../dist/domains/agents/services/agents/agent-key/antigravity-agent-key-sidecar.js'
     );
 
-    const dir = join(tmpdir(), `cat-cafe-agent-key-variants-${Date.now()}`);
+    const dir = join(tmpdir(), `agent-studio-agent-key-variants-${Date.now()}`);
     const filePath = join(dir, 'antigravity.secret');
     const env = {};
     try {
       const registry = new AgentKeyRegistry();
       const result = await ensureAntigravityAgentKeySidecar(registry, { filePath, env });
-      const files = JSON.parse(env.CAT_CAFE_AGENT_KEY_FILES);
+      const files = JSON.parse(env.AGENT_STUDIO_AGENT_KEY_FILES);
 
       assert.equal(result.agentKeyFiles.antigravity, filePath);
       assert.equal(files.antigravity, filePath);
@@ -60,7 +64,7 @@ describe('ensureAntigravityAgentKeySidecar', () => {
       const verify = await registry.verify(antigOpusSecret);
       assert.equal(verify.ok, true);
       if (verify.ok) {
-        assert.equal(verify.record.catId, 'antig-opus');
+        assert.equal(verify.record.agentId, 'antig-opus');
         assert.equal(verify.record.userId, 'default-user');
       }
     } finally {

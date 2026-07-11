@@ -5,7 +5,7 @@
  * Tests the GET and PATCH /api/capabilities endpoints.
  * Uses Fastify injection + tmp directories for isolation.
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chmod, lstat, mkdir, readdir, readFile, readlink, realpath, rm, symlink, writeFile } from 'node:fs/promises';
@@ -21,7 +21,7 @@ import {
 } from '../dist/config/capabilities/capability-orchestrator.js';
 import { writeMountRules } from '../dist/config/mount/mount-rules-store.js';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 const OWNER_SESSION_HEADERS = { 'x-test-session-user': 'you' };
 const NON_OWNER_SESSION_HEADERS = { 'x-test-session-user': 'codex' };
 const REDACTED_SECRET = '••••••';
@@ -112,7 +112,7 @@ describe('shouldPropagateManagedSkillToggle', () => {
     assert.equal(shouldPropagateManagedSkillToggle('project', true, mainRoot, mainRoot), false);
     assert.equal(shouldPropagateManagedSkillToggle('project', true, externalRoot, mainRoot), false);
     assert.equal(shouldPropagateManagedSkillToggle('project', false, mainRoot, mainRoot), false);
-    assert.equal(shouldPropagateManagedSkillToggle('cat', true, mainRoot, mainRoot), false);
+    assert.equal(shouldPropagateManagedSkillToggle('agent', true, mainRoot, mainRoot), false);
   });
 });
 
@@ -131,10 +131,10 @@ describe('PATCH capabilities logic', () => {
       version: 1,
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mcpServer: { command: 'node', args: ['server.js'] },
         },
         {
@@ -160,7 +160,7 @@ describe('PATCH capabilities logic', () => {
     assert.equal(updated.capabilities.find((c) => c.id === 'external-tool')?.enabled, false);
   });
 
-  it('adds per-cat override', async () => {
+  it('adds per-agent override', async () => {
     await writeCapabilitiesConfig(dir, {
       version: 1,
       capabilities: [
@@ -172,12 +172,12 @@ describe('PATCH capabilities logic', () => {
     assert.ok(config);
     const cap = config.capabilities[0];
     assert.ok(cap);
-    cap.overrides = [{ catId: 'codex', enabled: false }];
+    cap.overrides = [{ agentId: 'codex', enabled: false }];
     await writeCapabilitiesConfig(dir, config);
 
     const updated = await readCapabilitiesConfig(dir);
     assert.ok(updated);
-    assert.equal(updated.capabilities[0]?.overrides?.[0]?.catId, 'codex');
+    assert.equal(updated.capabilities[0]?.overrides?.[0]?.agentId, 'codex');
     assert.equal(updated.capabilities[0]?.overrides?.[0]?.enabled, false);
   });
 
@@ -186,31 +186,31 @@ describe('PATCH capabilities logic', () => {
       version: 1,
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mcpServer: { command: 'node', args: ['server.js'] },
         },
-        { id: 'cross-cat-handoff', type: 'skill', enabled: true, source: 'external' },
+        { id: 'cross-agent-handoff', type: 'skill', enabled: true, source: 'external' },
       ],
     });
 
     const config = await readCapabilitiesConfig(dir);
     assert.ok(config);
-    const skill = config.capabilities.find((c) => c.type === 'skill' && c.id === 'cross-cat-handoff');
+    const skill = config.capabilities.find((c) => c.type === 'skill' && c.id === 'cross-agent-handoff');
     assert.ok(skill);
     skill.enabled = false;
     await writeCapabilitiesConfig(dir, config);
 
     const updated = await readCapabilitiesConfig(dir);
     assert.ok(updated);
-    const updatedSkill = updated.capabilities.find((c) => c.id === 'cross-cat-handoff');
+    const updatedSkill = updated.capabilities.find((c) => c.id === 'cross-agent-handoff');
     assert.equal(updatedSkill?.enabled, false);
     assert.equal(updatedSkill?.type, 'skill');
   });
 
-  it('adds per-cat override for skill', async () => {
+  it('adds per-agent override for skill', async () => {
     await writeCapabilitiesConfig(dir, {
       version: 1,
       capabilities: [{ id: 'spec-compliance-check', type: 'skill', enabled: true, source: 'external' }],
@@ -220,12 +220,12 @@ describe('PATCH capabilities logic', () => {
     assert.ok(config);
     const cap = config.capabilities[0];
     assert.ok(cap);
-    cap.overrides = [{ catId: 'codex', enabled: false }];
+    cap.overrides = [{ agentId: 'codex', enabled: false }];
     await writeCapabilitiesConfig(dir, config);
 
     const updated = await readCapabilitiesConfig(dir);
     assert.ok(updated);
-    assert.equal(updated.capabilities[0]?.overrides?.[0]?.catId, 'codex');
+    assert.equal(updated.capabilities[0]?.overrides?.[0]?.agentId, 'codex');
     assert.equal(updated.capabilities[0]?.overrides?.[0]?.enabled, false);
   });
 
@@ -321,7 +321,7 @@ describe('PATCH capabilities logic', () => {
           enabled: true,
           source: 'external',
           mcpServer: { command: 'echo', args: [] },
-          overrides: [{ catId: 'opus', enabled: false }],
+          overrides: [{ agentId: 'opus', enabled: false }],
         },
       ],
     });
@@ -333,7 +333,7 @@ describe('PATCH capabilities logic', () => {
 
     // Set override to match global (true) — should be cleaned up
     if (cap.overrides) {
-      const ov = cap.overrides.find((o) => o.catId === 'opus');
+      const ov = cap.overrides.find((o) => o.agentId === 'opus');
       if (ov) ov.enabled = true;
       // Cleanup: remove override if matches global
       cap.overrides = cap.overrides.filter((o) => o.enabled !== cap.enabled);
@@ -346,38 +346,38 @@ describe('PATCH capabilities logic', () => {
     assert.equal(updated.capabilities[0]?.overrides, undefined);
   });
 
-  it('skill cats are sparse — only includes cats whose provider has the skill', () => {
-    // Cloud R4 P2: skill cats object must omit cats whose provider lacks the skill,
-    // so the frontend cat filter (filterCat in item.cats) can narrow rows.
+  it('skill agents are sparse — only includes agents whose provider has the skill', () => {
+    // Cloud R4 P2: skill agents object must omit agents whose provider lacks the skill,
+    // so the frontend agent filter (filterCat in item.agents) can narrow rows.
     const providerSkills = {
       claude: ['review-code', 'debug'],
       openai: ['review-code'],
       google: [],
     };
-    const catProviderMap = {
+    const agentProviderMap = {
       opus: 'claude',
       codex: 'openai',
       gemini: 'google',
     };
     const skillName = 'review-code';
 
-    // Simulate the sparse cats logic from GET handler
-    const cats = {};
-    for (const [catId, provider] of Object.entries(catProviderMap)) {
+    // Simulate the sparse agents logic from GET handler
+    const agents = {};
+    for (const [agentId, provider] of Object.entries(agentProviderMap)) {
       const present = (providerSkills[provider] ?? []).includes(skillName);
-      if (!present) continue; // Sparse: omit irrelevant cats
-      cats[catId] = true; // enabled state
+      if (!present) continue; // Sparse: omit irrelevant agents
+      agents[agentId] = true; // enabled state
     }
 
     // opus (claude) and codex (openai) have 'review-code', gemini (google) does not
-    assert.equal('opus' in cats, true, 'opus should be in cats (claude has review-code)');
-    assert.equal('codex' in cats, true, 'codex should be in cats (openai has review-code)');
-    assert.equal('gemini' in cats, false, 'gemini should NOT be in cats (google lacks review-code)');
+    assert.equal('opus' in agents, true, 'opus should be in agents (claude has review-code)');
+    assert.equal('codex' in agents, true, 'codex should be in agents (openai has review-code)');
+    assert.equal('gemini' in agents, false, 'gemini should NOT be in agents (google lacks review-code)');
 
-    // Frontend filter check: filterCat='gemini' → !(gemini in cats) → row hidden
+    // Frontend filter check: filterCat='gemini' → !(gemini in agents) → row hidden
     const filterCat = 'gemini';
-    const filtered = !(filterCat in cats);
-    assert.equal(filtered, true, 'Cat filter should hide skill for irrelevant cat');
+    const filtered = !(filterCat in agents);
+    assert.equal(filtered, true, 'Agent filter should hide skill for irrelevant agent');
   });
 
   it('prunes stale skills removed from filesystem', async () => {
@@ -427,7 +427,7 @@ describe('PATCH capabilities logic', () => {
           type: 'skill',
           enabled: false,
           source: 'external',
-          overrides: [{ catId: 'opus', enabled: true }],
+          overrides: [{ agentId: 'opus', enabled: true }],
         },
       ],
     });
@@ -448,7 +448,7 @@ describe('PATCH capabilities logic', () => {
     assert.ok(updated);
     const skill = updated.capabilities.find((c) => c.id === 'saved-skill');
     assert.ok(skill, 'Skill must survive when allScansOk=false');
-    assert.equal(skill.overrides?.[0]?.catId, 'opus', 'Saved overrides preserved');
+    assert.equal(skill.overrides?.[0]?.agentId, 'opus', 'Saved overrides preserved');
   });
 
   it('prunes all stale skills when scans succeed and 0 skills discovered', async () => {
@@ -479,11 +479,11 @@ describe('PATCH capabilities logic', () => {
   });
 });
 
-// ────────── Resolve per-cat with overrides ──────────
+// ────────── Resolve per-agent with overrides ──────────
 
-describe('resolveServersForCat with overrides', () => {
+describe('resolveServersForAgent with overrides', () => {
   it('override disabled wins over global enabled', async () => {
-    const { resolveServersForCat } = await import('../dist/config/capabilities/capability-orchestrator.js');
+    const { resolveServersForAgent } = await import('../dist/config/capabilities/capability-orchestrator.js');
 
     /** @type {any} */
     const config = {
@@ -495,20 +495,20 @@ describe('resolveServersForCat with overrides', () => {
           enabled: true,
           source: 'external',
           mcpServer: { command: 'echo', args: [] },
-          overrides: [{ catId: 'codex', enabled: false }],
+          overrides: [{ agentId: 'codex', enabled: false }],
         },
       ],
     };
 
-    const codex = resolveServersForCat(config, 'codex');
+    const codex = resolveServersForAgent(config, 'codex');
     assert.equal(codex[0].enabled, false);
 
-    const opus = resolveServersForCat(config, 'opus');
+    const opus = resolveServersForAgent(config, 'opus');
     assert.equal(opus[0].enabled, true);
   });
 
   it('override enabled wins over global disabled', async () => {
-    const { resolveServersForCat } = await import('../dist/config/capabilities/capability-orchestrator.js');
+    const { resolveServersForAgent } = await import('../dist/config/capabilities/capability-orchestrator.js');
 
     /** @type {any} */
     const config = {
@@ -520,15 +520,15 @@ describe('resolveServersForCat with overrides', () => {
           enabled: false,
           source: 'external',
           mcpServer: { command: 'echo', args: [] },
-          overrides: [{ catId: 'opus', enabled: true }],
+          overrides: [{ agentId: 'opus', enabled: true }],
         },
       ],
     };
 
-    const opus = resolveServersForCat(config, 'opus');
+    const opus = resolveServersForAgent(config, 'opus');
     assert.equal(opus[0].enabled, true);
 
-    const codex = resolveServersForCat(config, 'codex');
+    const codex = resolveServersForAgent(config, 'codex');
     assert.equal(codex[0].enabled, false);
   });
 });
@@ -565,7 +565,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     await app.close();
   });
 
-  it('returns CapabilityBoardResponse with items and catFamilies', async () => {
+  it('returns CapabilityBoardResponse with items and agentFamilies', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
@@ -582,9 +582,9 @@ describe('GET /api/capabilities (Fastify)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
 
-    // F041 re-open: response is now { items, catFamilies, projectPath }
+    // F041 re-open: response is now { items, agentFamilies, projectPath }
     assert.ok(Array.isArray(body.items), 'response.items should be an array');
-    assert.ok(Array.isArray(body.catFamilies), 'response.catFamilies should be an array');
+    assert.ok(Array.isArray(body.agentFamilies), 'response.agentFamilies should be an array');
     assert.ok(typeof body.projectPath === 'string', 'response.projectPath should be a string');
     assert.ok(body.projectPath.length > 0, 'projectPath should be non-empty');
 
@@ -592,16 +592,16 @@ describe('GET /api/capabilities (Fastify)', () => {
     for (const item of body.items) {
       assert.ok(item.id, 'item should have id');
       assert.ok(['mcp', 'skill'].includes(item.type), 'type should be mcp or skill');
-      assert.ok(['cat-cafe', 'external'].includes(item.source), 'source should be cat-cafe or external');
+      assert.ok(['agent-studio', 'external'].includes(item.source), 'source should be agent-studio or external');
       assert.equal(typeof item.enabled, 'boolean', 'enabled should be boolean');
-      assert.ok(typeof item.cats === 'object', 'cats should be an object');
+      assert.ok(typeof item.agents === 'object', 'agents should be an object');
     }
 
-    // catFamilies should have proper structure
-    for (const family of body.catFamilies) {
+    // agentFamilies should have proper structure
+    for (const family of body.agentFamilies) {
       assert.ok(family.id, 'family should have id');
       assert.ok(family.name, 'family should have name');
-      assert.ok(Array.isArray(family.catIds), 'family should have catIds array');
+      assert.ok(Array.isArray(family.agentIds), 'family should have agentIds array');
     }
 
     await app.close();
@@ -718,7 +718,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('includes Kimi mount state for cat-cafe skills in the board payload', async () => {
+  it('includes Kimi mount state for agent-studio skills in the board payload', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
@@ -735,11 +735,11 @@ describe('GET /api/capabilities (Fastify)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
 
-    const catCafeSkill = (body.items ?? []).find(
-      (item) => item.type === 'skill' && item.source === 'cat-cafe' && item.mounts,
+    const agentStudioSkill = (body.items ?? []).find(
+      (item) => item.type === 'skill' && item.source === 'agent-studio' && item.mounts,
     );
-    assert.ok(catCafeSkill, 'expected at least one cat-cafe skill with mount data');
-    assert.equal(typeof catCafeSkill.mounts.kimi, 'boolean');
+    assert.ok(agentStudioSkill, 'expected at least one agent-studio skill with mount data');
+    assert.equal(typeof agentStudioSkill.mounts.kimi, 'boolean');
 
     await app.close();
   });
@@ -751,7 +751,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     const mainDir = await makeTmpDir('dir-symlink-main');
     const projectDir = join('/tmp', `cap-route-test-dir-symlink-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const prevHome = process.env.HOME;
 
     await Promise.all([
@@ -794,9 +794,9 @@ describe('GET /api/capabilities (Fastify)', () => {
       const debugging = (body.items ?? []).find((item) => item.type === 'skill' && item.id === 'debugging');
       assert.ok(debugging, 'debugging skill should be present');
       assert.deepEqual(debugging.mounts, { claude: true, codex: true, gemini: true, kimi: true });
-      assert.equal(debugging.cats.codex, true, 'project-level codex skills dir should enable OpenAI-family skills');
-      assert.equal(debugging.cats.gemini, true, 'project-level gemini skills dir should enable Gemini-family skills');
-      assert.equal(debugging.cats.kimi, true, 'project-level kimi skills dir should enable Kimi skills');
+      assert.equal(debugging.agents.codex, true, 'project-level codex skills dir should enable OpenAI-family skills');
+      assert.equal(debugging.agents.gemini, true, 'project-level gemini skills dir should enable Gemini-family skills');
+      assert.equal(debugging.agents.kimi, true, 'project-level kimi skills dir should enable Kimi skills');
     } finally {
       if (prevHome === undefined) delete process.env.HOME;
       else process.env.HOME = prevHome;
@@ -814,7 +814,7 @@ describe('GET /api/capabilities (Fastify)', () => {
 
     const projectDir = join('/tmp', `cap-route-test-mount-rules-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-mount-rules-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const customClaudeRoot = join(projectDir, '.project-claude', 'skills');
     const prevHome = process.env.HOME;
 
@@ -875,7 +875,7 @@ describe('GET /api/capabilities (Fastify)', () => {
 
     const projectDir = join('/tmp', `cap-route-test-mountpaths-health-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-mountpaths-health-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const prevHome = process.env.HOME;
     const sourceSkillNames = [];
 
@@ -888,7 +888,7 @@ describe('GET /api/capabilities (Fastify)', () => {
         // reference folders are not skills
       }
     }
-    assert.ok(sourceSkillNames.length > 0, 'expected source cat-cafe skills');
+    assert.ok(sourceSkillNames.length > 0, 'expected source agent-studio skills');
 
     await Promise.all([
       mkdir(join(projectDir, '.claude/skills'), { recursive: true }),
@@ -902,7 +902,7 @@ describe('GET /api/capabilities (Fastify)', () => {
           id,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude', 'codex', 'gemini'],
         })),
       }),
@@ -948,7 +948,7 @@ describe('GET /api/capabilities (Fastify)', () => {
 
     const projectDir = join('/tmp', `cap-route-test-mountpaths-stale-enabled-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-mountpaths-stale-enabled-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const prevHome = process.env.HOME;
     const sourceSkillNames = [];
 
@@ -961,7 +961,7 @@ describe('GET /api/capabilities (Fastify)', () => {
         // reference folders are not skills
       }
     }
-    assert.ok(sourceSkillNames.length > 0, 'expected source cat-cafe skills');
+    assert.ok(sourceSkillNames.length > 0, 'expected source agent-studio skills');
 
     await Promise.all([
       mkdir(join(projectDir, '.claude/skills'), { recursive: true }),
@@ -975,7 +975,7 @@ describe('GET /api/capabilities (Fastify)', () => {
           id,
           type: 'skill',
           enabled: false,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: id === 'debugging' ? ['claude'] : [],
         })),
       }),
@@ -1015,7 +1015,7 @@ describe('GET /api/capabilities (Fastify)', () => {
 
     const projectDir = join('/tmp', `cap-route-test-custom-health-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-custom-health-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const customSkillsDir = join('custom-client', 'skills');
     const customSkillsDirPath = join(projectDir, customSkillsDir);
     const prevHome = process.env.HOME;
@@ -1030,14 +1030,14 @@ describe('GET /api/capabilities (Fastify)', () => {
         // reference folders are not skills
       }
     }
-    assert.ok(sourceSkillNames.length > 0, 'expected source cat-cafe skills');
+    assert.ok(sourceSkillNames.length > 0, 'expected source agent-studio skills');
 
     await Promise.all([
       mkdir(customSkillsDirPath, { recursive: true }),
       mkdir(homeDir, { recursive: true }),
       writeCapabilitiesConfig(projectDir, {
         version: 2,
-        capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['acp'] }],
+        capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['acp'] }],
         mountRules: [
           { name: 'claude', path: '.claude/skills', enabled: false },
           { name: 'codex', path: '.codex/skills', enabled: false },
@@ -1094,13 +1094,13 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('excludes disabled cat-cafe skills from capability skill health', async () => {
+  it('excludes disabled agent-studio skills from capability skill health', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
     const projectDir = join('/tmp', `cap-route-test-disabled-skill-health-${Date.now()}`);
     const homeDir = join('/tmp', `cap-route-test-disabled-skill-health-home-${Date.now()}`);
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const claudeSkillsDir = join(projectDir, '.claude', 'skills');
     const prevHome = process.env.HOME;
     const sourceSkillNames = [];
@@ -1114,7 +1114,7 @@ describe('GET /api/capabilities (Fastify)', () => {
         // reference folders are not skills
       }
     }
-    assert.ok(sourceSkillNames.length > 0, 'expected source cat-cafe skills');
+    assert.ok(sourceSkillNames.length > 0, 'expected source agent-studio skills');
     const disabledSkill = sourceSkillNames.includes('debugging') ? 'debugging' : sourceSkillNames[0];
 
     await Promise.all([mkdir(claudeSkillsDir, { recursive: true }), mkdir(homeDir, { recursive: true })]);
@@ -1126,7 +1126,7 @@ describe('GET /api/capabilities (Fastify)', () => {
         id,
         type: 'skill',
         enabled: id !== disabledSkill,
-        source: 'cat-cafe',
+        source: 'agent-studio',
       })),
     });
     await writeMountRules(projectDir, {
@@ -1174,7 +1174,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('does not downgrade cat-cafe source when codex project scan fails', async () => {
+  it('does not downgrade agent-studio source when codex project scan fails', async () => {
     const Fastify = (await import('fastify')).default;
 
     const projectDir = join('/tmp', `cap-route-test-source-guard-${Date.now()}`);
@@ -1188,7 +1188,7 @@ describe('GET /api/capabilities (Fastify)', () => {
       writeFile(codexSkillsDir, 'not-a-directory'),
       writeCapabilitiesConfig(projectDir, {
         version: 1,
-        capabilities: [{ id: 'custom-skill', type: 'skill', enabled: true, source: 'cat-cafe' }],
+        capabilities: [{ id: 'custom-skill', type: 'skill', enabled: true, source: 'agent-studio' }],
       }),
     ]);
 
@@ -1212,8 +1212,8 @@ describe('GET /api/capabilities (Fastify)', () => {
       assert.ok(customSkill, 'custom skill should remain in the payload');
       assert.equal(
         customSkill.source,
-        'cat-cafe',
-        'failed codex project scan must not downgrade an existing cat-cafe skill to external',
+        'agent-studio',
+        'failed codex project scan must not downgrade an existing agent-studio skill to external',
       );
     } finally {
       if (prevHome === undefined) delete process.env.HOME;
@@ -1224,7 +1224,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('does not treat cat-cafe-skills/refs as a skill', async () => {
+  it('does not treat agent-studio-skills/refs as a skill', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
@@ -1241,10 +1241,10 @@ describe('GET /api/capabilities (Fastify)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
 
-    const catCafeSkillIds = (body.items ?? [])
-      .filter((i) => i.type === 'skill' && i.source === 'cat-cafe')
+    const agentStudioSkillIds = (body.items ?? [])
+      .filter((i) => i.type === 'skill' && i.source === 'agent-studio')
       .map((i) => i.id);
-    assert.ok(!catCafeSkillIds.includes('refs'), 'refs/ is a reference folder, not a skill');
+    assert.ok(!agentStudioSkillIds.includes('refs'), 'refs/ is a reference folder, not a skill');
 
     assert.ok(body.skillHealth, 'response.skillHealth should exist');
     assert.ok(!(body.skillHealth.unregistered ?? []).includes('refs'), 'refs should not be reported as unregistered');
@@ -1263,7 +1263,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     const brokenLink = join(skillsDir, staleSkill);
 
     await mkdir(skillsDir, { recursive: true });
-    await symlink('../../cat-cafe-skills/parallel-execution', brokenLink);
+    await symlink('../../agent-studio-skills/parallel-execution', brokenLink);
 
     const app = Fastify();
     await app.register(capabilitiesRoutes);
@@ -1315,22 +1315,22 @@ describe('GET /api/capabilities (Fastify)', () => {
     await app.close();
   });
 
-  it('returns only catCafeRoot and projectRoot (not governance registry)', async () => {
+  it('returns only agentStudioRoot and projectRoot (not governance registry)', async () => {
     const { buildKnownProjectPaths } = await import('../dist/routes/capabilities.js');
 
-    const catCafeRoot = await makeTmpDir('known-projects-main');
+    const agentStudioRoot = await makeTmpDir('known-projects-main');
     const selectedProject = await makeTmpDir('known-projects-selected');
 
     try {
-      const knownProjectPaths = await buildKnownProjectPaths(catCafeRoot, selectedProject);
+      const knownProjectPaths = await buildKnownProjectPaths(agentStudioRoot, selectedProject);
       assert.deepEqual(
         new Set(knownProjectPaths),
-        new Set([catCafeRoot, selectedProject]),
-        'knownProjectPaths should only include catCafeRoot and selected project; ' +
+        new Set([agentStudioRoot, selectedProject]),
+        'knownProjectPaths should only include agentStudioRoot and selected project; ' +
           'thread-derived project paths are merged client-side',
       );
     } finally {
-      await rm(catCafeRoot, { recursive: true, force: true });
+      await rm(agentStudioRoot, { recursive: true, force: true });
       await rm(selectedProject, { recursive: true, force: true });
     }
   });
@@ -1389,21 +1389,21 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('realigns stale managed cat-cafe MCP paths to the stable main repo root on GET', async () => {
+  it('realigns stale managed agent-studio MCP paths to the stable main repo root on GET', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
     const { resolveMainRepoPath } = await import('../dist/utils/skill-mount.js');
 
-    const projectDir = join('/tmp', `cap-route-test-stale-cat-cafe-path-${Date.now()}`);
+    const projectDir = join('/tmp', `cap-route-test-stale-agent-studio-path-${Date.now()}`);
     await mkdir(projectDir, { recursive: true });
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
       capabilities: [
         {
-          id: 'cat-cafe',
+          id: 'agent-studio',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mcpServer: {
             command: 'node',
             args: ['/tmp/deleted-worktree/packages/mcp-server/dist/index.js'],
@@ -1427,7 +1427,7 @@ describe('GET /api/capabilities (Fastify)', () => {
       const stableRoot = await resolveMainRepoPath();
       const config = await readCapabilitiesConfig(projectDir);
       const managedEntries = config?.capabilities.filter(
-        (item) => item.type === 'mcp' && item.source === 'cat-cafe' && item.id.startsWith('cat-cafe'),
+        (item) => item.type === 'mcp' && item.source === 'agent-studio' && item.id.startsWith('agent-studio'),
       );
       assert.ok((managedEntries?.length ?? 0) >= 1);
       for (const entry of managedEntries ?? []) {
@@ -1471,14 +1471,14 @@ describe('GET /api/capabilities (Fastify)', () => {
           id: 'project-skill',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId,
         },
         {
           id: 'old-project-skill',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId,
         },
       ],
@@ -1506,7 +1506,7 @@ describe('GET /api/capabilities (Fastify)', () => {
       assert.equal(
         body.skillHealth?.registrationConsistent,
         true,
-        'plugin-owned skills should not be treated as phantom Cat Cafe source-tree registrations',
+        'plugin-owned skills should not be treated as phantom Agent Studio source-tree registrations',
       );
       assert.deepEqual(body.skillHealth?.phantom, []);
     } finally {
@@ -1515,7 +1515,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('creates Cat Cafe source skill capability beside a same-id plugin-owned skill on GET', async () => {
+  it('creates Agent Studio source skill capability beside a same-id plugin-owned skill on GET', async () => {
     const previousCwd = process.cwd();
     const Fastify = (await import('fastify')).default;
 
@@ -1544,7 +1544,7 @@ describe('GET /api/capabilities (Fastify)', () => {
           id: 'debugging',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId,
           mountPaths: ['claude'],
         },
@@ -1569,10 +1569,10 @@ describe('GET /api/capabilities (Fastify)', () => {
       const pluginCap = config?.capabilities.find((item) => item.id === 'debugging' && item.pluginId === pluginId);
       assert.ok(pluginCap, 'declared plugin-owned skill should survive');
       assert.deepEqual(pluginCap.mountPaths, ['claude']);
-      const catCafeCap = config?.capabilities.find((item) => item.id === 'debugging' && !item.pluginId);
-      assert.ok(catCafeCap, 'source Cat Cafe skill should get its own non-plugin capability');
-      assert.equal(catCafeCap.source, 'cat-cafe');
-      assert.equal(catCafeCap.enabled, true);
+      const agentStudioCap = config?.capabilities.find((item) => item.id === 'debugging' && !item.pluginId);
+      assert.ok(agentStudioCap, 'source Agent Studio skill should get its own non-plugin capability');
+      assert.equal(agentStudioCap.source, 'agent-studio');
+      assert.equal(agentStudioCap.enabled, true);
     } finally {
       await app.close();
       process.chdir(previousCwd);
@@ -1581,7 +1581,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('preserves same-id external skill capability when adding Cat Cafe source skill on GET', async () => {
+  it('preserves same-id external skill capability when adding Agent Studio source skill on GET', async () => {
     const previousCwd = process.cwd();
     const Fastify = (await import('fastify')).default;
 
@@ -1623,11 +1623,11 @@ describe('GET /api/capabilities (Fastify)', () => {
       );
       assert.ok(externalCap, 'same-id external skill should remain external');
       assert.deepEqual(externalCap.mountPaths, ['claude']);
-      const catCafeCap = config?.capabilities.find(
-        (item) => item.id === 'debugging' && item.type === 'skill' && item.source === 'cat-cafe' && !item.pluginId,
+      const agentStudioCap = config?.capabilities.find(
+        (item) => item.id === 'debugging' && item.type === 'skill' && item.source === 'agent-studio' && !item.pluginId,
       );
-      assert.ok(catCafeCap, 'source Cat Cafe skill should get its own non-external capability');
-      assert.equal(catCafeCap.enabled, true);
+      assert.ok(agentStudioCap, 'source Agent Studio skill should get its own non-external capability');
+      assert.equal(agentStudioCap.enabled, true);
     } finally {
       await app.close();
       process.chdir(previousCwd);
@@ -1636,7 +1636,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     }
   });
 
-  it('seeds discovered Cat Cafe skills from global disabled policy on GET', async () => {
+  it('seeds discovered Agent Studio skills from global disabled policy on GET', async () => {
     const previousCwd = process.cwd();
     const previousHome = process.env.HOME;
     const Fastify = (await import('fastify')).default;
@@ -1649,7 +1649,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     await writeFile(join(mainDir, 'pnpm-workspace.yaml'), 'packages: []\n');
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(projectDir, { version: 2, capabilities: [] });
     process.env.HOME = homeDir;
@@ -1669,12 +1669,12 @@ describe('GET /api/capabilities (Fastify)', () => {
 
       assert.equal(res.statusCode, 200, res.payload);
       const config = await readCapabilitiesConfig(projectDir);
-      const catCafeCap = config?.capabilities.find(
-        (item) => item.id === skillId && item.type === 'skill' && item.source === 'cat-cafe' && !item.pluginId,
+      const agentStudioCap = config?.capabilities.find(
+        (item) => item.id === skillId && item.type === 'skill' && item.source === 'agent-studio' && !item.pluginId,
       );
-      assert.ok(catCafeCap, 'source Cat Cafe skill should get a project capability row');
-      assert.equal(catCafeCap.enabled, false, 'global disabled state should seed external discovery');
-      assert.deepEqual(catCafeCap.mountPaths, [], 'global empty mountPaths should seed external discovery');
+      assert.ok(agentStudioCap, 'source Agent Studio skill should get a project capability row');
+      assert.equal(agentStudioCap.enabled, false, 'global disabled state should seed external discovery');
+      assert.deepEqual(agentStudioCap.mountPaths, [], 'global empty mountPaths should seed external discovery');
     } finally {
       await app.close();
       process.chdir(previousCwd);
@@ -1699,7 +1699,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     await writeFile(join(mainDir, 'pnpm-workspace.yaml'), 'packages: []\n');
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     // External project has custom mount target but empty capabilities
     await writeMountRules(projectDir, {
@@ -1731,12 +1731,12 @@ describe('GET /api/capabilities (Fastify)', () => {
 
       assert.equal(res.statusCode, 200, res.payload);
       const config = await readCapabilitiesConfig(projectDir);
-      const catCafeCap = config?.capabilities.find(
-        (item) => item.id === skillId && item.type === 'skill' && item.source === 'cat-cafe' && !item.pluginId,
+      const agentStudioCap = config?.capabilities.find(
+        (item) => item.id === skillId && item.type === 'skill' && item.source === 'agent-studio' && !item.pluginId,
       );
-      assert.ok(catCafeCap, 'Cat Cafe skill should be seeded even with custom mount targets');
-      assert.equal(catCafeCap.enabled, false, 'global disabled state must seed despite custom mount target');
-      assert.deepEqual(catCafeCap.mountPaths, [], 'global empty mountPaths must seed despite custom mount target');
+      assert.ok(agentStudioCap, 'Agent Studio skill should be seeded even with custom mount targets');
+      assert.equal(agentStudioCap.enabled, false, 'global disabled state must seed despite custom mount target');
+      assert.deepEqual(agentStudioCap.mountPaths, [], 'global empty mountPaths must seed despite custom mount target');
     } finally {
       await app.close();
       process.chdir(previousCwd);
@@ -1760,7 +1760,7 @@ describe('GET /api/capabilities (Fastify)', () => {
           id: 'orphan-plugin-skill',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'missing-plugin',
         },
       ],
@@ -1817,14 +1817,14 @@ describe('GET /api/capabilities (Fastify)', () => {
       id: 'current',
       type: 'skill',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       pluginId,
     };
     const staleSkill = {
       id: 'old',
       type: 'skill',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       pluginId,
     };
     await writeCapabilitiesConfig(projectDir, {
@@ -1897,14 +1897,14 @@ describe('GET /api/capabilities (Fastify)', () => {
           id: 'current',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId,
         },
         {
           id: 'old',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId,
         },
       ],
@@ -2008,7 +2008,7 @@ describe('GET /api/capabilities (Fastify)', () => {
     await app.close();
   });
 
-  it('probe=true still probes when global disabled but per-cat override enabled', async () => {
+  it('probe=true still probes when global disabled but per-agent override enabled', async () => {
     const Fastify = (await import('fastify')).default;
     const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
@@ -2028,7 +2028,7 @@ describe('GET /api/capabilities (Fastify)', () => {
           type: 'mcp',
           enabled: false,
           source: 'external',
-          overrides: [{ catId: 'codex', enabled: true }],
+          overrides: [{ agentId: 'codex', enabled: true }],
           mcpServer: {
             command: 'node',
             args: ['--input-type=module', '--eval', probeCode],
@@ -2048,8 +2048,8 @@ describe('GET /api/capabilities (Fastify)', () => {
     const body = res.json();
     const item = body.items.find((i) => i.type === 'mcp' && i.id === 'probe-override');
     assert.ok(item, 'Override MCP item should exist');
-    assert.equal(item.cats.codex, true, 'per-cat override should mark codex as enabled');
-    assert.equal(item.connectionStatus, 'connected', 'Probe should run when any cat is enabled');
+    assert.equal(item.agents.codex, true, 'per-agent override should mark codex as enabled');
+    assert.equal(item.connectionStatus, 'connected', 'Probe should run when any agent is enabled');
     assert.ok(
       Array.isArray(item.tools) && item.tools.some((tool) => tool.name === 'probe_echo'),
       'tools/list should be available for override-enabled capability',
@@ -2277,8 +2277,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
         projectPath: projectDir,
         capabilityId: 'secret-mcp',
         capabilityType: 'mcp',
-        scope: 'cat',
-        catId: 'ragdoll',
+        scope: 'agent',
+        agentId: 'lead-architect',
         enabled: false,
       },
     });
@@ -2296,7 +2296,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const projectDir = await makeTmpDir('patch-managed-skill');
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: skillId, type: 'skill', enabled, source: 'cat-cafe' }],
+      capabilities: [{ id: skillId, type: 'skill', enabled, source: 'agent-studio' }],
     });
     return projectDir;
   }
@@ -2311,19 +2311,19 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
         capabilityId: skillId,
         capabilityType: 'skill',
         scope,
-        ...(scope === 'cat' ? { catId: 'codex' } : {}),
+        ...(scope === 'agent' ? { agentId: 'codex' } : {}),
         enabled,
       },
     });
   }
 
-  it('removes managed cat-cafe skill symlinks on project disable', async () => {
+  it('removes managed agent-studio skill symlinks on project disable', async () => {
     // F228: scope='project' targets the specified projectPath.
     // scope='global' routes through main config — use project for single-project tests.
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const skillId = 'debugging';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await seedManagedSkillProject(skillId, true);
     const linkPath = join(projectDir, '.codex', 'skills', skillId);
     const app = await buildSessionApp();
@@ -2353,7 +2353,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const disabledSkill = 'debugging';
     const keptSkill = 'tdd';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await makeTmpDir('patch-managed-skill-legacy-root');
     const codexSkillsDir = join(projectDir, '.codex', 'skills');
     const app = await buildSessionApp();
@@ -2364,8 +2364,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       await writeCapabilitiesConfig(projectDir, {
         version: 1,
         capabilities: [
-          { id: disabledSkill, type: 'skill', enabled: true, source: 'cat-cafe' },
-          { id: keptSkill, type: 'skill', enabled: true, source: 'cat-cafe' },
+          { id: disabledSkill, type: 'skill', enabled: true, source: 'agent-studio' },
+          { id: keptSkill, type: 'skill', enabled: true, source: 'agent-studio' },
         ],
       });
 
@@ -2391,11 +2391,11 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     }
   });
 
-  it('creates managed cat-cafe skill symlinks on project enable', async () => {
+  it('creates managed agent-studio skill symlinks on project enable', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const skillId = 'debugging';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await seedManagedSkillProject(skillId, false);
     const app = await buildSessionApp();
 
@@ -2426,7 +2426,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const enabledSkill = 'debugging';
     const stillDisabledSkill = 'tdd';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await makeTmpDir('patch-managed-skill-enable-legacy-root');
     const codexSkillsDir = join(projectDir, '.codex', 'skills');
     const app = await buildSessionApp();
@@ -2437,8 +2437,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       await writeCapabilitiesConfig(projectDir, {
         version: 1,
         capabilities: [
-          { id: enabledSkill, type: 'skill', enabled: false, source: 'cat-cafe' },
-          { id: stillDisabledSkill, type: 'skill', enabled: false, source: 'cat-cafe' },
+          { id: enabledSkill, type: 'skill', enabled: false, source: 'agent-studio' },
+          { id: stillDisabledSkill, type: 'skill', enabled: false, source: 'agent-studio' },
         ],
       });
 
@@ -2474,7 +2474,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const skillId = 'debugging';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await makeTmpDir('patch-enable-rollback-legacy-root');
     await writeFile(join(projectDir, 'pnpm-workspace.yaml'), 'packages: []\n');
     const codexSkillsDir = join(projectDir, '.codex', 'skills');
@@ -2489,7 +2489,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
 
       await writeCapabilitiesConfig(projectDir, {
         version: 1,
-        capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'cat-cafe' }],
+        capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'agent-studio' }],
       });
 
       const res = await patchSkillCapability(app, projectDir, skillId, true, 'project');
@@ -2603,11 +2603,11 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     }
   });
 
-  it('rejects per-cat skill overrides (F228: skills are filesystem-level)', async () => {
+  it('rejects per-agent skill overrides (F228: skills are filesystem-level)', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const skillId = 'debugging';
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const projectDir = await seedManagedSkillProject(skillId, true);
     const linkPath = join(projectDir, '.codex', 'skills', skillId);
     const app = await buildSessionApp();
@@ -2616,10 +2616,10 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       await mkdir(dirname(linkPath), { recursive: true });
       await symlink(join(sourceSkillsDir, skillId), linkPath);
 
-      const res = await patchSkillCapability(app, projectDir, skillId, false, 'cat');
+      const res = await patchSkillCapability(app, projectDir, skillId, false, 'agent');
 
       assert.equal(res.statusCode, 400, res.payload);
-      assert.match(res.payload, /invalid scope.*cat.*for skill/i);
+      assert.match(res.payload, /invalid scope.*agent.*for skill/i);
       // Symlinks and config must remain untouched
       assert.equal(await realpath(linkPath), await realpath(join(sourceSkillsDir, skillId)));
       const config = await readCapabilitiesConfig(projectDir);
@@ -2640,7 +2640,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const app = await buildSessionApp();
 
     try {
-      const res = await patchCapability(app, projectDir, { 'x-cat-cafe-user': 'you' });
+      const res = await patchCapability(app, projectDir, { 'x-agent-studio-user': 'you' });
       assert.equal(res.statusCode, 401);
       assert.match(JSON.parse(res.payload).error, /session/i);
 
@@ -2675,8 +2675,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       });
       assert.equal(missingOwner.statusCode, 200, missingOwner.payload);
       let config = await readCapabilitiesConfig(projectDir);
-      // scope=cat writes per-cat override, not cap.enabled
-      const override = config?.capabilities[0]?.overrides?.find((o) => o.catId === 'ragdoll');
+      // scope=agent writes per-agent override, not cap.enabled
+      const override = config?.capabilities[0]?.overrides?.find((o) => o.agentId === 'lead-architect');
       assert.equal(override?.enabled, false);
 
       const nonLocalMissingOwner = await patchCapability(app, projectDir, {
@@ -2744,10 +2744,10 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       assert.match(JSON.parse(ownerNonLocal.payload).error, /direct localhost/i);
 
       config = await readCapabilitiesConfig(projectDir);
-      // scope=cat writes per-cat override; cap.enabled stays true.
+      // scope=agent writes per-agent override; cap.enabled stays true.
       // Verify the override from the first successful call persists and
       // the failed auth attempts didn't mutate it further.
-      const finalOverride = config?.capabilities[0]?.overrides?.find((o) => o.catId === 'ragdoll');
+      const finalOverride = config?.capabilities[0]?.overrides?.find((o) => o.agentId === 'lead-architect');
       assert.equal(finalOverride?.enabled, false);
     } finally {
       await app.close();
@@ -2775,8 +2775,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       assert.equal(res.json().capability.mcpServer.headers.Authorization, REDACTED_SECRET);
 
       const config = await readCapabilitiesConfig(projectDir);
-      // scope=cat writes per-cat override, cap.enabled stays true
-      const redactOverride = config?.capabilities[0]?.overrides?.find((o) => o.catId === 'ragdoll');
+      // scope=agent writes per-agent override, cap.enabled stays true
+      const redactOverride = config?.capabilities[0]?.overrides?.find((o) => o.agentId === 'lead-architect');
       assert.equal(redactOverride?.enabled, false);
       assert.equal(config?.capabilities[0]?.mcpServer?.env?.API_KEY, 'raw-secret');
       assert.equal(config?.capabilities[0]?.mcpServer?.headers?.Authorization, 'Bearer raw-secret');
@@ -2807,7 +2807,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await symlink(wrongSource, join(projectDir, '.claude/skills'));
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     const app = await buildSessionApp();
 
@@ -2864,15 +2864,15 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const mainProjectRoot = findRepoRoot();
     const mainConfig = await readCapabilitiesConfig(mainProjectRoot);
     const skillName = mainConfig?.capabilities.find(
-      (cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && cap.enabled,
+      (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && cap.enabled,
     )?.id;
-    assert.ok(skillName, 'expected at least one globally enabled cat-cafe skill in the main config');
+    assert.ok(skillName, 'expected at least one globally enabled agent-studio skill in the main config');
     const localSkillDir = join(projectDir, `.claude/skills/${skillName}`);
     await mkdir(localSkillDir, { recursive: true });
     await writeFile(join(localSkillDir, 'SKILL.md'), `# user ${skillName}\n`);
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: skillName, type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     const app = await buildSessionApp();
 
@@ -2937,7 +2937,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           id: 'debugging',
           type: 'skill',
           enabled: false,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'same-id-plugin',
           mountPaths: [],
         },
@@ -2945,7 +2945,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     });
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     const app = await buildSessionAppWithProjectRoot(mainRoot);
 
@@ -2995,11 +2995,11 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await writeFile(join(mainRoot, 'pnpm-workspace.yaml'), 'packages: []\n');
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
       mountRules: [
         { name: 'claude', path: '.claude/skills', enabled: true },
         { name: 'codex', path: '.codex/skills', enabled: true },
@@ -3059,11 +3059,11 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await writeFile(join(mainRoot, 'pnpm-workspace.yaml'), 'packages: []\n');
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
       mountRules: [
         { name: 'claude', path: '.claude/skills', enabled: true },
         { name: 'codex', path: '.codex/skills', enabled: true },
@@ -3114,7 +3114,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     }
   });
 
-  it('prefers same-id first-party Cat Cafe skill when toggling managed skills', async () => {
+  it('prefers same-id first-party Agent Studio skill when toggling managed skills', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const mainRoot = await makeTmpDir('patch-skill-first-party-toggle-lookup');
@@ -3126,7 +3126,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           id: 'debugging',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'same-id-plugin',
           mountPaths: ['claude'],
         },
@@ -3134,7 +3134,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           id: 'debugging',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
       ],
@@ -3192,7 +3192,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           id: 'debugging',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
         {
@@ -3229,14 +3229,14 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       assert.equal(body.capability.source, 'external', 'PATCH response should identify the external row');
       const config = await readCapabilitiesConfig(mainRoot);
       const firstParty = config?.capabilities.find(
-        (cap) => cap.type === 'skill' && cap.id === 'debugging' && cap.source === 'cat-cafe' && !cap.pluginId,
+        (cap) => cap.type === 'skill' && cap.id === 'debugging' && cap.source === 'agent-studio' && !cap.pluginId,
       );
       const external = config?.capabilities.find(
         (cap) => cap.type === 'skill' && cap.id === 'debugging' && cap.source === 'external',
       );
       assert.equal(external?.enabled, false, 'external skill should be toggled');
       assert.deepEqual(external?.mountPaths, ['claude'], 'external mount policy should be preserved');
-      assert.equal(firstParty?.enabled, true, 'first-party Cat Cafe skill must stay enabled');
+      assert.equal(firstParty?.enabled, true, 'first-party Agent Studio skill must stay enabled');
       assert.deepEqual(firstParty?.mountPaths, ['claude'], 'first-party mount policy must be preserved');
     } finally {
       await app.close();
@@ -3250,7 +3250,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-convert-legacy-root-on-disable');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const sourceSkillNames = [];
     for (const entry of await readdir(sourceSkillsDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
@@ -3275,7 +3275,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
         id,
         type: 'skill',
         enabled: true,
-        source: 'cat-cafe',
+        source: 'agent-studio',
       })),
     });
     const app = await buildSessionApp();
@@ -3334,7 +3334,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-convert-legacy-root-preserve-mountpaths');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const sourceSkillNames = [];
     for (const entry of await readdir(sourceSkillsDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
@@ -3360,14 +3360,14 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           id: disabledSkill,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
         {
           id: codexOnlySkill,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['codex'],
         },
       ],
@@ -3418,14 +3418,14 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-remove-custom-mount-on-disable');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const customSkillsDir = join('custom-client', 'skills');
     const customSkillsDirPath = join(projectDir, customSkillsDir);
     await mkdir(customSkillsDirPath, { recursive: true });
     await symlink(join(sourceSkillsDir, 'debugging'), join(customSkillsDirPath, 'debugging'));
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio' }],
     });
     await writeMountRules(projectDir, {
       version: 1,
@@ -3485,7 +3485,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-seed-missing-mountpaths-provider-disable');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const skillId = 'debugging';
     const claudeSkillsDir = join(projectDir, '.claude/skills');
     const codexSkillsDir = join(projectDir, '.codex/skills');
@@ -3495,7 +3495,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await symlink(join(sourceSkillsDir, skillId), join(codexSkillsDir, skillId));
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'agent-studio' }],
       mountRules: [
         { name: 'claude', path: '.claude/skills', enabled: true },
         { name: 'codex', path: '.codex/skills', enabled: true },
@@ -3548,7 +3548,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
       capabilities: [
-        { id: externalOnlySkill, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] },
+        { id: externalOnlySkill, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] },
       ],
       mountRules: [
         { name: 'claude', path: '.claude/skills', enabled: true },
@@ -3606,7 +3606,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const mainDir = await makeTmpDir('patch-main-project-disable-propagates');
     const externalDir = await makeTmpDir('patch-main-project-disable-external');
     const homeDir = await makeTmpDir('patch-main-project-disable-home');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const skillId = 'debugging';
     const externalLink = join(externalDir, '.claude', 'skills', skillId);
 
@@ -3617,10 +3617,10 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     ]);
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
     await writeFile(
-      join(mainDir, '.cat-cafe', 'governance-registry.json'),
+      join(mainDir, '.agent-studio', 'governance-registry.json'),
       `${JSON.stringify(
         {
           entries: [{ projectPath: externalDir, packVersion: 'test', syncedAt: new Date().toISOString() }],
@@ -3631,7 +3631,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     );
     await writeCapabilitiesConfig(externalDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
     await symlink(join(sourceSkillsDir, skillId), externalLink);
 
@@ -3703,7 +3703,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const mainDir = await makeTmpDir('patch-global-disable-propagates-missing-config');
     const externalDir = await makeTmpDir('patch-global-disable-missing-config-external');
     const homeDir = await makeTmpDir('patch-global-disable-missing-config-home');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const skillId = 'debugging';
     const externalLink = join(externalDir, '.claude', 'skills', skillId);
 
@@ -3714,10 +3714,10 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     ]);
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
     await writeFile(
-      join(mainDir, '.cat-cafe', 'governance-registry.json'),
+      join(mainDir, '.agent-studio', 'governance-registry.json'),
       `${JSON.stringify(
         {
           entries: [{ projectPath: externalDir, packVersion: 'test', syncedAt: new Date().toISOString() }],
@@ -3792,7 +3792,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const mainDir = await makeTmpDir('patch-global-enable-rollback-main');
     const externalDir = await makeTmpDir('patch-global-enable-rollback-external');
     const homeDir = await makeTmpDir('patch-global-enable-rollback-home');
-    const sourceSkillsDir = join(findRepoRoot(), 'cat-cafe-skills');
+    const sourceSkillsDir = join(findRepoRoot(), 'agent-studio-skills');
     const skillId = 'debugging';
     const externalCodexLink = join(externalDir, '.codex', 'skills', skillId);
     const externalClaudeConflict = join(externalDir, '.claude', 'skills', skillId);
@@ -3805,7 +3805,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     ]);
     await writeCapabilitiesConfig(mainDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeMountRules(mainDir, {
       version: 1,
@@ -3818,7 +3818,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       customPaths: [],
     });
     await writeFile(
-      join(mainDir, '.cat-cafe', 'governance-registry.json'),
+      join(mainDir, '.agent-studio', 'governance-registry.json'),
       `${JSON.stringify(
         {
           entries: [{ projectPath: externalDir, packVersion: 'test', syncedAt: new Date().toISOString() }],
@@ -3829,7 +3829,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     );
     await writeCapabilitiesConfig(externalDir, {
       version: 2,
-      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['codex'] }],
+      capabilities: [{ id: skillId, type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['codex'] }],
     });
     await symlink(join(sourceSkillsDir, skillId), externalCodexLink);
 
@@ -3877,13 +3877,13 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     }
   });
 
-  it('rejects unsafe cat-cafe skill ids before filesystem writeback', async () => {
+  it('rejects unsafe agent-studio skill ids before filesystem writeback', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-unsafe-skill-id');
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: '../escape', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: '../escape', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     const app = await buildSessionApp();
 
@@ -3934,7 +3934,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     await symlink(externalSkillsDir, join(projectDir, '.claude/skills'));
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     const app = await buildSessionApp();
 
@@ -3967,14 +3967,14 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     }
   });
 
-  it('rolls back cat-cafe skill mount when config persistence fails', async () => {
+  it('rolls back agent-studio skill mount when config persistence fails', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-skill-config-write-fails');
-    const capabilitiesPath = join(projectDir, '.cat-cafe/capabilities.json');
+    const capabilitiesPath = join(projectDir, '.agent-studio/capabilities.json');
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     await chmod(capabilitiesPath, 0o444);
     const app = await buildSessionApp();
@@ -4020,13 +4020,13 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const projectDir = await makeTmpDir('patch-skill-restore-local-on-rollback');
-    const capabilitiesPath = join(projectDir, '.cat-cafe/capabilities.json');
+    const capabilitiesPath = join(projectDir, '.agent-studio/capabilities.json');
     const localSkillDir = join(projectDir, '.claude/skills/debugging');
     await mkdir(localSkillDir, { recursive: true });
     await writeFile(join(localSkillDir, 'local.txt'), 'keep local skill');
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     await chmod(capabilitiesPath, 0o444);
     const app = await buildSessionApp();
@@ -4098,8 +4098,8 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
           projectPath: projectDir,
           capabilityId: 'toggle-mcp',
           capabilityType: 'mcp',
-          scope: 'cat',
-          catId: 'test-cat',
+          scope: 'agent',
+          agentId: 'test-agent',
           enabled: true,
         },
       });
@@ -4108,7 +4108,7 @@ describe('PATCH /api/capabilities write auth (Fastify)', () => {
       const config = await readCapabilitiesConfig(projectDir);
       const mcp = config?.capabilities.find((cap) => cap.type === 'mcp' && cap.id === 'toggle-mcp');
       assert.equal(mcp?.enabled, false, 'capabilities.json should be restored when CLI config generation fails');
-      assert.equal(mcp?.overrides, undefined, 'cat override should be rolled back');
+      assert.equal(mcp?.overrides, undefined, 'agent override should be rolled back');
       assert.equal(
         await readFile(claudeConfigPath, 'utf8'),
         oldClaudeConfig,

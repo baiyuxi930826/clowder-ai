@@ -1,26 +1,26 @@
 /**
  * Connector Invoke Trigger
- * Programmatically triggers a cat invocation after a connector message is posted.
+ * Programmatically triggers a agent invocation after a connector message is posted.
  *
- * Phase 3b: Closes the loop — review email → connector message → cat invocation.
+ * Phase 3b: Closes the loop — review email → connector message → agent invocation.
  * Uses the same AgentRouter pipeline as POST /api/messages but triggered
  * by the email watcher instead of an HTTP request.
  *
  * BACKLOG #97 Phase 3b
  */
 
-import { type CatId, type MessageContent } from '@cat-cafe/shared';
+import { type AgentId, type MessageContent } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import { getDefaultCatId } from '../../config/cat-config-loader.js';
-import type { InvocationQueue } from '../../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { InvocationTracker } from '../../domains/cats/services/agents/invocation/InvocationTracker.js';
-import type { QueueProcessor } from '../../domains/cats/services/agents/invocation/QueueProcessor.js';
-import { stampVisibleTurn } from '../../domains/cats/services/agents/invocation/visible-turn.js';
-import type { AgentRouter } from '../../domains/cats/services/agents/routing/AgentRouter.js';
-import type { PersistenceContext } from '../../domains/cats/services/agents/routing/route-helpers.js';
-import type { IInvocationRecordStore } from '../../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore } from '../../domains/cats/services/stores/ports/MessageStore.js';
-import { mergeTokenUsage, type TokenUsage } from '../../domains/cats/services/types.js';
+import { getDefaultAgentId } from '../../config/agent-config-loader.js';
+import type { InvocationQueue } from '../../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { InvocationTracker } from '../../domains/agents/services/agents/invocation/InvocationTracker.js';
+import type { QueueProcessor } from '../../domains/agents/services/agents/invocation/QueueProcessor.js';
+import { stampVisibleTurn } from '../../domains/agents/services/agents/invocation/visible-turn.js';
+import type { AgentRouter } from '../../domains/agents/services/agents/routing/AgentRouter.js';
+import type { PersistenceContext } from '../../domains/agents/services/agents/routing/route-helpers.js';
+import type { IInvocationRecordStore } from '../../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore } from '../../domains/agents/services/stores/ports/MessageStore.js';
+import { mergeTokenUsage, type TokenUsage } from '../../domains/agents/services/types.js';
 import type { SocketManager } from '../../infrastructure/websocket/index.js';
 import { emitQueueUpdated, enrichQueueEntries } from '../../utils/queue-enrichment.js';
 
@@ -39,7 +39,7 @@ export interface ConnectorInvokeTriggerOptions {
   readonly outboundHook?: OutboundDeliveryHook;
   readonly streamingHook?: StreamingOutboundHook;
   readonly threadMetaLookup?: (threadId: string) => ThreadMeta | undefined | Promise<ThreadMeta | undefined>;
-  /** Per-cat outbound deliver timeout in ms (default 10000). Prevents hanging deliver from blocking cleanup. */
+  /** Per-agent outbound deliver timeout in ms (default 10000). Prevents hanging deliver from blocking cleanup. */
   readonly deliverTimeoutMs?: number;
   /** #706: MessageStore for queue enrichment (messagePreview in queue_updated SSE). */
   readonly messageStore?: IMessageStore;
@@ -53,7 +53,7 @@ export interface ConnectorTriggerPolicy {
   readonly reason?: string;
   /** F175: origin category for visual grouping */
   readonly sourceCategory?: 'ci' | 'review' | 'conflict' | 'scheduled' | 'a2a' | 'issue';
-  /** F140 Phase C: hint which Skill to auto-load (not a hard constraint — cat can override) */
+  /** F140 Phase C: hint which Skill to auto-load (not a hard constraint — agent can override) */
   readonly suggestedSkill?: string;
   /**
    * Optional queue coalescing key for connector bursts that supersede earlier queued work.
@@ -92,18 +92,18 @@ export class ConnectorInvokeTrigger {
   }
 
   /**
-   * Trigger a cat invocation for a connector message.
+   * Trigger a agent invocation for a connector message.
    * Returns immediately — execution happens in background.
    *
    * @param threadId  Thread where the connector message was posted
-   * @param catId     Target cat to invoke
+   * @param agentId     Target agent to invoke
    * @param userId    User context for the invocation
    * @param message   The connector message content (used as invocation trigger)
    * @param messageId The stored connector message ID (for InvocationRecord backfill)
    */
   async trigger(
     threadId: string,
-    catId: CatId,
+    agentId: AgentId,
     userId: string,
     message: string,
     messageId: string,
@@ -118,7 +118,7 @@ export class ConnectorInvokeTrigger {
     if (this.opts.queueProcessor?.isThreadBusy(threadId)) {
       return this.enqueueWhileActive(
         threadId,
-        catId,
+        agentId,
         userId,
         message,
         messageId,
@@ -131,11 +131,11 @@ export class ConnectorInvokeTrigger {
     }
 
     // F185 AC-2: atomic thread-level acquire — TOCTOU-safe
-    const controller = invocationTracker.tryStartThread(threadId, catId, userId, [catId]);
+    const controller = invocationTracker.tryStartThread(threadId, agentId, userId, [agentId]);
     if (!controller) {
       return this.enqueueWhileActive(
         threadId,
-        catId,
+        agentId,
         userId,
         message,
         messageId,
@@ -150,7 +150,7 @@ export class ConnectorInvokeTrigger {
     // AC-2+3: dispatch with acquired controller (no separate start() call)
     this.executeInBackground(
       threadId,
-      catId,
+      agentId,
       userId,
       message,
       messageId,
@@ -167,7 +167,7 @@ export class ConnectorInvokeTrigger {
 
   private async enqueueWhileActive(
     threadId: string,
-    catId: CatId,
+    agentId: AgentId,
     userId: string,
     message: string,
     messageId: string,
@@ -198,7 +198,7 @@ export class ConnectorInvokeTrigger {
           }
         : {}),
       source: 'connector',
-      targetCats: [catId],
+      targetAgents: [agentId],
       intent: 'execute',
       priority,
       ...(sourceCategory
@@ -222,13 +222,13 @@ export class ConnectorInvokeTrigger {
       socketManager.broadcastAgentMessage(
         {
           type: 'system_info',
-          catId: getDefaultCatId(),
+          agentId: getDefaultAgentId(),
           content: JSON.stringify({ type: 'connector_skip', reason: 'queue_full', threadId }),
           timestamp: Date.now(),
         },
         threadId,
       );
-      log.warn({ threadId, catId, userId }, '[ConnectorInvokeTrigger] Queue full, connector message not enqueued');
+      log.warn({ threadId, agentId, userId }, '[ConnectorInvokeTrigger] Queue full, connector message not enqueued');
       return 'full';
     }
 
@@ -245,7 +245,7 @@ export class ConnectorInvokeTrigger {
       result.outcome,
     );
     log.info(
-      { threadId, catId, outcome: result.outcome },
+      { threadId, agentId, outcome: result.outcome },
       '[ConnectorInvokeTrigger] Queued (active invocation running)',
     );
     return result.outcome;
@@ -253,7 +253,7 @@ export class ConnectorInvokeTrigger {
 
   private async executeInBackground(
     threadId: string,
-    catId: CatId,
+    agentId: AgentId,
     userId: string,
     message: string,
     messageId: string,
@@ -264,12 +264,12 @@ export class ConnectorInvokeTrigger {
     preAcquiredController?: AbortController,
   ): Promise<void> {
     const { router, socketManager, invocationRecordStore, invocationTracker, invocationQueue, log } = this.opts;
-    const targetCats: CatId[] = [catId];
+    const targetAgents: AgentId[] = [agentId];
     let finalStatus: 'succeeded' | 'failed' | 'canceled' = 'failed';
     let skipOnComplete = false;
 
     // R1-P1 fix: move controller before try so finally always releases it (even if create() throws)
-    const controller = preAcquiredController ?? invocationTracker.start(threadId, catId, userId, targetCats);
+    const controller = preAcquiredController ?? invocationTracker.start(threadId, agentId, userId, targetAgents);
 
     const HEARTBEAT_INTERVAL_MS = 30_000;
     let heartbeatInterval: ReturnType<typeof setInterval> | undefined;
@@ -285,7 +285,7 @@ export class ConnectorInvokeTrigger {
         : await invocationRecordStore.create({
             threadId,
             userId,
-            targetCats,
+            targetAgents,
             intent: 'execute',
             idempotencyKey: `connector-${messageId}`,
           });
@@ -329,25 +329,25 @@ export class ConnectorInvokeTrigger {
       // ISSUE-9: Track per-turn content for individual outbound delivery
       // Cloud-P1-4 fix: use ordered array (not Map) to preserve A→B→A turn boundaries
       const outboundTurns: Array<{
-        catId: string;
+        agentId: string;
         textParts: string[];
         richBlocks?: PersistenceContext['richBlocks'];
       }> = [];
-      let currentTurnCatId: string | undefined;
+      let currentTurnAgentId: string | undefined;
 
       // Phase 4: Start streaming placeholder on external platforms
       // Fire-and-forget for the loop, but save the promise so onStreamEnd can await it
       // to prevent race (onStreamEnd before onStreamStart finishes registering sessions).
       if (this.opts.streamingHook) {
         streamStartPromise = this.opts.streamingHook
-          .onStreamStart(threadId, catId, createResult.invocationId, sender)
+          .onStreamStart(threadId, agentId, createResult.invocationId, sender)
           .catch((err) => {
             log.warn({ err, threadId }, '[ConnectorInvokeTrigger] StreamingHook.onStreamStart failed');
           });
       }
 
-      // F151: Deliver per-cat turns inside the loop to preserve ordering when
-      // post_message callbacks from later cats interleave with earlier outboundTurns.
+      // F151: Deliver per-agent turns inside the loop to preserve ordering when
+      // post_message callbacks from later agents interleave with earlier outboundTurns.
       const deliveredTurnIndices = new Set<number>();
       const DELIVER_TIMEOUT_MS = this.opts.deliverTimeoutMs ?? 10_000;
 
@@ -372,13 +372,13 @@ export class ConnectorInvokeTrigger {
       const promptTags: string[] = suggestedSkill ? [`skill:${suggestedSkill}`] : [];
       const intent = { intent: 'execute' as const, explicit: false, promptTags };
 
-      for await (const msg of router.routeExecution(userId, message, threadId, messageId, targetCats, intent, {
+      for await (const msg of router.routeExecution(userId, message, threadId, messageId, targetAgents, intent, {
         ...(contentBlocks ? { contentBlocks } : {}),
         ...(controller?.signal ? { signal: controller.signal } : {}),
         queueHasQueuedMessages: (tid: string) => invocationQueue.hasQueuedNonAgentForThread(tid),
         deferA2AEnqueue: (e) => invocationQueue.enqueue(e as any),
-        hasQueuedOrActiveAgentForCat: (tid: string, catId: string) =>
-          invocationQueue.hasActiveOrQueuedAgentForCat(tid, catId),
+        hasQueuedOrActiveAgentForAgent: (tid: string, agentId: string) =>
+          invocationQueue.hasActiveOrQueuedAgentForAgent(tid, agentId),
         cursorBoundaries,
         persistenceContext,
         parentInvocationId: createResult.invocationId,
@@ -392,33 +392,33 @@ export class ConnectorInvokeTrigger {
           socketManager.broadcastToRoom(`thread:${threadId}`, 'intent_mode', {
             threadId,
             mode: 'execute',
-            targetCats,
+            targetAgents,
             invocationId: createResult.invocationId,
           });
           intentModeBroadcast = true;
         }
         // F39 bugfix: stop broadcasting after cancel (drain pipe buffer silently)
         if (controller?.signal.aborted) break;
-        if (msg.type === 'done' && msg.catId) {
+        if (msg.type === 'done' && msg.agentId) {
           if (msg.metadata?.usage) {
-            collectedUsage.set(msg.catId, mergeTokenUsage(collectedUsage.get(msg.catId), msg.metadata.usage));
+            collectedUsage.set(msg.agentId, mergeTokenUsage(collectedUsage.get(msg.agentId), msg.metadata.usage));
           }
-          // ISSUE-9: snapshot richBlocks for current turn before next cat overwrites
-          // Cloud-P1-5 fix: only reuse turn if still open (currentTurnCatId matches)
+          // ISSUE-9: snapshot richBlocks for current turn before next agent overwrites
+          // Cloud-P1-5 fix: only reuse turn if still open (currentTurnAgentId matches)
           if (persistenceContext.richBlocks) {
             const turn = outboundTurns[outboundTurns.length - 1];
-            if (turn && turn.catId === msg.catId && currentTurnCatId === msg.catId) {
+            if (turn && turn.agentId === msg.agentId && currentTurnAgentId === msg.agentId) {
               turn.richBlocks = [...persistenceContext.richBlocks];
             } else {
-              // Cat had richBlocks but no text — create a turn
-              outboundTurns.push({ catId: msg.catId, textParts: [], richBlocks: [...persistenceContext.richBlocks] });
+              // Agent had richBlocks but no text — create a turn
+              outboundTurns.push({ agentId: msg.agentId, textParts: [], richBlocks: [...persistenceContext.richBlocks] });
             }
             persistenceContext.richBlocks = undefined;
           }
           // Close current turn — next text message starts a new turn
-          currentTurnCatId = undefined;
-          // F151: Deliver completed cat's turns immediately to preserve ordering
-          // when post_message callbacks from later cats fire during the loop.
+          currentTurnAgentId = undefined;
+          // F151: Deliver completed agent's turns immediately to preserve ordering
+          // when post_message callbacks from later agents fire during the loop.
           if (this.opts.outboundHook) {
             if (threadMetaPromise) {
               threadMeta = await threadMetaPromise;
@@ -427,7 +427,7 @@ export class ConnectorInvokeTrigger {
             for (let i = 0; i < outboundTurns.length; i++) {
               if (deliveredTurnIndices.has(i)) continue;
               const turn = outboundTurns[i];
-              if (turn.catId !== msg.catId) continue;
+              if (turn.agentId !== msg.agentId) continue;
               const turnContent = turn.textParts.join('');
               if (!turnContent && !turn.richBlocks?.length) continue;
               try {
@@ -435,7 +435,7 @@ export class ConnectorInvokeTrigger {
                   this.opts.outboundHook.deliver(
                     threadId,
                     turnContent,
-                    turn.catId as CatId,
+                    turn.agentId as AgentId,
                     turn.richBlocks,
                     threadMeta,
                     undefined,
@@ -448,7 +448,7 @@ export class ConnectorInvokeTrigger {
                 deliveredTurnIndices.add(i);
               } catch (err) {
                 log.error(
-                  { err, threadId, catId: turn.catId },
+                  { err, threadId, agentId: turn.agentId },
                   '[ConnectorInvokeTrigger] Mid-loop delivery failed, will retry in final phase',
                 );
               }
@@ -458,11 +458,11 @@ export class ConnectorInvokeTrigger {
         // Collect text content for outbound delivery (final-only)
         if (msg.type === 'text' && typeof msg.content === 'string') {
           collectedTextParts.push(msg.content);
-          // ISSUE-9: per-turn text collection (new turn on catId change or after done)
-          if (msg.catId) {
-            if (msg.catId !== currentTurnCatId) {
-              outboundTurns.push({ catId: msg.catId, textParts: [] });
-              currentTurnCatId = msg.catId;
+          // ISSUE-9: per-turn text collection (new turn on agentId change or after done)
+          if (msg.agentId) {
+            if (msg.agentId !== currentTurnAgentId) {
+              outboundTurns.push({ agentId: msg.agentId, textParts: [] });
+              currentTurnAgentId = msg.agentId;
             }
             outboundTurns[outboundTurns.length - 1].textParts.push(msg.content);
           }
@@ -492,7 +492,7 @@ export class ConnectorInvokeTrigger {
         });
         // Skip ack/succeeded — let finally handle cleanup
       } else if (persistenceContext.failed) {
-        const errorDetail = persistenceContext.errors.map((e) => `${e.catId}: ${e.error}`).join('; ');
+        const errorDetail = persistenceContext.errors.map((e) => `${e.agentId}: ${e.error}`).join('; ');
         await invocationRecordStore.update(createResult.invocationId, {
           status: 'failed',
           error: `Connector invoke: message delivered but persistence failed: ${errorDetail}`,
@@ -503,7 +503,7 @@ export class ConnectorInvokeTrigger {
           status: 'succeeded',
           ...(collectedUsage.size > 0
             ? {
-                usageByCat: Object.fromEntries(collectedUsage),
+                usageByAgent: Object.fromEntries(collectedUsage),
               }
             : {}),
         });
@@ -566,7 +566,7 @@ export class ConnectorInvokeTrigger {
               const deliverPromise = this.opts.outboundHook.deliver(
                 threadId,
                 turnContent,
-                turn.catId as CatId,
+                turn.agentId as AgentId,
                 turn.richBlocks,
                 threadMeta,
                 undefined,
@@ -582,7 +582,7 @@ export class ConnectorInvokeTrigger {
                 ]);
               } catch (err) {
                 deliveryFailed = true;
-                log.error({ err, threadId, catId: turn.catId }, '[ConnectorInvokeTrigger] Outbound delivery error');
+                log.error({ err, threadId, agentId: turn.agentId }, '[ConnectorInvokeTrigger] Outbound delivery error');
               }
             }
           } else if (nonEmptyTurns.length === 1) {
@@ -591,7 +591,7 @@ export class ConnectorInvokeTrigger {
             const deliverPromise = this.opts.outboundHook.deliver(
               threadId,
               finalContent,
-              turn.catId as CatId,
+              turn.agentId as AgentId,
               richBlocks,
               threadMeta,
               undefined,
@@ -615,7 +615,7 @@ export class ConnectorInvokeTrigger {
             const deliverPromise = this.opts.outboundHook.deliver(
               threadId,
               finalContent,
-              catId,
+              agentId,
               richBlocks,
               threadMeta,
               undefined,
@@ -665,7 +665,7 @@ export class ConnectorInvokeTrigger {
             silentDeliverPromise = this.opts.outboundHook.deliver(
               threadId,
               '处理完成，但未产生回复内容。',
-              catId,
+              agentId,
               undefined,
               undefined,
               undefined,
@@ -708,7 +708,7 @@ export class ConnectorInvokeTrigger {
       }
 
       log.info(
-        `[ConnectorInvokeTrigger] Invocation ${createResult.invocationId} completed for ${catId} in thread ${threadId}`,
+        `[ConnectorInvokeTrigger] Invocation ${createResult.invocationId} completed for ${agentId} in thread ${threadId}`,
       );
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown error';
@@ -729,7 +729,7 @@ export class ConnectorInvokeTrigger {
       socketManager.broadcastAgentMessage(
         {
           type: 'error',
-          catId: getDefaultCatId(),
+          agentId: getDefaultAgentId(),
           error: `Connector invoke failed: ${errorMsg}`,
           isFinal: true,
           timestamp: Date.now(),
@@ -762,7 +762,7 @@ export class ConnectorInvokeTrigger {
             this.opts.outboundHook.deliver(
               threadId,
               '抱歉，处理消息时遇到问题，请稍后重试。',
-              catId,
+              agentId,
               undefined,
               undefined,
               undefined,
@@ -778,11 +778,11 @@ export class ConnectorInvokeTrigger {
       }
     } finally {
       if (heartbeatInterval) clearInterval(heartbeatInterval);
-      invocationTracker.complete(threadId, catId, controller);
+      invocationTracker.complete(threadId, agentId, controller);
       // F39 P1 fix: Notify queue processor for auto-dequeue chain
       // R2-P1-B: skip for duplicates — no real invocation happened, notifying 'failed' would pause the slot
       if (!skipOnComplete) {
-        this.opts.queueProcessor?.onInvocationComplete(threadId, catId, finalStatus).catch(() => {
+        this.opts.queueProcessor?.onInvocationComplete(threadId, agentId, finalStatus).catch(() => {
           /* best-effort, don't crash background task */
         });
       }

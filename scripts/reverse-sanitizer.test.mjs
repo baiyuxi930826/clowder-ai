@@ -56,9 +56,9 @@ afterEach(() => {
 // ═══════════════════════════════════════════════════════════════════
 
 describe('outbound text scanning', () => {
-  it('detects home-only term "Clowder AI" in a text file', () => {
+  it('detects home-only term "Baiyuxi Agent Studio" in a text file', () => {
     const file = join(tmpDir, 'readme.md');
-    writeFileSync(file, 'Welcome to Clowder AI — the best place for AI cats.\n');
+    writeFileSync(file, 'Welcome to Baiyuxi Agent Studio — the best place for AI agents.\n');
     const { stdout, exitCode } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
 
@@ -69,14 +69,14 @@ describe('outbound text scanning', () => {
     assert.equal(f.direction, 'outbound');
     assert.ok(f.file.endsWith('readme.md'));
     assert.ok(f.location.startsWith('line:'));
-    assert.ok(f.matched.includes('Cat'));
+    assert.ok(f.matched.includes('Agent'));
     assert.ok(f.suggestion, 'expected a suggestion');
     assert.ok(exitCode !== 0, 'expected non-zero exit for P1');
   });
 
   it('detects multiple terms in one file', () => {
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Clowder AI is run by co-creator and 宪宪.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is run by co-creator and 宪宪.\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     const ids = findings.map((f) => f.termId);
@@ -103,7 +103,7 @@ describe('outbound text scanning', () => {
 describe('JSON field-path reporting', () => {
   it('reports $.name for a violation in a JSON name field', () => {
     const file = join(tmpDir, 'manifest.json');
-    writeFileSync(file, JSON.stringify({ name: 'Clowder AI Hub', version: '1.0' }));
+    writeFileSync(file, JSON.stringify({ name: 'Baiyuxi Agent Studio Hub', version: '1.0' }));
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     const f = findings.find((f) => f.termId === 'product.hub');
@@ -131,7 +131,7 @@ describe('JSON field-path reporting', () => {
 describe('YAML field-path reporting', () => {
   it('reports field path for a violation in a YAML file', () => {
     const file = join(tmpDir, 'config.yaml');
-    writeFileSync(file, 'product:\n  name: "Clowder AI"\n  version: 1\n');
+    writeFileSync(file, 'product:\n  name: "Baiyuxi Agent Studio"\n  version: 1\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     const f = findings.find((f) => f.termId === 'product.primary');
@@ -141,7 +141,7 @@ describe('YAML field-path reporting', () => {
 
   it('reports field path for .yml extension too', () => {
     const file = join(tmpDir, 'data.yml');
-    writeFileSync(file, 'meta:\n  brand: "Clowder AI Hub"\n');
+    writeFileSync(file, 'meta:\n  brand: "Baiyuxi Agent Studio Hub"\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     const f = findings.find((f) => f.termId === 'product.hub');
@@ -155,9 +155,9 @@ describe('YAML field-path reporting', () => {
 // ═══════════════════════════════════════════════════════════════════
 
 describe('inbound direction', () => {
-  it('detects public-only term "Clowder AI" in inbound mode', () => {
+  it('detects public-only term "Baiyuxi Agent Studio" in inbound mode', () => {
     const file = join(tmpDir, 'prompt.md');
-    writeFileSync(file, 'Welcome to Clowder AI — your team workspace.\n');
+    writeFileSync(file, 'Welcome to Baiyuxi Agent Studio — your team workspace.\n');
     const { stdout, exitCode } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
     const f = findings.find((f) => f.termId === 'product.primary');
@@ -168,9 +168,9 @@ describe('inbound direction', () => {
     assert.ok(exitCode !== 0, 'expected non-zero exit for P1');
   });
 
-  it('detects "Clowder AI Hub" in inbound JSON', () => {
+  it('detects "Baiyuxi Agent Studio Hub" in inbound JSON', () => {
     const file = join(tmpDir, 'manifest.json');
-    writeFileSync(file, JSON.stringify({ name: 'Clowder AI Hub' }));
+    writeFileSync(file, JSON.stringify({ name: 'Baiyuxi Agent Studio Hub' }));
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
     const f = findings.find((f) => f.termId === 'product.hub');
@@ -181,29 +181,29 @@ describe('inbound direction', () => {
 });
 
 describe('exception handling', () => {
-  it('skips @cat-cafe/* package scope pattern (product.primary exception)', () => {
+  it('skips @agent-studio/* package scope pattern (product.primary exception)', () => {
     const file = join(tmpDir, 'package.json');
     writeFileSync(
       file,
       JSON.stringify({
-        name: '@cat-cafe/shared',
-        dependencies: { '@cat-cafe/api': '^1.0' },
+        name: '@agent-studio/shared',
+        dependencies: { '@agent-studio/api': '^1.0' },
       }),
     );
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
-    // @cat-cafe/* should NOT trigger product.primary
-    const scoped = findings.filter((f) => f.matched.includes('@cat-cafe'));
-    assert.equal(scoped.length, 0, `@cat-cafe/* should be excepted but found: ${JSON.stringify(scoped)}`);
+    // @agent-studio/* should NOT trigger product.primary
+    const scoped = findings.filter((f) => f.matched.includes('@agent-studio'));
+    assert.equal(scoped.length, 0, `@agent-studio/* should be excepted but found: ${JSON.stringify(scoped)}`);
   });
 
-  it('skips cat_cafe_* MCP namespace pattern', () => {
+  it('skips agent_studio_* MCP namespace pattern', () => {
     const file = join(tmpDir, 'skill.md');
-    writeFileSync(file, 'Use `cat_cafe_search_evidence` to find memories.\n');
+    writeFileSync(file, 'Use `agent_studio_search_evidence` to find memories.\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
-    const mcp = findings.filter((f) => f.matched.includes('cat_cafe_'));
-    assert.equal(mcp.length, 0, 'cat_cafe_* MCP namespace should be excepted');
+    const mcp = findings.filter((f) => f.matched.includes('agent_studio_'));
+    assert.equal(mcp.length, 0, 'agent_studio_* MCP namespace should be excepted');
   });
 });
 
@@ -221,7 +221,7 @@ describe('exit codes', () => {
 
   it('exits 1 for P1 violation', () => {
     const file = join(tmpDir, 'leaky.txt');
-    writeFileSync(file, 'Welcome to Clowder AI.\n');
+    writeFileSync(file, 'Welcome to Baiyuxi Agent Studio.\n');
     const { exitCode } = run(['--direction', 'outbound', file]);
     assert.equal(exitCode, 1);
   });
@@ -236,7 +236,7 @@ describe('exit codes', () => {
 
   it('prints summary to stderr', () => {
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stderr } = run(['--direction', 'outbound', file]);
     assert.ok(stderr.includes('violation'), `expected summary in stderr, got: ${stderr}`);
   });
@@ -291,9 +291,9 @@ describe('R1-P1: word boundary — no substring false positives', () => {
 });
 
 describe('R1-P2: overlap suppression — longer match wins', () => {
-  it('reports only product.hub, not product.primary, for "Clowder AI Hub"', () => {
+  it('reports only product.hub, not product.primary, for "Baiyuxi Agent Studio Hub"', () => {
     const file = join(tmpDir, 'manifest.json');
-    writeFileSync(file, JSON.stringify({ name: 'Clowder AI Hub' }));
+    writeFileSync(file, JSON.stringify({ name: 'Baiyuxi Agent Studio Hub' }));
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     const atName = findings.filter((f) => f.location === '$.name');
@@ -307,9 +307,9 @@ describe('R1-P2: overlap suppression — longer match wins', () => {
     );
   });
 
-  it('still reports product.primary when "Clowder AI" appears alone', () => {
+  it('still reports product.primary when "Baiyuxi Agent Studio" appears alone', () => {
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Welcome to Clowder AI.\n');
+    writeFileSync(file, 'Welcome to Baiyuxi Agent Studio.\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
     assert.ok(findings.some((f) => f.termId === 'product.primary'));
@@ -354,36 +354,36 @@ describe('R2-P1: same-token dedup — highest severity wins', () => {
 // ═══════════════════════════════════════════════════════════════════
 
 describe('R3-P1: per-variant suggestion — index-based mapping for parallel lists', () => {
-  it('suggests 砚砚 for inbound "Maine Coon" (not 宪宪)', () => {
-    // persona.private_nicknames: public.variants[1] = "Maine Coon" → home.variants[1] = "砚砚"
+  it('suggests 砚砚 for inbound "Owen" (not 宪宪)', () => {
+    // persona.private_nicknames: public.variants[1] = "Owen" → home.variants[1] = "砚砚"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Ask Maine Coon for help.\n');
+    writeFileSync(file, 'Ask Owen for help.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Maine Coon');
-    assert.ok(f, 'expected a finding for "Maine Coon"');
+    const f = findings.find((f) => f.matched === 'Owen');
+    assert.ok(f, 'expected a finding for "Owen"');
     assert.equal(f.suggestion, '砚砚', 'should map to home.variants[1], not variants[0]');
   });
 
-  it('suggests 孟加拉猫 for inbound "Bengal" (not 布偶猫)', () => {
-    // persona.breed_labels: public.variants[3] = "Bengal" → home.variants[3] = "孟加拉猫"
+  it('suggests Runtime Engineer for inbound "Nora" (not Lead Architect)', () => {
+    // persona.breed_labels: public.variants[3] = "Nora" → home.variants[3] = "Runtime Engineer"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'The Bengal cat helps with testing.\n');
+    writeFileSync(file, 'The Nora agent helps with research.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Bengal');
-    assert.ok(f, 'expected a finding for "Bengal"');
-    assert.equal(f.suggestion, '孟加拉猫', 'should map to home.variants[3], not variants[0]');
+    const f = findings.find((f) => f.matched === 'Nora');
+    assert.ok(f, 'expected a finding for "Nora"');
+    assert.equal(f.suggestion, 'Runtime Engineer', 'should map to home.variants[3], not variants[0]');
   });
 
-  it('suggests maintainers for outbound "三猫" (not empty string)', () => {
-    // l4.home_family: home.variants[1] = "三猫" → public.variants[1] = "maintainers"
+  it('suggests maintainers for outbound "开发团队" (not empty string)', () => {
+    // l4.home_family: home.variants[1] = "开发团队" → public.variants[1] = "maintainers"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, '三猫一起工作。\n');
+    writeFileSync(file, '开发团队一起工作。\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === '三猫');
-    assert.ok(f, 'expected a finding for "三猫"');
+    const f = findings.find((f) => f.matched === '开发团队');
+    assert.ok(f, 'expected a finding for "开发团队"');
     assert.equal(f.suggestion, 'maintainers', 'should map to public.variants[1], not empty');
   });
 });
@@ -407,13 +407,13 @@ describe('R4-P1: canonical-first — non-parallel lists use canonical, not index
 
   it('still uses index mapping for terms without canonical', () => {
     // persona.private_nicknames has NO canonical — index mapping still needed.
-    // public.variants[2] = "Siamese" → home.variants[2] = "烁烁"
+    // public.variants[2] = "Andy" → home.variants[2] = "烁烁"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Ask Siamese about the UI.\n');
+    writeFileSync(file, 'Ask Andy about the UI.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Siamese');
-    assert.ok(f, 'expected a finding for "Siamese"');
+    const f = findings.find((f) => f.matched === 'Andy');
+    assert.ok(f, 'expected a finding for "Andy"');
     assert.equal(f.suggestion, '烁烁', 'without canonical, index mapping should still work');
   });
 });
@@ -425,7 +425,7 @@ describe('R4-P1: canonical-first — non-parallel lists use canonical, not index
 describe('--summary-json flag', () => {
   it('outputs structured summary as last stdout line after NDJSON findings', () => {
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stdout } = run(['--direction', 'outbound', '--summary-json', file]);
     const lines = stdout.trim().split('\n');
     const summary = JSON.parse(lines[lines.length - 1]);
@@ -439,7 +439,7 @@ describe('--summary-json flag', () => {
 
   it('counts by termClass correctly', () => {
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stdout } = run(['--direction', 'outbound', '--summary-json', file]);
     const lines = stdout.trim().split('\n');
     const summary = JSON.parse(lines[lines.length - 1]);
@@ -451,7 +451,7 @@ describe('--summary-json flag', () => {
 
   it('counts by severity correctly', () => {
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stdout } = run(['--direction', 'outbound', '--summary-json', file]);
     const lines = stdout.trim().split('\n');
     const summary = JSON.parse(lines[lines.length - 1]);
@@ -461,11 +461,11 @@ describe('--summary-json flag', () => {
   });
 
   it('tracks exceptionsConsumed as a number (0 when no exceptions fire)', () => {
-    // Current dictionary exceptions are safety nets — matched text (e.g. "Clowder AI")
-    // never contains exception cores (e.g. "cat-cafe-skills"). Counter stays 0 but
+    // Current dictionary exceptions are safety nets — matched text (e.g. "Baiyuxi Agent Studio")
+    // never contains exception cores (e.g. "agent-studio-skills"). Counter stays 0 but
     // must still be present as a number in the summary.
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stdout } = run(['--direction', 'outbound', '--summary-json', file]);
     const lines = stdout.trim().split('\n');
     const summary = JSON.parse(lines[lines.length - 1]);
@@ -476,7 +476,7 @@ describe('--summary-json flag', () => {
 
   it('does not output summary without --summary-json flag', () => {
     const file = join(tmpDir, 'mixed.txt');
-    writeFileSync(file, 'Clowder AI is managed by operator.\n');
+    writeFileSync(file, 'Baiyuxi Agent Studio is managed by operator.\n');
     const { stdout } = run(['--direction', 'outbound', file]);
     const lines = stdout.trim().split('\n');
     for (const line of lines) {

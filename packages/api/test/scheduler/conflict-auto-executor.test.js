@@ -11,10 +11,10 @@ function mockTask(pr, overrides = {}) {
     threadId: pr.threadId ?? 't-default',
     subjectKey: `pr:${pr.repoFullName}#${pr.prNumber}`,
     title: `PR ${pr.repoFullName}#${pr.prNumber}`,
-    ownerCatId: pr.catId ?? 'opus',
+    ownerAgentId: pr.agentId ?? 'opus',
     status: 'todo',
     why: '',
-    createdBy: pr.catId ?? 'opus',
+    createdBy: pr.agentId ?? 'opus',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     userId: pr.userId ?? 'u-default',
@@ -51,7 +51,7 @@ describe('ConflictAutoExecutor', () => {
     const { ConflictAutoExecutor } = await import('../../dist/infrastructure/email/ConflictAutoExecutor.js');
     const executor = new ConflictAutoExecutor({ log: noopLog });
     executor.getPrBranch = async () => 'feat/test';
-    executor.findWorktree = async () => '/projects/cat-cafe-runtime';
+    executor.findWorktree = async () => '/projects/agent-studio-runtime';
     const result = await executor.resolve('a/b', 1);
     assert.equal(result.kind, 'skipped');
     assert.ok(result.reason.includes('runtime'));
@@ -75,7 +75,7 @@ describe('ConflictAutoExecutor', () => {
 });
 
 describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
-  it('auto-resolved conflict does NOT trigger cat (Phase C AC-C1)', async () => {
+  it('auto-resolved conflict does NOT trigger agent (Phase C AC-C1)', async () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const triggered = [];
     const autoExecutor = {
@@ -83,13 +83,13 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
         return { kind: 'resolved', method: 'clean-rebase', branch: 'feat/test' };
       },
     };
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'opus', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'opus', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'sha1' }),
       conflictRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'conflict!' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'conflict!' };
         },
       },
       invokeTrigger: {
@@ -104,10 +104,10 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
     const gateResult = await spec.admission.gate({ taskId: spec.id, lastRunAt: null, tickCount: 1 });
     assert.equal(gateResult.run, true);
     await spec.run.execute(gateResult.workItems[0].signal, 'pr:a/b#1', {});
-    assert.equal(triggered.length, 0, 'cat should NOT be triggered when auto-resolve succeeds');
+    assert.equal(triggered.length, 0, 'agent should NOT be triggered when auto-resolve succeeds');
   });
 
-  it('escalated conflict DOES trigger cat (Phase C AC-C2)', async () => {
+  it('escalated conflict DOES trigger agent (Phase C AC-C2)', async () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const triggered = [];
     const autoExecutor = {
@@ -115,13 +115,13 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
         return { kind: 'escalated', files: ['src/index.ts', 'docs/README.md'], branch: 'feat/test' };
       },
     };
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'opus', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'opus', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'sha1' }),
       conflictRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'conflict!' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'conflict!' };
         },
       },
       invokeTrigger: {
@@ -135,7 +135,7 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
     });
     const gateResult = await spec.admission.gate({ taskId: spec.id, lastRunAt: null, tickCount: 1 });
     await spec.run.execute(gateResult.workItems[0].signal, 'pr:a/b#1', {});
-    assert.equal(triggered.length, 1, 'cat SHOULD be triggered when auto-resolve escalates');
+    assert.equal(triggered.length, 1, 'agent SHOULD be triggered when auto-resolve escalates');
   });
 
   it('cloud-P1: mergeState uses mergeable vocabulary (CONFLICTING not DIRTY)', async () => {
@@ -146,14 +146,14 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
         return { kind: 'resolved', method: 'clean-rebase', branch: 'feat/test' };
       },
     };
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'opus', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'opus', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       // Simulate what production checkMergeable returns — must use CONFLICTING not DIRTY
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'sha1' }),
       conflictRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'conflict!' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'conflict!' };
         },
       },
       invokeTrigger: {
@@ -172,18 +172,18 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
     const signal = gateResult.workItems[0].signal;
     assert.equal(signal.signal.mergeState, 'CONFLICTING', 'mergeState must use mergeable vocabulary');
     await spec.run.execute(signal, 'pr:a/b#1', {});
-    assert.equal(triggered.length, 0, 'auto-resolved conflict should not trigger cat');
+    assert.equal(triggered.length, 0, 'auto-resolved conflict should not trigger agent');
   });
 
   it('P1-3 regression: checkMergeable returning object provides mergeState to workItems', async () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'opus', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'opus', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'abc123' }),
       conflictRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'conflict!' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'conflict!' };
         },
       },
       invokeTrigger: { trigger: () => Promise.resolve() },
@@ -196,16 +196,16 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
     assert.equal(signal.signal.headSha, 'abc123', 'headSha must not be undefined (P1-3)');
   });
 
-  it('no autoExecutor → always triggers cat (backward compat)', async () => {
+  it('no autoExecutor → always triggers agent (backward compat)', async () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const triggered = [];
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'opus', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'opus', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'sha1' }),
       conflictRouter: {
         async route() {
-          return { kind: 'notified', threadId: 't1', catId: 'opus', messageId: 'm1', content: 'conflict!' };
+          return { kind: 'notified', threadId: 't1', agentId: 'opus', messageId: 'm1', content: 'conflict!' };
         },
       },
       invokeTrigger: {
@@ -219,6 +219,6 @@ describe('ConflictCheckTaskSpec + AutoExecutor integration', () => {
     });
     const gateResult = await spec.admission.gate({ taskId: spec.id, lastRunAt: null, tickCount: 1 });
     await spec.run.execute(gateResult.workItems[0].signal, 'pr:a/b#1', {});
-    assert.equal(triggered.length, 1, 'without autoExecutor, cat should always be triggered');
+    assert.equal(triggered.length, 1, 'without autoExecutor, agent should always be triggered');
   });
 });

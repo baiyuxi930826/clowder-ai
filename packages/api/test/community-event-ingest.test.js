@@ -98,7 +98,7 @@ async function buildWebhookHandler(extraDeps = {}) {
       webhookSecret: 'test-secret',
       repoAllowlist: ['owner/repo'],
       defaultUserId: 'user-1',
-      inboxCatId: 'codex',
+      inboxAgentId: 'codex',
     },
     {
       dedup: fakeDedup,
@@ -284,7 +284,7 @@ describe('Task 7 — dispatch handler emits case.triaged event', () => {
       state: 'unreplied',
       replyState: 'unreplied',
       assignedThreadId: null,
-      assignedCatId: null,
+      assignedAgentId: null,
       linkedPrNumbers: [],
       directionCard: null,
       ownerDecision: null,
@@ -724,7 +724,7 @@ describe('R1 fixes — P1-3: log-only append failure must not confirm dedup (Git
         webhookSecret: 'test-secret',
         repoAllowlist: ['owner/repo'],
         defaultUserId: 'user-1',
-        inboxCatId: 'codex',
+        inboxAgentId: 'codex',
       },
       {
         dedup: fakeDedup,

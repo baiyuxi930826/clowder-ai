@@ -68,7 +68,7 @@ describe('useAuthorization notification dedup', () => {
 
     const request: AuthPendingRequest = {
       requestId: 'req-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'file_write',
       reason: 'Need to write a file',

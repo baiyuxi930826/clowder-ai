@@ -30,7 +30,7 @@ describe('F209 entity seeds', () => {
     assert.ok(landy.aliases.includes('co-creator'));
   });
 
-  it('loads explicit person seeds and one-way roster cat aliases on memory startup', async () => {
+  it('loads explicit person seeds and one-way roster agent aliases on memory startup', async () => {
     const { createMemoryServices } = await import('../../dist/domains/memory/factory.js');
 
     const root = mkdtempSync(join(tmpdir(), 'f209-entity-seeds-'));
@@ -83,44 +83,44 @@ describe('F209 entity seeds', () => {
       assert.deepEqual(landy.aliases.sort(), ['operator', 'you', 'you', 'co-creator'].sort());
       assert.equal(landy.provenance[0]?.source, 'F209 Phase B.1 test seed');
 
-      const codex = await services.store.getEntity('cat:codex');
-      assert.ok(codex, 'cat roster should seed retrieval anchors');
-      assert.equal(codex.type, 'cat');
-      assert.equal(codex.canonicalName, 'codex', 'cat canonical name should be a specific retrieval anchor');
+      const codex = await services.store.getEntity('agent:codex');
+      assert.ok(codex, 'agent roster should seed retrieval anchors');
+      assert.equal(codex.type, 'agent');
+      assert.equal(codex.canonicalName, 'codex', 'agent canonical name should be a specific retrieval anchor');
       assert.ok(codex.aliases.includes('@codex'), 'raw roster mention should be preserved');
-      assert.ok(codex.aliases.includes('codex'), 'bare cat id should be searchable');
-      assert.equal(codex.aliases.includes('砚砚'), false, 'shared nicknames should not become specific cat aliases');
-      assert.equal(codex.aliases.includes('maine-coon'), false, 'breed id should not become a cat alias');
-      assert.equal(codex.aliases.includes('缅因猫'), false, 'bare breed mention should not become a cat alias');
-      assert.ok(codex.aliases.includes('@缅因猫'), 'explicit raw breed mention can remain a routed alias');
+      assert.ok(codex.aliases.includes('codex'), 'bare agent id should be searchable');
+      assert.equal(codex.aliases.includes('砚砚'), false, 'shared nicknames should not become specific agent aliases');
+      assert.equal(codex.aliases.includes('code-reviewer'), false, 'role id should not become a agent alias');
+      assert.equal(codex.aliases.includes('Code Reviewer'), false, 'bare role mention should not become a agent alias');
+      assert.ok(codex.aliases.includes('@Code Reviewer'), 'explicit raw role mention can remain a routed alias');
       assert.equal(codex.provenance[0]?.source, 'F032 roster');
 
-      const gpt52 = await services.store.getEntity('cat:gpt52');
+      const gpt52 = await services.store.getEntity('agent:gpt52');
       assert.ok(gpt52, 'same-family variants should seed retrieval anchors');
       assert.equal(gpt52.aliases.includes('砚砚'), false, 'shared nicknames should not leak onto variants');
 
-      const opus = await services.store.getEntity('cat:opus');
-      assert.ok(opus, 'default breed cat should seed retrieval anchors');
+      const opus = await services.store.getEntity('agent:opus');
+      assert.ok(opus, 'default role agent should seed retrieval anchors');
       assert.equal(opus.canonicalName, 'opus', 'family-level display names should not become canonical names');
-      assert.equal(opus.aliases.includes('布偶猫'), false, 'bare breed display name should not become a cat alias');
-      assert.equal(opus.aliases.includes('宪宪'), false, 'shared breed nicknames should not become cat aliases');
-      assert.ok(opus.aliases.includes('@布偶猫'), 'explicit raw breed mention can remain a routed alias');
+      assert.equal(opus.aliases.includes('Lead Architect'), false, 'bare role display name should not become a agent alias');
+      assert.equal(opus.aliases.includes('宪宪'), false, 'shared role nicknames should not become agent aliases');
+      assert.ok(opus.aliases.includes('@Lead Architect'), 'explicit raw role mention can remain a routed alias');
 
-      const opus47 = await services.store.getEntity('cat:opus-47');
-      assert.ok(opus47, 'variant cats should seed retrieval anchors');
-      assert.equal(opus47.canonicalName, '布偶猫 Opus 4.7', 'specific variant name can be canonical');
-      assert.equal(opus47.aliases.includes('布偶猫'), false, 'breed display name should not become a variant alias');
-      assert.equal(opus47.aliases.includes('Opus 4.7'), false, 'variant label should not become a cat alias');
-      assert.ok(opus47.aliases.includes('布偶猫4.7'), 'explicit variant mention should remain searchable');
+      const opus47 = await services.store.getEntity('agent:opus-47');
+      assert.ok(opus47, 'variant agents should seed retrieval anchors');
+      assert.equal(opus47.canonicalName, 'Lead Architect Opus 4.7', 'specific variant name can be canonical');
+      assert.equal(opus47.aliases.includes('Lead Architect'), false, 'role display name should not become a variant alias');
+      assert.equal(opus47.aliases.includes('Opus 4.7'), false, 'variant label should not become a agent alias');
+      assert.ok(opus47.aliases.includes('Lead Architect4.7'), 'explicit variant mention should remain searchable');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it('preserves explicit cat seeds when roster entity IDs collide', async () => {
+  it('preserves explicit agent seeds when roster entity IDs collide', async () => {
     const { createMemoryServices } = await import('../../dist/domains/memory/factory.js');
 
-    const root = mkdtempSync(join(tmpdir(), 'f209-explicit-cat-seeds-'));
+    const root = mkdtempSync(join(tmpdir(), 'f209-explicit-agent-seeds-'));
     const docsRoot = join(root, 'docs');
     const markersDir = join(root, 'markers');
     mkdirSync(docsRoot, { recursive: true });
@@ -133,8 +133,8 @@ describe('F209 entity seeds', () => {
           version: 1,
           entities: [
             {
-              entityId: 'cat:codex',
-              type: 'cat',
+              entityId: 'agent:codex',
+              type: 'agent',
               canonicalName: 'Curated Codex',
               aliases: ['curated-codex', 'review-guardian'],
               provenance: [
@@ -165,8 +165,8 @@ describe('F209 entity seeds', () => {
         entitySeedPath: seedPath,
       });
 
-      const codex = await services.store.getEntity('cat:codex');
-      assert.ok(codex, 'explicit cat seed should be loaded');
+      const codex = await services.store.getEntity('agent:codex');
+      assert.ok(codex, 'explicit agent seed should be loaded');
       assert.equal(codex.canonicalName, 'Curated Codex');
       assert.deepEqual(codex.aliases.sort(), ['curated-codex', 'review-guardian'].sort());
       assert.equal(codex.provenance[0]?.source, 'F209 Phase B.1 explicit test seed');
@@ -232,7 +232,7 @@ describe('F209 entity seeds', () => {
       const app = Fastify();
       await app.register(evidenceRoutes, {
         hindsightClient: MOCK_HINDSIGHT,
-        sharedBank: 'cat-cafe-shared',
+        sharedBank: 'agent-studio-shared',
         evidenceStore: services.store,
       });
       await app.ready();

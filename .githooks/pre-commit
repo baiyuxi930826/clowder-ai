@@ -2,7 +2,7 @@
 # .githooks/pre-commit — Shared State File Guard
 #
 # 共享状态文件禁止在非 main 分支提交。
-# 规则来源：cat-cafe-skills/refs/shared-rules.md §14
+# 规则来源：agent-studio-skills/refs/shared-rules.md §14
 #
 # 共享状态文件清单（严格定义，不是整个 docs/features/）：
 #   - docs/BACKLOG.md
@@ -125,7 +125,7 @@ if [ -f "$REPO_ROOT/scripts/brand-dictionary-helper.mjs" ]; then
   _glob_to_re() { echo "$1" | sed 's/\./\\./g; s/\*\*/__GLOBSTAR__/g; s/\*/[^\/]*/g; s/__GLOBSTAR__/.*/g'; }
   # Cross-validate brand-sensitive patterns against THREE known anchors from different
   # glob families. A correct-subset that includes some but drops others fails.
-  _BS_ANCHORS=("packages/web/public/manifest.json" "packages/web/public/icons/logo.png" "packages/web/public/concierge/skins/ragdoll-v1/pet.json")
+  _BS_ANCHORS=("packages/web/public/manifest.json" "packages/web/public/icons/logo.png" "packages/web/public/concierge/skins/ethan-v1/pet.json")
   for _anchor in "${_BS_ANCHORS[@]}"; do
     _BS_HIT=""
     while IFS= read -r pat; do

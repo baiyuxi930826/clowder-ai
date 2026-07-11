@@ -13,13 +13,13 @@ steps:
     tips: 点击这里打开 Hub 控制台
     advance: click
 
-  - id: go-to-cats
-    target: cats.overview
+  - id: go-to-agents
+    target: agents.overview
     tips: 进入成员管理页面
     advance: click
 
   - id: select-member
-    target: cats.first-member
+    target: agents.first-member
     tips: 选择要配置的成员（点击编辑按钮）
     advance: click
 
@@ -29,6 +29,6 @@ steps:
     advance: confirm
 
   - id: done
-    target: cats.first-member
+    target: agents.first-member
     tips: 保存后会回到成员列表；如果还想继续调整认证或模型，可以从这里重新打开编辑
     advance: confirm

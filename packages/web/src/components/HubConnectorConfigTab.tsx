@@ -185,11 +185,11 @@ export function HubConnectorConfigTab() {
   };
 
   if (isLoading) {
-    return <p className="text-center text-cafe-muted py-8 text-sm">加载中...</p>;
+    return <p className="text-center text-studio-muted py-8 text-sm">加载中...</p>;
   }
 
   if (platforms.length === 0) {
-    return <p className="text-center text-cafe-muted py-8 text-sm">无法加载平台配置信息</p>;
+    return <p className="text-center text-studio-muted py-8 text-sm">无法加载平台配置信息</p>;
   }
 
   return (
@@ -225,12 +225,12 @@ export function HubConnectorConfigTab() {
                 {v.icon}
               </span>
               <span className="flex-1 text-left min-w-0 space-y-1">
-                <span className="block text-sm font-semibold text-cafe">
+                <span className="block text-sm font-semibold text-studio">
                   {platform.name}
                   {platform.nameEn !== platform.name ? ` ${platform.nameEn}` : ''}
                 </span>
                 {platform.lastHeartbeat && (
-                  <span className="block text-xs text-cafe-muted">{formatHeartbeat(platform.lastHeartbeat)}</span>
+                  <span className="block text-xs text-studio-muted">{formatHeartbeat(platform.lastHeartbeat)}</span>
                 )}
               </span>
               <span
@@ -249,7 +249,7 @@ export function HubConnectorConfigTab() {
                       <div key={idx} className="space-y-1.5">
                         <div className="flex items-center gap-1.5">
                           <StepBadge num={idx + 1} />
-                          <span className="text-sm font-medium text-cafe">{step.text}</span>
+                          <span className="text-sm font-medium text-studio">{step.text}</span>
                         </div>
                         {idx === 0 && (
                           <div className="ml-[26px]">
@@ -279,7 +279,7 @@ export function HubConnectorConfigTab() {
                 </div>
 
                 {PERMISSION_CONNECTORS[platform.id] && (
-                  <Suspense fallback={<p className="text-xs text-cafe-muted">加载中...</p>}>
+                  <Suspense fallback={<p className="text-xs text-studio-muted">加载中...</p>}>
                     <HubPermissionsTab connectorId={platform.id} connectorLabel={PERMISSION_CONNECTORS[platform.id]} />
                   </Suspense>
                 )}
@@ -301,7 +301,7 @@ export function HubConnectorConfigTab() {
                   <div key={idx} className="space-y-1.5">
                     <div className="flex items-center gap-1.5">
                       <StepBadge num={idx + 1} />
-                      <span className="text-sm font-medium text-cafe">{step.text}</span>
+                      <span className="text-sm font-medium text-studio">{step.text}</span>
                     </div>
                     {idx === 0 && (
                       <div className="ml-[26px]">
@@ -330,7 +330,7 @@ export function HubConnectorConfigTab() {
                     </div>
                     <div>
                       <div className="font-semibold text-sm">基础配置</div>
-                      <div className="text-xs text-cafe-secondary">应用凭证与连接设置</div>
+                      <div className="text-xs text-studio-secondary">应用凭证与连接设置</div>
                     </div>
                   </div>
                   <div className="p-4 space-y-3.5">
@@ -338,7 +338,7 @@ export function HubConnectorConfigTab() {
                       <div key={idx} className="space-y-1.5">
                         <div className="flex items-center gap-1.5">
                           <StepBadge num={idx + 1} />
-                          <span className="text-sm font-medium text-cafe">{step.text}</span>
+                          <span className="text-sm font-medium text-studio">{step.text}</span>
                         </div>
                         {idx === 0 && (
                           <div className="ml-[26px] space-y-2.5">
@@ -366,14 +366,14 @@ export function HubConnectorConfigTab() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-1.5">
                         <StepBadge num={guideSteps.length + 1} />
-                        <span className="text-sm font-medium text-cafe">填写应用凭证</span>
+                        <span className="text-sm font-medium text-studio">填写应用凭证</span>
                       </div>
                       <div className="ml-[26px] space-y-2.5">
                         {platform.fields.map((field) => (
                           <div key={field.envName}>
                             <label
                               htmlFor={`config-${field.envName}`}
-                              className="block text-xs font-medium text-cafe-secondary mb-1"
+                              className="block text-xs font-medium text-studio-secondary mb-1"
                             >
                               {field.label}
                               {field.sensitive && (
@@ -422,7 +422,7 @@ export function HubConnectorConfigTab() {
                 </div>
 
                 {PERMISSION_CONNECTORS[platform.id] && (
-                  <Suspense fallback={<p className="text-xs text-cafe-muted">加载中...</p>}>
+                  <Suspense fallback={<p className="text-xs text-studio-muted">加载中...</p>}>
                     <HubPermissionsTab connectorId={platform.id} connectorLabel={PERMISSION_CONNECTORS[platform.id]} />
                   </Suspense>
                 )}
@@ -441,7 +441,7 @@ export function HubConnectorConfigTab() {
         );
       })}
 
-      <p className="text-xs text-cafe-muted">配置保存后自动生效，无需重启</p>
+      <p className="text-xs text-studio-muted">配置保存后自动生效，无需重启</p>
     </div>
   );
 }

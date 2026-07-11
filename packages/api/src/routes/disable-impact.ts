@@ -1,12 +1,12 @@
 /**
- * GET /api/cats/:catId/disable-impact
- * F182 Phase D — server-side aggregation of active references for a cat
+ * GET /api/agents/:agentId/disable-impact
+ * F182 Phase D — server-side aggregation of active references for a agent
  * (OQ-2: server-side endpoint, no index, thin scan)
  */
 
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 
 interface DynamicTaskDefLike {
@@ -27,24 +27,24 @@ interface DisableImpactDeps {
 }
 
 async function aggregateActiveReferences(
-  catId: string,
+  agentId: string,
   deps: DisableImpactDeps,
   userId: string,
 ): Promise<{
-  tasks: Array<{ id: string; title: string; status: string; ownerCatId: string | null; threadId: string }>;
+  tasks: Array<{ id: string; title: string; status: string; ownerAgentId: string | null; threadId: string }>;
   scheduledTasks: Array<{ id: string; label: string; templateId: string }>;
 }> {
   const { taskStore, dynamicTaskStore } = deps;
 
   const allWork = await taskStore.listByKind('work');
   const tasks = allWork
-    .filter((t) => t.ownerCatId === catId && t.status !== 'done' && t.userId === userId)
-    .map((t) => ({ id: t.id, title: t.title, status: t.status, ownerCatId: t.ownerCatId, threadId: t.threadId }));
+    .filter((t) => t.ownerAgentId === agentId && t.status !== 'done' && t.userId === userId)
+    .map((t) => ({ id: t.id, title: t.title, status: t.status, ownerAgentId: t.ownerAgentId, threadId: t.threadId }));
 
   const scheduledTasks = dynamicTaskStore
     ? dynamicTaskStore
         .getAll()
-        .filter((d) => d.enabled && d.params.targetCatId === catId && d.params.triggerUserId === userId)
+        .filter((d) => d.enabled && d.params.targetAgentId === agentId && d.params.triggerUserId === userId)
         .map((d) => ({ id: d.id, label: d.display.label, templateId: d.templateId }))
     : [];
 
@@ -52,17 +52,17 @@ async function aggregateActiveReferences(
 }
 
 export function registerDisableImpactRoute(app: FastifyInstance, deps: DisableImpactDeps): void {
-  app.get<{ Params: { catId: string } }>('/api/cats/:catId/disable-impact', async (request, reply) => {
-    const { catId } = request.params;
-    if (!catRegistry.has(catId)) {
+  app.get<{ Params: { agentId: string } }>('/api/agents/:agentId/disable-impact', async (request, reply) => {
+    const { agentId } = request.params;
+    if (!agentRegistry.has(agentId)) {
       reply.status(404);
-      return { error: `Cat "${catId}" not found` };
+      return { error: `Agent "${agentId}" not found` };
     }
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
       return { error: 'Authentication required' };
     }
-    return aggregateActiveReferences(catId, deps, userId);
+    return aggregateActiveReferences(agentId, deps, userId);
   });
 }

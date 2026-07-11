@@ -1,46 +1,46 @@
 /**
  * F32-b Phase 3: Mention highlighting data — refreshable from API.
  *
- * Starts empty; useCatData calls refreshMentionData() after /api/cats fetch
- * to populate regex with all cats from the runtime catalog.
+ * Starts empty; useAgentData calls refreshMentionData() after /api/agents fetch
+ * to populate regex with all agents from the runtime catalog.
  */
 
-import { escapeRegExp } from '@cat-cafe/shared';
-import type { CatData } from '@/hooks/useCatData';
+import { escapeRegExp } from '@agent-studio/shared';
+import type { AgentData } from '@/hooks/useAgentData';
 import { CO_CREATOR_MENTION_COLOR as CO_CREATOR_MENTION } from '@/lib/color-defaults';
 
 // ── Internal builders ───────────────────────────────────
 
-function buildMentionToCat(cats: Array<{ id: string; mentionPatterns: string[] }>): Record<string, string> {
+function buildMentionToAgent(agents: Array<{ id: string; mentionPatterns: string[] }>): Record<string, string> {
   return Object.fromEntries(
-    cats.flatMap((cat) => cat.mentionPatterns.map((p) => [p.replace(/^@/, '').toLowerCase(), cat.id])),
+    agents.flatMap((agent) => agent.mentionPatterns.map((p) => [p.replace(/^@/, '').toLowerCase(), agent.id])),
   );
 }
 
-function buildMentionRe(toCat: Record<string, string>): RegExp {
-  const aliases = Object.keys(toCat).sort((a, b) => b.length - a.length);
+function buildMentionRe(toAgent: Record<string, string>): RegExp {
+  const aliases = Object.keys(toAgent).sort((a, b) => b.length - a.length);
   if (aliases.length === 0) return /(?!)/g; // never-match fallback
   const pattern = aliases.map(escapeRegExp).join('|');
   // Boundary chars aligned with backend AgentRouter.parseMentions
   return new RegExp(`@(${pattern})(?=$|\\s|[,.:;!?()\\[\\]{}<>，。！？、：；（）【】《》「」『』〈〉])`, 'gi');
 }
 
-function buildMentionColor(cats: Array<{ id: string; color: { primary: string } }>): Record<string, string> {
-  return Object.fromEntries(cats.map((cat) => [cat.id, cat.color.primary]));
+function buildMentionColor(agents: Array<{ id: string; color: { primary: string } }>): Record<string, string> {
+  return Object.fromEntries(agents.map((agent) => [agent.id, agent.color.primary]));
 }
 
-// ── Co-Creator (co-creator) ───────────────────────────────────
+// ── Owner mention highlighting ─────────────────────────────────
 const CO_CREATOR_ID = '__co-creator__';
-const CO_CREATOR_COLOR = CO_CREATOR_MENTION; // warm gold — centralized in color-defaults.ts
-const DEFAULT_CO_CREATOR_MENTION_PATTERNS = ['@co-creator', '@co-creator'];
+const CO_CREATOR_COLOR = CO_CREATOR_MENTION;
+const DEFAULT_CO_CREATOR_MENTION_PATTERNS = ['@baiyuxi', '@owner'];
 
-// ── Module-level cache (populated by refreshMentionData after /api/cats fetch) ─
+// ── Module-level cache (populated by refreshMentionData after /api/agents fetch) ─
 
-// Include co-creator as pseudo-cat so @co-creator highlights gold
-let _cats: Array<{ id: string; mentionPatterns: string[]; color: { primary: string } }> = [];
+// Include the owner as a pseudo-member so personal mentions highlight consistently.
+let _agents: Array<{ id: string; mentionPatterns: string[]; color: { primary: string } }> = [];
 let _coCreatorMentionPatterns = [...DEFAULT_CO_CREATOR_MENTION_PATTERNS];
-let _mentionToCat = buildMentionToCat([]);
-let _mentionRe = buildMentionRe(_mentionToCat);
+let _mentionToAgent = buildMentionToAgent([]);
+let _mentionRe = buildMentionRe(_mentionToAgent);
 let _mentionColor = buildMentionColor([]);
 
 function normalizeCoCreatorMentionPatterns(mentionPatterns: readonly string[]): string[] {
@@ -59,9 +59,9 @@ function rebuildMentionCache(): void {
     mentionPatterns: _coCreatorMentionPatterns,
     color: { primary: CO_CREATOR_COLOR },
   };
-  const all = [..._cats, ownerEntry];
-  _mentionToCat = buildMentionToCat(all);
-  _mentionRe = buildMentionRe(_mentionToCat);
+  const all = [..._agents, ownerEntry];
+  _mentionToAgent = buildMentionToAgent(all);
+  _mentionRe = buildMentionRe(_mentionToAgent);
   _mentionColor = buildMentionColor(all);
 }
 
@@ -69,10 +69,10 @@ rebuildMentionCache();
 
 // ── Public API ──────────────────────────────────────────
 
-/** Called once by useCatData after API fetch succeeds.
+/** Called once by useAgentData after API fetch succeeds.
  *  Filters out disabled members (roster.available === false) so they don't highlight. */
-export function refreshMentionData(cats: CatData[]): void {
-  _cats = cats.filter((cat) => cat.roster?.available !== false);
+export function refreshMentionData(agents: AgentData[]): void {
+  _agents = agents.filter((agent) => agent.roster?.available !== false);
   rebuildMentionCache();
 }
 
@@ -86,18 +86,18 @@ export function getMentionRe(): RegExp {
   return _mentionRe;
 }
 
-/** Map mention alias (lowercase, no @) → catId */
-export function getMentionToCat(): Record<string, string> {
-  return _mentionToCat;
+/** Map mention alias (lowercase, no @) → agentId */
+export function getMentionToAgent(): Record<string, string> {
+  return _mentionToAgent;
 }
 
-/** Map catId → primary color hex (e.g. "#9B7EBD") */
+/** Map agentId → primary color hex (e.g. "#9B7EBD") */
 export function getMentionColor(): Record<string, string> {
   return _mentionColor;
 }
 
 export function resetMentionDataForTest(): void {
-  _cats = [];
+  _agents = [];
   _coCreatorMentionPatterns = [...DEFAULT_CO_CREATOR_MENTION_PATTERNS];
   rebuildMentionCache();
 }

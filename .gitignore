@@ -50,16 +50,22 @@ packages/web/public/vendor/
 *.swp
 *.swo
 
+# Local harness control-plane state.
+.harness/
+
 # MCP config (personal, contains local URLs)
 .mcp.json
 
-# Runtime state (bootstrapped per-machine from cat-template.json)
-cat-config.json
+# Runtime state (bootstrapped per-machine from agent-template.json)
+agent-config.json
+.agent-studio/
+# Legacy local runtime directories remain ignored for compatibility; they are not part of the public project identity.
 .cat-cafe/
+cat-config.json
+.agent-studio/
 
-# Claude Code skills — cat-cafe symlinks are tracked; plugin-generated ones are not
-.claude/skills/pencil-renderer
-.claude/skills/pencil-to-code
+# Claude Code skill symlinks are generated per local checkout.
+.claude/skills/
 
 # Claude local project memory / backup files
 .claude/projects/
@@ -145,7 +151,7 @@ assets/avatars/raw/
 # Logo candidates (铲屎官还没决定用哪张)
 assets/logos/
 
-# External consulting notes (local only, not for cat-cafe repo)
+# External consulting notes (local only, not for this repo)
 docs/discussions/2026-02-26-huawei-agent-spec-review/
 
 # Private/confidential documents (contracts, legal, etc.)
@@ -187,6 +193,7 @@ event-memory.sqlite-wal
 event-memory.sqlite.outbox.jsonl
 
 # Antigravity smoke test outputs
+.agent-studio-antigravity-*-smoke.json
 .cat-cafe-antigravity-*-smoke.json
 
 # Temporary data files (browser automation artifacts)

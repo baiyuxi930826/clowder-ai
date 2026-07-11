@@ -24,9 +24,9 @@ async function withMockedCallbackPost(fn) {
       text: async () => JSON.stringify({ error: 'callback_auth_failed', reason: 'expired' }),
     };
   };
-  process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-  process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-  process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+  process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+  process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+  process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
   try {
     return await fn(callbackToolsMod, () => fetchCallCount);
   } finally {
@@ -51,9 +51,9 @@ async function withCapturedCallbackPosts(fn) {
       json: async () => ({ status: 'ok' }),
     };
   };
-  process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-  process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-  process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+  process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+  process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+  process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
   try {
     return await fn(callbackToolsMod, requests);
   } finally {
@@ -128,7 +128,7 @@ describe('write-class tool degradation policy declarations (F174-E AC-E2/E5)', (
   // in handleCreateRichBlock returns Route B from `primary`, so the framework
   // treats it as primary success and skips DEGRADED:true tagging. Both
   // fallback paths (legacy 403 + framework custom degrade on auth) must mark
-  // `DEGRADED:true` so dashboards/cats classify fallback mode consistently.
+  // `DEGRADED:true` so dashboards/agents classify fallback mode consistently.
   test('AC-E4 consistency: legacy 403 fallback also marks DEGRADED:true', async () => {
     const callbackToolsMod = await import('../dist/tools/callback-tools.js');
     const originalFetch = globalThis.fetch;
@@ -153,9 +153,9 @@ describe('write-class tool degradation policy declarations (F174-E AC-E2/E5)', (
         json: async () => ({ ok: true, messageId: 'msg-1' }),
       };
     };
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
     try {
       const result = await callbackToolsMod.handleCreateRichBlock({
         block: JSON.stringify({ id: 'rb-1', kind: 'card', v: 1, title: 'hello' }),

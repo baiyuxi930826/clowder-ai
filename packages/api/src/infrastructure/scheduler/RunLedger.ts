@@ -11,7 +11,7 @@ export class RunLedger {
   record(row: RunLedgerRow): void {
     this.db
       .prepare(
-        `INSERT INTO task_run_ledger (task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_cat_id, error_summary)
+        `INSERT INTO task_run_ledger (task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_agent_id, error_summary)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
@@ -21,7 +21,7 @@ export class RunLedger {
         row.signal_summary,
         row.duration_ms,
         row.started_at,
-        row.assigned_cat_id,
+        row.assigned_agent_id,
         row.error_summary ?? null,
       );
   }
@@ -29,7 +29,7 @@ export class RunLedger {
   query(taskId: string, limit: number): RunLedgerRow[] {
     return this.db
       .prepare(
-        `SELECT task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_cat_id, error_summary
+        `SELECT task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_agent_id, error_summary
          FROM task_run_ledger WHERE task_id = ? ORDER BY id DESC LIMIT ?`,
       )
       .all(taskId, limit) as RunLedgerRow[];
@@ -39,7 +39,7 @@ export class RunLedger {
   queryBySubject(taskId: string, subjectKey: string, limit: number): RunLedgerRow[] {
     return this.db
       .prepare(
-        `SELECT task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_cat_id, error_summary
+        `SELECT task_id, subject_key, outcome, signal_summary, duration_ms, started_at, assigned_agent_id, error_summary
          FROM task_run_ledger WHERE task_id = ? AND subject_key = ? ORDER BY id DESC LIMIT ?`,
       )
       .all(taskId, subjectKey, limit) as RunLedgerRow[];

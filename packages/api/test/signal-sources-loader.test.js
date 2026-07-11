@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
@@ -11,7 +11,7 @@ describe('signal sources loader', () => {
   let prevSignalsRoot;
 
   beforeEach(() => {
-    tempRoot = mkdtempSync('/tmp/cat-cafe-signals-');
+    tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-signals-'));
     prevSignalsRoot = process.env.SIGNALS_ROOT_DIR;
     process.env.SIGNALS_ROOT_DIR = tempRoot;
   });
@@ -105,7 +105,7 @@ describe('signal sources loader', () => {
     process.env.SIGNALS_ROOT_DIR = '';
 
     const paths = resolveSignalPaths();
-    const expectedRoot = join(homedir(), '.cat-cafe', 'signals');
+    const expectedRoot = join(homedir(), '.agent-studio', 'signals');
 
     assert.equal(paths.rootDir, expectedRoot);
   });

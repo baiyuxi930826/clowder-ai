@@ -2,8 +2,8 @@
  * Unified request identity resolver.
  *
  * Browser path (Origin header present): session cookie > defaultUserId.
- *   X-Cat-Cafe-User header and body fallback are blocked.
- * Non-browser path (no Origin): session cookie > X-Cat-Cafe-User header > body > defaultUserId.
+ *   X-Agent-Studio-User header and body fallback are blocked.
+ * Non-browser path (no Origin): session cookie > X-Agent-Studio-User header > body > defaultUserId.
  *
  * Blocking the header for browser requests prevents cross-origin identity
  * spoofing even when CORS_ALLOW_PRIVATE_NETWORK is enabled.
@@ -51,7 +51,7 @@ export function resolveHeaderUserId(request: FastifyRequest): string | null {
     }
     return null;
   }
-  return nonEmptyString(request.headers['x-cat-cafe-user']);
+  return nonEmptyString(request.headers['x-agent-studio-user']);
 }
 
 /**
@@ -98,7 +98,7 @@ export function resolveUserId(request: FastifyRequest, options?: ResolveUserIdOp
  *
  * Accepted identity sources (in priority order):
  *   1. Session cookie (browser or CLI)
- *   2. X-Cat-Cafe-User header (non-browser / agent / CLI path only)
+ *   2. X-Agent-Studio-User header (non-browser / agent / CLI path only)
  *
  * Browser requests without a session always return null regardless of origin.
  */
@@ -110,6 +110,6 @@ export function resolveStrictUserId(request: FastifyRequest): string | null {
   // Any request with an Origin header is a browser request — reject if no session
   if (request.headers.origin) return null;
 
-  // Non-browser path (CLI / agent): accept the explicit X-Cat-Cafe-User header
-  return nonEmptyString(request.headers['x-cat-cafe-user'] as string);
+  // Non-browser path (CLI / agent): accept the explicit X-Agent-Studio-User header
+  return nonEmptyString(request.headers['x-agent-studio-user'] as string);
 }

@@ -10,7 +10,7 @@
  * 3. Computes recall@k (expected anchor in top-k?)
  * 4. Outputs summary per fixture
  *
- * [宪宪/Opus-46🐾]
+ * [宪宪/Opus-46]
  */
 
 import assert from 'node:assert/strict';

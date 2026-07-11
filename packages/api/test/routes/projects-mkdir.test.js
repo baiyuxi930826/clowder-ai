@@ -20,7 +20,7 @@ function buildApp() {
   return app;
 }
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' };
+const HEADERS = { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' };
 
 describe('POST /api/projects/mkdir', () => {
   let app;

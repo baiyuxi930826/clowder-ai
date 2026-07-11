@@ -1,6 +1,6 @@
 /**
  * MCP Perspective Tools Tests
- * Covers cat_cafe_run_perspective URL encoding and trace rendering.
+ * Covers agent_studio_run_perspective URL encoding and trace rendering.
  */
 
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ describe('MCP Perspective Tools', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
     originalFetch = globalThis.fetch;
   });
 
@@ -26,7 +26,7 @@ describe('MCP Perspective Tools', () => {
     globalThis.fetch = originalFetch;
   });
 
-  test('handleRunPerspective encodes plan id and actor cat id into URL', async () => {
+  test('handleRunPerspective encodes plan id and actor agent id into URL', async () => {
     const { handleRunPerspective } = await import('../dist/tools/perspective-tools.js');
 
     /** @type {string | URL | undefined} */
@@ -38,7 +38,7 @@ describe('MCP Perspective Tools', () => {
         json: async () => ({
           planId: 'F209/f209-phase-d-orientation',
           runId: 'run-1',
-          actorCatId: 'codex',
+          actorAgentId: 'codex',
           startedAt: '2026-05-24T00:00:00.000Z',
           effectiveInputs: {},
           steps: [],
@@ -51,14 +51,14 @@ describe('MCP Perspective Tools', () => {
 
     const result = await handleRunPerspective({
       planId: 'F209/f209-phase-d-orientation',
-      actorCatId: 'codex',
+      actorAgentId: 'codex',
     });
 
     assert.equal(result.isError, undefined);
     assert.ok(capturedUrl, 'expected fetch to be called');
     const parsed = new URL(String(capturedUrl));
     assert.equal(parsed.pathname, '/api/perspectives/F209/f209-phase-d-orientation/run');
-    assert.equal(parsed.searchParams.get('actorCatId'), 'codex');
+    assert.equal(parsed.searchParams.get('actorAgentId'), 'codex');
   });
 
   test('handleRunPerspective renders run trace, anchors, opened anchors, and degraded metadata', async () => {
@@ -69,7 +69,7 @@ describe('MCP Perspective Tools', () => {
       json: async () => ({
         planId: 'F209/f209-phase-d-orientation',
         runId: 'run-1',
-        actorCatId: 'codex',
+        actorAgentId: 'codex',
         startedAt: '2026-05-24T00:00:00.000Z',
         effectiveInputs: {},
         steps: [
@@ -91,7 +91,7 @@ describe('MCP Perspective Tools', () => {
             sourceStepId: 'search-f209',
             rank: 1,
             drillDown: {
-              tool: 'cat_cafe_read_file_slice',
+              tool: 'agent_studio_read_file_slice',
               params: { path: 'docs/features/F209-evidence-recall-optimization.md', startLine: '200' },
               hint: 'open feature slice',
             },
@@ -101,7 +101,7 @@ describe('MCP Perspective Tools', () => {
           {
             anchor: 'docs/features/F209-evidence-recall-optimization.md',
             status: 'route_identified',
-            tool: 'cat_cafe_read_file_slice',
+            tool: 'agent_studio_read_file_slice',
             content: 'open feature slice',
           },
         ],
@@ -109,7 +109,7 @@ describe('MCP Perspective Tools', () => {
       }),
     });
 
-    const result = await handleRunPerspective({ planId: 'F209/f209-phase-d-orientation', actorCatId: 'codex' });
+    const result = await handleRunPerspective({ planId: 'F209/f209-phase-d-orientation', actorAgentId: 'codex' });
     const text = result.content[0].text;
 
     assert.equal(result.isError, undefined);
@@ -118,7 +118,7 @@ describe('MCP Perspective Tools', () => {
     assert.ok(text.includes('search-f209 [search_evidence] status=ok hits=2 degraded=true effectiveMode=lexical'));
     assert.ok(text.includes('degradeReason=passage_embedding_unavailable'));
     assert.ok(text.includes('docs/features/F209-evidence-recall-optimization.md'));
-    assert.ok(text.includes('drillDown: cat_cafe_read_file_slice'));
+    assert.ok(text.includes('drillDown: agent_studio_read_file_slice'));
     assert.ok(text.includes('route: docs/features/F209-evidence-recall-optimization.md status=route_identified'));
     assert.ok(text.includes('hint: open feature slice'));
     assert.ok(
@@ -138,7 +138,7 @@ describe('MCP Perspective Tools', () => {
       text: async () => '{"error":"Perspective plan not found"}',
     });
 
-    const result = await handleRunPerspective({ planId: 'F209/missing', actorCatId: 'codex' });
+    const result = await handleRunPerspective({ planId: 'F209/missing', actorAgentId: 'codex' });
 
     assert.equal(result.isError, true);
     assert.ok(result.content[0].text.includes('Perspective run failed'));

@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 // --- library_list ---
 
@@ -116,7 +116,7 @@ export const libraryCreateInputSchema = {
   root: z
     .string()
     .optional()
-    .describe('Absolute path to bind. Omit for managed vault (auto-created under ~/.cat-cafe/library/sources/).'),
+    .describe('Absolute path to bind. Omit for managed vault (auto-created under ~/.agent-studio/library/sources/).'),
   sensitivity: z
     .enum(['public', 'internal', 'private', 'restricted'])
     .optional()
@@ -158,16 +158,16 @@ export async function handleLibraryCreate(input: {
     try {
       const rebuildRes = await fetch(`${API_URL}/api/library/${id}/rebuild`, { method: 'POST' });
       if (!rebuildRes.ok) {
-        rebuildWarning = `\n\nWarning: rebuild failed (${rebuildRes.status}). Run cat_cafe_library_rebuild manually.`;
+        rebuildWarning = `\n\nWarning: rebuild failed (${rebuildRes.status}). Run agent_studio_library_rebuild manually.`;
       } else {
         const rebuildData = (await rebuildRes.json()) as Record<string, unknown>;
         if (rebuildData.blocked) {
           const secrets = rebuildData.secretFindings;
-          rebuildWarning = `\n\nWarning: collection is BLOCKED — ${secrets} secret(s) detected during indexing. Review and remove secrets, then run cat_cafe_library_rebuild.`;
+          rebuildWarning = `\n\nWarning: collection is BLOCKED — ${secrets} secret(s) detected during indexing. Review and remove secrets, then run agent_studio_library_rebuild.`;
         }
       }
     } catch {
-      rebuildWarning = '\n\nWarning: rebuild failed (network error). Run cat_cafe_library_rebuild manually.';
+      rebuildWarning = '\n\nWarning: rebuild failed (network error). Run agent_studio_library_rebuild manually.';
     }
 
     return successResult(formatCreated(data.manifest) + rebuildWarning);
@@ -184,7 +184,7 @@ function formatCreated(manifest: Record<string, unknown>): string {
     `  root: ${manifest.root}`,
     `  sensitivity: ${manifest.sensitivity}`,
     '',
-    'Next: run cat_cafe_library_rebuild to index documents.',
+    'Next: run agent_studio_library_rebuild to index documents.',
   ].join('\n');
 }
 
@@ -258,7 +258,7 @@ export const libraryVerifyInputSchema = {
     .describe(
       'confirm: mark as reviewed (needs_review→reviewed). mark_stale: reset to needs_review. escalate: flag for human attention. dismiss_review: clear review_status.',
     ),
-  actor: z.string().min(1).describe('Who is performing this action (cat ID or human identifier).'),
+  actor: z.string().min(1).describe('Who is performing this action (agent ID or human identifier).'),
 };
 
 export async function handleLibraryVerify(input: {
@@ -294,7 +294,7 @@ export async function handleLibraryVerify(input: {
 
 export const libraryLifecycleTools = [
   {
-    name: 'cat_cafe_library_list',
+    name: 'agent_studio_library_list',
     description: [
       'List all registered collections with status, document count, sensitivity.',
       'Use when: discovering available knowledge collections, checking health/status.',
@@ -306,29 +306,29 @@ export const libraryLifecycleTools = [
     handler: handleLibraryList,
   },
   {
-    name: 'cat_cafe_library_dry_run',
+    name: 'agent_studio_library_dry_run',
     description: [
       'Scan a directory and report what would be indexed (file count, size, secrets, scanner level).',
-      'Use BEFORE cat_cafe_library_create to preview what a collection bind would include.',
+      'Use BEFORE agent_studio_library_create to preview what a collection bind would include.',
       'Does NOT persist anything — safe to run multiple times.',
     ].join('\n'),
     inputSchema: libraryDryRunInputSchema,
     handler: handleLibraryDryRun,
   },
   {
-    name: 'cat_cafe_library_create',
+    name: 'agent_studio_library_create',
     description: [
       'Create a new collection. Two modes:',
       '  1. Bind existing dir: provide root path (e.g. ~/docs/finance)',
-      '  2. Managed vault: omit root — auto-creates under ~/.cat-cafe/library/sources/',
+      '  2. Managed vault: omit root — auto-creates under ~/.agent-studio/library/sources/',
       'Collection ID auto-derived as <kind>:<name>.',
-      'After creation, run cat_cafe_library_rebuild to populate the index.',
+      'After creation, run agent_studio_library_rebuild to populate the index.',
     ].join('\n'),
     inputSchema: libraryCreateInputSchema,
     handler: handleLibraryCreate,
   },
   {
-    name: 'cat_cafe_library_rebuild',
+    name: 'agent_studio_library_rebuild',
     description: [
       'Rebuild the index for a collection — scans root directory for new/changed/deleted files.',
       'Use after: creating a collection, adding files to a bound directory.',
@@ -338,7 +338,7 @@ export const libraryLifecycleTools = [
     handler: handleLibraryRebuild,
   },
   {
-    name: 'cat_cafe_library_archive',
+    name: 'agent_studio_library_archive',
     description: [
       'Archive a collection — removes it from search/routing but preserves data.',
       'Archived collections are excluded from getRoutable and search results.',
@@ -348,7 +348,7 @@ export const libraryLifecycleTools = [
     handler: handleLibraryArchive,
   },
   {
-    name: 'cat_cafe_library_verify',
+    name: 'agent_studio_library_verify',
     description: [
       'Execute a verification action on a document: confirm, mark_stale, escalate, or dismiss_review.',
       'Use when: reviewing documents flagged by the verification migration or health report.',

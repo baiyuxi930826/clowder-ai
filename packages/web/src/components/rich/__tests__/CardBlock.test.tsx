@@ -224,7 +224,7 @@ describe('CardBlock — F231 profile-update decision dispatch', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent('cat-cafe:proposal-updated', {
+        new CustomEvent('agent-studio:proposal-updated', {
           detail: { proposalId: 'p1', status: 'approved' },
         }),
       );

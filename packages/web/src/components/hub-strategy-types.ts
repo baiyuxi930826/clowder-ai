@@ -15,11 +15,11 @@ export interface EffectiveStrategy {
   handoff?: { preSealMemoryDump: boolean; bootstrapDepth: string };
 }
 
-export interface CatStrategyEntry {
-  catId: string;
+export interface AgentStrategyEntry {
+  agentId: string;
   displayName: string;
   clientId: string;
-  breedId?: string;
+  roleId?: string;
   effective: EffectiveStrategy;
   source: string;
   hasOverride: boolean;
@@ -33,7 +33,7 @@ export type StrategyType = 'handoff' | 'compress' | 'hybrid';
 export const SOURCE_LABELS: Record<string, string> = {
   runtime_override: '运行时覆盖',
   config_file: '配置文件',
-  breed_code: '代码默认',
+  role_code: '代码默认',
   provider_default: 'Provider 默认',
   global_default: '全局默认',
 };

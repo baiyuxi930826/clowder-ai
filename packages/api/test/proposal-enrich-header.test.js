@@ -6,7 +6,7 @@
  * state-transitions / blocking-ack) and the two orthogonality guards the
  * design discussion locked in (spec docs/features/F128 Phase Y):
  *
- *  - C-Y5: explicit `none` must NOT tell cats to 回到主 Thread (the old hard-wired
+ *  - C-Y5: explicit `none` must NOT tell agents to 回到主 Thread (the old hard-wired
  *    report-back text is exactly what Phase Y split by mode).
  *  - C-Y6: `#ideate` (wake dimension) is ORTHOGONAL to reportingMode
  *    (report dimension). `#ideate + none` must NOT name a report-back owner.
@@ -16,12 +16,12 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { enrichWithParentThreadHeader } from '../dist/routes/proposal-enrich-header.js';
 
 const SRC = 'thread_src1';
 const TITLE = 'Parent Topic';
-// CatId is a branded type; pass plain string ids through an `any` cast.
+// AgentId is a branded type; pass plain string ids through an `any` cast.
 const SOLO = /** @type {any} */ (['opus']);
 const PAIR = /** @type {any} */ (['opus', 'codex']);
 
@@ -32,7 +32,7 @@ describe('F128 Phase Y — enrichWithParentThreadHeader reportingMode', () => {
     assert.ok(out.includes('## 主 Thread'), 'parent-thread header still injected');
     assert.ok(out.includes('final-only'), 'AC-AA1: default must be final-only, not none/autonomous');
     assert.ok(out.includes('回到主 Thread'), 'default final-only serial chain tail returns to main thread');
-    assert.ok(out.includes('cat_cafe_cross_post_message'), 'final-only reports via cross_post');
+    assert.ok(out.includes('agent_studio_cross_post_message'), 'final-only reports via cross_post');
   });
 
   test("reportingMode='none' explicit → autonomous, no forced return", () => {
@@ -41,15 +41,15 @@ describe('F128 Phase Y — enrichWithParentThreadHeader reportingMode', () => {
     assert.ok(!out.includes('回到主 Thread'), 'C-Y5');
   });
 
-  test("reportingMode='final-only' serial → last cat reports summary once", () => {
+  test("reportingMode='final-only' serial → last agent reports summary once", () => {
     const out = enrichWithParentThreadHeader('hi', SRC, TITLE, SOLO, 'hi', null, undefined, 'final-only');
     assert.ok(out.includes('final-only'), 'mode label present');
-    assert.ok(out.includes('最后一棒'), 'serial final-only points at last cat');
-    assert.ok(out.includes('cat_cafe_cross_post_message'), 'final-only reports via cross_post');
+    assert.ok(out.includes('最后一棒'), 'serial final-only points at last agent');
+    assert.ok(out.includes('agent_studio_cross_post_message'), 'final-only reports via cross_post');
     assert.ok(out.includes('回到主 Thread'), 'serial chain tail returns to main thread when not none');
   });
 
-  test("reportingMode='final-only' parallel (#ideate) → reporter owner = first cat", () => {
+  test("reportingMode='final-only' parallel (#ideate) → reporter owner = first agent", () => {
     const out = enrichWithParentThreadHeader('hi', SRC, TITLE, PAIR, '#ideate go', null, undefined, 'final-only');
     assert.ok(out.includes('final-only'));
     assert.ok(
@@ -69,7 +69,7 @@ describe('F128 Phase Y — enrichWithParentThreadHeader reportingMode', () => {
     const out = enrichWithParentThreadHeader('hi', SRC, TITLE, SOLO, 'hi', null, undefined, 'blocking-ack');
     assert.ok(out.includes('blocking-ack'));
     assert.ok(out.includes('[BLOCKING]'), 'blocking-ack tells downstream to send [BLOCKING] request');
-    assert.ok(out.includes('cat_cafe_hold_ball'), 'C-Y3: downstream holds via hold_ball');
+    assert.ok(out.includes('agent_studio_hold_ball'), 'C-Y3: downstream holds via hold_ball');
   });
 
   test('C-Y6: #ideate + none → NO reporter owner injected (orthogonality)', () => {
@@ -93,21 +93,21 @@ describe('F128 Phase AA — routing credentials in report-back headers', () => {
       null,
       undefined,
       'final-only',
-      // Phase AA: sourceCatHandle for routing credentials
-      '@proposer-cat',
+      // Phase AA: sourceAgentHandle for routing credentials
+      '@proposer-agent',
     );
     assert.ok(
-      out.includes('targetCats') || out.includes('@proposer-cat'),
-      'AC-AA6: final-only report-back must include routing credentials (targetCats or @handle)',
+      out.includes('targetAgents') || out.includes('@proposer-agent'),
+      'AC-AA6: final-only report-back must include routing credentials (targetAgents or @handle)',
     );
     assert.ok(
       out.includes(SRC),
-      'AC-AA6: report-back header must reference sourceThreadId so cats know where to cross-post',
+      'AC-AA6: report-back header must reference sourceThreadId so agents know where to cross-post',
     );
-    // P1-3: routing must be copyable — actual catId, not placeholder
+    // P1-3: routing must be copyable — actual agentId, not placeholder
     assert.ok(
-      out.includes('targetCats: ["proposer-cat"]'),
-      'P1-3: targetCats must contain actual catId (proposer-cat), not a placeholder',
+      out.includes('targetAgents: ["proposer-agent"]'),
+      'P1-3: targetAgents must contain actual agentId (proposer-agent), not a placeholder',
     );
     assert.ok(!out.includes('["..."]'), 'P1-3: output must not contain non-copyable ["..."] placeholder');
   });
@@ -122,10 +122,10 @@ describe('F128 Phase AA — routing credentials in report-back headers', () => {
       null,
       undefined,
       'state-transitions',
-      '@proposer-cat',
+      '@proposer-agent',
     );
     assert.ok(
-      out.includes('targetCats') || out.includes('@proposer-cat'),
+      out.includes('targetAgents') || out.includes('@proposer-agent'),
       'AC-AA6: state-transitions report-back must include routing credentials',
     );
   });
@@ -140,19 +140,19 @@ describe('F128 Phase AA — routing credentials in report-back headers', () => {
       null,
       undefined,
       'blocking-ack',
-      '@proposer-cat',
+      '@proposer-agent',
     );
     assert.ok(
-      out.includes('targetCats') || out.includes('@proposer-cat'),
+      out.includes('targetAgents') || out.includes('@proposer-agent'),
       'AC-AA6: blocking-ack report-back must include routing credentials',
     );
   });
 
-  test('AC-AA7: none/autonomous header reminds about targetCats for voluntary cross-posts', () => {
-    const out = enrichWithParentThreadHeader('hi', SRC, TITLE, SOLO, 'hi', null, undefined, 'none', '@proposer-cat');
+  test('AC-AA7: none/autonomous header reminds about targetAgents for voluntary cross-posts', () => {
+    const out = enrichWithParentThreadHeader('hi', SRC, TITLE, SOLO, 'hi', null, undefined, 'none', '@proposer-agent');
     assert.ok(
-      out.includes('targetCats') || out.includes('@proposer-cat'),
-      'AC-AA7: even none mode must remind cats to use targetCats or @handle when cross-posting',
+      out.includes('targetAgents') || out.includes('@proposer-agent'),
+      'AC-AA7: even none mode must remind agents to use targetAgents or @handle when cross-posting',
     );
   });
 
@@ -166,30 +166,30 @@ describe('F128 Phase AA — routing credentials in report-back headers', () => {
       null,
       undefined,
       'final-only',
-      '@proposer-cat',
+      '@proposer-agent',
     );
-    // The chain final step should tell the last cat to target the source cat
+    // The chain final step should tell the last agent to target the source agent
     assert.ok(
-      out.includes('targetCats') || out.includes('@proposer-cat'),
+      out.includes('targetAgents') || out.includes('@proposer-agent'),
       'AC-AA6: serial chain final step must have routing credentials for cross-post',
     );
     // P1-3: chain routing hint must also be copyable
     assert.ok(
-      out.includes('"proposer-cat"'),
-      'P1-3: chain final step routing hint must contain actual catId, not placeholder',
+      out.includes('"proposer-agent"'),
+      'P1-3: chain final step routing hint must contain actual agentId, not placeholder',
     );
   });
 
-  test('P1-3: no ["..."] placeholder anywhere in output when sourceCatHandle is provided', () => {
+  test('P1-3: no ["..."] placeholder anywhere in output when sourceAgentHandle is provided', () => {
     // Pin the contract: every reporting mode + chain must emit copyable routing.
     for (const mode of /** @type {const} */ (['none', 'final-only', 'state-transitions', 'blocking-ack'])) {
-      const out = enrichWithParentThreadHeader('hi', SRC, TITLE, PAIR, 'hi', null, undefined, mode, '@source-cat');
+      const out = enrichWithParentThreadHeader('hi', SRC, TITLE, PAIR, 'hi', null, undefined, mode, '@source-agent');
       assert.ok(
         !out.includes('["..."]'),
         `P1-3: ${mode} output must not contain non-copyable ["..."] placeholder; got:\n${out}`,
       );
-      // When sourceCatHandle is provided, the actual catId must appear
-      assert.ok(out.includes('source-cat'), `P1-3: ${mode} output must reference actual source catId "source-cat"`);
+      // When sourceAgentHandle is provided, the actual agentId must appear
+      assert.ok(out.includes('source-agent'), `P1-3: ${mode} output must reference actual source agentId "source-agent"`);
     }
   });
 });

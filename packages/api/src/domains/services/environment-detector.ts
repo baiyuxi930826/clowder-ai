@@ -123,7 +123,7 @@ function isNativeMachine(machine: string, arch: EnvArch): boolean {
  * but it's unusable for our service deps (aiohttp / PyAV / piper-tts /
  * sentence-transformers ship no win-arm64 wheels). The bash/ps1 resolver
  * (python-resolve.{sh,ps1}) handles this at install time by downloading an
- * AMD64 interpreter to ~/.cat-cafe/python/. To keep the install-preview UI
+ * AMD64 interpreter to ~/.agent-studio/python/. To keep the install-preview UI
  * aligned with that behavior, the detector here must NOT report such an
  * arm64 interpreter as a usable 'native' python — otherwise the matrix
  * win-arm64+native unsupported branch fires and 422s the install request
@@ -172,20 +172,20 @@ function detectRamGb(): number {
 /**
  * Resolve the disk volume installs will actually write to. Mirrors the
  * resolution in python-resolve.sh and resolveVenvPath:
- *   1. process.env.CAT_CAFE_HOME (with leading-~ expansion for .env-loaded
+ *   1. process.env.AGENT_STUDIO_HOME (with leading-~ expansion for .env-loaded
  *      values that escape shell expansion)
- *   2. <repoRoot>/.cat-cafe (default, Redis-convention layout)
- *   3. ~/.cat-cafe (legacy pre-a34ab1f2 install location)
+ *   2. <repoRoot>/.agent-studio (default, Redis-convention layout)
+ *   3. ~/.agent-studio (legacy pre-a34ab1f2 install location)
  *   4. homedir() or / as last-resort
  *
  * Without this, install-preview probes homedir() but installs go to
- * CAT_CAFE_HOME — on containers / mounted workspaces those are
+ * AGENT_STUDIO_HOME — on containers / mounted workspaces those are
  * different filesystems, so the modal overestimates available disk and
  * lets users select models that fail install-time disk checks.
  * Codex P2 3279103375.
  */
-function resolveCatCafeHome(): string {
-  const raw = process.env.CAT_CAFE_HOME?.trim();
+function resolveAgentStudioHome(): string {
+  const raw = process.env.AGENT_STUDIO_HOME?.trim();
   if (raw) {
     // Expand leading ~ for values that came from .env / Node without shell
     // tilde-expansion (same pattern as python-resolve.sh case statement).
@@ -193,11 +193,11 @@ function resolveCatCafeHome(): string {
     if (raw.startsWith('~/')) return resolve(homedir(), raw.slice(2));
     return raw;
   }
-  // Default: <repoRoot>/.cat-cafe (mirrors python-resolve.sh derivation
+  // Default: <repoRoot>/.agent-studio (mirrors python-resolve.sh derivation
   // via SCRIPT_DIR/../..).
   const here = dirname(fileURLToPath(import.meta.url));
   // ../../../../.. from packages/api/src/domains/services/ → repo root
-  return resolve(here, '../../../../..', '.cat-cafe');
+  return resolve(here, '../../../../..', '.agent-studio');
 }
 
 export function resolveDiskProbePath(targetPath: string, fallbackPaths: string[] = []): string {
@@ -215,11 +215,11 @@ export function resolveDiskProbePath(targetPath: string, fallbackPaths: string[]
 }
 
 function detectDiskFreeGb(): number {
-  // Probe the filesystem that will contain CAT_CAFE_HOME even on first
+  // Probe the filesystem that will contain AGENT_STUDIO_HOME even on first
   // install, before the leaf directory exists.
-  const catCafeHome = resolveCatCafeHome();
-  const legacyHome = resolve(homedir(), '.cat-cafe');
-  const probePath = resolveDiskProbePath(catCafeHome, [legacyHome, homedir(), '/']);
+  const agentStudioHome = resolveAgentStudioHome();
+  const legacyHome = resolve(homedir(), '.agent-studio');
+  const probePath = resolveDiskProbePath(agentStudioHome, [legacyHome, homedir(), '/']);
   try {
     const stat = statfsSync(probePath);
     const free = Number(stat.bavail) * Number(stat.bsize);

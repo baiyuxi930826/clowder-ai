@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 
 describe('ThreadStore', () => {
   test('create() returns a thread with generated id', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'My thread');
@@ -21,7 +21,7 @@ describe('ThreadStore', () => {
   });
 
   test('get() returns null for nonexistent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     assert.equal(store.get('nonexistent'), null);
@@ -29,7 +29,7 @@ describe('ThreadStore', () => {
 
   test('get() auto-creates default thread', async () => {
     const { ThreadStore, DEFAULT_THREAD_ID } = await import(
-      '../dist/domains/cats/services/stores/ports/ThreadStore.js'
+      '../dist/domains/agents/services/stores/ports/ThreadStore.js'
     );
 
     const store = new ThreadStore();
@@ -42,7 +42,7 @@ describe('ThreadStore', () => {
   });
 
   test('list() returns user threads + default, sorted by lastActiveAt desc', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const t1 = store.create('alice', 'Thread 1');
@@ -61,8 +61,8 @@ describe('ThreadStore', () => {
     assert.ok(aliceThreads.some((t) => t.id === 'default'));
   });
 
-  test('addParticipants() adds unique cats', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  test('addParticipants() adds unique agents', async () => {
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1');
@@ -76,14 +76,14 @@ describe('ThreadStore', () => {
   });
 
   test('getParticipants() returns empty array for nonexistent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     assert.deepEqual(store.getParticipants('nonexistent'), []);
   });
 
-  test('set/consumeMentionRoutingFeedback() is one-shot per thread+cat', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  test('set/consumeMentionRoutingFeedback() is one-shot per thread+agent', async () => {
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Feedback');
@@ -91,20 +91,20 @@ describe('ThreadStore', () => {
     store.setMentionRoutingFeedback(thread.id, 'codex', {
       sourceMessageId: 'msg-1',
       sourceTimestamp: 1700000000000,
-      items: [{ targetCatId: 'opus', reason: 'no_action' }],
+      items: [{ targetAgentId: 'opus', reason: 'no_action' }],
     });
 
     const first = store.consumeMentionRoutingFeedback(thread.id, 'codex');
     assert.ok(first, 'first consume should return feedback');
     assert.equal(first?.sourceMessageId, 'msg-1');
-    assert.deepEqual(first?.items, [{ targetCatId: 'opus', reason: 'no_action' }]);
+    assert.deepEqual(first?.items, [{ targetAgentId: 'opus', reason: 'no_action' }]);
 
     const second = store.consumeMentionRoutingFeedback(thread.id, 'codex');
     assert.equal(second, null, 'second consume should clear one-shot feedback');
   });
 
   test('updateLastActive() refreshes timestamp and LRU position', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const t1 = store.create('user-1', 'Old');
@@ -119,7 +119,7 @@ describe('ThreadStore', () => {
   });
 
   test('updateMentionActionabilityMode() stores relaxed and clears on strict', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Mention mode');
@@ -132,7 +132,7 @@ describe('ThreadStore', () => {
   });
 
   test('delete() removes thread, but not default', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Deletable');
@@ -150,7 +150,7 @@ describe('ThreadStore', () => {
   });
 
   test('LRU eviction when exceeding maxThreads', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore({ maxThreads: 3 });
 
@@ -168,7 +168,7 @@ describe('ThreadStore', () => {
   });
 
   test('LRU eviction skips default thread and evicts next oldest (regression)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore({ maxThreads: 3 });
 
@@ -196,7 +196,7 @@ describe('ThreadStore', () => {
   });
 
   test('create() with no title sets null', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1');
@@ -204,7 +204,7 @@ describe('ThreadStore', () => {
   });
 
   test('create() defaults projectPath to "default"', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'My thread');
@@ -212,16 +212,16 @@ describe('ThreadStore', () => {
   });
 
   test('create() with explicit projectPath sets it', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
-    const thread = store.create('user-1', 'In project', '/home/user/projects/cat-cafe');
-    assert.equal(thread.projectPath, '/home/user/projects/cat-cafe');
+    const thread = store.create('user-1', 'In project', '/home/user/projects/agent-studio');
+    assert.equal(thread.projectPath, '/home/user/projects/agent-studio');
   });
 
   test('get() auto-created default thread has projectPath "default"', async () => {
     const { ThreadStore, DEFAULT_THREAD_ID } = await import(
-      '../dist/domains/cats/services/stores/ports/ThreadStore.js'
+      '../dist/domains/agents/services/stores/ports/ThreadStore.js'
     );
 
     const store = new ThreadStore();
@@ -230,17 +230,17 @@ describe('ThreadStore', () => {
   });
 
   test('listByProject() returns only threads in that project', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
-    store.create('alice', 'In cat-cafe', '/projects/cat-cafe');
-    store.create('alice', 'Also cat-cafe', '/projects/cat-cafe');
+    store.create('alice', 'In agent-studio', '/projects/agent-studio');
+    store.create('alice', 'Also agent-studio', '/projects/agent-studio');
     store.create('alice', 'In relay', '/projects/relay');
     store.create('alice', 'No project'); // defaults to 'default'
 
-    const catCafeThreads = store.listByProject('alice', '/projects/cat-cafe');
-    assert.equal(catCafeThreads.length, 2);
-    assert.ok(catCafeThreads.every((t) => t.projectPath === '/projects/cat-cafe'));
+    const agentStudioThreads = store.listByProject('alice', '/projects/agent-studio');
+    assert.equal(agentStudioThreads.length, 2);
+    assert.ok(agentStudioThreads.every((t) => t.projectPath === '/projects/agent-studio'));
 
     const relayThreads = store.listByProject('alice', '/projects/relay');
     assert.equal(relayThreads.length, 1);
@@ -252,7 +252,7 @@ describe('ThreadStore', () => {
   });
 
   test('updatePin() sets pinned=true and pinnedAt timestamp', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Pinnable');
@@ -267,7 +267,7 @@ describe('ThreadStore', () => {
   });
 
   test('updatePin(false) clears pinned and sets pinnedAt to null', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Pinnable');
@@ -282,7 +282,7 @@ describe('ThreadStore', () => {
   });
 
   test('updateFavorite() sets favorited=true and favoritedAt timestamp', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Fav');
@@ -294,7 +294,7 @@ describe('ThreadStore', () => {
   });
 
   test('updateFavorite(false) clears favorited and sets favoritedAt to null', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Fav');
@@ -307,7 +307,7 @@ describe('ThreadStore', () => {
   });
 
   test('updatePin() does nothing for nonexistent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     // Should not throw
@@ -315,7 +315,7 @@ describe('ThreadStore', () => {
   });
 
   test('updateFavorite() does nothing for nonexistent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     // Should not throw
@@ -324,7 +324,7 @@ describe('ThreadStore', () => {
 
   // F032 Phase C: Thread activity tests
   test('getParticipantsWithActivity() returns empty for thread with no participants', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -334,7 +334,7 @@ describe('ThreadStore', () => {
 
   // Cloud Codex P1 fix: Tests now use updateParticipantActivity for activity tracking
   test('getParticipantsWithActivity() tracks activity when updateParticipantActivity called', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -343,7 +343,7 @@ describe('ThreadStore', () => {
     store.updateParticipantActivity(thread.id, 'opus');
     const activity1 = store.getParticipantsWithActivity(thread.id);
     assert.equal(activity1.length, 1);
-    assert.equal(activity1[0].catId, 'opus');
+    assert.equal(activity1[0].agentId, 'opus');
     assert.equal(activity1[0].messageCount, 1);
     assert.ok(activity1[0].lastMessageAt > 0);
 
@@ -354,7 +354,7 @@ describe('ThreadStore', () => {
   });
 
   test('getParticipantsWithActivity() increments messageCount on repeated activity', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -366,12 +366,12 @@ describe('ThreadStore', () => {
 
     const activity = store.getParticipantsWithActivity(thread.id);
     assert.equal(activity.length, 1);
-    assert.equal(activity[0].catId, 'opus');
+    assert.equal(activity[0].agentId, 'opus');
     assert.equal(activity[0].messageCount, 3);
   });
 
   test('getParticipantsWithActivity() sorts by lastMessageAt descending', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -386,14 +386,14 @@ describe('ThreadStore', () => {
     // Activity should be sorted: gemini (most recent), codex, opus (oldest)
     const activity = store.getParticipantsWithActivity(thread.id);
     assert.equal(activity.length, 3);
-    assert.equal(activity[0].catId, 'gemini');
-    assert.equal(activity[1].catId, 'codex');
-    assert.equal(activity[2].catId, 'opus');
+    assert.equal(activity[0].agentId, 'gemini');
+    assert.equal(activity[1].agentId, 'codex');
+    assert.equal(activity[2].agentId, 'opus');
   });
 
   // Cloud Codex P1: addParticipants should NOT update activity
   test('addParticipants() does NOT update messageCount (activity only via updateParticipantActivity)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -410,7 +410,7 @@ describe('ThreadStore', () => {
 
   // F032 P1-2 fix: updateParticipantActivity tests
   test('updateParticipantActivity() updates lastMessageAt for existing participant', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -431,12 +431,12 @@ describe('ThreadStore', () => {
   });
 
   test('updateParticipantActivity() adds new participant if not exists', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
 
-    // Update activity for cat not in participants list
+    // Update activity for agent not in participants list
     store.updateParticipantActivity(thread.id, 'codex');
 
     const participants = store.getParticipants(thread.id);
@@ -444,12 +444,12 @@ describe('ThreadStore', () => {
 
     const activity = store.getParticipantsWithActivity(thread.id);
     assert.equal(activity.length, 1);
-    assert.equal(activity[0].catId, 'codex');
+    assert.equal(activity[0].agentId, 'codex');
     assert.equal(activity[0].messageCount, 1);
   });
 
   test('updateParticipantActivity() re-sorts participants by activity', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
@@ -462,26 +462,26 @@ describe('ThreadStore', () => {
 
     // codex should be first (most recent message)
     let activity = store.getParticipantsWithActivity(thread.id);
-    assert.equal(activity[0].catId, 'codex');
-    assert.equal(activity[1].catId, 'opus');
+    assert.equal(activity[0].agentId, 'codex');
+    assert.equal(activity[1].agentId, 'opus');
 
     // Update opus activity — now opus should be first
     await new Promise((r) => setTimeout(r, 5));
     store.updateParticipantActivity(thread.id, 'opus');
 
     activity = store.getParticipantsWithActivity(thread.id);
-    assert.equal(activity[0].catId, 'opus', 'opus should now be first after activity update');
-    assert.equal(activity[1].catId, 'codex');
+    assert.equal(activity[0].agentId, 'opus', 'opus should now be first after activity update');
+    assert.equal(activity[1].agentId, 'codex');
   });
 
   // Cloud Codex R3 P2: Activity should be cleaned up when thread is deleted
   test('delete() cleans up activity data to prevent memory leak', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Test');
 
-    // Create activity for multiple cats
+    // Create activity for multiple agents
     store.updateParticipantActivity(thread.id, 'opus');
     store.updateParticipantActivity(thread.id, 'codex');
 
@@ -498,7 +498,7 @@ describe('ThreadStore', () => {
   });
 
   test('linkBacklogItem() stores reverse backlog reference on thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Backlog dispatch target');
@@ -511,20 +511,20 @@ describe('ThreadStore', () => {
   // ── F079: Voting State ──
 
   test('getVotingState() returns null when no vote', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Vote test');
     assert.equal(store.getVotingState(thread.id), null);
   });
 
   test('updateVotingState() stores and retrieves voting state', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Vote test');
 
     const state = {
       v: 1,
-      question: 'Best cat?',
+      question: 'Best agent?',
       options: ['opus', 'codex'],
       votes: {},
       anonymous: false,
@@ -535,12 +535,12 @@ describe('ThreadStore', () => {
     store.updateVotingState(thread.id, state);
 
     const retrieved = store.getVotingState(thread.id);
-    assert.equal(retrieved?.question, 'Best cat?');
+    assert.equal(retrieved?.question, 'Best agent?');
     assert.deepEqual(retrieved?.options, ['opus', 'codex']);
   });
 
   test('updateVotingState(null) clears voting state', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Vote test');
 
@@ -560,17 +560,17 @@ describe('ThreadStore', () => {
     assert.equal(store.getVotingState(thread.id), null);
   });
 
-  // ── #813: Pending continuation per-cat isolation ──
+  // ── #813: Pending continuation per-agent isolation ──
 
-  test('#813: setPendingContinuation + consumePendingContinuation per-cat isolation', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  test('#813: setPendingContinuation + consumePendingContinuation per-agent isolation', async () => {
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'cont-test');
 
-    const capsuleA = { summary: 'cat A context' };
-    const capsuleB = { summary: 'cat B context' };
+    const capsuleA = { summary: 'agent A context' };
+    const capsuleB = { summary: 'agent B context' };
 
-    // Write continuation for two cats (same user)
+    // Write continuation for two agents (same user)
     store.setPendingContinuation(thread.id, 'catA', 'user-1', { capsule: capsuleA, createdAt: 1000 });
     store.setPendingContinuation(thread.id, 'catB', 'user-1', { capsule: capsuleB, createdAt: 2000 });
 
@@ -587,8 +587,8 @@ describe('ThreadStore', () => {
     assert.equal(resultB.createdAt, 2000);
   });
 
-  test('#813: consumePendingContinuation returns null for non-existent cat', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  test('#813: consumePendingContinuation returns null for non-existent agent', async () => {
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'cont-test-2');
 
@@ -603,7 +603,7 @@ describe('ThreadStore', () => {
   });
 
   test('#813: consumePendingContinuation is one-shot (second call returns null)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'cont-test-3');
 
@@ -617,14 +617,14 @@ describe('ThreadStore', () => {
 
   // Cloud Codex P1: cross-user isolation — user B must not consume user A's continuation
   test('#813: pending continuation is scoped per-user (cross-user isolation)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'cont-test-user-scope');
 
     const capsuleUserA = { summary: 'user A sealed context' };
     store.setPendingContinuation(thread.id, 'catA', 'user-1', { capsule: capsuleUserA, createdAt: 1000 });
 
-    // user-2 consuming same cat in same thread should get null
+    // user-2 consuming same agent in same thread should get null
     const resultB = store.consumePendingContinuation(thread.id, 'catA', 'user-2');
     assert.equal(resultB, null);
 
@@ -636,7 +636,7 @@ describe('ThreadStore', () => {
 
   // #836: Reborn session strategy tests
   test('#836: updateMemberSessionStrategy sets and clears reborn', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'reborn-test');
 
@@ -647,7 +647,7 @@ describe('ThreadStore', () => {
     store.updateMemberSessionStrategy(thread.id, 'catA', 'reborn');
     assert.equal(store.isRebornSession(thread.id, 'catA'), true);
 
-    // Other cats not affected
+    // Other agents not affected
     assert.equal(store.isRebornSession(thread.id, 'catB'), false);
 
     // Clear by setting null (removes override)
@@ -660,7 +660,7 @@ describe('ThreadStore', () => {
   });
 
   test('#836: resume strategy is treated as default (not reborn)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'resume-test');
 
@@ -673,7 +673,7 @@ describe('ThreadStore', () => {
   });
 
   test('#836: getMemberSessionStrategy exposes coordinator policy read', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const thread = store.create('user-1', 'strategy-read-test');
 
@@ -684,8 +684,8 @@ describe('ThreadStore', () => {
     assert.equal(store.getMemberSessionStrategy(thread.id, 'catA', 'user-1'), undefined);
   });
 
-  test('#836: reborn is per-cat-per-thread (isolation)', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+  test('#836: reborn is per-agent-per-thread (isolation)', async () => {
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     const threadA = store.create('user-1', 'thread-a');
     const threadB = store.create('user-1', 'thread-b');
@@ -694,14 +694,14 @@ describe('ThreadStore', () => {
     store.updateMemberSessionStrategy(threadA.id, 'catA', 'reborn');
 
     assert.equal(store.isRebornSession(threadA.id, 'catA'), true);
-    // Same cat in different thread — not reborn
+    // Same agent in different thread — not reborn
     assert.equal(store.isRebornSession(threadB.id, 'catA'), false);
-    // Different cat in same thread — not reborn
+    // Different agent in same thread — not reborn
     assert.equal(store.isRebornSession(threadA.id, 'catB'), false);
   });
 
   test('#836: isRebornSession returns false for non-existent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = new ThreadStore();
     assert.equal(store.isRebornSession('ghost-thread', 'catA'), false);
   });

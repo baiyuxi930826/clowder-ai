@@ -1,0 +1,9 @@
+constraints:
+  - id: risk-disclosure
+    scope: all-agents
+    rule: All financial advice must include risk disclosure
+    severity: block
+  - id: no-specific-picks
+    scope: all-agents
+    rule: Never recommend specific investment targets
+    severity: block

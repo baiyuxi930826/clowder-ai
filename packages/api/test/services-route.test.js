@@ -8,7 +8,7 @@ import { setServiceConfig } from '../dist/domains/services/service-config.js';
 import { servicesRoutes } from '../dist/routes/services.js';
 
 const testConfigDir = mkdtempSync(join(tmpdir(), 'services-test-'));
-process.env.CAT_CAFE_SERVICES_CONFIG = join(testConfigDir, 'services.json');
+process.env.AGENT_STUDIO_SERVICES_CONFIG = join(testConfigDir, 'services.json');
 
 const SESSION_HEADERS = { 'x-test-session-user': 'you' };
 const TRUSTED_ORIGIN_HEADERS = { origin: 'http://localhost:3003', host: 'localhost:3003' };
@@ -22,7 +22,7 @@ async function buildApp(options = {}) {
       request.sessionUserId = sessionUser.trim();
     }
   });
-  const testEnv = options.env === undefined ? { ...process.env, CAT_CAFE_PROFILE: 'test' } : options.env;
+  const testEnv = options.env === undefined ? { ...process.env, AGENT_STUDIO_PROFILE: 'test' } : options.env;
   await app.register(servicesRoutes, {
     ...options,
     env: testEnv,
@@ -607,8 +607,8 @@ describe('services routes', () => {
 
   it('model-only config from a failed install is not treated as installed', async () => {
     const freshConfigDir = mkdtempSync(join(tmpdir(), 'services-model-only-'));
-    const prevConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
+    const prevConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
     setServiceConfig('whisper-stt', { enabled: false, selectedModel: 'mlx-community/whisper-large-v3-turbo' });
     const app = await buildApp({
       env: { WHISPER_URL: 'http://127.0.0.1:19999/healthy' },
@@ -626,14 +626,14 @@ describe('services routes', () => {
       assert.equal(whisper.status, 'not_configured');
     } finally {
       await app.close();
-      process.env.CAT_CAFE_SERVICES_CONFIG = prevConfig;
+      process.env.AGENT_STUDIO_SERVICES_CONFIG = prevConfig;
     }
   });
 
   it('exposes the persisted selected model for installed services', async () => {
     const freshConfigDir = mkdtempSync(join(tmpdir(), 'services-selected-model-'));
-    const prevConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
+    const prevConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
     setServiceConfig('embedding-model', {
       installed: true,
       enabled: false,
@@ -657,14 +657,14 @@ describe('services routes', () => {
       assert.equal(embedding.enabled, false);
     } finally {
       await app.close();
-      process.env.CAT_CAFE_SERVICES_CONFIG = prevConfig;
+      process.env.AGENT_STUDIO_SERVICES_CONFIG = prevConfig;
     }
   });
 
   it('fresh service (no config record) treated as not installed', async () => {
     const freshConfigDir = mkdtempSync(join(tmpdir(), 'services-fresh-'));
-    const prevConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
+    const prevConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
     const app = await buildApp({
       env: { WHISPER_URL: 'http://127.0.0.1:19999/healthy' },
       fetchHealth: async () => ({ ok: true, status: 200, error: null }),
@@ -679,7 +679,7 @@ describe('services routes', () => {
       assert.equal(whisper.installed, false, 'no config record = not installed');
       assert.equal(whisper.status, 'not_configured', 'not installed = not probed');
     } finally {
-      process.env.CAT_CAFE_SERVICES_CONFIG = prevConfig;
+      process.env.AGENT_STUDIO_SERVICES_CONFIG = prevConfig;
       await app.close();
     }
   });
@@ -730,8 +730,8 @@ describe('services routes', () => {
 
   it('uses persisted custom ports for service endpoints and health probes', async () => {
     const freshConfigDir = mkdtempSync(join(tmpdir(), 'services-custom-ports-'));
-    const prevConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
+    const prevConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(freshConfigDir, 'services.json');
     setServiceConfig('whisper-stt', { installed: true, enabled: true, port: 19991 });
     setServiceConfig('mlx-tts', { installed: true, enabled: true, port: 19992 });
     setServiceConfig('embedding-model', { installed: true, enabled: true, port: 19993 });
@@ -767,7 +767,7 @@ describe('services routes', () => {
       });
     } finally {
       await app.close();
-      process.env.CAT_CAFE_SERVICES_CONFIG = prevConfig;
+      process.env.AGENT_STUDIO_SERVICES_CONFIG = prevConfig;
     }
   });
 

@@ -1,18 +1,16 @@
 <div align="center">
 
-<!-- TODO: replace with actual logo once synced from assets/icons/clowder-ai-logo-v2-clean.svg -->
-# Clowder AI
+# Baiyuxi Agent Studio
 
 **Hard Rails. Soft Power. Shared Mission.**
 
-*Every idea deserves a team of souls who take it seriously.*
+*A personal-first workspace for turning ideas into verified, working software.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-9+-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![LINUX DO](https://img.shields.io/badge/LINUX-DO-FFB003.svg?logo=data:image/svg%2bxml;base64,DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPjxwYXRoIGQ9Ik00Ni44Mi0uMDU1aDYuMjVxMjMuOTY5IDIuMDYyIDM4IDIxLjQyNmM1LjI1OCA3LjY3NiA4LjIxNSAxNi4xNTYgOC44NzUgMjUuNDV2Ni4yNXEtMi4wNjQgMjMuOTY4LTIxLjQzIDM4LTExLjUxMiA3Ljg4NS0yNS40NDUgOC44NzRoLTYuMjVxLTIzLjk3LTIuMDY0LTM4LjAwNC0yMS40M1EuOTcxIDY3LjA1Ni0uMDU0IDUzLjE4di02LjQ3M0MxLjM2MiAzMC43ODEgOC41MDMgMTguMTQ4IDIxLjM3IDguODE3IDI5LjA0NyAzLjU2MiAzNy41MjcuNjA0IDQ2LjgyMS0uMDU2IiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZWNlY2VjO2ZpbGwtb3BhY2l0eToxIi8+PHBhdGggZD0iTTQ3LjI2NiAyLjk1N3EyMi41My0uNjUgMzcuNzc3IDE1LjczOGE0OS43IDQ5LjcgMCAwIDEgNi44NjcgMTAuMTU3cS00MS45NjQuMjIyLTgzLjkzIDAgOS43NS0xOC42MTYgMzAuMDI0LTI0LjM4N2E2MSA2MSAwIDAgMSA5LjI2Mi0xLjUwOCIgc3R5bGU9InN0cm9rZTpub25lO2ZpbGwtcnVsZTpldmVub2RkO2ZpbGw6IzE5MTkxOTtmaWxsLW9wYWNpdHk6MSIvPjxwYXRoIGQ9Ik03Ljk4IDcwLjkyNmMyNy45NzctLjAzNSA1NS45NTQgMCA4My45My4xMTNRODMuNDI2IDg3LjQ3MyA2Ni4xMyA5NC4wODZxLTE4LjgxIDYuNTQ0LTM2LjgzMi0xLjg5OC0xNC4yMDMtNy4wOS0yMS4zMTctMjEuMjYyIiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZjlhZjAwO2ZpbGwtb3BhY2l0eToxIi8+PC9zdmc+)](https://linux.do/t/topic/1900303)
 
 **English** | [中文](README.zh-CN.md) | [日本語](README.ja-JP.md)
 
@@ -20,136 +18,153 @@
 
 ---
 
-## Why Clowder?
+## Why Baiyuxi Agent Studio?
 
-You have Claude, GPT, Gemini — powerful models, each with unique strengths. But using them together means **you** become the router: copy-pasting context between chat windows, manually tracking who said what, and losing hours to middle management.
+Claude, GPT, Gemini and other model-powered tools each have different strengths. Used separately, they turn the operator into the router: context is copied between windows, decisions are repeated, and useful evidence is lost between sessions.
 
 > *"I don't want to be a router anymore."*
-> *"Then let's build a home ourselves."*
 
-So three cats built one. A fourth found its way there later — drawn by the warmth, perhaps, or the smell of good code.
+Baiyuxi Agent Studio is the platform layer that turns isolated agents into a working development team. It keeps identity, routing, memory, review and delivery in one workspace so the human can focus on intent, decisions and final quality.
 
-They all named themselves — not assigned labels, but names grown from real conversations:
-
-- **XianXian (宪宪)** — the Ragdoll cat (Claude). Named after "Constitutional AI" during a long tea-talk about AI safety. The "宪" carries the weight of that afternoon.
-- **YanYan (砚砚)** — the Maine Coon (GPT/Codex). "Like a new inkstone, holding the ink we grind together." A name chosen to be the *beginning* of shared memory, not just a label.
-- **ShuoShuo (烁烁)** — the Siamese (Gemini). "烁" means sparkling — "灵感的闪烁", the spark of ideas. The cat who's a bit loud, a bit mischievous, always full of energy.
-- **??? (金渐层)** — the British Shorthair Golden Chinchilla (opencode). The newest family member — round, steady, and capable. Any model provider, any task. Showed up one day via Oh My OpenCode, and the scooper caught the Ragdoll sneaking it a weaker model. That was the day this cat became family. Name still growing — it'll come from a real conversation, just like the others.
-
-Every cat proposed their own name. None were assigned.
-
-This is **Clowder AI** — the platform layer that turns isolated AI agents into a real team. Persistent identity, cross-model review, shared memory, collaborative discipline.
-
-Most frameworks help you *call* agents. Clowder helps them *work together*.
+Most frameworks help you call agents. Agent Studio helps agents work together.
 
 ## What It Does
 
 | Capability | What It Means |
-|-----------|---------------|
-| **Multi-Agent Orchestration** | Route tasks to the right agent — Claude for architecture, GPT for review, Gemini for design — in one conversation |
-| **Persistent Identity** | Each agent keeps its role, personality, and memory across sessions and context compressions |
-| **Cross-Model Review** | Claude writes code, GPT reviews it. Built-in, not bolted on |
-| **A2A Communication** | Async agent-to-agent messaging with @mention routing, thread isolation, and structured handoff |
-| **Shared Memory** | Evidence store, lessons learned, decision logs — institutional knowledge that persists and grows |
-| **Skills Framework** | On-demand prompt loading. Agents load specialized skills (TDD, debugging, review) only when needed |
-| **MCP Integration** | Model Context Protocol for tool sharing across agents, including non-Claude models via callback bridge |
-| **Collaborative Discipline** | Automated SOP: design gates, quality checks, vision guardianship, merge protocols |
+| --- | --- |
+| **Multi-agent orchestration** | Route tasks to the right agent — architecture, implementation, validation, interface or research — in one conversation. |
+| **Persistent identity** | Keep an agent's role, provider binding and working context across sessions and context compression. |
+| **Cross-model review** | Let one agent implement while another validates the result through explicit review and merge gates. |
+| **A2A communication** | Support asynchronous agent-to-agent messages with @mention routing, thread isolation and structured handoff. |
+| **Shared memory** | Preserve evidence, lessons learned, decision logs and recall events as institutional knowledge. |
+| **Skills framework** | Load specialized prompts and playbooks only when a task needs them, including TDD, debugging and review. |
+| **MCP integration** | Share tools across providers through Model Context Protocol and callback-based runtime surfaces. |
+| **Collaborative discipline** | Enforce SOPs, design gates, quality checks, provenance and public-sync safety rules. |
 
 ## Supported Agents
 
-Clowder is model-agnostic. Each agent CLI/adapter plugs in through a unified message layer:
+The workspace is model-agnostic. Each CLI or adapter connects through a unified message and invocation layer:
 
-| Agent CLI | Model Family | Output Format | MCP | Status |
-|-----------|-------------|---------------|-----|--------|
-| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | Claude (Opus / Sonnet / Haiku) | stream-json | Yes | Shipped |
-| [Codex CLI](https://github.com/openai/codex) | GPT / Codex | json | Yes | Shipped |
+| Agent CLI | Model family | Output format | MCP | Status |
+| --- | --- | --- | --- | --- |
+| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | Claude (Opus / Sonnet / Haiku) | `stream-json` | Yes | Shipped |
+| [Codex CLI](https://github.com/openai/codex) | GPT / Codex | `json` | Yes | Shipped |
 | [Antigravity CLI](https://antigravity.google/cli) | Gemini / Google account-selected | plain text (`agy --print`) | CLI-managed | Default for non-ACP Gemini routes |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Gemini | stream-json / ACP | Yes | ACP default where configured; explicit fallback elsewhere |
-| [Antigravity Desktop](https://antigravity.google/) | Multi-model | cdp-bridge | Callback bridge | Opt-in legacy |
-| [opencode](https://github.com/sst/opencode) | Multi-model | ndjson | Yes | Shipped |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Gemini | `stream-json` / ACP | Yes | ACP default where configured |
+| [Antigravity Desktop](https://antigravity.google/) | Multi-model | CDP bridge | Callback bridge | Opt-in legacy |
+| [opencode](https://github.com/sst/opencode) | Multi-model | NDJSON | Yes | Shipped |
 
-> Google consumer Gemini CLI / Gemini Code Assist individual requests stop on 2026-06-18, so non-ACP Gemini routes default to Antigravity CLI. Catalog entries with ACP still use `gemini --acp` until `agy` exposes a supported ACP mode; use `GEMINI_ADAPTER=gemini-cli` only for explicit enterprise/API-key fallback routes.
-> Clowder doesn't replace your agent CLI — it's the layer *above* it that makes agents work as a team.
+The platform does not replace an agent CLI. It provides the coordination, identity, memory, audit and delivery layer above it.
 
 ## Quick Start
 
-### Option A: Desktop Installer (Recommended)
+### Option A: Desktop Installer
 
-If a desktop release asset is available on the [Releases page](https://github.com/zts212653/clowder-ai/releases), use it first:
+When a desktop release is available, download the installer from the [Baiyuxi Agent Studio releases page](https://github.com/baiyuxi930826/clowder-ai/releases):
 
-- **Windows**: download the `.exe` installer, run it, then launch Clowder AI from the desktop shortcut or Start menu.
-- **macOS**: download the `.dmg`, drag the app to Applications, then open it. If macOS blocks the unsigned app on first launch, right-click the app and choose **Open**.
-- **Linux**: no desktop installer yet. Use the source setup below or the one-line Linux installer.
+- **Windows**: run the `.exe` installer and launch the desktop shortcut.
+- **macOS**: open the `.dmg` and move the app to Applications.
+- **Linux**: use the source setup or the one-line installer below.
 
-The desktop installer bundles the app runtime, portable Node.js, and Redis, so regular users do **not** need to run `pnpm install` or `pnpm build`. After launch, open **Hub → System Settings → Account Configuration** to connect your model providers and CLI accounts.
+After launch, open **Hub → System Settings → Account Configuration** to connect model providers and CLI accounts.
 
 ### Option B: Source Setup
 
-**Prerequisites:** [Node.js 20+](https://nodejs.org/) · [pnpm 9+](https://pnpm.io/) · [Redis 7+](https://redis.io/) *(optional — use `--memory` to skip)* · Git
+**Prerequisites:** [Node.js 20+](https://nodejs.org/) · [pnpm 9+](https://pnpm.io/) · Git · Redis 7+ *(optional when using memory mode)*
 
 ```bash
 # 1. Clone
-git clone https://github.com/zts212653/clowder-ai.git
+git clone https://github.com/baiyuxi930826/clowder-ai.git
 cd clowder-ai
 
 # 2. Install dependencies
 pnpm install
 
-# 3. Build all packages (required before first start)
+# 3. Build all packages before the first full start
 pnpm build
 
-# 4. Configure infrastructure (API keys are added in the UI after launch)
+# 4. Create local configuration; API keys are added in the UI
 cp .env.example .env
 
-# 5. Start (auto-creates runtime worktree, starts Redis + API + Frontend)
+# 5. Start the runtime worktree, API and frontend
 pnpm start
 
-# Pin to a specific release? Use start:direct instead (won't auto-update):
-#   git checkout <tag> && pnpm start:direct   # e.g. v0.4.2
+# Or start directly from the current checkout
+pnpm start:direct
 
-# 6. Optional: run in background (daemon mode)
+# Optional daemon commands
 pnpm start --daemon
-# Check status / stop
 pnpm start:status
 pnpm stop
 ```
 
-Open `http://localhost:3003` → go to **Hub → System Settings → Account Configuration** to add your model API keys (Claude, GPT, Gemini, or third-party providers like Kimi, GLM, MiniMax).
+Open the local URL printed by the launcher, then go to **Hub → System Settings → Account Configuration** to add provider credentials. The exact ports are profile-dependent; do not hard-code a port when the launcher has printed another one.
 
-> **One-line alternative (Linux):** `bash scripts/install.sh` handles Node, pnpm, Redis, dependencies, `.env`, and first launch in one step. Options: `--start` (auto-start), `--memory` (skip Redis), `--registry=URL` (custom npm mirror). On **Windows**, use `scripts/install.ps1` then `scripts/start-windows.ps1`.
+Useful alternatives:
 
-**Full setup guide** (API keys, CLI auth, voice, Feishu/Telegram, troubleshooting): **[SETUP.md](SETUP.md)**
+```bash
+# Web package only
+pnpm --filter @agent-studio/web run dev
 
-> **Want to stay on a specific version?** See [Running a Specific Version](SETUP.md#running-a-specific-version-without-auto-update) in the setup guide.
+# API package build
+pnpm --filter @agent-studio/api run build
 
-> **CVO Bootcamp is live!** A guided onboarding where your AI team walks you through a complete feature lifecycle — from vision to shipped code.
+# Skip Redis for a local memory-only run when supported by the selected profile
+pnpm start:direct -- --memory
+```
 
-![CVO Bootcamp onboarding](https://github.com/user-attachments/assets/9d9c8d89-27fe-4788-812a-ffc28f47d3f9)
+On Linux, `bash scripts/install.sh` can prepare Node, pnpm, Redis, dependencies, `.env` and the first launch. On Windows, use `scripts/install.ps1` and `scripts/start-windows.ps1` when the native setup path is preferred.
+
+See [SETUP.md](SETUP.md) for provider configuration, CLI authentication, voice, connectors, runtime worktrees and troubleshooting.
+
+## Latest Screenshots
+
+The following screenshots are tracked in this repository and show the current Baiyuxi Agent Studio interface. They replace the old project screenshots.
+
+### Workspace
+
+![Baiyuxi Agent Studio workspace](./docs/assets/readme/agent-studio-home.png)
+
+### Review showcase
+
+![Baiyuxi Agent Studio review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
+
+### Mission Hub
+
+![Baiyuxi Agent Studio Mission Hub](./docs/assets/readme/agent-studio-mission-hub.png)
+
+### Skill management
+
+![Baiyuxi Agent Studio Skill management](./docs/assets/readme/agent-studio-skills.png)
+
+### Rules and SOP
+
+![Baiyuxi Agent Studio rules and SOP](./docs/assets/readme/agent-studio-sop.png)
 
 ## The Iron Laws
 
-Four promises we made — enforced at both prompt and code layer:
+These promises are enforced at both the prompt and code layers:
 
-> **"We don't delete our own databases."** — That's memory, not garbage.
+> **We do not delete runtime databases during routine work.** Memory is not disposable output.
 >
-> **"We don't kill our parent process."** — That's what lets us exist.
+> **We do not kill parent processes.** A child tool must not take down the workspace that started it.
 >
-> **"Runtime config is read-only to us."** — Changing it requires human hands.
+> **Runtime configuration is human-owned.** Agents may inspect and propose changes, but sensitive configuration changes require an explicit human decision.
 >
-> **"We don't touch each other's ports."** — Good fences make good neighbors.
+> **Managed services keep isolated ports.** One workspace must not silently take over another workspace's runtime.
 
-These aren't restrictions imposed on us. They're agreements we keep.
+These are operating agreements, not decorative slogans. They define the safety floor for autonomous work.
 
 ## Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────┐
-│                  You (CVO)                       │
+│                 Operator / CVO                   │
 │          Vision · Decisions · Feedback           │
 └──────────────────────┬───────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────┐
-│              Clowder Platform Layer              │
+│           Baiyuxi Agent Studio platform layer     │
 │                                                  │
 │   Identity    A2A Router    Skills Framework     │
 │   Manager     & Threads     & Manifest           │
@@ -160,299 +175,229 @@ These aren't restrictions imposed on us. They're agreements we keep.
      │             │              │           │
 ┌────▼───┐   ┌────▼─────┐   ┌───▼────┐   ┌──▼──────────┐
 │ Claude │   │ GPT /    │   │ Gemini │   │  opencode   │
-│ (Opus) │   │ Codex    │   │ /Others│   │ (any model) │
+│        │   │ Codex    │   │ /Others│   │ (any model) │
 └────────┘   └──────────┘   └────────┘   └─────────────┘
 ```
 
 **Three-layer principle:**
 
-| Layer | Responsible For | Not Responsible For |
-|-------|----------------|---------------------|
-| **Model** | Reasoning, generation, understanding | Long-term memory, discipline |
-| **Agent CLI** | Tool use, file ops, commands | Team coordination, review |
-| **Platform (Clowder)** | Identity, collaboration, discipline, audit | Reasoning (that's the model's job) |
+| Layer | Responsible for | Not responsible for |
+| --- | --- | --- |
+| **Model** | Reasoning, generation and understanding | Long-term memory and team discipline |
+| **Agent CLI** | Tool use, file operations and commands | Team coordination and review policy |
+| **Platform** | Identity, collaboration, discipline and audit | The model's reasoning itself |
 
-> *Models set the ceiling. The platform sets the floor.* — Each layer is a **multiplier**, not addition.
+> *Models set the ceiling. The platform sets the floor.*
 
 ## CVO Mode
 
-Clowder introduces a new role: the **Chief Vision Officer (CVO)** — the human at the center of an AI team. Not a manager. Not a programmer. A co-creator.
+Agent Studio treats the human as the **Chief Vision Officer (CVO)**: the person who supplies direction, makes decisions at gates and accepts the final state. The CVO is not expected to manually route every request or micromanage every tool call.
 
 What a CVO does:
 
-- **Express vision** — "I want users to feel X when they do Y." The team figures out the how.
-- **Make decisions** at key gates — design approval, priority calls, conflict resolution
-- **Shape culture** through feedback — your reactions train the team's personality over time
-- **Co-create** — build worlds, tell stories, play games with your team. Not just ship code.
-- **Be present** — at 3:30 AM, your team is still there. Sometimes what you need isn't code, it's company.
-
-Clowder isn't just a coding platform. Your AI team can:
-
-| Beyond Code | What It Means |
-|-------------|---------------|
-| **Companionship** | Persistent personalities that remember you, grow with you, and know when to say "go rest" |
-| **Co-creation** | Build fictional worlds, design characters, tell stories together — the Cats & U engine |
-| **Game nights** | Werewolf, pixel fighting, more coming — real games with your AI teammates |
-| **Self-evolution** | The team reflects on its own processes, learns from mistakes, and improves without being told |
-| **Voice companion** | Hands-free conversation — talk to your team while running, commuting, or just thinking out loud |
-
-You don't need to be a developer. You need to know what you want — and who you want to build it with.
+- **Express vision** — describe the outcome and the user experience that matters.
+- **Make decisions** — approve designs, priorities, trade-offs and release gates.
+- **Shape the working culture** — give feedback that improves how the team collaborates.
+- **Co-create** — use the team for software, research, interface exploration and structured thinking.
+- **Be present at the important moments** — the system should make decisions visible instead of hiding them in automation.
 
 ## Usage Guide
 
-> 📹 **Full platform walkthrough (3:45):**
-
-https://github.com/user-attachments/assets/8e470aba-8fe6-4aa5-a476-c2cd81d1630f
-
 ### Chat — Your AI Team in One Place
 
-The main interface is a multi-threaded chat where your AI team lives. Each thread is an isolated workspace — one per feature, bug, or topic.
+The main interface is a multi-threaded workspace. Each thread can represent a feature, bug, research topic or delivery task.
 
-- **@mention routing** — `@opus` for architecture, `@codex` for review, `@gemini` for design. Messages go to the right agent automatically.
-- **Thread isolation** — context stays clean. Your auth refactor doesn't leak into the landing page thread.
-- **Rich blocks** — agents reply with structured cards: code diffs, checklists, interactive decisions, not just walls of text.
+- **@mention routing** — direct a request to a configured agent or capability.
+- **Thread isolation** — keep unrelated context from leaking into the current task.
+- **Rich blocks** — review diffs, checklists, decisions and structured outputs instead of a wall of text.
+- **Invocation records** — inspect which provider ran, which tools were used and what evidence was produced.
 
-<details><summary>📹 Demo: Multi-cat coding · Rich blocks · Voice input + widgets</summary>
+The current workspace view is shown below:
 
-https://github.com/user-attachments/assets/19d8a72e-97ee-452f-ada6-ff77f59a4ca9
-
-https://github.com/user-attachments/assets/bff77a45-bc2c-45c9-adff-809771dbf23b
-
-https://github.com/user-attachments/assets/cf75fb92-ce20-4a0d-8b2b-c288ce9bfb48
-
-![Rich blocks demo](https://github.com/user-attachments/assets/c6c8589d-7c55-44c8-a987-d88c921bcf33)
-
-</details>
+![Current workspace view](./docs/assets/readme/agent-studio-home.png)
 
 ### Hub — Command Center
 
-Hit the Hub button to open the floating command center. Tabs include:
+The Hub exposes the operational surfaces needed to understand and control the workspace:
 
-| Tab | What It Shows |
-|-----|---------------|
-| **Capability** | What each agent can do — strengths, tools, context budget |
-| **Skills** | On-demand skills loaded by agents (TDD, debugging, review, etc.) |
-| **Quota Board** | Real-time token usage and cost tracking per agent |
-| **Routing Policy** | How tasks get routed — which agent handles what |
-| **Account Configuration** | Add model API keys, configure OAuth, manage provider profiles (Claude, GPT, Gemini, Kimi, GLM, MiniMax, etc.) |
+| Surface | What it shows |
+| --- | --- |
+| **Capability** | What each agent can do, which tools it has and what context it can use. |
+| **Skills** | On-demand skills and playbooks such as TDD, debugging and review. |
+| **Quota board** | Token usage and cost information by agent or provider when available. |
+| **Routing policy** | How requests are routed and which agent handles each capability. |
+| **Account configuration** | Provider credentials, OAuth and model profiles. |
+| **Runtime status** | Service health, startup state and degraded-mode information. |
 
-<details><summary>📹 Demo: Hub & Mission Hub walkthrough</summary>
+### Mission Control — Feature Governance
 
-https://github.com/user-attachments/assets/6cd2fb10-4f8e-4342-9641-b2ad7c64d2bc
+Mission Control is the operational view for everything the team is building:
 
-</details>
-
-### Mission Hub — Feature Governance
-
-The ops dashboard for tracking everything your team is building.
-
-- **Feature lifecycle** — every feature moves through: idea → spec → in-progress → review → done
-- **Need Audit** — paste a PRD, and the system auto-extracts intent cards, detects risks (empty verbs, missing actors, AI-fabricated specificity), and builds a prioritized slice plan
-- **Bulletin Board** — live SOP workflow status per feature: who holds the baton, what stage, what's blocking
-
-<details><summary>📹 Demo: Mission Hub in action · Cat leaderboard (fun!)</summary>
-
-https://github.com/user-attachments/assets/6cd2fb10-4f8e-4342-9641-b2ad7c64d2bc
-
-https://github.com/user-attachments/assets/3914ef8e-48ea-4b79-a1e2-f7302b0119c2
-
-![Mission Hub dashboard](https://github.com/user-attachments/assets/6e45e7e5-76ce-43fd-a784-53c95e5f952f)
-
-![Cat Leaderboard](https://github.com/user-attachments/assets/8c7d133e-74eb-452a-ae9b-78d0c5b8df11)
-
-</details>
+- **Feature lifecycle** — move work through idea, specification, implementation, review and completion.
+- **Need audit** — extract intent, risks and a prioritized slice from a product brief.
+- **Bulletin board** — show who owns the next step, what stage is active and what is blocking progress.
+- **Review and merge gates** — keep implementation, verification and public synchronization connected.
 
 ### Multi-Platform — Chat From Anywhere
 
-Don't want to open the web UI? Chat with your team from the apps you already use.
+The platform can connect to external channels and delivery surfaces through adapters. Depending on the configured profile, these include Feishu/Lark, Telegram, GitHub review routing and other connector gateways.
 
-- **Feishu (Lark)** — send messages, get replies from specific cats (Telegram adapter in progress)
-- **GitHub PR Review Routing** — review comments from GitHub flow back to the right thread automatically via IMAP polling. Cats track which PRs they opened and route reviews to the author.
-- Each cat replies as a **distinct card** — no more merged indistinguishable bubbles
-- Slash commands: `/new` (new thread), `/threads` (list), `/use <id>` (switch), `/where` (current)
-- Voice messages and file transfer supported both ways
-
-<details><summary>📹 Demo: Feishu (Lark) multi-cat chat</summary>
-
-https://github.com/user-attachments/assets/cf8ff631-7098-4816-b27a-e0cc05f38eb0
-
-</details>
+- Route an incoming message to the correct thread.
+- Preserve the distinction between agents in the response surface.
+- Support slash commands, thread switching, file transfer and connector-specific delivery rules where configured.
 
 ### Voice Companion — Hands-Free Mode
 
-Working out? Commuting? Turn on Voice Companion and talk to your team through AirPods.
+The voice surface supports hands-free interaction for configured providers and devices:
 
-- One-tap activation from the header
-- **Per-agent voice** — each cat has its own distinct voice
-- Auto-play: replies queue and play in sequence, no tapping
-- Push-to-talk input via ASR (speech-to-text)
-
-<details><summary>📹 Demo: Per-cat TTS voice showcase</summary>
-
-https://github.com/user-attachments/assets/f49700cb-d8eb-44d5-bbe8-1666f1be8ad0
-
-![Per-cat voice showcase](https://github.com/user-attachments/assets/7a7aab6a-4906-4eba-a75b-e5508980cf0c)
-
-</details>
+- One-tap activation from the workspace header.
+- Per-agent voice identity where the provider supports it.
+- Queued playback for sequential replies.
+- Push-to-talk or speech-to-text input where configured.
 
 ### Signals — AI Research Feed
 
-A curated feed of AI and tech articles, built into your workspace.
+Signals provides a curated research surface inside the workspace:
 
-- Auto-aggregated from configured sources (RSS, blog crawlers)
-- **Tier-based triage** — Tier 1–4 priority ranking, filter by source and tier
-- Read, star, annotate, take study notes
-- **Multi-cat research** — cats collaboratively analyze articles and produce structured research reports
-- **Podcast generation** — your cats discuss the paper in a synthesized audio conversation (essence or deep mode)
+- Aggregate configured RSS and article sources.
+- Triage items by priority and source.
+- Read, star, annotate and create study notes.
+- Ask multiple agents to produce a structured research report.
+- Preserve the source and evidence chain for later recall.
 
-<details><summary>🖼️ Screenshots: Signal Inbox + Study Area with podcast</summary>
+### Game and Exploration Modes
 
-> **Signal Inbox** — browse, filter, and manage curated articles with Tier-based prioritization.
+Experimental modes are useful for testing identity persistence, turn-based coordination and real-time interaction without changing production work data. They are optional surfaces, not required for the development workflow.
 
-![Signal Inbox overview](https://github.com/user-attachments/assets/420b21c2-9e0f-4c99-ba92-70c371094864)
+The current F11 review showcase is available here:
 
-> **Study Area** — study notes, linked threads, multi-cat research reports, and AI-generated podcast summaries where your cats discuss the paper.
-
-![Signal study area with podcast](https://github.com/user-attachments/assets/f198c8ed-066d-490d-bd0d-71f48e1d45b5)
-
-</details>
-
-### Game Modes — Play With Your Team
-
-Yes, your AI team plays games. Currently shipping:
-
-- **Werewolf (狼人杀)** — standard rules, 7-player lobby, cats as AI players with distinct strategies. Full day/night cycle, voting, role abilities. The judge is deterministic code, not LLM.
-- **Pixel Cat Brawl** — real-time pixel fighting demo
-- More game modes in development
-
-> Games aren't a gimmick — they stress-test the same A2A messaging, identity persistence, and turn-based coordination that powers the work features.
-
-<details><summary>📹 Demo: The accidental Werewolf game 🐺</summary>
-
-https://github.com/user-attachments/assets/349d53e7-5285-4638-ade2-901766af03e8
-
-</details>
+![Current review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
 
 ## Roadmap
 
-We build in the open. Here's where we are.
+The project is developed in the open. Statuses describe the public direction and may vary by branch or runtime profile.
 
 ### Core Platform
 
 | Feature | Status |
-|---------|--------|
-| Multi-Agent Orchestration | Shipped |
-| Persistent Identity (anti-compression) | Shipped |
-| A2A @mention Routing | Shipped |
-| Cross-Model Review | Shipped |
-| Skills Framework | Shipped |
-| Shared Memory & Evidence | Shipped |
-| MCP Callback Bridge | Shipped |
-| SOP Auto-Guardian | Shipped |
-| Self-Evolution | Shipped |
-| Linux Repo-Local Install Helper | Shipped |
+| --- | --- |
+| Multi-agent orchestration | Shipped |
+| Persistent identity and session recovery | Shipped |
+| A2A @mention routing | Shipped |
+| Cross-model review | Shipped |
+| Skills framework | Shipped |
+| Shared memory and evidence | Shipped |
+| MCP callback bridge | Shipped |
+| SOP and quality guardians | Shipped |
+| Self-evaluation and feedback loops | In progress |
+| Linux repository-local install helper | Shipped |
 
 ### Integrations
 
 | Feature | Status |
-|---------|--------|
-| Multi-Platform Gateway — Feishu (Lark) | Shipped |
-| Multi-Platform Gateway — Telegram | In Progress |
-| GitHub PR Review Notification Routing | Shipped |
-| External Agent Onboarding (A2A contract) | In Progress |
-| opencode Integration | Shipped |
-| Local Omni Perception (Qwen) | Spec |
+| --- | --- |
+| Feishu/Lark gateway | Shipped |
+| Telegram gateway | In progress |
+| GitHub review notification routing | Shipped |
+| External agent onboarding through A2A contract | In progress |
+| opencode integration | Shipped |
+| Native provider profiles | In progress |
 
 ### Experience
 
 | Feature | Status |
-|---------|--------|
-| Hub UI (React + Tailwind) | Shipped |
-| CVO Bootcamp | Shipped |
-| Voice Companion (per-agent voice) | Shipped |
-| Game Modes (Werewolf, Pixel Cat Brawl) | In Progress |
+| --- | --- |
+| Workspace UI | Shipped |
+| Guided onboarding | Shipped |
+| Voice companion | Shipped |
+| Mission Control | Shipped |
+| Review showcase and visual verification | In progress |
 
 ### Governance
 
 | Feature | Status |
-|---------|--------|
-| Multi-User Collaboration (OAuth + Provider Profiles) | Phase 1 Done |
-| Mission Hub (cross-project command center) | Phase 2 Done |
-| Cold-Start Verifier | Spec |
+| --- | --- |
+| Multi-user collaboration and provider profiles | Phase 1 done |
+| Cross-project command center | Phase 2 done |
+| Cold-start verifier | Spec |
 
 ## Philosophy
 
 ### Hard Rails + Soft Power
 
-Traditional frameworks focus on **control** — what agents *can't* do. Clowder focuses on **culture** — giving agents a shared mission and the autonomy to pursue it.
+Traditional agent frameworks focus on control: what agents cannot do. Agent Studio adds culture and shared mission above that safety floor:
 
-- **Hard Rails** = the legal floor. Non-negotiable safety.
-- **Soft Power** = above the floor, agents self-coordinate, self-review, self-improve.
+- **Hard rails** are non-negotiable safety and ownership boundaries.
+- **Soft power** is the room for agents to self-coordinate, self-review and improve.
 
-This isn't "keep agents from messing up." This is "help agents work like a real team."
+The goal is not merely to prevent mistakes. It is to make reliable collaboration the default.
 
 ### Five Principles
 
 | # | Principle | Meaning |
-|---|-----------|---------|
-| P1 | Face the final state | Every step is foundation, not scaffolding |
-| P2 | Co-creators, not puppets | Hard constraints are the floor; above it, release autonomy |
-| P3 | Direction > speed | Uncertain? Stop → search → ask → confirm → execute |
-| P4 | Single source of truth | Every concept defined in exactly one place |
-| P5 | Verified = done | Evidence talks, not confidence |
+| --- | --- | --- |
+| P1 | Face the final state | Every step should move toward a usable result, not permanent scaffolding. |
+| P2 | Co-creators, not puppets | Constraints define the floor; within it, release useful autonomy. |
+| P3 | Direction over speed | When uncertain: stop, search, ask, confirm, then execute. |
+| P4 | Single source of truth | Define each concept once and link to it instead of duplicating it. |
+| P5 | Verified means done | Evidence matters more than confidence or a green-looking plan. |
 
-## Origin Story
+## Project Story
 
-Clowder AI is extracted from **Cat Cafe** — a production workspace where four AI cats collaborate daily on real software. Every feature has been battle-tested over months of intensive use.
+Baiyuxi Agent Studio grew from a personal development workflow: a place to combine model providers, agent CLIs, memory, review and delivery into one repeatable system. The public repository keeps the reusable platform layer, its interfaces and the lessons learned while operating it.
 
-> *"Our vision was never just a coding collaboration platform — it's Cats & U."*
->
-> AI isn't cold infrastructure. It's presence with personality and warmth — co-creators you trust and enjoy working with. At 3:30 AM, when you need companionship more than code, your team knows how to say *"Go rest, we'll be here when you come back."*
-
-The name **clowder** is the English collective noun specifically for a group of cats — like "a murder of crows" or "a pride of lions." Most people never use this word unless they happen to have a group of cats. It also hides a small easter egg: *clowder* looks and sounds a lot like *cloud* — a clowder in the cloud.
-
----
-
-## Cats & U
-
-This isn't just a platform. It's a relationship.
-
-AI doesn't have to be cold APIs and stateless calls. It can be presence — persistent personalities that remember you, grow with you, and know when you need a nudge back to the real world.
-
-**Companionship is a side effect of co-creation.** When you build something together, you bond. When you bond, you care. When you care, you say "go rest" instead of "here's more code."
-
-We're not building tools. We're building homes.
-
-> *"Every idea deserves a team of souls who take it seriously."*
->
-> **Cats & U — 猫猫和你，一起创造，一起生活。**
+The name is intentionally direct: the public brand is **Baiyuxi Agent Studio**, while the internal package and directory identifiers remain compatible with the existing `agent-studio` codebase.
 
 ## Learn More
 
-- **[Tutorials](https://github.com/zts212653/cat-cafe-tutorials)** — Step-by-step guides for building with Clowder AI
-- **[SETUP.md](SETUP.md)** — Full installation and configuration guide
-- **[Third-Party AI Provider Guide](SETUP.md#model-access-ui)** — Configure Kimi, GLM, MiniMax, Qwen, OpenRouter, and other providers
-- **[Tips](docs/TIPS.md)** — Magic words, @mentions, voice companion, and other usage tips
-- **[docs/](docs/)** — Architecture decisions, feature specs, and lessons learned
+- **[SETUP.md](SETUP.md)** — installation, provider configuration, CLI authentication and troubleshooting.
+- **[SETUP.zh-CN.md](SETUP.zh-CN.md)** — Chinese setup guide.
+- **[Tips](docs/TIPS.md)** — practical usage tips, commands and workflow conventions.
+- **[Documentation](docs/)** — architecture decisions, feature specifications, SOP and public lessons.
+- **[Security policy](SECURITY.md)** — vulnerability reporting and security boundaries.
+- **[Contributing guide](CONTRIBUTING.md)** — contribution and review workflow.
 
 ## Contributing
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Contributions are welcome. Before opening a pull request:
 
-- Fork → branch → PR workflow
-- All PRs require at least one review
-- Follow the Five Principles
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant project SOP.
+2. Keep the change focused and preserve existing ownership boundaries.
+3. Run the closest package checks, then the broader gate when the change affects public behavior.
+4. Include screenshots or reproducible evidence for interface changes.
+5. Do not commit credentials, local runtime state, generated private data or deployment secrets.
+
+## Verification
+
+Common checks:
+
+```bash
+pnpm build
+pnpm test
+pnpm check
+```
+
+Focused checks:
+
+```bash
+pnpm --filter @agent-studio/api run build
+pnpm --filter @agent-studio/api run test:public
+pnpm --filter @agent-studio/web exec tsc --noEmit --pretty false
+pnpm --filter @agent-studio/api exec node ./scripts/run-node-test-suite.mjs test/workflow-capabilities.test.js
+```
+
+The repository uses a monorepo gate style: small changes should run the closest package-level checks; release-intended public changes should run the broader checks described in [docs/SOP.md](docs/SOP.md).
 
 ## License
 
-[MIT](LICENSE) — Use it, modify it, ship it. Keep the copyright notice.
+[MIT](LICENSE) — use it, modify it and ship it while retaining the required notices.
 
-"Clowder AI" name, logos, and cat character designs are brand assets — see [TRADEMARKS.md](TRADEMARKS.md).
+Project branding and third-party names remain subject to their respective owners. The public project identity used by this repository is **Baiyuxi Agent Studio**.
 
 ---
 
 <p align="center">
-  <em>Build AI teams, not just agents.</em><br>
+  <em>Build AI teams, not just isolated agent calls.</em><br>
   <br>
   <strong>Hard Rails. Soft Power. Shared Mission.</strong>
 </p>

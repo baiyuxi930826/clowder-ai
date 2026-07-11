@@ -5,7 +5,7 @@
  * Uses mock agent services for testability.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -46,9 +46,9 @@ function createMockMessageStore() {
     },
     getById: (id) => rows.find((m) => m.id === id) ?? null,
     getRecent: (limit = 50) => sorted().slice(-limit),
-    getMentionsFor: (catId, limit = 50) =>
+    getMentionsFor: (agentId, limit = 50) =>
       sorted()
-        .filter((m) => m.mentions?.includes(catId))
+        .filter((m) => m.mentions?.includes(agentId))
         .slice(-limit),
     getBefore: (timestamp, limit = 50) =>
       sorted()
@@ -83,7 +83,7 @@ function createMockThreadStore(
   initialParticipants = {},
   threadProjectPaths = {},
   threadRoutingPolicies = {},
-  threadPreferredCats = {},
+  threadPreferredAgents = {},
   threadKinds = {},
 ) {
   const participants = { ...initialParticipants };
@@ -110,20 +110,20 @@ function createMockThreadStore(
       lastActiveAt: Date.now(),
       createdAt: Date.now(),
       routingPolicy: threadRoutingPolicies[threadId],
-      preferredCats: threadPreferredCats[threadId],
+      preferredAgents: threadPreferredAgents[threadId],
       threadKind: threadKinds[threadId],
     }),
     list: () => [],
     listByProject: () => [],
-    addParticipants: (threadId, catIds) => {
+    addParticipants: (threadId, agentIds) => {
       if (!participants[threadId]) participants[threadId] = [];
       const now = Date.now();
-      for (const catId of catIds) {
-        if (!participants[threadId].includes(catId)) {
-          participants[threadId].push(catId);
+      for (const agentId of agentIds) {
+        if (!participants[threadId].includes(agentId)) {
+          participants[threadId].push(agentId);
         }
         // Track activity
-        const key = `${threadId}:${catId}`;
+        const key = `${threadId}:${agentId}`;
         const existing = activity[key] ?? { lastMessageAt: 0, messageCount: 0 };
         activity[key] = { lastMessageAt: now, messageCount: existing.messageCount + 1 };
       }
@@ -131,13 +131,13 @@ function createMockThreadStore(
     getParticipants: (threadId) => participants[threadId] ?? [],
     // F032 P1-2: Return participants with activity, sorted by lastMessageAt desc
     getParticipantsWithActivity: (threadId) => {
-      const cats = participants[threadId] ?? [];
-      return cats
-        .map((catId) => {
-          const key = `${threadId}:${catId}`;
+      const agents = participants[threadId] ?? [];
+      return agents
+        .map((agentId) => {
+          const key = `${threadId}:${agentId}`;
           const data = activity[key] ?? { lastMessageAt: 0, messageCount: 0 };
           return {
-            catId,
+            agentId,
             lastMessageAt: data.lastMessageAt,
             messageCount: data.messageCount,
             lastResponseHealthy: data.lastResponseHealthy,
@@ -148,12 +148,12 @@ function createMockThreadStore(
     consumeMentionRoutingFeedback: () => null,
     // F032 P1-2: Update participant activity on message
     // #267: healthy param tracks whether last response succeeded
-    updateParticipantActivity: (threadId, catId, healthy) => {
+    updateParticipantActivity: (threadId, agentId, healthy) => {
       if (!participants[threadId]) participants[threadId] = [];
-      if (!participants[threadId].includes(catId)) {
-        participants[threadId].push(catId);
+      if (!participants[threadId].includes(agentId)) {
+        participants[threadId].push(agentId);
       }
-      const key = `${threadId}:${catId}`;
+      const key = `${threadId}:${agentId}`;
       const existing = activity[key] ?? { lastMessageAt: 0, messageCount: 0 };
       activity[key] = {
         lastMessageAt: Date.now() + ++activitySeq,
@@ -202,24 +202,24 @@ function createDebugThinkingThreadStore() {
 }
 
 // Create mock agent services
-function createMockAgentService(catId, responseText = 'Hello from mock') {
+function createMockAgentService(agentId, responseText = 'Hello from mock') {
   const invoke = mock.fn(async function* (_prompt, options) {
-    const sessionId = options?.sessionId ?? `${catId}-session-new`;
+    const sessionId = options?.sessionId ?? `${agentId}-session-new`;
     yield {
       type: 'session_init',
-      catId,
+      agentId,
       sessionId,
       timestamp: Date.now(),
     };
     yield {
       type: 'text',
-      catId,
+      agentId,
       content: responseText,
       timestamp: Date.now(),
     };
     yield {
       type: 'done',
-      catId,
+      agentId,
       timestamp: Date.now(),
     };
   });
@@ -234,7 +234,7 @@ function createAvailabilityConfigProject(availabilityOverrides = {}) {
   tempProjectRoots.push(projectRoot);
   const makeBreed = (id, family, displayName, provider, defaultModel) => ({
     id: family,
-    catId: id,
+    agentId: id,
     name: displayName,
     displayName,
     avatar: `/avatars/${id}.png`,
@@ -255,34 +255,34 @@ function createAvailabilityConfigProject(availabilityOverrides = {}) {
       },
     ],
   });
-  const templatePath = resolve(projectRoot, 'cat-template.json');
+  const templatePath = resolve(projectRoot, 'agent-template.json');
   writeFileSync(
     templatePath,
     JSON.stringify(
       {
         version: 2,
-        breeds: [
-          makeBreed('opus', 'ragdoll', '布偶猫', 'anthropic', 'claude-opus-4-6'),
-          makeBreed('codex', 'maine-coon', '缅因猫', 'openai', 'gpt-5.4'),
-          makeBreed('gemini', 'siamese', '暹罗猫', 'google', 'gemini-3.1-pro'),
+        roles: [
+          makeBreed('opus', 'lead-architect', 'Lead Architect', 'anthropic', 'claude-opus-4-6'),
+          makeBreed('codex', 'code-reviewer', 'Code Reviewer', 'openai', 'gpt-5.4'),
+          makeBreed('gemini', 'frontend-designer', 'Frontend Designer', 'google', 'gemini-3.1-pro'),
         ],
         roster: {
           opus: {
-            family: 'ragdoll',
+            family: 'lead-architect',
             roles: ['assistant'],
             lead: true,
             available: availabilityOverrides.opus ?? true,
             evaluation: 'opus',
           },
           codex: {
-            family: 'maine-coon',
+            family: 'code-reviewer',
             roles: ['assistant'],
             lead: false,
             available: availabilityOverrides.codex ?? true,
             evaluation: 'codex',
           },
           gemini: {
-            family: 'siamese',
+            family: 'frontend-designer',
             roles: ['assistant'],
             lead: false,
             available: availabilityOverrides.gemini ?? true,
@@ -310,7 +310,7 @@ function createAvailabilityConfigProject(availabilityOverrides = {}) {
 
 async function withAvailabilityConfig(availabilityOverrides, fn) {
   const templatePath = createAvailabilityConfigProject(availabilityOverrides);
-  const { _resetCachedConfig } = await import('../dist/config/cat-config-loader.js');
+  const { _resetCachedConfig } = await import('../dist/config/agent-config-loader.js');
   const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
   process.env.CAT_TEMPLATE_PATH = templatePath;
   _resetCachedConfig();
@@ -331,7 +331,7 @@ after(() => {
 
 describe('AgentRouter', () => {
   test('routingPolicy(review) avoids opus when default routing would pick opus', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus', 'Opus response');
     const mockCodexService = createMockAgentService('codex', 'Codex response');
@@ -341,7 +341,7 @@ describe('AgentRouter', () => {
       {},
       {},
       {
-        'thread-policy': { v: 1, scopes: { review: { avoidCats: ['opus'], reason: 'budget' } } },
+        'thread-policy': { v: 1, scopes: { review: { avoidAgents: ['opus'], reason: 'budget' } } },
       },
     );
 
@@ -356,18 +356,18 @@ describe('AgentRouter', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('帮我 review 一下', 'thread-policy');
-    assert.equal(targetCats[0], 'codex', 'Should pick deterministic non-opus fallback (codex) when opus is avoided');
+    const { targetAgents } = await router.resolveTargetsAndIntent('帮我 review 一下', 'thread-policy');
+    assert.equal(targetAgents[0], 'codex', 'Should pick deterministic non-opus fallback (codex) when opus is avoided');
   });
 
   test('routingPolicy(review) does not trigger on words containing "pr" like "prompt"', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       {},
       {},
       {
-        'thread-policy': { v: 1, scopes: { review: { avoidCats: ['opus'], reason: 'budget' } } },
+        'thread-policy': { v: 1, scopes: { review: { avoidAgents: ['opus'], reason: 'budget' } } },
       },
     );
 
@@ -382,12 +382,12 @@ describe('AgentRouter', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('prompt engineering 这块怎么做', 'thread-policy');
-    assert.equal(targetCats[0], 'opus', 'Should not classify "prompt" as PR/review scope');
+    const { targetAgents } = await router.resolveTargetsAndIntent('prompt engineering 这块怎么做', 'thread-policy');
+    assert.equal(targetAgents[0], 'opus', 'Should not classify "prompt" as PR/review scope');
   });
 
   test('routingPolicy tolerates malformed avoid/prefer lists without crashing', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       {},
@@ -397,8 +397,8 @@ describe('AgentRouter', () => {
           v: 1,
           scopes: {
             review: {
-              avoidCats: { bad: true },
-              preferCats: 'opus',
+              avoidAgents: { bad: true },
+              preferAgents: 'opus',
             },
           },
         },
@@ -416,18 +416,18 @@ describe('AgentRouter', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('请 review 这次改动', 'thread-malformed');
-    assert.equal(targetCats[0], 'opus');
+    const { targetAgents } = await router.resolveTargetsAndIntent('请 review 这次改动', 'thread-malformed');
+    assert.equal(targetAgents[0], 'opus');
   });
 
   test('routingPolicy(architecture) prefers opus even when participants would route elsewhere', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       { 'thread-arch': ['codex'] },
       {},
       {
-        'thread-arch': { v: 1, scopes: { architecture: { preferCats: ['opus'] } } },
+        'thread-arch': { v: 1, scopes: { architecture: { preferAgents: ['opus'] } } },
       },
     );
 
@@ -442,19 +442,19 @@ describe('AgentRouter', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('这个架构 tradeoff 怎么选', 'thread-arch');
-    assert.equal(targetCats[0], 'opus', 'Should prefer opus first for architecture scope');
-    assert.ok(targetCats.includes('codex'), 'Should keep existing participant after preferred cat');
+    const { targetAgents } = await router.resolveTargetsAndIntent('这个架构 tradeoff 怎么选', 'thread-arch');
+    assert.equal(targetAgents[0], 'opus', 'Should prefer opus first for architecture scope');
+    assert.ok(targetAgents.includes('codex'), 'Should keep existing participant after preferred agent');
   });
 
   test('routingPolicy does not override explicit @mention', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       {},
       {},
       {
-        'thread-mention': { v: 1, scopes: { review: { avoidCats: ['opus'] } } },
+        'thread-mention': { v: 1, scopes: { review: { avoidAgents: ['opus'] } } },
       },
     );
 
@@ -469,12 +469,12 @@ describe('AgentRouter', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@opus 帮我 review', 'thread-mention');
-    assert.deepEqual(targetCats, ['opus']);
+    const { targetAgents } = await router.resolveTargetsAndIntent('@opus 帮我 review', 'thread-mention');
+    assert.deepEqual(targetAgents, ['opus']);
   });
 
   test('routes to opus (default) when no @ mention is present', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus', 'Opus response');
     const mockCodexService = createMockAgentService('codex', 'Codex response');
@@ -502,11 +502,11 @@ describe('AgentRouter', () => {
 
     // Should have session_init, text, and done from opus
     assert.ok(messages.length >= 3);
-    assert.ok(messages.every((m) => m.catId === 'opus'));
+    assert.ok(messages.every((m) => m.agentId === 'opus'));
   });
 
   test('routes to opus when @opus is mentioned', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -532,8 +532,8 @@ describe('AgentRouter', () => {
     assert.equal(mockGeminiService.invoke.mock.callCount(), 0);
   });
 
-  test('routes to opus when Chinese mention @布偶猫 is used', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('routes to opus when Chinese mention @Lead Architect is used', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -550,7 +550,7 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@布偶猫 请帮我')) {
+    for await (const msg of router.route('user-1', '@Lead Architect 请帮我')) {
       messages.push(msg);
     }
 
@@ -560,7 +560,7 @@ describe('AgentRouter', () => {
   });
 
   test('routes to codex when @codex is mentioned', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -584,11 +584,11 @@ describe('AgentRouter', () => {
     assert.equal(mockClaudeService.invoke.mock.callCount(), 0);
     assert.equal(mockCodexService.invoke.mock.callCount(), 1);
     assert.equal(mockGeminiService.invoke.mock.callCount(), 0);
-    assert.ok(messages.every((m) => m.catId === 'codex'));
+    assert.ok(messages.every((m) => m.agentId === 'codex'));
   });
 
-  test('routes to codex when Chinese mention @缅因猫 is used', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('routes to codex when Chinese mention @Code Reviewer is used', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -605,16 +605,16 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@缅因猫 检查代码')) {
+    for await (const msg of router.route('user-1', '@Code Reviewer 检查代码')) {
       messages.push(msg);
     }
 
     assert.equal(mockCodexService.invoke.mock.callCount(), 1);
-    assert.ok(messages.every((m) => m.catId === 'codex'));
+    assert.ok(messages.every((m) => m.agentId === 'codex'));
   });
 
   test('routes to gemini when @gemini is mentioned', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -638,11 +638,11 @@ describe('AgentRouter', () => {
     assert.equal(mockClaudeService.invoke.mock.callCount(), 0);
     assert.equal(mockCodexService.invoke.mock.callCount(), 0);
     assert.equal(mockGeminiService.invoke.mock.callCount(), 1);
-    assert.ok(messages.every((m) => m.catId === 'gemini'));
+    assert.ok(messages.every((m) => m.agentId === 'gemini'));
   });
 
-  test('routes to gemini when Chinese mention @暹罗猫 is used', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('routes to gemini when Chinese mention @Frontend Designer is used', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -659,16 +659,16 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@暹罗猫 设计表情')) {
+    for await (const msg of router.route('user-1', '@Frontend Designer 设计表情')) {
       messages.push(msg);
     }
 
     assert.equal(mockGeminiService.invoke.mock.callCount(), 1);
-    assert.ok(messages.every((m) => m.catId === 'gemini'));
+    assert.ok(messages.every((m) => m.agentId === 'gemini'));
   });
 
-  test('executes multiple cats in order when multiple @ mentions are present (#execute)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('executes multiple agents in order when multiple @ mentions are present (#execute)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus', 'Opus says');
     const mockCodexService = createMockAgentService('codex', 'Codex says');
@@ -696,21 +696,21 @@ describe('AgentRouter', () => {
     // Messages should be in order: opus first, then codex
     const textMessages = messages.filter((m) => m.type === 'text');
     assert.equal(textMessages.length, 2);
-    assert.equal(textMessages[0].catId, 'opus');
-    assert.equal(textMessages[1].catId, 'codex');
+    assert.equal(textMessages[0].agentId, 'opus');
+    assert.equal(textMessages[1].agentId, 'codex');
   });
 
-  test('multi-cat serial chain hides previous stream responses in play mode (#execute)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('multi-agent serial chain hides previous stream responses in play mode (#execute)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexReceivedPrompt = '';
     const mockClaudeService = createMockAgentService('opus', 'Opus response');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexReceivedPrompt = prompt;
-        yield { type: 'session_init', catId: 'codex', sessionId: 'codex-123', timestamp: Date.now() };
-        yield { type: 'text', catId: 'codex', content: 'Codex reviewed', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'codex', sessionId: 'codex-123', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Codex reviewed', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
     const mockGeminiService = createMockAgentService('gemini');
@@ -730,24 +730,24 @@ describe('AgentRouter', () => {
       messages.push(msg);
     }
 
-    // In play mode, stream thinking is isolated between cats.
+    // In play mode, stream thinking is isolated between agents.
     assert.ok(
       !codexReceivedPrompt.includes('Opus response'),
       'Codex prompt should NOT include Opus stream response in play mode',
     );
   });
 
-  test('multi-cat serial chain includes previous stream responses in debug mode (#execute)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('multi-agent serial chain includes previous stream responses in debug mode (#execute)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexReceivedPrompt = '';
     const mockClaudeService = createMockAgentService('opus', 'Opus response');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexReceivedPrompt = prompt;
-        yield { type: 'session_init', catId: 'codex', sessionId: 'codex-123', timestamp: Date.now() };
-        yield { type: 'text', catId: 'codex', content: 'Codex reviewed', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'codex', sessionId: 'codex-123', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Codex reviewed', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -772,16 +772,16 @@ describe('AgentRouter', () => {
     );
   });
 
-  test('stores and uses session IDs per user per cat', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('stores and uses session IDs per user per agent', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let capturedOptions = null;
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         capturedOptions = options;
-        yield { type: 'session_init', catId: 'opus', sessionId: 'opus-session-1', timestamp: Date.now() };
-        yield { type: 'text', catId: 'opus', content: 'Hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'opus', sessionId: 'opus-session-1', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = createMockAgentService('codex');
@@ -811,16 +811,16 @@ describe('AgentRouter', () => {
   });
 
   test('maintains separate sessions for different users', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const capturedSessions = [];
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         capturedSessions.push(options?.sessionId);
         const sessionId = options?.sessionId ?? `opus-session-${capturedSessions.length}`;
-        yield { type: 'session_init', catId: 'opus', sessionId, timestamp: Date.now() };
-        yield { type: 'text', catId: 'opus', content: 'Hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'opus', sessionId, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = createMockAgentService('codex');
@@ -858,12 +858,12 @@ describe('AgentRouter', () => {
   });
 
   test('handles all English mention patterns correctly', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const testCases = [
-      { mention: '@ragdoll', expectedCat: 'opus' },
+      { mention: '@lead-architect', expectedCat: 'opus' },
       { mention: '@maine', expectedCat: 'codex' },
-      { mention: '@siamese', expectedCat: 'gemini' },
+      { mention: '@frontend-designer', expectedCat: 'gemini' },
     ];
 
     for (const { mention, expectedCat } of testCases) {
@@ -896,12 +896,12 @@ describe('AgentRouter', () => {
   });
 
   test('handles all Chinese mention patterns correctly', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const testCases = [
-      { mention: '@布偶', expectedCat: 'opus' },
-      { mention: '@缅因', expectedCat: 'codex' },
-      { mention: '@暹罗', expectedCat: 'gemini' },
+      { mention: '@Ethan', expectedCat: 'opus' },
+      { mention: '@Owen', expectedCat: 'codex' },
+      { mention: '@Andy', expectedCat: 'gemini' },
     ];
 
     for (const { mention, expectedCat } of testCases) {
@@ -933,8 +933,8 @@ describe('AgentRouter', () => {
     }
   });
 
-  test('invokes all three cats for triple mention (parallel, no order guarantee)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('invokes all three agents for triple mention (parallel, no order guarantee)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus', 'Opus');
     const mockCodexService = createMockAgentService('codex', 'Codex');
@@ -963,12 +963,12 @@ describe('AgentRouter', () => {
     // All three texts present (parallel — order not guaranteed)
     const textMessages = messages.filter((m) => m.type === 'text');
     assert.equal(textMessages.length, 3);
-    const catIds = textMessages.map((m) => m.catId).sort();
-    assert.deepEqual(catIds, ['codex', 'gemini', 'opus']);
+    const agentIds = textMessages.map((m) => m.agentId).sort();
+    assert.deepEqual(agentIds, ['codex', 'gemini', 'opus']);
   });
 
-  test('does not duplicate same cat when mentioned multiple times', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('does not duplicate same agent when mentioned multiple times', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -994,7 +994,7 @@ describe('AgentRouter', () => {
   });
 
   test('case insensitive mention matching', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1017,8 +1017,8 @@ describe('AgentRouter', () => {
     assert.equal(mockClaudeService.invoke.mock.callCount(), 1);
   });
 
-  test('continues chain when first cat throws an error', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('continues chain when first agent throws an error', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Opus throws, Codex should still execute
     const mockClaudeService = {
@@ -1047,12 +1047,12 @@ describe('AgentRouter', () => {
     // Opus error should be yielded
     const errors = messages.filter((m) => m.type === 'error');
     assert.equal(errors.length, 1);
-    assert.equal(errors[0].catId, 'opus');
+    assert.equal(errors[0].agentId, 'opus');
     assert.ok(errors[0].error.includes('Claude CLI crashed'));
 
     // Codex should still have been called
     assert.equal(mockCodexService.invoke.mock.callCount(), 1);
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 1);
 
     // Both done messages should exist. In parallel mode, whichever finishes last isFinal=true.
@@ -1064,15 +1064,15 @@ describe('AgentRouter', () => {
   });
 
   test('session store failure degrades gracefully without crashing route', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let capturedOptions = null;
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         capturedOptions = options;
-        yield { type: 'session_init', catId: 'opus', sessionId: 'new-sess', timestamp: Date.now() };
-        yield { type: 'text', catId: 'opus', content: 'Hello', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'opus', sessionId: 'new-sess', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Hello', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = createMockAgentService('codex');
@@ -1128,7 +1128,7 @@ describe('AgentRouter', () => {
   // --- Participant tracking tests (Phase 3.2 Task 3) ---
 
   test('@ mentions update thread participants via threadStore', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore();
     const router = new AgentRouter(
@@ -1150,7 +1150,7 @@ describe('AgentRouter', () => {
   });
 
   test('no @ mention routes to last replier only (F078)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1184,7 +1184,7 @@ describe('AgentRouter', () => {
   });
 
   test('F078: no @ mention returns only last replier (most recent by activity)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1212,12 +1212,12 @@ describe('AgentRouter', () => {
     // F078: returns only the most recent replier, not all participants
     const result = await router.resolveTargetsAndIntent('what do you think?', 'thread_activity');
 
-    assert.equal(result.targetCats[0], 'codex', 'Most recently active cat (codex) should be the target');
-    assert.equal(result.targetCats.length, 1, 'F078: only last replier, not all participants');
+    assert.equal(result.targetAgents[0], 'codex', 'Most recently active agent (codex) should be the target');
+    assert.equal(result.targetAgents.length, 1, 'F078: only last replier, not all participants');
   });
 
-  test('#267: never-responded cat excluded from healthy replier fallback', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('#267: never-responded agent excluded from healthy replier fallback', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1240,12 +1240,12 @@ describe('AgentRouter', () => {
     );
 
     const result = await router.resolveTargetsAndIntent('hello?', 't_never');
-    assert.equal(result.targetCats[0], 'opus', 'opus selected — codex never responded');
-    assert.equal(result.targetCats.length, 1);
+    assert.equal(result.targetAgents[0], 'opus', 'opus selected — codex never responded');
+    assert.equal(result.targetAgents.length, 1);
   });
 
   test('#267: unhealthy last replier skipped, falls back to next healthy', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1269,12 +1269,12 @@ describe('AgentRouter', () => {
     );
 
     const result = await router.resolveTargetsAndIntent('what happened?', 't_err');
-    assert.equal(result.targetCats[0], 'opus', 'opus selected — codex was unhealthy');
-    assert.equal(result.targetCats.length, 1);
+    assert.equal(result.targetAgents[0], 'opus', 'opus selected — codex was unhealthy');
+    assert.equal(result.targetAgents.length, 1);
   });
 
   test('no @ mention + no participants defaults to opus', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1301,8 +1301,8 @@ describe('AgentRouter', () => {
     assert.equal(mockGeminiService.invoke.mock.callCount(), 0);
   });
 
-  test('@three cats then no-@ routes to one cat from last user-message mentions (F078 superseded by F194 Z6 AC-Z16)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@three agents then no-@ routes to one agent from last user-message mentions (F078 superseded by F194 Z6 AC-Z16)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1320,7 +1320,7 @@ describe('AgentRouter', () => {
       }),
     );
 
-    // First: @ all three cats
+    // First: @ all three agents
     for await (const _ of router.route('user-1', '@opus @codex @gemini meeting', 'thread_x')) {
     }
 
@@ -1330,10 +1330,10 @@ describe('AgentRouter', () => {
     assert.equal(mockGeminiService.invoke.mock.callCount(), 1);
 
     // Second: no @
-    // F078 (旧语义): 路由到 last replier 的单只猫
+    // F078 (旧语义): 路由到 last replier 的单个智能体
     // F194 Phase Z6 AC-Z16 (修正语义): 候选集来自上一条 user message 的 mentions，
-    // 但 no-@ fallback 只召唤一只确定的猫（first routable mention），不会把上一轮
-    // parallel ideate 的全量 targetCats 自动延续成新一轮并发。
+    // 但 no-@ fallback 只召唤一只确定的智能体（first routable mention），不会把上一轮
+    // parallel ideate 的全量 targetAgents 自动延续成新一轮并发。
     for await (const _ of router.route('user-1', 'what about this?', 'thread_x')) {
     }
 
@@ -1344,7 +1344,7 @@ describe('AgentRouter', () => {
   });
 
   test('route with explicit threadId passes it to messageStore.append', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const appendedMessages = [];
     const msgStore = {
@@ -1370,14 +1370,14 @@ describe('AgentRouter', () => {
 
     // User message should have threadId
     assert.equal(appendedMessages[0].threadId, 'my-thread');
-    // Cat response message should also have threadId
+    // Agent response message should also have threadId
     if (appendedMessages.length > 1) {
       assert.equal(appendedMessages[1].threadId, 'my-thread');
     }
   });
 
   test('no threadStore degrades to default opus routing', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1402,7 +1402,7 @@ describe('AgentRouter', () => {
   });
 
   test('new @ mention adds to participants; no-@ routes to last replier (F078)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
@@ -1435,8 +1435,8 @@ describe('AgentRouter', () => {
     assert.deepEqual(threadStore._participants.thread_y, ['opus', 'gemini']);
   });
 
-  test('error from first cat is not passed as context to second cat', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('error from first agent is not passed as context to second agent', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexReceivedPrompt = '';
     const mockClaudeService = {
@@ -1447,9 +1447,9 @@ describe('AgentRouter', () => {
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexReceivedPrompt = prompt;
-        yield { type: 'session_init', catId: 'codex', sessionId: 'c-1', timestamp: Date.now() };
-        yield { type: 'text', catId: 'codex', content: 'done', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'codex', sessionId: 'c-1', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'done', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
     const mockGeminiService = createMockAgentService('gemini');
@@ -1473,7 +1473,7 @@ describe('AgentRouter', () => {
   });
 
   test('passes workingDirectory when thread has non-default projectPath', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
     const { findMonorepoRoot } = await import('../dist/utils/monorepo-root.js');
     // Keep this path inside the host repo: this test covers workingDirectory
     // propagation, not the external-project governance gate.
@@ -1485,8 +1485,8 @@ describe('AgentRouter', () => {
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         receivedOptions = options;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -1527,14 +1527,14 @@ describe('AgentRouter', () => {
   });
 
   test('does NOT pass workingDirectory when thread has default projectPath', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let receivedOptions = null;
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         receivedOptions = options;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -1565,14 +1565,14 @@ describe('AgentRouter', () => {
   });
 
   test('passes auditContext with invocation correlation fields', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let receivedOptions = null;
     const mockClaudeService = {
       invoke: mock.fn(async function* (_prompt, options) {
         receivedOptions = options;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -1595,7 +1595,7 @@ describe('AgentRouter', () => {
       invocationId: 'inv-1',
       threadId: 'thread-audit',
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
     });
   });
 
@@ -1603,20 +1603,20 @@ describe('AgentRouter', () => {
     // 云端 Codex P1-cloud-1: only providers that explicitly expose
     // injectsL0Natively() inject L0 natively (--system-prompt-file / -c
     // developer_instructions). Providers without that marker (GeminiAgentService,
-    // Antigravity, CatAgentService, A2A, OpenCode, Dare, Kimi…) still rely on the
+    // Antigravity, AgentRunnerService, A2A, OpenCode, Dare, Kimi…) still rely on the
     // user-message `params.systemPrompt` prepend for identity/家规. The route
     // layer must consult `service.injectsL0Natively?.()` and keep FULL static
     // identity for non-native services — pack-only-everywhere would orphan
     // 9 of 11 providers.
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusReceivedPrompt = '';
     const mockClaudeService = {
       // Intentionally NO injectsL0Natively — represents a non-native provider.
       invoke: mock.fn(async function* (prompt) {
         opusReceivedPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -1643,7 +1643,7 @@ describe('AgentRouter', () => {
       opusReceivedPrompt.includes('## 协作'),
       'static A2A collaboration section MUST be present for non-native-L0 provider',
     );
-    assert.ok(opusReceivedPrompt.includes('Identity: 布偶猫'), 'dynamic invocation identity pin');
+    assert.ok(opusReceivedPrompt.includes('Identity: Lead Architect'), 'dynamic invocation identity pin');
     assert.ok(opusReceivedPrompt.includes('hello'), 'original message');
   });
 
@@ -1652,15 +1652,15 @@ describe('AgentRouter', () => {
     // and CodexAgent: static identity travels via --system-prompt-file / -c
     // developer_instructions, not via user message. Route layer detects via
     // service.injectsL0Natively?.().
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusReceivedPrompt = '';
     const mockNativeL0Service = {
       injectsL0Natively: () => true,
       invoke: mock.fn(async function* (prompt) {
         opusReceivedPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -1688,12 +1688,12 @@ describe('AgentRouter', () => {
       'static A2A section must NOT duplicate when provider injects natively',
     );
     // Dynamic pin + message still flow.
-    assert.ok(opusReceivedPrompt.includes('Identity: 布偶猫'));
+    assert.ok(opusReceivedPrompt.includes('Identity: Lead Architect'));
     assert.ok(opusReceivedPrompt.includes('hello'));
   });
 
-  test('identity injection: codex prompt in serial chain contains 缅因猫 (#execute)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('identity injection: codex prompt in serial chain contains Code Reviewer (#execute)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexReceivedPrompt = '';
     let _codexReceivedOptions;
@@ -1702,8 +1702,8 @@ describe('AgentRouter', () => {
       invoke: mock.fn(async function* (prompt, options) {
         codexReceivedPrompt = prompt;
         _codexReceivedOptions = options;
-        yield { type: 'text', catId: 'codex', content: 'codex says hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'codex says hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -1721,31 +1721,31 @@ describe('AgentRouter', () => {
       // consume
     }
 
-    // Static identity (缅因猫) prepended to prompt by invoke-single-cat (new session)
-    assert.ok(codexReceivedPrompt.includes('缅因猫'), 'Codex prompt should contain 缅因猫');
+    // Static identity (Code Reviewer) prepended to prompt by invoke-single-agent (new session)
+    assert.ok(codexReceivedPrompt.includes('Code Reviewer'), 'Codex prompt should contain Code Reviewer');
     // Dynamic chain position still in -p prompt
     assert.ok(codexReceivedPrompt.includes('2/2'), 'Codex prompt should show chain position 2/2');
   });
 
   // --- Parallel routing tests ---
 
-  test('parallel: 2 cats both invoked with mode=parallel (auto ideate)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('parallel: 2 agents both invoked with mode=parallel (auto ideate)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusPrompt = '';
     let codexPrompt = '';
     const mockClaudeService = {
       invoke: mock.fn(async function* (prompt) {
         opusPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'Opus thinks', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Opus thinks', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'Codex thinks', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Codex thinks', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -1779,15 +1779,15 @@ describe('AgentRouter', () => {
   });
 
   test('parallel: codex does NOT see opus response (independent thinking)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexPrompt = '';
     const mockClaudeService = createMockAgentService('opus', 'Opus unique response');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'Codex response', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Codex response', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -1809,7 +1809,7 @@ describe('AgentRouter', () => {
   });
 
   test('parallel: isFinal only on last done message', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -1834,16 +1834,16 @@ describe('AgentRouter', () => {
     assert.ok(doneMessages[doneMessages.length - 1].isFinal, 'Last done should be isFinal');
   });
 
-  test('parallel: #execute forces serial mode metadata even with multiple cats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('parallel: #execute forces serial mode metadata even with multiple agents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexPrompt = '';
     const mockClaudeService = createMockAgentService('opus', 'Serial opus');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'Serial codex', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Serial codex', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -1867,15 +1867,15 @@ describe('AgentRouter', () => {
   });
 
   test('parallel: #execute in debug mode includes previous stream responses', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexPrompt = '';
     const mockClaudeService = createMockAgentService('opus', 'Serial opus');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'Serial codex', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'Serial codex', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
@@ -1898,8 +1898,8 @@ describe('AgentRouter', () => {
     assert.ok(codexPrompt.includes('被召唤'), '#execute in debug mode should keep serial mode text');
   });
 
-  test('parallel: all cat responses are stored in messageStore', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('parallel: all agent responses are stored in messageStore', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const appendedMessages = [];
     const store = {
@@ -1923,15 +1923,15 @@ describe('AgentRouter', () => {
       // consume
     }
 
-    // User message + 2 cat responses = 3 appends
+    // User message + 2 agent responses = 3 appends
     assert.equal(appendedMessages.length, 3);
-    const appendedCatIds = appendedMessages.map((m) => m.catId).filter(Boolean);
-    assert.ok(appendedCatIds.includes('opus'), 'Opus response should be stored');
-    assert.ok(appendedCatIds.includes('codex'), 'Codex response should be stored');
+    const appendedAgentIds = appendedMessages.map((m) => m.agentId).filter(Boolean);
+    assert.ok(appendedAgentIds.includes('opus'), 'Opus response should be stored');
+    assert.ok(appendedAgentIds.includes('codex'), 'Codex response should be stored');
   });
 
-  test('parallel: 3 cats all invoked independently', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('parallel: 3 agents all invoked independently', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaude = createMockAgentService('opus', 'a');
     const mockCodex = createMockAgentService('codex', 'b');
@@ -1965,22 +1965,22 @@ describe('AgentRouter', () => {
 
   // --- Context history injection tests (Phase 3.6) ---
 
-  test('context history: single cat prompt includes thread history', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('context history: single agent prompt includes thread history', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusPrompt = '';
     const mockClaudeService = {
       invoke: mock.fn(async function* (prompt) {
         opusPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
     const store = createMockMessageStore();
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'earlier question',
       mentions: [],
       timestamp: 1000,
@@ -1988,7 +1988,7 @@ describe('AgentRouter', () => {
     });
     store.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'earlier answer',
       mentions: [],
       timestamp: 2000,
@@ -2013,30 +2013,30 @@ describe('AgentRouter', () => {
     assert.ok(opusPrompt.includes('follow up'), 'Prompt should contain current user message');
   });
 
-  test('context history: serial multi-cat — both cats receive history', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('context history: serial multi-agent — both agents receive history', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusPrompt = '';
     let codexPrompt = '';
     const mockClaudeService = {
       invoke: mock.fn(async function* (prompt) {
         opusPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'opus reply', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'opus reply', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'codex reply', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'codex reply', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
     const store = createMockMessageStore();
     store.append({
       userId: 'user-1',
-      catId: 'gemini',
+      agentId: 'gemini',
       content: 'gemini said something',
       mentions: [],
       timestamp: 1000,
@@ -2060,30 +2060,30 @@ describe('AgentRouter', () => {
     assert.ok(codexPrompt.includes('gemini said something'), 'Codex should see gemini history');
   });
 
-  test('context history: parallel multi-cat — both cats receive history', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('context history: parallel multi-agent — both agents receive history', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusPrompt = '';
     let codexPrompt = '';
     const mockClaudeService = {
       invoke: mock.fn(async function* (prompt) {
         opusPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'a', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'a', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt) {
         codexPrompt = prompt;
-        yield { type: 'text', catId: 'codex', content: 'b', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'b', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
     };
 
     const store = createMockMessageStore();
     store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'user said hi',
       mentions: [],
       timestamp: 1000,
@@ -2108,14 +2108,14 @@ describe('AgentRouter', () => {
   });
 
   test('context history: empty history — no context header in prompt', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusPrompt = '';
     const mockClaudeService = {
       invoke: mock.fn(async function* (prompt) {
         opusPrompt = prompt;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
 
@@ -2139,7 +2139,7 @@ describe('AgentRouter', () => {
   });
 
   test('parallel: resolveTargetsAndIntent returns correct intent', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2152,14 +2152,14 @@ describe('AgentRouter', () => {
     );
 
     const result1 = await router.resolveTargetsAndIntent('@opus @codex think');
-    assert.equal(result1.intent.intent, 'ideate', '2 cats should auto-ideate');
-    assert.equal(result1.targetCats.length, 2);
+    assert.equal(result1.intent.intent, 'ideate', '2 agents should auto-ideate');
+    assert.equal(result1.targetAgents.length, 2);
 
     const result2 = await router.resolveTargetsAndIntent('#execute @opus @codex do');
     assert.equal(result2.intent.intent, 'execute', '#execute should force execute');
 
     const result3 = await router.resolveTargetsAndIntent('@opus solo');
-    assert.equal(result3.intent.intent, 'execute', '1 cat should default to execute');
+    assert.equal(result3.intent.intent, 'execute', '1 agent should default to execute');
   });
 });
 
@@ -2167,7 +2167,7 @@ describe('AgentRouter', () => {
 
 describe('F078: Default to last replier', () => {
   test('no @mention routes to most recent replier only (not all participants)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex', 'gemini'] });
     // Simulate activity: codex first, then opus most recently
@@ -2186,12 +2186,12 @@ describe('F078: Default to last replier', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
-    assert.deepStrictEqual(targetCats, ['opus'], 'should route to last replier only');
+    const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
+    assert.deepStrictEqual(targetAgents, ['opus'], 'should route to last replier only');
   });
 
   test('no participants defaults to opus', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({});
     const router = new AgentRouter(
@@ -2205,13 +2205,13 @@ describe('F078: Default to last replier', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
-    assert.deepStrictEqual(targetCats, ['opus']);
+    const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
+    assert.deepStrictEqual(targetAgents, ['opus']);
   });
 
-  test('no @mention skips unavailable last replier and preferred cats', async () => {
+  test('no @mention skips unavailable last replier and preferred agents', async () => {
     await withAvailabilityConfig({ codex: false }, async () => {
-      const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+      const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
       const threadStore = createMockThreadStore({ t1: ['codex', 'gemini'] }, {}, {}, { t1: ['codex', 'gemini'] });
       threadStore.updateParticipantActivity('t1', 'gemini');
@@ -2228,14 +2228,14 @@ describe('F078: Default to last replier', () => {
         }),
       );
 
-      const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
-      assert.deepStrictEqual(targetCats, ['gemini'], 'should skip unavailable last replier/preferred cats');
+      const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
+      assert.deepStrictEqual(targetAgents, ['gemini'], 'should skip unavailable last replier/preferred agents');
     });
   });
 
-  test('no participants falls back away from an unavailable default cat', async () => {
+  test('no participants falls back away from an unavailable default agent', async () => {
     await withAvailabilityConfig({ opus: false }, async () => {
-      const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+      const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
       const threadStore = createMockThreadStore({});
       const router = new AgentRouter(
@@ -2249,17 +2249,17 @@ describe('F078: Default to last replier', () => {
         }),
       );
 
-      const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
+      const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
       assert.deepStrictEqual(
-        targetCats,
+        targetAgents,
         ['codex'],
-        'should skip unavailable default cat and pick an available fallback',
+        'should skip unavailable default agent and pick an available fallback',
       );
     });
   });
 
   test('explicit @mention still overrides last-replier default', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
     threadStore.updateParticipantActivity('t1', 'opus'); // most recent
@@ -2275,14 +2275,14 @@ describe('F078: Default to last replier', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@codex 帮我看看', 't1');
-    assert.deepStrictEqual(targetCats, ['codex'], 'explicit @mention should override');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@codex 帮我看看', 't1');
+    assert.deepStrictEqual(targetAgents, ['codex'], 'explicit @mention should override');
   });
 });
 
 describe('F078: Group mentions', () => {
-  test('@all routes to all registered cats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@all routes to all registered agents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2294,16 +2294,16 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@all 大家好');
-    assert.ok(targetCats.length >= 3, 'should route to all registered cats');
-    assert.ok(targetCats.includes('opus'));
-    assert.ok(targetCats.includes('codex'));
-    assert.ok(targetCats.includes('gemini'));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all 大家好');
+    assert.ok(targetAgents.length >= 3, 'should route to all registered agents');
+    assert.ok(targetAgents.includes('opus'));
+    assert.ok(targetAgents.includes('codex'));
+    assert.ok(targetAgents.includes('gemini'));
   });
 
-  test('@all skips unavailable cats', async () => {
+  test('@all skips unavailable agents', async () => {
     await withAvailabilityConfig({ codex: false }, async () => {
-      const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+      const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
       const router = new AgentRouter(
         await migrateRouterOpts({
@@ -2315,15 +2315,15 @@ describe('F078: Group mentions', () => {
         }),
       );
 
-      const { targetCats } = await router.resolveTargetsAndIntent('@all 大家好');
-      assert.ok(targetCats.includes('opus'));
-      assert.ok(targetCats.includes('gemini'));
-      assert.ok(!targetCats.includes('codex'), 'unavailable cat should be excluded from @all routing');
+      const { targetAgents } = await router.resolveTargetsAndIntent('@all 大家好');
+      assert.ok(targetAgents.includes('opus'));
+      assert.ok(targetAgents.includes('gemini'));
+      assert.ok(!targetAgents.includes('codex'), 'unavailable agent should be excluded from @all routing');
     });
   });
 
-  test('@全体 routes to all registered cats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@全体 routes to all registered agents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2335,35 +2335,35 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@全体 大家好');
-    assert.ok(targetCats.length >= 3);
-    assert.ok(targetCats.includes('opus'));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体 大家好');
+    assert.ok(targetAgents.length >= 3);
+    assert.ok(targetAgents.includes('opus'));
   });
 
-  test('@全体布偶猫 routes to all ragdoll variants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@全体Lead Architect routes to all lead-architect variants', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    // Register sonnet as a second ragdoll variant
-    const { catRegistry, createCatId } = await import('@cat-cafe/shared');
-    if (!catRegistry.has('sonnet')) {
-      catRegistry.register('sonnet', {
-        id: createCatId('sonnet'),
+    // Register sonnet as a second lead-architect variant
+    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!agentRegistry.has('sonnet')) {
+      agentRegistry.register('sonnet', {
+        id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        breedId: 'ragdoll',
+        roleId: 'lead-architect',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
     }
 
     // Need AgentRegistry with sonnet too
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
     const agentRegistry = new AgentRegistry();
     agentRegistry.register('opus', createMockAgentService('opus'));
     agentRegistry.register('sonnet', createMockAgentService('sonnet'));
@@ -2376,18 +2376,18 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@全体布偶猫 你们好');
-    assert.ok(targetCats.includes('opus'), 'should include opus (ragdoll)');
-    assert.ok(targetCats.includes('sonnet'), 'should include sonnet (ragdoll)');
-    assert.ok(!targetCats.includes('codex'), 'should NOT include codex (maine-coon)');
-    assert.ok(!targetCats.includes('gemini'), 'should NOT include gemini (siamese)');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect 你们好');
+    assert.ok(targetAgents.includes('opus'), 'should include opus (lead-architect)');
+    assert.ok(targetAgents.includes('sonnet'), 'should include sonnet (lead-architect)');
+    assert.ok(!targetAgents.includes('codex'), 'should NOT include codex (code-reviewer)');
+    assert.ok(!targetAgents.includes('gemini'), 'should NOT include gemini (frontend-designer)');
   });
 
-  test('@all-ragdoll routes to ragdoll variants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@all-lead-architect routes to lead-architect variants', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // sonnet already registered from previous test
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
     const agentRegistry = new AgentRegistry();
     agentRegistry.register('opus', createMockAgentService('opus'));
     agentRegistry.register('sonnet', createMockAgentService('sonnet'));
@@ -2399,14 +2399,14 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@all-ragdoll hello');
-    assert.ok(targetCats.includes('opus'));
-    assert.ok(targetCats.includes('sonnet'));
-    assert.ok(!targetCats.includes('codex'));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-lead-architect hello');
+    assert.ok(targetAgents.includes('opus'));
+    assert.ok(targetAgents.includes('sonnet'));
+    assert.ok(!targetAgents.includes('codex'));
   });
 
   test('@thread routes to current thread participants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
     const router = new AgentRouter(
@@ -2420,12 +2420,12 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@thread 大家看看', 't1');
-    assert.deepStrictEqual(new Set(targetCats), new Set(['opus', 'codex']));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@thread 大家看看', 't1');
+    assert.deepStrictEqual(new Set(targetAgents), new Set(['opus', 'codex']));
   });
 
   test('@本帖 routes to thread participants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'gemini'] });
     const router = new AgentRouter(
@@ -2439,12 +2439,12 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@本帖 看看', 't1');
-    assert.deepStrictEqual(new Set(targetCats), new Set(['opus', 'gemini']));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@本帖 看看', 't1');
+    assert.deepStrictEqual(new Set(targetAgents), new Set(['opus', 'gemini']));
   });
 
   test('@全体参与者 routes to thread participants', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['codex', 'gemini'] });
     const router = new AgentRouter(
@@ -2458,12 +2458,12 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@全体参与者 看看', 't1');
-    assert.deepStrictEqual(new Set(targetCats), new Set(['codex', 'gemini']));
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体参与者 看看', 't1');
+    assert.deepStrictEqual(new Set(targetAgents), new Set(['codex', 'gemini']));
   });
 
-  test('@thread with no participants falls back to default cat', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@thread with no participants falls back to default agent', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({});
     const router = new AgentRouter(
@@ -2477,15 +2477,15 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@thread hello', 't1');
-    assert.deepStrictEqual(targetCats, ['opus'], 'no participants → fallback to default');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@thread hello', 't1');
+    assert.deepStrictEqual(targetAgents, ['opus'], 'no participants → fallback to default');
   });
 
-  test('group mentions only include cats with registered services', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('group mentions only include agents with registered services', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Only register opus and codex services (not gemini)
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
     const agentRegistry = new AgentRegistry();
     agentRegistry.register('opus', createMockAgentService('opus'));
     agentRegistry.register('codex', createMockAgentService('codex'));
@@ -2496,15 +2496,15 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@all 大家好');
-    assert.ok(targetCats.includes('opus'));
-    assert.ok(targetCats.includes('codex'));
-    assert.ok(!targetCats.includes('gemini'), 'gemini has no service, should be excluded');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all 大家好');
+    assert.ok(targetAgents.includes('opus'));
+    assert.ok(targetAgents.includes('codex'));
+    assert.ok(!targetAgents.includes('gemini'), 'gemini has no service, should be excluded');
   });
 
   // P1 fix: negative cases — substring collisions must NOT trigger group mentions
   test('@allison does NOT trigger @all (token boundary)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2516,14 +2516,14 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@allison hi');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@allison hi');
     // @allison is not a known mention — should fall back to default, NOT trigger @all
-    assert.ok(!targetCats.includes('codex'), '@allison should not broadcast to all cats');
-    assert.ok(!targetCats.includes('gemini'), '@allison should not broadcast to all cats');
+    assert.ok(!targetAgents.includes('codex'), '@allison should not broadcast to all agents');
+    assert.ok(!targetAgents.includes('gemini'), '@allison should not broadcast to all agents');
   });
 
   test('@threadsafe does NOT trigger @thread (token boundary)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
     const router = new AgentRouter(
@@ -2537,33 +2537,33 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@threadsafe hi', 't1');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@threadsafe hi', 't1');
     // Should NOT route to thread participants — @threadsafe is not @thread
-    assert.equal(targetCats.length, 1, '@threadsafe should not trigger group mention');
+    assert.equal(targetAgents.length, 1, '@threadsafe should not trigger group mention');
   });
 
-  test('@all-ragdollish does NOT trigger @all-ragdoll (token boundary)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@all-lead-architectish does NOT trigger @all-lead-architect (token boundary)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const { catRegistry, createCatId } = await import('@cat-cafe/shared');
-    if (!catRegistry.has('sonnet')) {
-      catRegistry.register('sonnet', {
-        id: createCatId('sonnet'),
+    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!agentRegistry.has('sonnet')) {
+      agentRegistry.register('sonnet', {
+        id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        breedId: 'ragdoll',
+        roleId: 'lead-architect',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
     }
 
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
     const agentRegistry = new AgentRegistry();
     agentRegistry.register('opus', createMockAgentService('opus'));
     agentRegistry.register('sonnet', createMockAgentService('sonnet'));
@@ -2575,13 +2575,13 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@all-ragdollish hi');
-    // Should NOT trigger @all-ragdoll breed group
-    assert.ok(!targetCats.includes('sonnet'), '@all-ragdollish should not match @all-ragdoll');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-lead-architectish hi');
+    // Should NOT trigger @all-lead-architect role group
+    assert.ok(!targetAgents.includes('sonnet'), '@all-lead-architectish should not match @all-lead-architect');
   });
 
-  test('@全体布偶猫咪 does NOT trigger @全体布偶猫 (token boundary)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@全体Lead Architect咪 does NOT trigger @全体Lead Architect (token boundary)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2593,13 +2593,13 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@全体布偶猫咪 hi');
-    // 咪 is not a boundary char — should NOT match @全体布偶猫
-    assert.equal(targetCats.length, 1, '@全体布偶猫咪 should not trigger breed group');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect咪 hi');
+    // 咪 is not a boundary char — should NOT match @全体Lead Architect
+    assert.equal(targetAgents.length, 1, '@全体Lead Architect咪 should not trigger role group');
   });
 
   test('@thread + explicit @gemini unions both (group mention does not short-circuit)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Thread t1 has opus + codex as participants; gemini is NOT a participant
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
@@ -2614,16 +2614,16 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@thread @gemini 大家看看', 't1');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@thread @gemini 大家看看', 't1');
     // Should include thread participants (opus, codex) AND the explicit @gemini
-    assert.ok(targetCats.includes('opus'), 'thread participant opus should be included');
-    assert.ok(targetCats.includes('codex'), 'thread participant codex should be included');
-    assert.ok(targetCats.includes('gemini'), 'explicitly mentioned @gemini should be included');
-    assert.equal(targetCats.length, 3, 'should have exactly 3 unique cats');
+    assert.ok(targetAgents.includes('opus'), 'thread participant opus should be included');
+    assert.ok(targetAgents.includes('codex'), 'thread participant codex should be included');
+    assert.ok(targetAgents.includes('gemini'), 'explicitly mentioned @gemini should be included');
+    assert.equal(targetAgents.length, 3, 'should have exactly 3 unique agents');
   });
 
   test('@gemini @thread respects message order (explicit mention before group)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Thread t1 has opus + codex as participants; gemini is NOT a participant
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
@@ -2639,16 +2639,16 @@ describe('F078: Group mentions', () => {
     );
 
     // "@gemini" at position 0, "@thread" at position 9 — gemini should come FIRST
-    const { targetCats } = await router.resolveTargetsAndIntent('@gemini @thread 大家看看', 't1');
-    assert.equal(targetCats.length, 3, 'should have exactly 3 unique cats');
-    assert.equal(targetCats[0], 'gemini', 'gemini appears first in message → first in routing order');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@gemini @thread 大家看看', 't1');
+    assert.equal(targetAgents.length, 3, 'should have exactly 3 unique agents');
+    assert.equal(targetAgents[0], 'gemini', 'gemini appears first in message → first in routing order');
     // thread participants follow after gemini
-    assert.ok(targetCats.includes('opus'), 'thread participant opus should be included');
-    assert.ok(targetCats.includes('codex'), 'thread participant codex should be included');
+    assert.ok(targetAgents.includes('opus'), 'thread participant opus should be included');
+    assert.ok(targetAgents.includes('codex'), 'thread participant codex should be included');
   });
 
   test('@thread @gemini respects message order (group mention before explicit)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] });
     const router = new AgentRouter(
@@ -2663,15 +2663,15 @@ describe('F078: Group mentions', () => {
     );
 
     // "@thread" at position 0, "@gemini" at position 9 — thread participants first, then gemini
-    const { targetCats } = await router.resolveTargetsAndIntent('@thread @gemini 大家看看', 't1');
-    assert.equal(targetCats.length, 3);
+    const { targetAgents } = await router.resolveTargetsAndIntent('@thread @gemini 大家看看', 't1');
+    assert.equal(targetAgents.length, 3);
     // gemini (explicit, not in thread) should be LAST since @thread comes first
-    assert.equal(targetCats[targetCats.length - 1], 'gemini', 'gemini after group → last in routing order');
-    assert.ok(targetCats.indexOf('opus') < targetCats.indexOf('gemini'), 'thread participant opus before gemini');
+    assert.equal(targetAgents[targetAgents.length - 1], 'gemini', 'gemini after group → last in routing order');
+    assert.ok(targetAgents.indexOf('opus') < targetAgents.indexOf('gemini'), 'thread participant opus before gemini');
   });
 
   test('@all + explicit @codex deduplicates (no duplicate entries)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
       await migrateRouterOpts({
@@ -2683,23 +2683,23 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@all @codex 大家好');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all @codex 大家好');
     // @all already includes codex — explicit @codex should NOT create a duplicate
-    assert.ok(targetCats.includes('opus'));
-    assert.ok(targetCats.includes('codex'));
-    assert.ok(targetCats.includes('gemini'));
-    const codexCount = targetCats.filter((c) => c === 'codex').length;
+    assert.ok(targetAgents.includes('opus'));
+    assert.ok(targetAgents.includes('codex'));
+    assert.ok(targetAgents.includes('gemini'));
+    const codexCount = targetAgents.filter((c) => c === 'codex').length;
     assert.equal(codexCount, 1, '@codex should appear exactly once (dedup)');
   });
 });
 
 // ────────────────────────────────────────────────────────────────
-// #58: preferredCats should act as candidate scope, not dispatch list
+// #58: preferredAgents should act as candidate scope, not dispatch list
 // ────────────────────────────────────────────────────────────────
 
-describe('#58: preferredCats candidate scope (not dispatch list)', () => {
-  test('multi preferredCats + last replier in preferred set → routes to last replier only', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
+  test('multi preferredAgents + last replier in preferred set → routes to last replier only', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       { t1: ['opus', 'codex', 'gemini'] },
@@ -2722,12 +2722,12 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
-    assert.deepStrictEqual(targetCats, ['codex'], 'should route to last replier, not all preferred cats');
+    const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
+    assert.deepStrictEqual(targetAgents, ['codex'], 'should route to last replier, not all preferred agents');
   });
 
   test('last replier NOT in preferred set → still routes to last replier (user mental model)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       { t1: ['opus', 'codex', 'gemini'] },
@@ -2749,16 +2749,16 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
+    const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
     assert.deepStrictEqual(
-      targetCats,
+      targetAgents,
       ['codex'],
       'should route to last replier even when outside preferred set — user expects continuity',
     );
   });
 
-  test('@mention overrides preferredCats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('@mention overrides preferredAgents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore(
       { t1: ['opus', 'codex'] },
@@ -2779,12 +2779,12 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@codex review this', 't1');
-    assert.deepStrictEqual(targetCats, ['codex'], '@mention should override preferredCats');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@codex review this', 't1');
+    assert.deepStrictEqual(targetAgents, ['codex'], '@mention should override preferredAgents');
   });
 
-  test('no preferredCats preserves existing last-replier behavior', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('no preferredAgents preserves existing last-replier behavior', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex', 'gemini'] });
     threadStore.updateParticipantActivity('t1', 'codex');
@@ -2802,28 +2802,28 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('hello', 't1');
-    assert.deepStrictEqual(targetCats, ['gemini'], 'without preferredCats, last replier should still work');
+    const { targetAgents } = await router.resolveTargetsAndIntent('hello', 't1');
+    assert.deepStrictEqual(targetAgents, ['gemini'], 'without preferredAgents, last replier should still work');
   });
 
-  test('@全体布偶猫 still triggers parallel dispatch even with preferredCats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+  test('@全体Lead Architect still triggers parallel dispatch even with preferredAgents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
 
-    // Register sonnet as a second ragdoll variant (needed for breed group mention)
-    const { catRegistry, createCatId } = await import('@cat-cafe/shared');
-    if (!catRegistry.has('sonnet')) {
-      catRegistry.register('sonnet', {
-        id: createCatId('sonnet'),
+    // Register sonnet as a second lead-architect variant (needed for role group mention)
+    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!agentRegistry.has('sonnet')) {
+      agentRegistry.register('sonnet', {
+        id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        breedId: 'ragdoll',
+        roleId: 'lead-architect',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
@@ -2850,14 +2850,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       threadStore,
     });
 
-    const { targetCats } = await router.resolveTargetsAndIntent('@全体布偶猫 discuss this', 't1');
-    // @全体布偶猫 is a breed group mention — should override preferredCats and route to all ragdolls
-    assert.ok(targetCats.length > 1, '@全体布偶猫 should still trigger multi-cat dispatch');
-    assert.ok(targetCats.includes('opus'), 'should include opus');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect discuss this', 't1');
+    // @全体Lead Architect is a role group mention — should override preferredAgents and route to all lead-architects
+    assert.ok(targetAgents.length > 1, '@全体Lead Architect should still trigger multi-agent dispatch');
+    assert.ok(targetAgents.includes('opus'), 'should include opus');
   });
 
-  test('explicit #ideate with multi preferredCats dispatches all preferred cats', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('explicit #ideate with multi preferredAgents dispatches all preferred agents', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] }, {}, {}, { t1: ['opus', 'codex'] });
     threadStore.updateParticipantActivity('t1', 'opus');
@@ -2874,14 +2874,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats, intent } = await router.resolveTargetsAndIntent('#ideate discuss this together', 't1');
-    assert.deepStrictEqual(targetCats.sort(), ['codex', 'opus'], '#ideate should dispatch all preferred cats');
+    const { targetAgents, intent } = await router.resolveTargetsAndIntent('#ideate discuss this together', 't1');
+    assert.deepStrictEqual(targetAgents.sort(), ['codex', 'opus'], '#ideate should dispatch all preferred agents');
     assert.equal(intent.intent, 'ideate', 'intent should be ideate');
     assert.equal(intent.explicit, true, 'ideate should be explicit');
   });
 
-  test('no #ideate with multi preferredCats still routes to single cat', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('no #ideate with multi preferredAgents still routes to single agent', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const threadStore = createMockThreadStore({ t1: ['opus', 'codex'] }, {}, {}, { t1: ['opus', 'codex'] });
     threadStore.updateParticipantActivity('t1', 'opus');
@@ -2898,14 +2898,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    const { targetCats } = await router.resolveTargetsAndIntent('just a normal message', 't1');
-    assert.equal(targetCats.length, 1, 'without #ideate, should still route to single cat');
+    const { targetAgents } = await router.resolveTargetsAndIntent('just a normal message', 't1');
+    assert.equal(targetAgents.length, 1, 'without #ideate, should still route to single agent');
   });
 
   test('refreshFromRegistry updates routable service set after runtime catalog changes', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
-    const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
-    const { catRegistry } = await import('@cat-cafe/shared');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
+    const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
+    const { agentRegistry } = await import('@agent-studio/shared');
 
     const threadStore = createMockThreadStore();
     const agentRegistry = new AgentRegistry();
@@ -2917,43 +2917,43 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       threadStore,
     });
 
-    // Before refresh: codex is in catRegistry (mention parsing) but NOT in agentRegistry
+    // Before refresh: codex is in agentRegistry (mention parsing) but NOT in agentRegistry
     // Mention resolution finds codex, but route() will fail to dispatch it
     const before = await router.resolveTargetsAndIntent('@codex review this', 't1');
-    assert.deepEqual(before.targetCats, ['codex'], 'codex mention should be parsed from catRegistry');
+    assert.deepEqual(before.targetAgents, ['codex'], 'codex mention should be parsed from agentRegistry');
 
-    const codexConfig = catRegistry.tryGet('codex')?.config;
+    const codexConfig = agentRegistry.tryGet('codex')?.config;
     assert.ok(codexConfig, 'codex config should exist');
     agentRegistry.register('codex', createMockAgentService('codex'));
     router.refreshFromRegistry(agentRegistry);
 
-    // After refresh: codex is both in catRegistry AND agentRegistry — fully routable
+    // After refresh: codex is both in agentRegistry AND agentRegistry — fully routable
     const after = await router.resolveTargetsAndIntent('@codex review this', 't1');
-    assert.deepEqual(after.targetCats, ['codex'], 'codex should be routable after refresh');
+    assert.deepEqual(after.targetAgents, ['codex'], 'codex should be routable after refresh');
   });
 
   // F194 Phase Z5 AC-Z16: 无 @ fallback 优先用上一条 user message 的 mentions，
-  // 不让 thread 里其他猫的发言（如 vision guard）抢路由 fallback。
-  // co-creator alpha catch 2026-05-10 04:51："明明 at 的最后一只猫是 47 or 55 但是召唤出来的却是 46"
-  // user message 严格定义：userId !== null && catId === null（cat-to-cat handoff/vision guard 不计）
+  // 不让 thread 里其他智能体的发言（如 vision guard）抢路由 fallback。
+  // co-creator alpha catch 2026-05-10 04:51："明明 at 的最后一个智能体是 47 or 55 但是召唤出来的却是 46"
+  // user message 严格定义：userId !== null && agentId === null（agent-to-agent handoff/vision guard 不计）
   test('AC-Z16: no-mention msg falls back to PREVIOUS user message mentions, not thread activity', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 5000; // recent — within Z5 1h time window
     // user msg1 @ codex + opus
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex @opus think about this',
       mentions: ['codex', 'opus'],
       timestamp: baseTs,
       threadId: 't_z16',
     });
-    // gemini (vision guard cat) replied — would normally win lastMessageAt
+    // gemini (vision guard agent) replied — would normally win lastMessageAt
     messageStore.append({
       userId: null,
-      catId: 'gemini',
+      agentId: 'gemini',
       content: '愿景守护对照表 done',
       mentions: [],
       timestamp: baseTs + 100,
@@ -2980,34 +2980,34 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
 
     // user msg2 (current message under resolution) has no @
     const result = await router.resolveTargetsAndIntent('继续刚才的讨论', 't_z16');
-    // GREEN after Z6: fallback picks one deterministic cat from prev user mentions [codex, opus].
-    // RED before Z5: gemini wins via lastMessageAt → wrong cat.
+    // GREEN after Z6: fallback picks one deterministic agent from prev user mentions [codex, opus].
+    // RED before Z5: gemini wins via lastMessageAt → wrong agent.
     // RED in Z5: both codex+opus are invoked → over-broad parallel fallback.
-    assert.deepEqual(result.targetCats, ['codex']);
+    assert.deepEqual(result.targetAgents, ['codex']);
     assert.ok(
-      !result.targetCats.includes('gemini'),
-      `gemini was vision guard cat, NOT user-mentioned — must not win fallback. got ${JSON.stringify(result.targetCats)}`,
+      !result.targetAgents.includes('gemini'),
+      `gemini was vision guard agent, NOT user-mentioned — must not win fallback. got ${JSON.stringify(result.targetAgents)}`,
     );
   });
 
-  test('AC-Z16: cat-to-cat handoff messages (catId-bearing) are NOT counted as user messages', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('AC-Z16: agent-to-agent handoff messages (agentId-bearing) are NOT counted as user messages', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 5000; // recent — within Z5 1h time window
     // user msg @ opus
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@opus do this',
       mentions: ['opus'],
       timestamp: baseTs,
       threadId: 't_z16b',
     });
-    // opus replied with @codex (A2A handoff) — has both userId AND catId, NOT a user message
+    // opus replied with @codex (A2A handoff) — has both userId AND agentId, NOT a user message
     messageStore.append({
       userId: null,
-      catId: 'opus',
+      agentId: 'opus',
       content: '@codex 你来 review',
       mentions: ['codex'],
       timestamp: baseTs + 100,
@@ -3029,23 +3029,23 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
       }),
     );
 
-    // user msg2 no @ — fallback should use prev USER msg's mentions [opus], NOT cat-to-cat A2A's mentions [codex]
+    // user msg2 no @ — fallback should use prev USER msg's mentions [opus], NOT agent-to-agent A2A's mentions [codex]
     const result = await router.resolveTargetsAndIntent('谢谢', 't_z16b');
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['opus'],
-      'fallback uses last user msg mentions [opus], ignores cat A2A mentions',
+      'fallback uses last user msg mentions [opus], ignores agent A2A mentions',
     );
   });
 
   test('AC-Z16 R2: async messageStore (Redis-style) — getByThread returns Promise, must be awaited (砚砚 R1 P1#1)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Async messageStore mock — mirror RedisMessageStore.getByThread Promise return
     const userMsg = {
       id: 'msg-async-1',
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 来 review',
       mentions: ['codex'],
       timestamp: Date.now() - 5000, // recent — within Z5 1h time window
@@ -3084,14 +3084,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // RED before R2 fix: Array.isArray(Promise) === false → fallback returns null → legacy
     //   participantsWithActivity wins → gemini selected (wrong)
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
       'async messageStore.getByThread must be awaited; codex (last user mention) wins, not gemini (last activity)',
     );
   });
 
-  test('AC-Z16 R3: user @ + 6 cat/vision-guard messages between + no-@ → still finds user mention (砚砚 R2 P1)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('AC-Z16 R3: user @ + 6 agent/vision-guard messages between + no-@ → still finds user mention (砚砚 R2 P1)', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 10000; // recent enough to pass 1h window
@@ -3099,18 +3099,18 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // user msg @ codex
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs,
       threadId: 't_z16_window',
     });
-    // 6 cat/vision-guard messages between (would挤出 5-thread-message window if window 取 thread msgs)
+    // 6 agent/vision-guard messages between (would挤出 5-thread-message window if window 取 thread msgs)
     for (let i = 0; i < 6; i += 1) {
       messageStore.append({
         userId: null,
-        catId: i % 2 === 0 ? 'gemini' : 'opus',
-        content: `cat msg ${i} (vision guard / handoff)`,
+        agentId: i % 2 === 0 ? 'gemini' : 'opus',
+        content: `agent msg ${i} (vision guard / handoff)`,
         mentions: [],
         timestamp: baseTs + (i + 1) * 100,
         threadId: 't_z16_window',
@@ -3138,17 +3138,17 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     const result = await router.resolveTargetsAndIntent('继续刚才的', 't_z16_window');
     // GREEN after R3 fix: window fetches 50 thread messages, counts up to 5 user messages,
     //   finds first user msg with mentions → codex
-    // RED before R3 fix: window=5 thread messages = 6 cat messages full, no user msg seen →
+    // RED before R3 fix: window=5 thread messages = 6 agent messages full, no user msg seen →
     //   fallback null → legacy participantsWithActivity → gemini selected (wrong)
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
-      'window should count user messages not thread messages; cat dispatches between user @ and current msg should not push out user mention',
+      'window should count user messages not thread messages; agent dispatches between user @ and current msg should not push out user mention',
     );
   });
 
   test('AC-Z16 R3: time window 1h cutoff — old user mention not used as fallback', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const oldTs = Date.now() - 2 * 60 * 60 * 1000; // 2h ago — beyond window
@@ -3156,7 +3156,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 远古 user msg @ codex
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 老问题',
       mentions: ['codex'],
       timestamp: oldTs,
@@ -3179,11 +3179,11 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
 
     const result = await router.resolveTargetsAndIntent('hi', 't_z16_old');
     // 远古 mention (>1h ago) 不再用 → fallback to legacy participantsWithActivity → opus
-    assert.deepEqual(result.targetCats, ['opus'], 'old user mention beyond 1h window should not win fallback');
+    assert.deepEqual(result.targetAgents, ['opus'], 'old user mention beyond 1h window should not win fallback');
   });
 
   test('AC-Z16 R4: 51+ non-user messages between user @ and current → pagination still finds user mention (砚砚 R3 P1)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 30000; // recent enough to pass 1h window
@@ -3191,19 +3191,19 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // user msg @ codex (oldest in thread)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs,
       threadId: 't_z16_pagination',
     });
-    // 51 cat/vision-guard messages between — overflows any single-page lookback (50)
+    // 51 agent/vision-guard messages between — overflows any single-page lookback (50)
     // R3's "fetch 50" still missed user mention because user @ would be page-2 territory.
     for (let i = 0; i < 51; i += 1) {
       messageStore.append({
         userId: null,
-        catId: i % 2 === 0 ? 'gemini' : 'opus',
-        content: `cat msg ${i} (vision guard / handoff)`,
+        agentId: i % 2 === 0 ? 'gemini' : 'opus',
+        content: `agent msg ${i} (vision guard / handoff)`,
         mentions: [],
         timestamp: baseTs + (i + 1) * 10,
         threadId: 't_z16_pagination',
@@ -3234,14 +3234,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // RED before R4: 50-message single-page lookback never reaches the user msg →
     //   fallback null → legacy participantsWithActivity → gemini selected (wrong)
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
-      'pagination should keep walking past one page of cat messages until user mention or 5 user msgs / 1h cutoff',
+      'pagination should keep walking past one page of agent messages until user mention or 5 user msgs / 1h cutoff',
     );
   });
 
   test('AC-Z16 R5: system notices (userId="system") must NOT count as user messages (cloud Codex P1)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 30000;
@@ -3249,19 +3249,19 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 真正的 user msg @ codex (oldest)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs,
       threadId: 't_z16_sys',
     });
-    // 5 个 system 通知（route-serial.ts 持久化 system 注入用 userId='system', catId=null）
+    // 5 个 system 通知（route-serial.ts 持久化 system 注入用 userId='system', agentId=null）
     // 当前实现把它们也算 user message → 5 条 system 占满 user count limit → 找不到真正
     // 的 user @ codex → fallback 退化到 participantsWithActivity (gemini)
     for (let i = 0; i < 5; i += 1) {
       messageStore.append({
         userId: 'system',
-        catId: null,
+        agentId: null,
         content: `[SYS] 自动通知 #${i}`,
         mentions: [],
         timestamp: baseTs + (i + 1) * 100,
@@ -3291,28 +3291,28 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // GREEN after R5: system notices excluded from user count → reaches真正的 user msg @ codex
     // RED before R5: 5 system notices consume the count limit → fallback null → gemini wins (wrong)
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
-      'system notices (userId=system, catId=null) must not count as user messages — they should not consume the 5-msg lookback limit',
+      'system notices (userId=system, agentId=null) must not count as user messages — they should not consume the 5-msg lookback limit',
     );
   });
 
   test('AC-Z16 R11: page-level cutoff stops scan when oldestScore < 1h ago (砚砚 R10 P2)', async () => {
     // 砚砚 R10 P2: 1h cutoff 在 isUserMessage filter 之后判断，导致只扫 user msg 时才 trip。
-    // 高流量 thread (e.g. 300 cat msgs) 全部 > 1h ago + 0 user msg → 当前 R10 实现会扫完整
+    // 高流量 thread (e.g. 300 agent msgs) 全部 > 1h ago + 0 user msg → 当前 R10 实现会扫完整
     // 历史才退出 (no more history)，浪费 page query。
     // 修法: 每页反序扫完没命中 user mention 后，检查 page[0].effectiveScore < cutoffTimestamp，
     // 直接 return null（下一页 effective score 只会更老，不会有可用 user mention）。
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now();
 
-    // 300 条 cat msgs 全部 > 1h ago (no user msg at all)
+    // 300 条 agent msgs 全部 > 1h ago (no user msg at all)
     for (let i = 0; i < 300; i += 1) {
       messageStore.append({
         userId: null,
-        catId: i % 2 === 0 ? 'gemini' : 'opus',
+        agentId: i % 2 === 0 ? 'gemini' : 'opus',
         content: `vision-guard ancient ${i}`,
         mentions: [],
         timestamp: baseTs - 2 * 60 * 60 * 1000 - i * 1000, // 全部 > 2h ago
@@ -3364,7 +3364,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 高流量 thread (vision-guard / handoff spam > 250 条) + 1h 内 user msg < 5
     //   → page cap trip → return null → fallback 退化回 participantsWithActivity。
     // Spec stop conditions only: 5 user msgs / 1h cutoff / no more history。无固定 page cap。
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now();
@@ -3372,17 +3372,17 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // msg 1 (oldest): user @ codex within 1h (recent enough)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs - 30 * 60 * 1000, // 30 min ago, within 1h cutoff
       threadId: 't_z16_unbounded',
     });
-    // 300 cat / vision-guard messages between (would trip Z5_MAX_PAGES * Z5_PAGE_SIZE = 250 cap)
+    // 300 agent / vision-guard messages between (would trip Z5_MAX_PAGES * Z5_PAGE_SIZE = 250 cap)
     for (let i = 0; i < 300; i += 1) {
       messageStore.append({
         userId: null,
-        catId: i % 2 === 0 ? 'gemini' : 'opus',
+        agentId: i % 2 === 0 ? 'gemini' : 'opus',
         content: `vision-guard / handoff msg ${i}`,
         mentions: [],
         timestamp: baseTs - 25 * 60 * 1000 + i * 1000, // staggered ts in 25min..0s ago
@@ -3410,7 +3410,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // GREEN after R10: pagination keeps walking past 250+ non-user msgs until找到 user @ codex (within 1h)
     // RED before R10: Z5_MAX_PAGES=5 caps at 250 → user @ codex on page 7 → null → gemini wins
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
       'pagination must not impose fixed thread-msg cap — only spec stop conditions (5 user msgs / 1h cutoff / no more history) apply',
     );
@@ -3423,7 +3423,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 一条 re-delivered 老消息（timestamp << deliveredAt），cursor 跳到老 send-time，
     // 整个 deliveredAt 排序的中间区间被跳过，真正的 user mention 在那段里就漏。
     // 修法: cursor + cutoff 都用 effectiveOrderTime = deliveredAt ?? timestamp。
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now();
@@ -3431,7 +3431,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // msg 1: 真正的 recent user @ codex (oldest by score in this scenario)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs - 90 * 1000, // score = now-90s (oldest)
@@ -3441,20 +3441,20 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 关键: timestamp << deliveredAt 让 cursor=oldest.timestamp 跳到老 send-time。
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: '[Re-delivered] queued 2h ago, just delivered',
       mentions: [],
       timestamp: baseTs - 2 * 60 * 60 * 1000, // OLD send-time (2h ago)
       deliveredAt: baseTs - 60 * 1000, // score = now-60s
       threadId: 't_z16_xpage',
     });
-    // msg 3-51: 49 条 cat msgs，score 都比 msg 2 新 (now-50s..now-1s)。
+    // msg 3-51: 49 条 agent msgs，score 都比 msg 2 新 (now-50s..now-1s)。
     // 让 page 1 (top 50 by score) = [msg2, msg3, ..., msg51]，page[0] = msg2 (re-delivered)。
     for (let i = 0; i < 49; i += 1) {
       messageStore.append({
         userId: null,
-        catId: i % 2 === 0 ? 'gemini' : 'opus',
-        content: `cat msg ${i}`,
+        agentId: i % 2 === 0 ? 'gemini' : 'opus',
+        content: `agent msg ${i}`,
         mentions: [],
         timestamp: baseTs - 50 * 1000 + i * 1000, // ts in now-50s..now-2s
         threadId: 't_z16_xpage',
@@ -3484,7 +3484,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     //   page 2 query returns msgs with score < 2h ago → 空 (msg 1 score=now-1min > 2h ago)
     //   → 找不到 user mention → fallback null → gemini wins
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
       'pagination cursor must use effectiveOrderTime (deliveredAt ?? timestamp) — Redis markDelivered re-score breaks send-time-based cursor',
     );
@@ -3493,11 +3493,11 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
   test('AC-Z16 R8: 1h cutoff only applies to USER messages (cloud Codex round-4 P1 — Redis markDelivered re-score)', async () => {
     // Cloud Codex round-4 P1: Redis `markDelivered` 把 thread sorted set 的 score 改成
     // deliveredAt，但 msg.timestamp 仍是原 send-time。一条原本 send-time 在 2h 前但
-    // 刚刚被 markDelivered 的 system/cat 消息会出现在 recent page 里。当前实现把 cutoff
+    // 刚刚被 markDelivered 的 system/agent 消息会出现在 recent page 里。当前实现把 cutoff
     // 应用在 EVERY message → 反序扫遇到这条老 ts 的非 user 消息直接 return null →
     // 跳过同页里真正 recent 的 user mention → fallback 退化回 participantsWithActivity。
     // 修法：cutoff 只应用在 user message 上（非 user msg 用 continue 跳过即可）。
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now();
@@ -3505,7 +3505,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // msg 1 (id 0001): 真正的 recent user @ codex
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs - 30000, // recent (30s ago)
@@ -3515,7 +3515,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 在 mock 里通过 id 顺序模拟「较新的 list 位置」（real Redis 用 score）。
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: '[Re-delivered] 老消息但刚被推给 user',
       mentions: [],
       timestamp: baseTs - 2 * 60 * 60 * 1000, // OLD timestamp (2h ago)
@@ -3543,14 +3543,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     //   continue → 接着扫到 user @codex (recent) → 返回 ['codex']
     // RED before R8: 反序扫先遇 system 老 ts → cutoff trip → return null → fallback gemini
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
       '1h cutoff must only apply to user messages — non-user old-ts msgs (Redis markDelivered re-score) must not trip return null',
     );
   });
 
   test('AC-Z16 R6: scheduler notices (userId="scheduler") must NOT count as user messages (cloud Codex round-2 P1)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     const baseTs = Date.now() - 30000;
@@ -3558,7 +3558,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // 真正的 user msg @ codex (oldest)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex 这个怎么处理',
       mentions: ['codex'],
       timestamp: baseTs,
@@ -3569,7 +3569,7 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     for (let i = 0; i < 5; i += 1) {
       messageStore.append({
         userId: 'scheduler',
-        catId: null,
+        agentId: null,
         content: `[Scheduler] 任务触发 #${i}`,
         mentions: [],
         timestamp: baseTs + (i + 1) * 100,
@@ -3599,14 +3599,14 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
     // GREEN after R6: scheduler notices excluded (SYSTEM_USER_IDS predicate) → reaches user @ codex
     // RED before R6: scheduler 5 条 consume count → fallback null → gemini wins (wrong)
     assert.deepEqual(
-      result.targetCats,
+      result.targetAgents,
       ['codex'],
       'scheduler notices must not count as user messages — use SYSTEM_USER_IDS predicate not just userId === system',
     );
   });
 
   test('AC-Z16: when no recent user mentions exist, falls back to participantsWithActivity (legacy behavior)', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const messageStore = createMockMessageStore();
     // No user messages with mentions in store (empty thread / first user message)
@@ -3629,36 +3629,36 @@ describe('#58: preferredCats candidate scope (not dispatch list)', () => {
 
     const result = await router.resolveTargetsAndIntent('first message', 't_z16c');
     // No prev user mentions → falls back to legacy participantsWithActivity → codex (most recent)
-    assert.deepEqual(result.targetCats, ['codex'], 'no prev user mentions → falls back to legacy');
+    assert.deepEqual(result.targetAgents, ['codex'], 'no prev user mentions → falls back to legacy');
   });
 });
 
 // ---------------------------------------------------------------------------
 // F229: Concierge thread routing bypass
 // ---------------------------------------------------------------------------
-// Concierge threads must ALWAYS route to the configured duty cat (preferredCats),
-// even when a previous cat already has conversation history in the thread.
+// Concierge threads must ALWAYS route to the configured duty agent (preferredAgents),
+// even when a previous agent already has conversation history in the thread.
 // The F078 healthyReplier rule ("last-replier takes absolute priority") must be
-// bypassed for threadKind='concierge' threads so that duty-cat config changes
+// bypassed for threadKind='concierge' threads so that duty-agent config changes
 // take effect immediately.
-describe('F229: Concierge thread routing (duty-cat always takes priority)', () => {
-  test('concierge thread routes to preferredCats duty cat even when old cat has activity', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+describe('F229: Concierge thread routing (duty-agent always takes priority)', () => {
+  test('concierge thread routes to preferredAgents duty agent even when old agent has activity', async () => {
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const mockClaudeService = createMockAgentService('opus'); // duty cat (new)
+    const mockClaudeService = createMockAgentService('opus'); // duty agent (new)
     const mockCodexService = createMockAgentService('codex');
-    const mockGeminiService = createMockAgentService('gemini'); // old cat (has activity)
+    const mockGeminiService = createMockAgentService('gemini'); // old agent (has activity)
 
-    // Thread: threadKind='concierge', preferredCats=['opus'] (new duty cat)
-    // 'gemini' already has messageCount > 0 (was the previous duty cat)
+    // Thread: threadKind='concierge', preferredAgents=['opus'] (new duty agent)
+    // 'gemini' already has messageCount > 0 (was the previous duty agent)
     const threadStore = createMockThreadStore(
       { t_concierge: ['gemini'] }, // initialParticipants: gemini already in thread
       {}, // threadProjectPaths
       {}, // threadRoutingPolicies
-      { t_concierge: ['opus'] }, // threadPreferredCats: opus is new duty cat
+      { t_concierge: ['opus'] }, // threadPreferredAgents: opus is new duty agent
       { t_concierge: 'concierge' }, // threadKinds: this is a concierge thread
     );
-    // Simulate gemini having replied before duty-cat change
+    // Simulate gemini having replied before duty-agent change
     threadStore.updateParticipantActivity('t_concierge', 'gemini');
 
     const router = new AgentRouter(
@@ -3674,26 +3674,26 @@ describe('F229: Concierge thread routing (duty-cat always takes priority)', () =
 
     const result = await router.resolveTargetsAndIntent('hello', 't_concierge');
 
-    // F229: concierge thread MUST route to duty cat (opus / preferredCats),
+    // F229: concierge thread MUST route to duty agent (opus / preferredAgents),
     // NOT to gemini (healthyReplier) — F078 healthyReplier bypass.
-    assert.deepEqual(result.targetCats, ['opus'], 'concierge duty cat overrides last-replier');
+    assert.deepEqual(result.targetAgents, ['opus'], 'concierge duty agent overrides last-replier');
     assert.equal(mockClaudeService.invoke.mock.callCount(), 0, 'opus not invoked by resolveTargetsAndIntent');
     assert.equal(mockGeminiService.invoke.mock.callCount(), 0, 'gemini not invoked');
   });
 
   test('normal thread (no threadKind) still applies F078 healthyReplier rule', async () => {
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
     const mockCodexService = createMockAgentService('codex');
     const mockGeminiService = createMockAgentService('gemini');
 
-    // Normal thread (no threadKind): preferredCats=['opus'] but gemini has activity
+    // Normal thread (no threadKind): preferredAgents=['opus'] but gemini has activity
     const threadStore = createMockThreadStore(
       { t_normal: ['gemini'] },
       {},
       {},
-      { t_normal: ['opus'] }, // preferredCats = opus
+      { t_normal: ['opus'] }, // preferredAgents = opus
       {}, // no threadKind
     );
     threadStore.updateParticipantActivity('t_normal', 'gemini');
@@ -3712,17 +3712,17 @@ describe('F229: Concierge thread routing (duty-cat always takes priority)', () =
     const result = await router.resolveTargetsAndIntent('hello', 't_normal');
 
     // F078: normal thread still uses healthyReplier (gemini has activity)
-    assert.deepEqual(result.targetCats, ['gemini'], 'normal thread: healthyReplier (gemini) takes priority');
+    assert.deepEqual(result.targetAgents, ['gemini'], 'normal thread: healthyReplier (gemini) takes priority');
   });
 
-  test('concierge thread: duty cat takes priority over findRecentUserMentionFallback (prior @mention)', async () => {
+  test('concierge thread: duty agent takes priority over findRecentUserMentionFallback (prior @mention)', async () => {
     // Scenario: user sent "@gemini hello" in a concierge thread, then sends a plain
     // follow-up "thanks" with no @mention. findRecentUserMentionFallback would return
     // ['gemini'] for the follow-up — but the F229 bypass must fire first so the duty
-    // cat (opus) handles the follow-up, not gemini.
-    const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    // agent (opus) handles the follow-up, not gemini.
+    const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const mockClaudeService = createMockAgentService('opus'); // duty cat
+    const mockClaudeService = createMockAgentService('opus'); // duty agent
     const mockCodexService = createMockAgentService('codex');
     const mockGeminiService = createMockAgentService('gemini'); // was previously @mentioned
 
@@ -3730,7 +3730,7 @@ describe('F229: Concierge thread routing (duty-cat always takes priority)', () =
       {},
       {},
       {},
-      { t_concierge_mention: ['opus'] }, // preferredCats: opus is duty cat
+      { t_concierge_mention: ['opus'] }, // preferredAgents: opus is duty agent
       { t_concierge_mention: 'concierge' }, // threadKind: concierge
     );
 
@@ -3755,9 +3755,9 @@ describe('F229: Concierge thread routing (duty-cat always takes priority)', () =
       }),
     );
 
-    // Follow-up with NO @mention — must route to duty cat (opus), not gemini
+    // Follow-up with NO @mention — must route to duty agent (opus), not gemini
     const result = await router.resolveTargetsAndIntent('thanks', 't_concierge_mention');
 
-    assert.deepEqual(result.targetCats, ['opus'], 'concierge duty cat wins over prior user @mention fallback');
+    assert.deepEqual(result.targetAgents, ['opus'], 'concierge duty agent wins over prior user @mention fallback');
   });
 });

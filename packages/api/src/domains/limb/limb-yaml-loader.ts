@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { LimbCapability } from '@cat-cafe/shared';
+import type { LimbCapability } from '@agent-studio/shared';
 import { parse as parseYaml } from 'yaml';
 
 interface LimbYamlDeclaration {

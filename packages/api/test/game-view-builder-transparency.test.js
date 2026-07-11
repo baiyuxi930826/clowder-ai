@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
 
 function makeRuntime(overrides = {}) {
   return {
@@ -17,10 +17,10 @@ function makeRuntime(overrides = {}) {
     currentPhase: 'night_wolf',
     round: 1,
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'villager', alive: true, properties: {} },
     ],
     definition: {
       gameType: 'werewolf',

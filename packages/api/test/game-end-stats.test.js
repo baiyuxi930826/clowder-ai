@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameStatsRecorder } from '../dist/domains/cats/services/game/GameStatsRecorder.js';
+import { GameStatsRecorder } from '../dist/domains/agents/services/game/GameStatsRecorder.js';
 
 /** Build a minimal finished runtime for stats testing */
 function buildFinishedRuntime(overrides = {}) {
@@ -24,13 +24,13 @@ function buildFinishedRuntime(overrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'sonnet', role: 'wolf', alive: false, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'sonnet', role: 'wolf', alive: false, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'witch', alive: true, properties: {} },
       { seatId: 'P5', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'gemini', role: 'villager', alive: false, properties: {} },
-      { seatId: 'P7', actorType: 'cat', actorId: 'spark', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'gemini', role: 'villager', alive: false, properties: {} },
+      { seatId: 'P7', actorType: 'agent', actorId: 'spark', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'day_vote',
     round: 3,
@@ -174,10 +174,10 @@ describe('GameStatsRecorder — detailed stats + MVP', () => {
     const runtime = buildFinishedRuntime({
       winner: 'wolf',
       seats: [
-        { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-        { seatId: 'P2', actorType: 'cat', actorId: 'sonnet', role: 'wolf', alive: true, properties: {} },
-        { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'seer', alive: false, properties: {} },
-        { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'villager', alive: false, properties: {} },
+        { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+        { seatId: 'P2', actorType: 'agent', actorId: 'sonnet', role: 'wolf', alive: true, properties: {} },
+        { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'seer', alive: false, properties: {} },
+        { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'villager', alive: false, properties: {} },
       ],
     });
     const stats = GameStatsRecorder.extractDetailedStats(runtime);

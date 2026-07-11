@@ -1,39 +1,39 @@
 /**
- * F33: Bind an external CLI session to a cat that has no active session in this thread yet.
+ * F33: Bind an external CLI session to a agent that has no active session in this thread yet.
  * Extracted from SessionChainPanel to keep file size under 350 lines.
  */
 
 // biome-ignore lint/correctness/noUnusedImports: React needed for JSX in vitest environment
 import React, { useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { apiFetch } from '@/utils/api-client';
 
 export interface BindNewSessionSectionProps {
   threadId: string;
-  activeCatIds: Set<string>;
+  activeAgentIds: Set<string>;
   onBound: () => void;
   disabled?: boolean;
 }
 
-export function BindNewSessionSection({ threadId, activeCatIds, onBound, disabled }: BindNewSessionSectionProps) {
-  const { cats } = useCatData();
+export function BindNewSessionSection({ threadId, activeAgentIds, onBound, disabled }: BindNewSessionSectionProps) {
+  const { agents } = useAgentData();
   const [expanded, setExpanded] = useState(false);
-  const [selectedCat, setSelectedCat] = useState('');
+  const [selectedAgent, setSelectedAgent] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
   const ime = useIMEGuard();
 
-  // Cats that don't yet have an active session in this thread
-  const availableCats = cats.filter((c) => !activeCatIds.has(c.id));
+  // Agents that don't yet have an active session in this thread
+  const availableAgents = agents.filter((c) => !activeAgentIds.has(c.id));
 
   const handleBind = async () => {
     if (disabled) return;
     const trimmed = sessionId.trim();
-    if (!trimmed || !selectedCat || status === 'saving') return;
+    if (!trimmed || !selectedAgent || status === 'saving') return;
     setStatus('saving');
     try {
-      const res = await apiFetch(`/api/threads/${threadId}/sessions/${selectedCat}/bind`, {
+      const res = await apiFetch(`/api/threads/${threadId}/sessions/${selectedAgent}/bind`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cliSessionId: trimmed }),
@@ -44,7 +44,7 @@ export function BindNewSessionSection({ threadId, activeCatIds, onBound, disable
       }
       setStatus('ok');
       setSessionId('');
-      setSelectedCat('');
+      setSelectedAgent('');
       setTimeout(() => {
         setExpanded(false);
         setStatus('idle');
@@ -61,7 +61,7 @@ export function BindNewSessionSection({ threadId, activeCatIds, onBound, disable
         type="button"
         onClick={() => setExpanded(true)}
         disabled={disabled}
-        className="text-micro text-cafe-muted hover:text-cafe-secondary transition-colors mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="text-micro text-studio-muted hover:text-studio-secondary transition-colors mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         + 绑定外部 Session
       </button>
@@ -71,28 +71,28 @@ export function BindNewSessionSection({ threadId, activeCatIds, onBound, disable
   return (
     <div className="mt-2 p-2 rounded-lg bg-[var(--console-shell-bg)]">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-micro font-medium text-cafe-secondary">绑定外部 Session</span>
+        <span className="text-micro font-medium text-studio-secondary">绑定外部 Session</span>
         <button
           type="button"
           onClick={() => {
             setExpanded(false);
             setStatus('idle');
           }}
-          className="text-micro text-cafe-muted hover:text-cafe-secondary"
+          className="text-micro text-studio-muted hover:text-studio-secondary"
         >
           ✕
         </button>
       </div>
       <div className="space-y-1.5">
         <select
-          value={selectedCat}
-          onChange={(e) => setSelectedCat(e.target.value)}
-          className="w-full text-xs px-2 py-1 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+          value={selectedAgent}
+          onChange={(e) => setSelectedAgent(e.target.value)}
+          className="w-full text-xs px-2 py-1 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-studio-accent"
         >
-          <option value="">选择猫猫...</option>
-          {availableCats.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {formatCatName(cat)}
+          <option value="">选择角色...</option>
+          {availableAgents.map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {formatAgentName(agent)}
             </option>
           ))}
         </select>
@@ -107,13 +107,13 @@ export function BindNewSessionSection({ threadId, activeCatIds, onBound, disable
           }}
           placeholder="CLI Session ID"
           maxLength={500}
-          className="w-full text-xs font-mono px-2 py-1 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+          className="w-full text-xs font-mono px-2 py-1 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-studio-accent"
         />
         <button
           type="button"
           onClick={() => void handleBind()}
-          disabled={status === 'saving' || !sessionId.trim() || !selectedCat || disabled}
-          className="w-full text-micro px-2 py-1 rounded bg-cafe-surface hover:bg-[var(--console-hover-bg)] disabled:opacity-40 transition-colors"
+          disabled={status === 'saving' || !sessionId.trim() || !selectedAgent || disabled}
+          className="w-full text-micro px-2 py-1 rounded bg-studio-surface hover:bg-[var(--console-hover-bg)] disabled:opacity-40 transition-colors"
         >
           {status === 'saving'
             ? '绑定中...'

@@ -25,7 +25,7 @@ describe('Collection catalog display (AC-D2)', () => {
   });
 
   it('catalog endpoint shows overview + health for populated collection', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'cat-disp-'));
+    const dir = mkdtempSync(join(tmpdir(), 'agent-disp-'));
     writeFileSync(join(dir, 'arch.md'), '---\ndoc_kind: decision\n---\n# Architecture\n\nWe decided on X.');
     writeFileSync(join(dir, 'story.md'), '# Story\n\nOnce upon a time.');
     writeFileSync(join(dir, 'plan.md'), '---\ndoc_kind: plan\n---\n# Plan\n\nPhase 1 does Y.');

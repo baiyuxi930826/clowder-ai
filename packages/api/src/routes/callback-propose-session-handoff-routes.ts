@@ -1,27 +1,27 @@
 /**
- * F225 cat-side session-handoff propose callback route (接线层②a).
+ * F225 agent-side session-handoff propose callback route (接线层②a).
  *
  * POST /api/callbacks/propose-session-handoff
- *   Cat-auth. 猫在干净断点提议封印当前 active session。创建 SessionHandoffProposal
+ *   Agent-auth. 智能体在干净断点提议封印当前 active session。创建 SessionHandoffProposal
  *   (status=pending) + append 确认卡到 source thread。**不 seal**——co-creator gate（approve）
- *   才进封印事务。A4 abuse guard（≤1 pending/active session + per-(cat,thread) cooldown）
+ *   才进封印事务。A4 abuse guard（≤1 pending/active session + per-(agent,thread) cooldown）
  *   在 proposeSessionHandoff 纯函数里；本 route 是薄 wire（解析五件套 + 卡片 + broadcast）。
  *
  * 配套 approve/reject（user-auth + commit-point 事务）在 session-handoff-approve route（②b）。
  */
 
-import type { CatId, SessionHandoffProposal } from '@cat-cafe/shared';
-import { generateProposalId } from '@cat-cafe/shared';
+import type { AgentId, SessionHandoffProposal } from '@agent-studio/shared';
+import { generateProposalId } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import {
   buildHandoffProposalCardBlock,
   proposeSessionHandoff,
-} from '../domains/cats/services/session/sessionHandoffPropose.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
-import type { ISessionHandoffProposalStore } from '../domains/cats/services/stores/ports/SessionHandoffProposalStore.js';
+} from '../domains/agents/services/session/sessionHandoffPropose.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
+import type { ISessionHandoffProposalStore } from '../domains/agents/services/stores/ports/SessionHandoffProposalStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 
@@ -158,7 +158,7 @@ async function persistAndBroadcastCard(
   store: ISessionHandoffProposalStore,
   messageStore: IMessageStore,
   socketManager: SocketManager,
-  record: { userId: string; catId: CatId; threadId: string },
+  record: { userId: string; agentId: AgentId; threadId: string },
   proposal: SessionHandoffProposal,
   onAppendFail: () => Promise<void>,
 ): Promise<{ messageId: string; warnings: string[] }> {
@@ -167,7 +167,7 @@ async function persistAndBroadcastCard(
   try {
     stored = await messageStore.append({
       userId: record.userId,
-      catId: record.catId,
+      agentId: record.agentId,
       content: '提议 session 接力（封印当前 → 续接 fresh 自己）',
       mentions: [],
       timestamp: Date.now(),
@@ -192,8 +192,8 @@ async function persistAndBroadcastCard(
     threadId: record.threadId,
     message: {
       id: stored.id,
-      type: 'cat',
-      catId: record.catId,
+      type: 'agent',
+      agentId: record.agentId,
       content: stored.content,
       timestamp: stored.timestamp,
       extra: stored.extra,
@@ -225,7 +225,7 @@ async function releaseDedupQuietly(
 async function createReservedProposal(
   store: ISessionHandoffProposalStore,
   sessionChainStore: Pick<ISessionChainStore, 'getActive'>,
-  record: { userId: string; catId: CatId; threadId: string },
+  record: { userId: string; agentId: AgentId; threadId: string },
   note: Omit<z.infer<typeof proposeHandoffSchema>, 'clientRequestId'>,
   clientRequestId: string | undefined,
   reservedProposalId: string | undefined,
@@ -234,7 +234,7 @@ async function createReservedProposal(
     const result = await proposeSessionHandoff(
       { handoffProposalStore: store, sessionChainStore },
       {
-        sourceCatId: record.catId,
+        sourceAgentId: record.agentId,
         sourceThreadId: record.threadId,
         userId: record.userId,
         note,
@@ -265,7 +265,7 @@ export function registerCallbackProposeSessionHandoffRoutes(
       return { error: 'Invalid request body', details: parsed.error.issues };
     }
 
-    // Stale callback guard: a newer invocation for the same thread+cat supersedes (avoid
+    // Stale callback guard: a newer invocation for the same thread+agent supersedes (avoid
     // a preempted CLI re-proposing). 200 + stale_ignored so the dying process doesn't retry-storm.
     if (!(await registry.isLatest(record.invocationId))) {
       return { status: 'stale_ignored' };
@@ -291,7 +291,7 @@ export function registerCallbackProposeSessionHandoffRoutes(
       reservedProposalId,
     );
     if (!result.ok) {
-      // A4 / no-active-session are gate outcomes, not errors — surface 200 + reason so the cat reacts.
+      // A4 / no-active-session are gate outcomes, not errors — surface 200 + reason so the agent reacts.
       return { status: 'rejected', reason: result.reason, message: GATE_REASON_MESSAGE[result.reason] };
     }
 

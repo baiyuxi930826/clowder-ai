@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { OpenCodeAgentService } from '../dist/domains/cats/services/agents/providers/OpenCodeAgentService.js';
-import { transformOpenCodeEvent } from '../dist/domains/cats/services/agents/providers/opencode-event-transform.js';
+import { OpenCodeAgentService } from '../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js';
+import { transformOpenCodeEvent } from '../dist/domains/agents/services/agents/providers/opencode-event-transform.js';
 import { ensureFakeCliOnPath } from './helpers/fake-cli-path.js';
 import { collect, createMockProcess, emitOpenCodeEvents } from './helpers/opencode-test-helpers.js';
 
@@ -57,7 +57,7 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -101,8 +101,8 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
     const dones = messages.filter((m) => m.type === 'done');
     assert.strictEqual(dones.length, 1, 'must have exactly 1 done');
 
-    // clowder#915: step_finish now emits agent_loop with metadata.usage so
-    // invoke-single-cat's F8 token block + F24 contextHealth path can compute
+    // agent-studio#915: step_finish now emits agent_loop with metadata.usage so
+    // invoke-single-agent's F8 token block + F24 contextHealth path can compute
     // fillRatio and trigger handoff before context fills.
     // Total: 1 session_init + 3 text + 3 tool_use + 3 step_finish (agent_loop) + 1 done = 11
     assert.strictEqual(messages.length, 11, `expected 11 messages total, got ${messages.length}`);
@@ -112,13 +112,13 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
 
   // ── Context management: elevated token counts surface as usage telemetry ──
 
-  test('OMOC context management: high token counts surface in step_finish telemetry (clowder#915)', () => {
+  test('OMOC context management: high token counts surface in step_finish telemetry (agent-studio#915)', () => {
     // OMOC adds ~12K system prompt tokens, so step_finish often shows 36K+ total.
-    // Pre-clowder#915 this was discarded; post-fix it must surface so handoff fires.
+    // Pre-agent-studio#915 this was discarded; post-fix it must surface so handoff fires.
     const highTokenFinish = makeStepFinish(5000, 36937);
     const result = transformOpenCodeEvent(highTokenFinish, 'opencode');
 
-    assert.ok(result, 'step_finish with token data must emit a message (clowder#915)');
+    assert.ok(result, 'step_finish with token data must emit a message (agent-studio#915)');
     assert.strictEqual(result.type, 'agent_loop');
     assert.ok(result.metadata?.usage);
     // makeStepFinish helper only sets tokens.total — assert on totalTokens (Gemini-style fallback path)
@@ -144,7 +144,7 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -181,7 +181,7 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -204,19 +204,19 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
     const messages = await promise;
 
     // Unknown events should be dropped (transformOpenCodeEvent returns null).
-    // clowder#915: step_finish now emits agent_loop with usage telemetry.
+    // agent-studio#915: step_finish now emits agent_loop with usage telemetry.
     // Expected: 1 session_init + 2 text + 2 step_finish (agent_loop) + 1 done = 6
     assert.strictEqual(messages.length, 6, `expected 6 messages, got ${messages.length}`);
     assert.strictEqual(messages.filter((m) => m.type === 'agent_loop').length, 2);
   });
 
-  // ── Ralph Loop continuation maintains consistent catId ──
+  // ── Ralph Loop continuation maintains consistent agentId ──
 
-  test('all messages across Ralph Loop cycles have consistent catId', async () => {
+  test('all messages across Ralph Loop cycles have consistent agentId', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -236,9 +236,9 @@ describe('Ralph Loop + Context Management (AC-11)', () => {
 
     for (const m of messages) {
       assert.strictEqual(
-        m.catId,
+        m.agentId,
         'opencode',
-        `all messages must have catId=opencode, got "${m.catId}" for type=${m.type}`,
+        `all messages must have agentId=opencode, got "${m.agentId}" for type=${m.type}`,
       );
     }
   });

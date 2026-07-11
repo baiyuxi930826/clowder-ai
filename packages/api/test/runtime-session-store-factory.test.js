@@ -4,10 +4,10 @@ import { describe, test } from 'node:test';
 describe('createRuntimeSessionStore', () => {
   test('returns in-memory store without Redis', async () => {
     const { createRuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStoreFactory.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStoreFactory.js'
     );
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
 
     assert.ok(createRuntimeSessionStore() instanceof RuntimeSessionStore);
@@ -15,10 +15,10 @@ describe('createRuntimeSessionStore', () => {
 
   test('returns Redis store when Redis client is provided', async () => {
     const { createRuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStoreFactory.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStoreFactory.js'
     );
     const { RedisRuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RedisRuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RedisRuntimeSessionStore.js'
     );
 
     const fakeRedis = { options: {} };

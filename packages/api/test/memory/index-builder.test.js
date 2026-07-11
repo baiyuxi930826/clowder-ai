@@ -524,8 +524,8 @@ describe('IndexBuilder with session digests (D6)', () => {
     // Create synthetic digest
     const sessionId = randomUUID();
     const threadId = 'thread_test123';
-    const catId = 'opus';
-    const digestDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sessionId);
+    const agentId = 'opus';
+    const digestDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sessionId);
     mkdirSync(digestDir, { recursive: true });
 
     writeFileSync(
@@ -534,7 +534,7 @@ describe('IndexBuilder with session digests (D6)', () => {
         v: 1,
         sessionId,
         threadId,
-        catId,
+        agentId,
         seq: 3,
         time: { createdAt: 1700000000000, sealedAt: 1700003600000 },
         invocations: [{ toolNames: ['Edit', 'Bash', 'Read'] }],
@@ -572,7 +572,7 @@ describe('IndexBuilder with session digests (D6)', () => {
     const { IndexBuilder } = await import('../../dist/domains/memory/IndexBuilder.js');
 
     const threadId = 'thread_collision_test';
-    const catId = 'opus';
+    const agentId = 'opus';
     // Two sessions with different UUIDs
     const sessionId1 = 'abcdef12-1111-4000-8000-000000000001';
     const sessionId2 = 'abcdef12-1112-4000-8000-000000000002';
@@ -581,7 +581,7 @@ describe('IndexBuilder with session digests (D6)', () => {
       [sessionId1, 1],
       [sessionId2, 2],
     ]) {
-      const digestDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sid);
+      const digestDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sid);
       mkdirSync(digestDir, { recursive: true });
       writeFileSync(
         join(digestDir, 'digest.extractive.json'),
@@ -589,7 +589,7 @@ describe('IndexBuilder with session digests (D6)', () => {
           v: 1,
           sessionId: sid,
           threadId,
-          catId,
+          agentId,
           seq,
           time: { createdAt: 1700000000000, sealedAt: 1700003600000 },
           invocations: [],
@@ -1016,21 +1016,21 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
       {
         id: 'msg_001',
         content: 'What happens with keyPrefix in eval?',
-        catId: undefined,
+        agentId: undefined,
         threadId: 'thread_pass1',
         timestamp: Date.now() - 2000,
       },
       {
         id: 'msg_002',
         content: 'ioredis keyPrefix does not apply inside eval scripts.',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_pass1',
         timestamp: Date.now() - 1000,
       },
       {
         id: 'msg_003',
         content: 'Good catch, lets document this as a lesson.',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_pass1',
         timestamp: Date.now(),
       },
@@ -1051,7 +1051,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
       .all('thread-thread_pass1');
     assert.equal(passages.length, 3, 'should have 3 passages');
     assert.equal(passages[0].passage_id, 'msg-msg_001');
-    assert.equal(passages[0].speaker, 'user'); // no catId → 'user'
+    assert.equal(passages[0].speaker, 'user'); // no agentId → 'user'
     assert.equal(passages[0].position, 0);
     assert.equal(passages[1].passage_id, 'msg-msg_002');
     assert.equal(passages[1].speaker, 'opus');
@@ -1075,7 +1075,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
       {
         id: 'msg_s1',
         content: 'The SystemPromptBuilder needs refactoring for modularity.',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_search1',
         timestamp: Date.now() - 1000,
       },
@@ -1138,7 +1138,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
             items: [{ url: '/uploads/topology.png', caption: 'Redis stream route lanes' }],
           },
         ],
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_visual1',
         timestamp: Date.now(),
       },
@@ -1181,7 +1181,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
     const baseMessage = {
       id: 'msg_visual_backfill',
       content: 'Existing diagram message',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread_visual_backfill',
       timestamp: Date.now(),
     };
@@ -1245,21 +1245,21 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
       {
         id: 'perm_001',
         content: 'First message that will expire from Redis',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_perm1',
         timestamp: Date.now() - 3000,
       },
       {
         id: 'perm_002',
         content: 'Second message still in Redis',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_perm1',
         timestamp: Date.now() - 2000,
       },
       {
         id: 'perm_003',
         content: 'Third message still in Redis',
-        catId: 'user',
+        agentId: 'user',
         threadId: 'thread_perm1',
         timestamp: Date.now() - 1000,
       },
@@ -1296,12 +1296,12 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
     const { IndexBuilder } = await import('../../dist/domains/memory/IndexBuilder.js');
 
     const threadId = 'thread_bf1';
-    const catId = 'opus';
+    const agentId = 'opus';
     const sessionId = 'sess_001';
 
     // Create JSONL transcript directory structure
     const transcriptDir = join(tmpDir, 'transcripts');
-    const sessDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sessionId);
+    const sessDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sessionId);
     mkdirSync(sessDir, { recursive: true });
 
     // Write events.jsonl with text events from two invocations
@@ -1310,7 +1310,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
         v: 1,
         t: Date.now() - 3000,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_001',
         eventNo: 0,
@@ -1320,7 +1320,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
         v: 1,
         t: Date.now() - 2900,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_001',
         eventNo: 1,
@@ -1330,7 +1330,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
         v: 1,
         t: Date.now() - 2000,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_002',
         eventNo: 2,
@@ -1340,7 +1340,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
         v: 1,
         t: Date.now() - 1000,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_002',
         eventNo: 3,
@@ -1375,7 +1375,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
     const { IndexBuilder } = await import('../../dist/domains/memory/IndexBuilder.js');
 
     const threadId = 'thread_rebuild_bf';
-    const catId = 'opus';
+    const agentId = 'opus';
     const sessionId = 'sess_rb1';
 
     const mockThreads = [
@@ -1393,7 +1393,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
 
     // Create JSONL transcript with text events
     const transcriptDir = join(tmpDir, 'transcripts');
-    const sessDir = join(transcriptDir, 'threads', threadId, catId, 'sessions', sessionId);
+    const sessDir = join(transcriptDir, 'threads', threadId, agentId, 'sessions', sessionId);
     mkdirSync(sessDir, { recursive: true });
 
     const events = [
@@ -1401,7 +1401,7 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
         v: 1,
         t: Date.now() - 2000,
         threadId,
-        catId,
+        agentId,
         sessionId,
         invocationId: 'inv_rb1',
         eventNo: 0,
@@ -1441,21 +1441,21 @@ describe('IndexBuilder passage indexing (E3/E4/E5)', () => {
       {
         id: 'time_001',
         content: 'Old message about architecture',
-        catId: 'opus',
+        agentId: 'opus',
         threadId,
         timestamp: new Date('2026-03-10T12:00:00Z').getTime(),
       },
       {
         id: 'time_002',
         content: 'Middle message about architecture',
-        catId: 'opus',
+        agentId: 'opus',
         threadId,
         timestamp: new Date('2026-03-18T12:00:00Z').getTime(),
       },
       {
         id: 'time_003',
         content: 'Recent message about architecture',
-        catId: 'opus',
+        agentId: 'opus',
         threadId,
         timestamp: new Date('2026-03-25T12:00:00Z').getTime(),
       },
@@ -1645,9 +1645,9 @@ How to configure Redis for production deployment.
   });
 });
 
-// ── F152 Phase A: CatCafeScanner ────────────────────────────────────
+// ── F152 Phase A: AgentStudioScanner ────────────────────────────────────
 
-describe('F152 Phase A: CatCafeScanner', () => {
+describe('F152 Phase A: AgentStudioScanner', () => {
   let tmpDir;
   let docsDir;
 
@@ -1677,8 +1677,8 @@ Some test content.
 `,
     );
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const results = scanner.discover(docsDir);
 
     const f099 = results.find((r) => r.item.anchor === 'F099');
@@ -1692,8 +1692,8 @@ Some test content.
   it('discover() handles files without frontmatter', async () => {
     writeFileSync(join(docsDir, 'VISION.md'), '# Vision\n\nOur vision statement.');
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const results = scanner.discover(docsDir);
 
     const vision = results.find((r) => r.item.anchor === 'doc:VISION');
@@ -1714,8 +1714,8 @@ Some test content.
 `,
     );
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const results = scanner.discover(docsDir);
 
     const svg = results.find((r) => r.item.anchor === 'doc:architecture/assets/memory-map');
@@ -1745,8 +1745,8 @@ More content here.
 `,
     );
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const results = scanner.discover(docsDir);
 
     const ll1 = results.find((r) => r.item.anchor === 'LL-001');
@@ -1773,8 +1773,8 @@ Content for single file parse.
 `,
     );
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const result = scanner.parseSingle(join(docsDir, 'features', 'F100-single.md'), docsDir);
 
     assert.ok(result, 'should parse single file');
@@ -1815,8 +1815,8 @@ Raw generated transcript dump.
 `,
     );
 
-    const { CatCafeScanner } = await import('../../dist/domains/memory/CatCafeScanner.js');
-    const scanner = new CatCafeScanner();
+    const { AgentStudioScanner } = await import('../../dist/domains/memory/AgentStudioScanner.js');
+    const scanner = new AgentStudioScanner();
     const results = scanner.discover(docsDir);
 
     assert.ok(
@@ -1833,10 +1833,10 @@ Raw generated transcript dump.
 // ── F152 Phase A: Auto-selection (AC-A3) ────────────────────────────
 
 describe('F152 Phase A: Auto-selection', () => {
-  it('auto-selects GenericRepoScanner for non-cat-cafe repos', async () => {
+  it('auto-selects GenericRepoScanner for non-agent-studio repos', async () => {
     const genericDir = join(tmpdir(), `f152-auto-${randomUUID().slice(0, 8)}`);
     mkdirSync(genericDir, { recursive: true });
-    writeFileSync(join(genericDir, 'README.md'), '# Generic Project\n\nA non-cat-cafe project.');
+    writeFileSync(join(genericDir, 'README.md'), '# Generic Project\n\nA non-agent-studio project.');
     writeFileSync(
       join(genericDir, 'package.json'),
       JSON.stringify({ name: 'generic', version: '1.0.0', description: 'test' }),
@@ -1861,8 +1861,8 @@ describe('F152 Phase A: Auto-selection', () => {
     rmSync(genericDir, { recursive: true, force: true });
   });
 
-  it('auto-selects CatCafeScanner when features/ dir exists', async () => {
-    const catDir = join(tmpdir(), `f152-cat-${randomUUID().slice(0, 8)}`);
+  it('auto-selects AgentStudioScanner when features/ dir exists', async () => {
+    const catDir = join(tmpdir(), `f152-agent-${randomUUID().slice(0, 8)}`);
     mkdirSync(join(catDir, 'features'), { recursive: true });
     writeFileSync(
       join(catDir, 'features', 'F001-test.md'),
@@ -1878,7 +1878,7 @@ describe('F152 Phase A: Auto-selection', () => {
 
     const result = await catBuilder.rebuild();
     const f001 = await catStore.getByAnchor('F001');
-    assert.ok(f001, 'CatCafeScanner should find F001');
+    assert.ok(f001, 'AgentStudioScanner should find F001');
     assert.equal(f001.kind, 'feature');
 
     catStore.close();

@@ -43,7 +43,7 @@ describe('isCommandInvocation', () => {
   });
 
   it('matches /evidence with query', () => {
-    expect(isCommandInvocation('/evidence per-cat budgets', '/evidence')).toBe(true);
+    expect(isCommandInvocation('/evidence per-agent budgets', '/evidence')).toBe(true);
   });
 
   it('matches /reflect with query', () => {

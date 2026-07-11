@@ -8,17 +8,17 @@ type StoreState = {
   isLoading: boolean;
   hasActiveInvocation: boolean;
   intentMode: null;
-  targetCats: [];
-  catStatuses: Record<string, never>;
-  catInvocations: Record<string, never>;
+  targetAgents: [];
+  agentStatuses: Record<string, never>;
+  agentInvocations: Record<string, never>;
   activeInvocations: Record<string, never>;
   addMessage: ReturnType<typeof vi.fn>;
   removeMessage: ReturnType<typeof vi.fn>;
   setLoading: ReturnType<typeof vi.fn>;
   setHasActiveInvocation: ReturnType<typeof vi.fn>;
   setIntentMode: ReturnType<typeof vi.fn>;
-  setTargetCats: ReturnType<typeof vi.fn>;
-  clearCatStatuses: ReturnType<typeof vi.fn>;
+  setTargetAgents: ReturnType<typeof vi.fn>;
+  clearAgentStatuses: ReturnType<typeof vi.fn>;
   setCurrentThread: ReturnType<typeof vi.fn>;
   updateThreadTitle: ReturnType<typeof vi.fn>;
   setCurrentGame: ReturnType<typeof vi.fn>;
@@ -76,17 +76,17 @@ const makeStoreState = (): StoreState => ({
   isLoading: false,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   activeInvocations: {},
   addMessage: vi.fn(),
   removeMessage: vi.fn(),
   setLoading: vi.fn(),
   setHasActiveInvocation: vi.fn(),
   setIntentMode: vi.fn(),
-  setTargetCats: vi.fn(),
-  clearCatStatuses: vi.fn(),
+  setTargetAgents: vi.fn(),
+  clearAgentStatuses: vi.fn(),
   setCurrentThread: vi.fn(),
   updateThreadTitle: vi.fn(),
   setCurrentGame: vi.fn(),
@@ -215,13 +215,13 @@ vi.mock('@/hooks/useAuthorization', () => ({
 
 vi.mock('@/hooks/useSplitPaneKeys', () => ({ useSplitPaneKeys: vi.fn() }));
 vi.mock('@/hooks/useChatSocketCallbacks', () => ({ useChatSocketCallbacks: () => ({}) }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
     hasFetched: true,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
     refresh: async () => [],
   }),
 }));
@@ -283,7 +283,7 @@ vi.mock('../BootcampListModal', () => ({ BootcampListModal: () => null }));
 vi.mock('@/components/HubListModal', () => ({ HubListModal: () => null }));
 vi.mock('@/components/ProjectSetupCard', () => ({ ProjectSetupCard: () => null }));
 vi.mock('@/components/game/GameOverlayConnector', () => ({ GameOverlayConnector: () => null }));
-vi.mock('@/components/icons/PawIcon', () => ({ PawIcon: () => null }));
+vi.mock('@/components/icons/StatusDotIcon', () => ({ StatusDotIcon: () => null }));
 vi.mock('@/components/icons/BootcampIcon', () => ({ BootcampIcon: () => null }));
 vi.mock('@/components/workspace/ResizeHandle', () => ({ ResizeHandle: () => null }));
 

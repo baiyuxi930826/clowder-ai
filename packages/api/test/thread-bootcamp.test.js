@@ -5,7 +5,7 @@ describe('F087: Thread bootcampState', () => {
   let store;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     store = new ThreadStore();
   });
 
@@ -37,13 +37,13 @@ describe('F087: Thread bootcampState', () => {
     store.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-1-intro',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: Date.now(),
     });
 
     const updated = store.get(thread.id);
     assert.strictEqual(updated.bootcampState.phase, 'phase-1-intro');
-    assert.strictEqual(updated.bootcampState.leadCat, 'opus');
+    assert.strictEqual(updated.bootcampState.leadAgent, 'opus');
   });
 
   it('updateBootcampState with null clears state', () => {
@@ -64,14 +64,14 @@ describe('F087: Thread bootcampState', () => {
     store.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-4-task-select',
-      leadCat: 'gemini',
+      leadAgent: 'gemini',
       selectedTaskId: 'Q1',
       startedAt: Date.now(),
     });
 
     const updated = store.get(thread.id);
     assert.strictEqual(updated.bootcampState.selectedTaskId, 'Q1');
-    assert.strictEqual(updated.bootcampState.leadCat, 'gemini');
+    assert.strictEqual(updated.bootcampState.leadAgent, 'gemini');
   });
 
   it('ignores update on non-existent thread', () => {

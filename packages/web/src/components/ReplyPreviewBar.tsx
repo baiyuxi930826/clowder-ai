@@ -1,12 +1,12 @@
 'use client';
 
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
 import { resolveSender } from '@/lib/resolve-sender';
 
 interface ReplyPreviewBarProps {
-  replyToMessage: { id: string; content: string; senderCatId: string | null };
-  cats: CatData[];
+  replyToMessage: { id: string; content: string; senderAgentId: string | null };
+  agents: AgentData[];
   onClear: () => void;
 }
 
@@ -15,12 +15,12 @@ interface ReplyPreviewBarProps {
  * Click scrolls to original message; ✕ dismisses the quote.
  * Styled to match ReplyPill in the chat timeline.
  */
-export function ReplyPreviewBar({ replyToMessage, cats, onClear }: ReplyPreviewBarProps) {
+export function ReplyPreviewBar({ replyToMessage, agents, onClear }: ReplyPreviewBarProps) {
   const coCreator = useCoCreatorConfig();
-  const { senderCatId, content, id: replyToId } = replyToMessage;
+  const { senderAgentId, content, id: replyToId } = replyToMessage;
 
-  const getCatById = (id: string) => cats.find((c) => c.id === id);
-  const sender = resolveSender(senderCatId, getCatById, coCreator);
+  const getAgentById = (id: string) => agents.find((c) => c.id === id);
+  const sender = resolveSender(senderAgentId, getAgentById, coCreator);
 
   const handleClick = () => {
     const target = document.querySelector(`[data-message-id="${CSS.escape(replyToId)}"]`);

@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it, mock } from 'node:test';
 
-const originalServicesConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
+const originalServicesConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
 const originalWhisperUrl = process.env.WHISPER_URL;
 
 afterEach(() => {
-  if (originalServicesConfig === undefined) delete process.env.CAT_CAFE_SERVICES_CONFIG;
-  else process.env.CAT_CAFE_SERVICES_CONFIG = originalServicesConfig;
+  if (originalServicesConfig === undefined) delete process.env.AGENT_STUDIO_SERVICES_CONFIG;
+  else process.env.AGENT_STUDIO_SERVICES_CONFIG = originalServicesConfig;
   if (originalWhisperUrl === undefined) delete process.env.WHISPER_URL;
   else process.env.WHISPER_URL = originalWhisperUrl;
 });
@@ -102,7 +102,7 @@ describe('WhisperSttProvider', () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'whisper-test-'));
     const audioPath = path.join(tempDir, 'test.wav');
     await writeFile(audioPath, Buffer.from('fake-audio'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = path.join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = path.join(configDir, 'services.json');
     delete process.env.WHISPER_URL;
     setServiceConfig('whisper-stt', { enabled: true, installed: true, port: 19981 });
 
@@ -136,7 +136,7 @@ describe('WhisperSttProvider', () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'whisper-test-'));
     const audioPath = path.join(tempDir, 'test.wav');
     await writeFile(audioPath, Buffer.from('fake-audio'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = path.join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = path.join(configDir, 'services.json');
     delete process.env.WHISPER_URL;
     setServiceConfig('whisper-stt', { enabled: false, installed: true, port: 19981 });
 

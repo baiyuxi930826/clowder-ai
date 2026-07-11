@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 describe('service config storage', () => {
-  it('uses CAT_CAFE_HOME/services.json as the default config path', () => {
-    const home = mkdtempSync(join(tmpdir(), 'cat-cafe-services-home-'));
+  it('uses AGENT_STUDIO_HOME/services.json as the default config path', () => {
+    const home = mkdtempSync(join(tmpdir(), 'agent-studio-services-home-'));
     try {
-      const env = { ...process.env, HOME: home, CAT_CAFE_HOME: join(home, '.cat-cafe') };
-      delete env.CAT_CAFE_SERVICES_CONFIG;
+      const env = { ...process.env, HOME: home, AGENT_STUDIO_HOME: join(home, '.agent-studio') };
+      delete env.AGENT_STUDIO_SERVICES_CONFIG;
       const moduleUrl = new URL('../dist/domains/services/service-config.js', import.meta.url).href;
       const result = spawnSync(
         process.execPath,
@@ -23,7 +23,7 @@ describe('service config storage', () => {
       );
 
       assert.equal(result.status, 0, result.stderr || result.stdout);
-      const configPath = join(env.CAT_CAFE_HOME, 'services.json');
+      const configPath = join(env.AGENT_STUDIO_HOME, 'services.json');
       assert.equal(existsSync(configPath), true);
       const data = JSON.parse(readFileSync(configPath, 'utf-8'));
       assert.equal(data['whisper-stt'].enabled, true);

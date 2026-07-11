@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,8 +14,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // enough to avoid failing before the spawned API process reaches listen().
 const API_STARTUP_TIMEOUT_MS = 45000;
 
-// F171: bootstrapCatCatalog now creates empty catalogs. To start the API server in tests,
-// we must provide a pre-seeded cat-catalog.json with breeds so getCatModel('opus') succeeds.
+// F171: bootstrapAgentCatalog now creates empty catalogs. To start the API server in tests,
+// we must provide a pre-seeded agent-catalog.json with roles so getAgentModel('opus') succeeds.
 const BUILTIN_ACCOUNT_IDS = {
   anthropic: 'claude',
   openai: 'codex',
@@ -28,9 +28,9 @@ const BUILTIN_ACCOUNT_IDS = {
 function buildSeededCatalog(templatePath) {
   const template = JSON.parse(readFileSync(templatePath, 'utf-8'));
   const version = template.version ?? 1;
-  const breeds = JSON.parse(JSON.stringify(template.breeds || []));
-  for (const breed of breeds) {
-    for (const variant of breed.variants || []) {
+  const roles = JSON.parse(JSON.stringify(template.roles || []));
+  for (const role of roles) {
+    for (const variant of role.variants || []) {
       if (!variant.accountRef && variant.clientId && BUILTIN_ACCOUNT_IDS[variant.clientId]) {
         variant.accountRef = BUILTIN_ACCOUNT_IDS[variant.clientId];
       }
@@ -44,8 +44,8 @@ function buildSeededCatalog(templatePath) {
     excludeUnavailable: true,
   };
   return version >= 2
-    ? { version, breeds, roster, reviewPolicy, ...(template.coCreator ? { coCreator: template.coCreator } : {}) }
-    : { version, breeds };
+    ? { version, roles, roster, reviewPolicy, ...(template.coCreator ? { coCreator: template.coCreator } : {}) }
+    : { version, roles };
 }
 
 function once(emitter, event) {
@@ -110,14 +110,14 @@ test('API binds to 127.0.0.1 by default', async (t) => {
 
   const apiDir = path.resolve(process.cwd());
   const tempRoot = mkdtempSync(path.join(tmpdir(), 'security-boundary-'));
-  // F171: provide a seeded catalog so the spawned API server can resolve cat models.
+  // F171: provide a seeded catalog so the spawned API server can resolve agent models.
   // The template lives 3 levels up from this test file (packages/api/test → repo root).
-  const repoTemplatePath = path.resolve(__dirname, '..', '..', '..', 'cat-template.json');
-  const templateForServer = path.join(tempRoot, 'cat-template.json');
+  const repoTemplatePath = path.resolve(__dirname, '..', '..', '..', 'agent-template.json');
+  const templateForServer = path.join(tempRoot, 'agent-template.json');
   writeFileSync(templateForServer, readFileSync(repoTemplatePath, 'utf-8'), 'utf-8');
-  mkdirSync(path.join(tempRoot, '.cat-cafe'), { recursive: true });
+  mkdirSync(path.join(tempRoot, '.agent-studio'), { recursive: true });
   writeFileSync(
-    path.join(tempRoot, '.cat-cafe', 'cat-catalog.json'),
+    path.join(tempRoot, '.agent-studio', 'agent-catalog.json'),
     `${JSON.stringify(buildSeededCatalog(repoTemplatePath), null, 2)}\n`,
     'utf-8',
   );
@@ -125,7 +125,7 @@ test('API binds to 127.0.0.1 by default', async (t) => {
   const childEnv = {
     ...process.env,
     CAT_TEMPLATE_PATH: templateForServer,
-    CAT_CAFE_GLOBAL_CONFIG_ROOT: tempRoot,
+    AGENT_STUDIO_GLOBAL_CONFIG_ROOT: tempRoot,
     API_SERVER_PORT: '0',
     MEMORY_STORE: '1',
     PREVIEW_GATEWAY_ENABLED: '0',
@@ -135,7 +135,7 @@ test('API binds to 127.0.0.1 by default', async (t) => {
   };
   delete childEnv.API_SERVER_HOST;
   delete childEnv.REDIS_URL;
-  delete childEnv.CAT_CAFE_REDIS_TEST_ISOLATED;
+  delete childEnv.AGENT_STUDIO_REDIS_TEST_ISOLATED;
 
   const child = spawn(process.execPath, ['dist/index.js'], {
     cwd: apiDir,

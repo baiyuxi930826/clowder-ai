@@ -26,16 +26,16 @@ function runGuard(tempDir, args, env = {}) {
   }
 
   // Strip SKIP_PRESSURE from parent env so tests exercise actual pressure checks
-  const { CAT_CAFE_GATE_GUARD_SKIP_PRESSURE: _, ...cleanEnv } = process.env;
+  const { AGENT_STUDIO_GATE_GUARD_SKIP_PRESSURE: _, ...cleanEnv } = process.env;
 
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
     env: {
       ...cleanEnv,
-      CAT_CAFE_GATE_GUARD_PS_FIXTURE: psFixture,
-      CAT_CAFE_GATE_GUARD_LSOF_FIXTURE: lsofFixture,
-      CAT_CAFE_GATE_GUARD_REDIS_CONFIG_FIXTURE: redisConfigFixture,
+      AGENT_STUDIO_GATE_GUARD_PS_FIXTURE: psFixture,
+      AGENT_STUDIO_GATE_GUARD_LSOF_FIXTURE: lsofFixture,
+      AGENT_STUDIO_GATE_GUARD_REDIS_CONFIG_FIXTURE: redisConfigFixture,
       ...env,
     },
   });
@@ -79,7 +79,7 @@ describe('pre-merge gate guard', () => {
     writeFileSync(path.join(tempDir, 'ps.txt'), '318 1 5000000 /System/Library/PrivateFrameworks/fseventsd\n');
     try {
       const result = runGuard(tempDir, ['acquire', '--lock-dir', lockDir, '--holder-pid', String(process.pid)], {
-        CAT_CAFE_FSEVENTSD_RSS_MAX_KB: '1000',
+        AGENT_STUDIO_FSEVENTSD_RSS_MAX_KB: '1000',
       });
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /fseventsd RSS/);
@@ -175,7 +175,7 @@ describe('pre-merge gate guard', () => {
     }
   });
 
-  it('does not shutdown non-owned orphan Redis (CONFIG paths are not Clowder AI test dirs)', () => {
+  it('does not shutdown non-owned orphan Redis (CONFIG paths are not Baiyuxi Agent Studio test dirs)', () => {
     const tempDir = mkdtempSync(path.join(os.tmpdir(), 'gate-guard-test-'));
     const lockDir = path.join(tempDir, 'pre-merge-check.lock');
     // Fake redis-cli that logs all calls — lets us assert shutdown was NOT called.
@@ -213,7 +213,7 @@ describe('pre-merge gate guard', () => {
     }
   });
 
-  it('does shutdown owned orphan Redis (CONFIG paths match Clowder AI test dirs)', () => {
+  it('does shutdown owned orphan Redis (CONFIG paths match Baiyuxi Agent Studio test dirs)', () => {
     const tempDir = mkdtempSync(path.join(os.tmpdir(), 'gate-guard-test-'));
     const lockDir = path.join(tempDir, 'pre-merge-check.lock');
     // Fake redis-cli that logs calls — lets us assert shutdown WAS called.
@@ -238,9 +238,9 @@ describe('pre-merge gate guard', () => {
         'dir',
         '',
         'pidfile',
-        '/tmp/claude-501/cat-cafe-rdb-first-start-XXXXXX/redis-data/redis-63552.pid',
+        '/tmp/claude-501/agent-studio-rdb-first-start-XXXXXX/redis-data/redis-63552.pid',
         'logfile',
-        '/tmp/claude-501/cat-cafe-rdb-first-start-XXXXXX/redis-data/redis-63552.log',
+        '/tmp/claude-501/agent-studio-rdb-first-start-XXXXXX/redis-data/redis-63552.log',
       ].join('\n'),
     );
     try {

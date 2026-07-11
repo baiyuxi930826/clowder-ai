@@ -18,8 +18,8 @@ function seedRegistryAndDirs() {
     `domainId: eval:task-outcome
 displayName: Task Outcome Eval
 systemThreadId: thread_eval_task_outcome
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus-47"
   model: claude-opus-4-7
 frequency: daily
@@ -31,7 +31,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F192
-  ownerCatId: opus
+  ownerAgentId: opus
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -46,7 +46,7 @@ function seedTerminalEpisode(taskOutcomeDbPath, verdict = null) {
   const baseMs = Date.now();
   const store = new TaskOutcomeEpisodeStore(taskOutcomeDbPath);
   const episode = store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId: 'thread-task',
     participants: ['gpt52'],
   });
@@ -56,7 +56,7 @@ function seedTerminalEpisode(taskOutcomeDbPath, verdict = null) {
       type: 'proposal_reject',
       proposalId: 'prop-1',
       proposalType: 'thread',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       threadId: 'thread-task',
       timestamp: new Date(baseMs + 1_000).toISOString(),
     },
@@ -82,7 +82,7 @@ function buildPacket(id) {
     dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'task outcome', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F192', targetOwnerCatId: 'opus', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F192', targetOwnerAgentId: 'opus', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-10T03:00:00.000Z', closureCondition: 'stable' },
     counterarguments: ['none'],
   };
@@ -100,7 +100,7 @@ function buildMockGitPublisher() {
       try {
         const stageResult = await opts.stage(iso);
         await stageResult.afterPublish?.();
-        return { commitSha: 'unreachable', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9006' };
+        return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9006' };
       } finally {
         rmSync(iso, { recursive: true, force: true });
       }
@@ -128,7 +128,7 @@ describe('task-outcome episode verdict writeback guards', () => {
       {
         packet: buildPacket('vhp-task-outcome-e2e-writeback-already-verdicted'),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -163,7 +163,7 @@ describe('task-outcome episode verdict writeback guards', () => {
           new TaskOutcomeEpisodeStore(taskOutcomeDbPath).updateVerdict(seeded.episodeId, 'success');
           await stageResult.afterPublish?.();
           exposedPr = true;
-          return { commitSha: 'unreachable', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9007' };
+          return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9007' };
         } finally {
           rmSync(iso, { recursive: true, force: true });
         }
@@ -179,7 +179,7 @@ describe('task-outcome episode verdict writeback guards', () => {
       {
         packet: buildPacket('vhp-task-outcome-e2e-writeback-stale-pr'),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',

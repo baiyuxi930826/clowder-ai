@@ -35,7 +35,7 @@ function makeSpanWithEvent({
   return {
     traceId,
     spanId,
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,
@@ -82,7 +82,7 @@ test('lookupByEvalSampleRef: event_not_found_in_span → status when span exists
   const span = {
     traceId: 't-1',
     spanId: 's-1',
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,
@@ -216,7 +216,7 @@ test('lookupByEvalSampleRef: thread_scope_missing when event lacks threadId attr
   const span = {
     traceId: 't-1',
     spanId: 's-1',
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,
@@ -326,7 +326,7 @@ function makeSpanWithCustomEvent({
   return {
     traceId,
     spanId,
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,
@@ -421,7 +421,7 @@ test('lookupByEvalSampleRef: C1 variant — eventName=c1.zombie_hold_fired finds
   const span = {
     traceId: 't-c1',
     spanId: 's-c1',
-    name: 'cat_cafe.a2a.c1.zombie_hold_sample',
+    name: 'agent_studio.a2a.c1.zombie_hold_sample',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,
@@ -463,7 +463,7 @@ test('lookupByEvalSampleRef: eventName mismatch (asking for C1 on a C2 span) →
   const span = {
     traceId: 't-1',
     spanId: 's-1',
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,

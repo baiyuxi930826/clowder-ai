@@ -17,7 +17,7 @@ async function getSchemas() {
     PackMaskSchema,
     PackWorkflowSchema,
     PackWorldDriverSchema,
-  } = await import('@cat-cafe/shared');
+  } = await import('@agent-studio/shared');
   return {
     PackManifestSchema,
     PackGuardrailsSchema,
@@ -32,7 +32,7 @@ describe('PackManifestSchema', () => {
   test('accepts valid manifest', async () => {
     const { PackManifestSchema } = await getSchemas();
     const result = PackManifestSchema.safeParse({
-      name: 'quant-cats',
+      name: 'quant-agents',
       version: '1.0.0',
       description: 'Quantitative finance collaboration pack',
       packType: 'domain',
@@ -40,7 +40,7 @@ describe('PackManifestSchema', () => {
       license: 'MIT',
     });
     assert.ok(result.success, `Expected success, got: ${JSON.stringify(result.error?.issues)}`);
-    assert.equal(result.data.name, 'quant-cats');
+    assert.equal(result.data.name, 'quant-agents');
     assert.equal(result.data.packType, 'domain');
   });
 
@@ -120,7 +120,7 @@ describe('PackGuardrailsSchema', () => {
       constraints: [
         {
           id: 'risk-disclosure',
-          scope: 'all-cats',
+          scope: 'all-agents',
           rule: 'All financial advice must include risk disclosure',
           severity: 'block',
         },
@@ -129,15 +129,15 @@ describe('PackGuardrailsSchema', () => {
     assert.ok(result.success, `Expected success, got: ${JSON.stringify(result.error?.issues)}`);
   });
 
-  test('accepts constraints scoped to specific breeds', async () => {
+  test('accepts constraints scoped to specific roles', async () => {
     const { PackGuardrailsSchema } = await getSchemas();
     const result = PackGuardrailsSchema.safeParse({
       constraints: [
         {
           id: 'analyst-only',
-          scope: 'specific-breeds',
-          breeds: ['ragdoll'],
-          rule: 'Only ragdoll cats handle analysis tasks',
+          scope: 'specific-roles',
+          roles: ['lead-architect'],
+          rule: 'Only lead-architect agents handle analysis tasks',
           severity: 'warn',
         },
       ],
@@ -151,7 +151,7 @@ describe('PackGuardrailsSchema', () => {
       constraints: [
         {
           id: 'long-rule',
-          scope: 'all-cats',
+          scope: 'all-agents',
           rule: 'x'.repeat(501),
           severity: 'block',
         },
@@ -166,7 +166,7 @@ describe('PackGuardrailsSchema', () => {
       constraints: [
         {
           id: 'test',
-          scope: 'all-cats',
+          scope: 'all-agents',
           rule: 'Test rule',
           severity: 'block',
           hidden: 'injection attempt',
@@ -180,7 +180,7 @@ describe('PackGuardrailsSchema', () => {
     const { PackGuardrailsSchema } = await getSchemas();
     const constraints = Array.from({ length: 51 }, (_, i) => ({
       id: `c-${i}`,
-      scope: 'all-cats',
+      scope: 'all-agents',
       rule: `Rule ${i}`,
       severity: 'block',
     }));
@@ -196,7 +196,7 @@ describe('PackDefaultsSchema', () => {
       behaviors: [
         {
           id: 'use-jargon',
-          scope: 'all-cats',
+          scope: 'all-agents',
           behavior: 'Use professional financial terminology by default',
           overridable: true,
         },
@@ -211,7 +211,7 @@ describe('PackDefaultsSchema', () => {
       behaviors: [
         {
           id: 'locked',
-          scope: 'all-cats',
+          scope: 'all-agents',
           behavior: 'This should not be lockable',
           overridable: false,
         },
@@ -226,7 +226,7 @@ describe('PackDefaultsSchema', () => {
       behaviors: [
         {
           id: 'long',
-          scope: 'all-cats',
+          scope: 'all-agents',
           behavior: 'x'.repeat(501),
           overridable: true,
         },

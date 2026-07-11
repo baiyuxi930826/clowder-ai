@@ -1,27 +1,27 @@
-import type { CatData } from '@/hooks/useCatData';
-import { UNKNOWN_CAT_COLOR } from '@/lib/color-defaults';
+import type { AgentData } from '@/hooks/useAgentData';
+import { UNKNOWN_AGENT_COLOR } from '@/lib/color-defaults';
 import type { DirectionInfo } from '@/lib/parse-direction';
 
 interface DirectionPillProps {
   direction: DirectionInfo;
-  getCatById: (id: string) => CatData | undefined;
+  getAgentById: (id: string) => AgentData | undefined;
 }
 
 /**
- * F098: Direction pill badge — shows "→ @猫名" in breed color.
+ * F098: Direction pill badge — shows "→ @角色名" in role color.
  * Placed in ChatMessage header row, after timestamp.
  */
-export function DirectionPill({ direction, getCatById }: DirectionPillProps) {
+export function DirectionPill({ direction, getAgentById }: DirectionPillProps) {
   const labels = direction.targets.map((target) => {
     if (direction.type === 'crossPost') return target;
-    const cat = getCatById(target);
-    return cat ? `@${cat.displayName}` : `@${target}`;
+    const agent = getAgentById(target);
+    return agent ? `@${agent.displayName}` : `@${target}`;
   });
   const text = `${direction.arrow} ${labels.join(' + ')}`;
 
-  // Breed color from first target cat (fallback to ragdoll purple)
-  const firstCat = direction.type !== 'crossPost' ? getCatById(direction.targets[0]) : undefined;
-  const color = firstCat?.color.primary ?? UNKNOWN_CAT_COLOR.primary;
+  // Role color from first target agent (fallback to lead-architect purple)
+  const firstAgent = direction.type !== 'crossPost' ? getAgentById(direction.targets[0]) : undefined;
+  const color = firstAgent?.color.primary ?? UNKNOWN_AGENT_COLOR.primary;
 
   return (
     <span

@@ -2,7 +2,7 @@
  * Port drift guard — ensures .env.example.opensource ports stay consistent
  * with sync-to-opensource.sh transforms.
  *
- * Root cause of clowder-ai#87 / #55 / #56: the .env.example.opensource had
+ * Root cause of baiyuxi-agent-studio#87 / #55 / #56: the .env.example.opensource had
  * API_SERVER_PORT and FRONTEND_PORT swapped relative to the code defaults
  * that sync-to-opensource.sh produces. This test prevents that from recurring.
  *
@@ -287,7 +287,7 @@ function readYamlTransformTargets(relPath) {
 }
 
 function sanitizeFixture(relPath, content) {
-  const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-sanitize-'));
+  const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-sanitize-'));
   const fixturePath = resolve(tempRoot, relPath);
   mkdirSync(dirname(fixturePath), { recursive: true });
   writeFileSync(fixturePath, content);
@@ -398,8 +398,8 @@ describe(
   },
 );
 
-// In the home repo (cat-cafe), code defaults are API=3002 / Frontend=3001.
-// In the open-source repo (clowder-ai), sync transforms them to Frontend=3003 / API=3004.
+// In the home repo (agent-studio), code defaults are API=3002 / Frontend=3001.
+// In the open-source repo (baiyuxi-agent-studio), sync transforms them to Frontend=3003 / API=3004.
 const expectedApiPort = isHomeRepo ? '3002' : '3004';
 const expectedFrontendPort = isHomeRepo ? '3001' : '3003';
 const repoLabel = isHomeRepo ? 'home' : 'open-source';
@@ -496,7 +496,7 @@ describe(`Code-side port defaults are internally consistent (${repoLabel}: API=$
 
   it('runtime-worktree.sh is the explicit global agent-key sidecar owner', () => {
     const content = readFileSync(resolve(ROOT, 'scripts/runtime-worktree.sh'), 'utf-8');
-    const ownerExports = content.match(/export CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1/g) ?? [];
+    const ownerExports = content.match(/export AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1/g) ?? [];
     assert.ok(
       ownerExports.length >= 2,
       'runtime-worktree.sh must mark both in-place and runtime-worktree starts as global sidecar owner',
@@ -507,7 +507,7 @@ describe(`Code-side port defaults are internally consistent (${repoLabel}: API=$
     const content = readFileSync(resolve(ROOT, 'scripts/alpha-worktree.sh'), 'utf-8');
     assert.doesNotMatch(
       content,
-      /export CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1/,
+      /export AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1/,
       'alpha uses isolated Redis 6398 and must not overwrite runtime global agent-key sidecars',
     );
   });
@@ -532,7 +532,7 @@ describe(`Code-side port defaults are internally consistent (${repoLabel}: API=$
 
   it(`AgentRouter.ts API port fallback is ${expectedApiPort}`, () => {
     const fallback = readTsFallback(
-      'packages/api/src/domains/cats/services/agents/routing/AgentRouter.ts',
+      'packages/api/src/domains/agents/services/agents/routing/AgentRouter.ts',
       /API_SERVER_PORT\s*\?\?\s*'(\d+)'/,
     );
     assert.equal(
@@ -800,7 +800,7 @@ excluded:
       for (const scriptPath of requiredScripts) {
         assert.ok(
           managedScripts.includes(scriptPath),
-          `sync-manifest should export ${scriptPath} instead of deleting it from clowder-ai`,
+          `sync-manifest should export ${scriptPath} instead of deleting it from baiyuxi-agent-studio`,
         );
       }
     });
@@ -1140,16 +1140,16 @@ excluded:
       assert.doesNotMatch(sanitized, /Redis production Redis (sacred)/);
       assert.doesNotMatch(sanitized, /\b6398\b|\b6399\b/);
       assert.match(sanitized, /\*\*Runtime data safety\*\*/);
-      assert.doesNotMatch(sanitized, /Clowder AI 的护城河是情感壁垒不是技术壁垒/);
+      assert.doesNotMatch(sanitized, /Baiyuxi Agent Studio 的护城河是情感壁垒不是技术壁垒/);
     });
 
     it('public docs and skill refs sanitize internal role, thread, and ops-cost markers', () => {
       const source = [
         'co-creator 原话',
-        '孟加拉猫 / 暹罗猫 / 缅因猫',
+        'Visual QA Agent / Frontend Designer / Code Reviewer',
         'thread_mq87iw5qmq93ygo6',
         'thread_eval_a2a',
-        'cat_cafe_get_thread_context(<sub_thread_id>)',
+        'agent_studio_get_thread_context(<sub_thread_id>)',
         '$30-50 and $23',
         'shell examples may mention $1 and $2',
         '21 轮云端 review',
@@ -1157,22 +1157,22 @@ excluded:
       ].join('\n');
       const sanitized = sanitizeFixture('docs/public-lessons.md', source);
 
-      assert.doesNotMatch(sanitized, /co-creator|孟加拉猫|暹罗猫|缅因猫/);
+      assert.doesNotMatch(sanitized, /co-creator|Visual QA Agent|Frontend Designer|Code Reviewer/);
       assert.doesNotMatch(sanitized, /\bthread_(?=[a-z0-9_]*[0-9])[a-z0-9_]{8,}\b/);
       assert.doesNotMatch(sanitized, /\$[1-9][0-9]+(?:-[1-9][0-9]+)?\b/);
       assert.doesNotMatch(sanitized, /云端 review|\bCVO\b/);
       assert.match(sanitized, /operator/);
-      assert.match(sanitized, /Bengal/);
+      assert.match(sanitized, /Andy/);
       assert.match(sanitized, /\[thread-id\]/);
       assert.match(sanitized, /operational cost/);
       assert.match(sanitized, /remote review/);
-      assert.match(sanitized, /cat_cafe_get_thread_context\(<sub_thread_id>\)/);
+      assert.match(sanitized, /agent_studio_get_thread_context\(<sub_thread_id>\)/);
       assert.match(sanitized, /\$1 and \$2/);
     });
 
     it('public skill shell scripts keep positional parameters while sanitizing prose docs', () => {
       const shell = sanitizeFixture(
-        'cat-cafe-skills/hyperfocus-brake/state.sh',
+        'agent-studio-skills/hyperfocus-brake/state.sh',
         'local field="$1"\nlocal value="$2"\nprintf "%s=%s\\n" "$field" "$value"',
       );
 
@@ -1192,7 +1192,7 @@ excluded:
 
     it('sync-manifest excludes internal raw L0 staging content from public skill refs', () => {
       const excluded = readYamlTopLevelList('sync-manifest.yaml', 'excluded');
-      const stagingContent = 'cat-cafe-skills/refs/l0-staging-content.md';
+      const stagingContent = 'agent-studio-skills/refs/l0-staging-content.md';
 
       assert.ok(existsSync(resolve(ROOT, stagingContent)), `${stagingContent} must still exist in the source repo`);
       assert.ok(
@@ -1201,7 +1201,7 @@ excluded:
       );
 
       const stagingContentSource = readFileSync(
-        resolve(ROOT, 'packages/api/src/domains/cats/services/context/StagingContent.ts'),
+        resolve(ROOT, 'packages/api/src/domains/agents/services/context/StagingContent.ts'),
         'utf-8',
       );
       assert.match(
@@ -1210,23 +1210,23 @@ excluded:
         'public export may omit raw L0 staging content, so API must tolerate ENOENT with an empty staging manifest',
       );
 
-      const invokeSingleCatTest = readFileSync(resolve(ROOT, 'packages/api/test/invoke-single-cat.test.js'), 'utf-8');
+      const invokeSingleAgentTest = readFileSync(resolve(ROOT, 'packages/api/test/invoke-single-agent.test.js'), 'utf-8');
       assert.match(
-        invokeSingleCatTest,
+        invokeSingleAgentTest,
         /hasSourceStagingContent/,
-        'invoke-single-cat ADR-038 tests must distinguish source repo staging from public export without raw L0 staging content',
+        'invoke-single-agent ADR-038 tests must distinguish source repo staging from public export without raw L0 staging content',
       );
       assert.match(
-        invokeSingleCatTest,
+        invokeSingleAgentTest,
         /assertStagingPromptContract/,
-        'invoke-single-cat ADR-038 prompt assertions must keep source strict while allowing public export to omit raw staging strings',
+        'invoke-single-agent ADR-038 prompt assertions must keep source strict while allowing public export to omit raw staging strings',
       );
     });
 
     it('public governance hash helper rebases drift guard to sanitized shared-rules headings', () => {
-      const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-public-governance-hash-'));
+      const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-public-governance-hash-'));
       try {
-        const sharedRulesPath = resolve(tempRoot, 'cat-cafe-skills/refs/shared-rules.md');
+        const sharedRulesPath = resolve(tempRoot, 'agent-studio-skills/refs/shared-rules.md');
         const testFilePath = resolve(tempRoot, 'packages/api/test/system-prompt-builder.test.js');
         const helperDir = resolve(tempRoot, 'helper path with spaces');
         const helperPath = resolve(helperDir, 'update-public-governance-hash.mjs');
@@ -1238,7 +1238,7 @@ excluded:
         const publicSharedRules = [
           '### P1. 面向终态，不绕路',
           '### W3. 用户是 operator，不是甲方路由器',
-          '### W8. 共享视图——人猫共创家园，产物天然该在共享工作空间里可见',
+          '### W8. 共享视图——人智能体共创家园，产物天然该在共享工作空间里可见',
           '',
         ].join('\n');
         writeFileSync(sharedRulesPath, publicSharedRules);
@@ -1274,7 +1274,7 @@ excluded:
       );
       assert.match(
         content,
-        /cat-cafe-skills\/refs\/shared-rules\.md[\s\S]*packages\/api\/test\/system-prompt-builder\.test\.js/,
+        /agent-studio-skills\/refs\/shared-rules\.md[\s\S]*packages\/api\/test\/system-prompt-builder\.test\.js/,
         'sync should derive the public PINNED_HASH from the exported shared-rules.md and patch the exported test',
       );
     });
@@ -1395,7 +1395,7 @@ excluded:
     });
 
     it('desktop installer bundles F180 hook truth source and offline sync helper', () => {
-      const inno = readFileSync(resolve(ROOT, 'desktop/installer/cat-cafe.iss'), 'utf-8');
+      const inno = readFileSync(resolve(ROOT, 'desktop/installer/agent-studio.iss'), 'utf-8');
       const desktopPackage = readFileSync(resolve(ROOT, 'desktop/package.json'), 'utf-8');
 
       assert.match(
@@ -1421,10 +1421,10 @@ excluded:
     });
 
     it('desktop installer runs F180 agent hook sync under the invoking user profile', () => {
-      const inno = readFileSync(resolve(ROOT, 'desktop/installer/cat-cafe.iss'), 'utf-8');
+      const inno = readFileSync(resolve(ROOT, 'desktop/installer/agent-studio.iss'), 'utf-8');
       const postInstall = readFileSync(resolve(ROOT, 'desktop/scripts/post-install-offline.ps1'), 'utf-8');
       const adminPostInstallEntry = inno.match(
-        /Filename: "powershell\.exe";\s*\\\s*Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\scripts\\post-install-offline\.ps1"" -AppDir ""\{app\}""";\s*\\\s*StatusMsg: "Configuring Clowder AI\.\.\.";\s*\\\s*Flags: runhidden waituntilterminated(?:;[^\n]*)?/,
+        /Filename: "powershell\.exe";\s*\\\s*Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""\{app\}\\scripts\\post-install-offline\.ps1"" -AppDir ""\{app\}""";\s*\\\s*StatusMsg: "Configuring Baiyuxi Agent Studio\.\.\.";\s*\\\s*Flags: runhidden waituntilterminated(?:;[^\n]*)?/,
       )?.[0];
 
       assert.match(
@@ -1498,8 +1498,8 @@ excluded:
       );
       assert.match(
         content,
-        /PUBLISH_HANDOFF_CMD="CLOWDER_AI_DIR=\$\(printf '%q' "\$TARGET_DIR"\) \$PUBLISH_HANDOFF_CMD"/,
-        'sync-to-opensource should preserve a custom CLOWDER_AI_DIR in the publish handoff',
+        /PUBLISH_HANDOFF_CMD="BAIYUXI_AGENT_STUDIO_DIR=\$\(printf '%q' "\$TARGET_DIR"\) \$PUBLISH_HANDOFF_CMD"/,
+        'sync-to-opensource should preserve a custom BAIYUXI_AGENT_STUDIO_DIR in the publish handoff',
       );
       assert.match(
         publishScript,
@@ -1513,13 +1513,13 @@ excluded:
       );
       assert.match(
         publishScript,
-        /ensure_tag_points_to "\$SOURCE_DIR" "cat-cafe" "\$SOURCE_SHA"/,
+        /ensure_tag_points_to "\$SOURCE_DIR" "agent-studio" "\$SOURCE_SHA"/,
         'post-merge lane should have a real source-tag publication command',
       );
       assert.match(
         publishScript,
-        /ensure_tag_points_to "\$TARGET_DIR" "clowder-ai" "\$TARGET_SHA"/,
-        'post-merge lane should advance the matching clowder-ai tag too',
+        /ensure_tag_points_to "\$TARGET_DIR" "baiyuxi-agent-studio" "\$TARGET_SHA"/,
+        'post-merge lane should advance the matching baiyuxi-agent-studio tag too',
       );
     });
 
@@ -1552,7 +1552,7 @@ excluded:
       );
       assert.match(
         content,
-        /git -C "\$SOURCE_DIR" tag -a "\$tag" "\$sha" -m "source snapshot for clowder-ai \$release_tag"/,
+        /git -C "\$SOURCE_DIR" tag -a "\$tag" "\$sha" -m "source snapshot for baiyuxi-agent-studio \$release_tag"/,
         'release-intended sync should create an annotated source snapshot tag',
       );
       assert.match(
@@ -1577,47 +1577,47 @@ excluded:
       assert.match(
         hotfix,
         /git -C "\$SOURCE_DIR" fetch --quiet --force --prune --prune-tags origin[\s\\]+"\+refs\/tags\/sync\/\*:refs\/tags\/sync\/\*"/,
-        'hotfix lane should refresh cat-cafe sync tags from origin before auto-selecting the baseline',
+        'hotfix lane should refresh agent-studio sync tags from origin before auto-selecting the baseline',
       );
       assert.match(
         hotfix,
         /git -C "\$TARGET_DIR" fetch --quiet origin main/,
-        'hotfix lane should refresh clowder-ai origin\\/main before auto-selecting the baseline',
+        'hotfix lane should refresh baiyuxi-agent-studio origin\\/main before auto-selecting the baseline',
       );
       assert.match(
         hotfix,
-        /TARGET_SYNC_TAG_REFS="refs\/cat-cafe-hotfix-sync-tags"/,
-        'hotfix lane should mirror clowder-ai sync tags into a dedicated local ref namespace',
+        /TARGET_SYNC_TAG_REFS="refs\/agent-studio-hotfix-sync-tags"/,
+        'hotfix lane should mirror baiyuxi-agent-studio sync tags into a dedicated local ref namespace',
       );
       assert.doesNotMatch(
         hotfix,
         /git -C "\$TARGET_DIR" fetch --quiet --force origin[\s\\]+"\+refs\/tags\/sync\/\*:refs\/tags\/sync\/\*"/,
-        'hotfix lane should not mirror sync tags into clowder-ai local tag refs during baseline selection',
+        'hotfix lane should not mirror sync tags into baiyuxi-agent-studio local tag refs during baseline selection',
       );
       assert.match(
         hotfix,
         /git -C "\$TARGET_DIR" fetch --quiet --force --prune origin[\s\\]+"\+refs\/tags\/sync\/\*:\$TARGET_SYNC_TAG_REFS\/sync\/\*"/,
-        'hotfix lane should force-refresh the mirrored clowder-ai sync tag namespace',
+        'hotfix lane should force-refresh the mirrored baiyuxi-agent-studio sync tag namespace',
       );
       assert.match(
         hotfix,
         /merge-base --is-ancestor[\s\\]+"\$TARGET_SYNC_TAG_REFS\/\$tag\^\{commit\}" refs\/remotes\/origin\/main/,
-        'hotfix lane should ignore mirrored target sync tags that are no longer reachable from clowder-ai origin/main',
+        'hotfix lane should ignore mirrored target sync tags that are no longer reachable from baiyuxi-agent-studio origin/main',
       );
       assert.match(
         hotfix,
         /show -s --format=%ct "\$TARGET_SYNC_TAG_REFS\/\$tag\^\{commit\}"/,
-        'hotfix lane should compare mirrored clowder-ai tag commit times when choosing the latest sync baseline',
+        'hotfix lane should compare mirrored baiyuxi-agent-studio tag commit times when choosing the latest sync baseline',
       );
       assert.match(
         hotfix,
         /rev-parse --verify "\$TARGET_SYNC_TAG_REFS\/\$SYNC_TAG\^\{commit\}"/,
-        'hotfix lane should require explicit --tag baselines to exist in the mirrored clowder-ai origin tag namespace',
+        'hotfix lane should require explicit --tag baselines to exist in the mirrored baiyuxi-agent-studio origin tag namespace',
       );
       assert.match(
         hotfix,
         /merge-base --is-ancestor[\s\\]+"\$TARGET_SYNC_TAG_REFS\/\$SYNC_TAG\^\{commit\}" refs\/remotes\/origin\/main/,
-        'hotfix lane should reject explicit --tag baselines that are no longer on clowder-ai origin/main',
+        'hotfix lane should reject explicit --tag baselines that are no longer on baiyuxi-agent-studio origin/main',
       );
       assert.doesNotMatch(
         hotfix,
@@ -1741,7 +1741,7 @@ describe(
       );
       assert.match(
         gate,
-        /PROJECT_ALLOWED_ROOTS_APPEND=true[\s\\]+PROJECT_ALLOWED_ROOTS="\$gate_target_real"[\s\\]+pnpm --filter @cat-cafe\/api run test:public/,
+        /PROJECT_ALLOWED_ROOTS_APPEND=true[\s\\]+PROJECT_ALLOWED_ROOTS="\$gate_target_real"[\s\\]+pnpm --filter @agent-studio\/api run test:public/,
         'test:public in the temp target should treat the validation checkout as an allowed project root',
       );
       assert.match(
@@ -1756,7 +1756,7 @@ describe(
 
       assert.match(
         gate,
-        /node scripts\/compile-system-prompt-l0\.mjs --cat codex >\/dev\/null/,
+        /node scripts\/compile-system-prompt-l0\.mjs --agent codex >\/dev\/null/,
         'target public gate should compile codex L0 so missing F203 script/template fails before real sync',
       );
     });
@@ -1792,12 +1792,12 @@ describe(
       const gate = readFunctionBody(readSyncScript(), 'run_target_public_gate');
       assert.match(
         gate,
-        /test_public_log=\$\(mktemp "\$\{TMPDIR:-\/tmp\}\/cat-cafe-testpublic\.XXXXXX"\)/,
+        /test_public_log=\$\(mktemp "\$\{TMPDIR:-\/tmp\}\/agent-studio-testpublic\.XXXXXX"\)/,
         'run_target_public_gate should capture test:public output in a dedicated temp log',
       );
       assert.match(
         gate,
-        /pnpm --filter @cat-cafe\/api run test:public >"\$test_public_log" 2>&1/,
+        /pnpm --filter @agent-studio\/api run test:public >"\$test_public_log" 2>&1/,
         'test:public should write its full output to a log file before summary tailing',
       );
       assert.match(
@@ -1807,7 +1807,7 @@ describe(
       );
       assert.doesNotMatch(
         gate,
-        /pnpm --filter @cat-cafe\/api run test:public 2>&1 \| tail -5/,
+        /pnpm --filter @agent-studio\/api run test:public 2>&1 \| tail -5/,
         'test:public should not pipe directly into tail, or failures become opaque',
       );
     });
@@ -1947,7 +1947,7 @@ describe(
       const gate = readFunctionBody(readSyncScript(), 'run_target_public_gate');
       assert.match(
         gate,
-        /run_public_acceptance_env WATCHPACK_POLLING=true PORT=\$accept_web_port\s+\\\s+pnpm --filter @cat-cafe\/web dev -p \$accept_web_port/,
+        /run_public_acceptance_env WATCHPACK_POLLING=true PORT=\$accept_web_port\s+\\\s+pnpm --filter @agent-studio\/web dev -p \$accept_web_port/,
         'startup acceptance should avoid native watchpack EMFILE failures on release machines with many worktrees',
       );
     });
@@ -1997,7 +1997,7 @@ describe(
   { skip: !isHomeRepo && 'sync infrastructure not present (open-source repo)' },
   () => {
     it('workspace-navigator uses typed MCP instead of raw API port guidance', () => {
-      const content = readFileSync(resolve(ROOT, 'cat-cafe-skills/workspace-navigator/SKILL.md'), 'utf-8');
+      const content = readFileSync(resolve(ROOT, 'agent-studio-skills/workspace-navigator/SKILL.md'), 'utf-8');
       assert.doesNotMatch(
         content,
         /API_SERVER_PORT=3004|API_SERVER_PORT:-3004/,
@@ -2006,7 +2006,7 @@ describe(
       assert.doesNotMatch(
         content,
         /API_PORT=/,
-        'workspace-navigator should not require cats to hand-manage first-party API ports',
+        'workspace-navigator should not require agents to hand-manage first-party API ports',
       );
       assert.doesNotMatch(
         content,
@@ -2015,7 +2015,7 @@ describe(
       );
       assert.match(
         content,
-        /cat_cafe_workspace_navigate\(\{/,
+        /agent_studio_workspace_navigate\(\{/,
         'workspace-navigator should teach the typed MCP main path',
       );
     });

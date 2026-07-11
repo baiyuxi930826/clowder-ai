@@ -1,12 +1,12 @@
-import type { BacklogDependencies, BacklogItem, CatId, MissionHubSelfClaimScope, ThreadPhase } from '@cat-cafe/shared';
-import { catIdSchema, catRegistry } from '@cat-cafe/shared';
+import type { BacklogDependencies, BacklogItem, AgentId, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
+import { agentIdSchema, agentRegistry } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { getMissionHubSelfClaimScope } from '../config/cat-config-loader.js';
-import type { IBacklogStore } from '../domains/cats/services/stores/ports/BacklogStore.js';
-import { BacklogTransitionError } from '../domains/cats/services/stores/ports/BacklogStore.js';
-import { generateSortableId, type IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { getMissionHubSelfClaimScope } from '../config/agent-config-loader.js';
+import type { IBacklogStore } from '../domains/agents/services/stores/ports/BacklogStore.js';
+import { BacklogTransitionError } from '../domains/agents/services/stores/ports/BacklogStore.js';
+import { generateSortableId, type IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 import {
   type BacklogFeatureRow,
@@ -27,7 +27,7 @@ export interface BacklogRoutesOptions {
   backlogDocPath?: string;
   /** F058 Phase G: override path to docs/features/ directory for done-feature import */
   featuresDir?: string;
-  resolveSelfClaimScope?: (catId: CatId) => MissionHubSelfClaimScope;
+  resolveSelfClaimScope?: (agentId: AgentId) => MissionHubSelfClaimScope;
 }
 
 const createBacklogSchema = z.object({
@@ -36,13 +36,13 @@ const createBacklogSchema = z.object({
   priority: z.enum(['p0', 'p1', 'p2', 'p3']),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
   createdBy: z
-    .union([z.literal('user'), catIdSchema()])
+    .union([z.literal('user'), agentIdSchema()])
     .optional()
     .default('user'),
 });
 
 const suggestClaimSchema = z.object({
-  catId: catIdSchema(),
+  agentId: agentIdSchema(),
   why: z.string().trim().min(1).max(1000),
   plan: z.string().trim().min(1).max(1500),
   requestedPhase: z.enum(['coding', 'research', 'brainstorm']),
@@ -61,7 +61,7 @@ const decideClaimSchema = z
   });
 
 const leaseAcquireSchema = z.object({
-  catId: catIdSchema(),
+  agentId: agentIdSchema(),
   ttlMs: z
     .number()
     .int()
@@ -72,7 +72,7 @@ const leaseAcquireSchema = z.object({
 });
 
 const leaseHeartbeatSchema = z.object({
-  catId: catIdSchema(),
+  agentId: agentIdSchema(),
   ttlMs: z
     .number()
     .int()
@@ -83,7 +83,7 @@ const leaseHeartbeatSchema = z.object({
 });
 
 const leaseReleaseSchema = z.object({
-  catId: catIdSchema().optional(),
+  agentId: agentIdSchema().optional(),
 });
 
 function buildKickoffMessage(item: BacklogItem, phase: ThreadPhase): string {
@@ -109,7 +109,7 @@ function buildKickoffMessage(item: BacklogItem, phase: ThreadPhase): string {
     suggestion
       ? [
           `<claim_suggestion>`,
-          `  <cat_id>${escapeXml(suggestion.catId)}</cat_id>`,
+          `  <agent_id>${escapeXml(suggestion.agentId)}</agent_id>`,
           `  <why>${escapeXml(suggestion.why)}</why>`,
           `  <plan>${escapeXml(suggestion.plan)}</plan>`,
           `</claim_suggestion>`,
@@ -157,26 +157,26 @@ function sameDependencies(a: BacklogDependencies | undefined, b: BacklogDependen
   );
 }
 
-function isSelfClaimApprovedByCat(item: BacklogItem, catId: CatId): boolean {
+function isSelfClaimApprovedByAgent(item: BacklogItem, agentId: AgentId): boolean {
   if (item.status !== 'approved' && item.status !== 'dispatched') return false;
   if (!item.suggestion) return false;
-  if (item.suggestion.catId !== catId) return false;
+  if (item.suggestion.agentId !== agentId) return false;
   if (item.suggestion.status !== 'approved') return false;
-  return item.suggestion.note === `self-claim:${catId}`;
+  return item.suggestion.note === `self-claim:${agentId}`;
 }
 
-function isActiveLeaseOwner(item: BacklogItem, catId: CatId, now: number): boolean {
+function isActiveLeaseOwner(item: BacklogItem, agentId: AgentId, now: number): boolean {
   return (
     item.status === 'dispatched' &&
     item.lease?.state === 'active' &&
-    item.lease.ownerCatId === catId &&
+    item.lease.ownerAgentId === agentId &&
     item.lease.expiresAt > now
   );
 }
 
 export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (app, opts) => {
   const { backlogStore, threadStore, messageStore, backlogDocPath } = opts;
-  const resolveSelfClaimScope = opts.resolveSelfClaimScope ?? ((catId: CatId) => getMissionHubSelfClaimScope(catId));
+  const resolveSelfClaimScope = opts.resolveSelfClaimScope ?? ((agentId: AgentId) => getMissionHubSelfClaimScope(agentId));
 
   async function dispatchApprovedItem(item: BacklogItem, userId: string, phase: ThreadPhase) {
     // Acquire in-flight dispatch lock to prevent concurrent races (Redis only, 30s TTL)
@@ -249,7 +249,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
     if (!kickoffMessageId) {
       const kickoffMessage = await messageStore.append({
         userId,
-        catId: null,
+        agentId: null,
         threadId,
         idempotencyKey: `kickoff:${next.id}:${next.dispatchAttemptId}`,
         content: buildKickoffMessage(next, phase),
@@ -324,7 +324,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
       summary: parsed.data.summary,
       priority: parsed.data.priority,
       tags: parsed.data.tags,
-      createdBy: parsed.data.createdBy as CatId | 'user',
+      createdBy: parsed.data.createdBy as AgentId | 'user',
     });
 
     reply.status(201);
@@ -364,7 +364,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
     const refreshedItemIds: string[] = [];
     let skipped = 0;
     // F058: Read dependencies from feature docs
-    let featureDepsMap: Map<string, import('@cat-cafe/shared').BacklogDependencies>;
+    let featureDepsMap: Map<string, import('@agent-studio/shared').BacklogDependencies>;
     try {
       featureDepsMap = await readFeatureDocDependencies(opts.featuresDir);
     } catch {
@@ -503,10 +503,10 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
       return { error: 'Identity required' };
     }
 
-    const ids = catRegistry.getAllIds();
+    const ids = agentRegistry.getAllIds();
     const scopes: Record<string, MissionHubSelfClaimScope> = {};
-    for (const catId of ids) {
-      scopes[catId] = resolveSelfClaimScope(catId as CatId);
+    for (const agentId of ids) {
+      scopes[agentId] = resolveSelfClaimScope(agentId as AgentId);
     }
 
     return { scopes };
@@ -525,8 +525,8 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
       return { error: 'Identity required' };
     }
 
-    const catId = parsed.data.catId as CatId;
-    const selfClaimScope = resolveSelfClaimScope(catId);
+    const agentId = parsed.data.agentId as AgentId;
+    const selfClaimScope = resolveSelfClaimScope(agentId);
     if (selfClaimScope === 'disabled') {
       reply.status(403);
       return { error: 'Self-claim is disabled by mission hub policy' };
@@ -552,16 +552,16 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
     const userItems = await backlogStore.listByUser(userId);
     const otherItems = userItems.filter((item) => item.id !== itemId);
     if (selfClaimScope === 'once') {
-      const onceConsumed = otherItems.some((item) => isSelfClaimApprovedByCat(item, catId));
+      const onceConsumed = otherItems.some((item) => isSelfClaimApprovedByAgent(item, agentId));
       if (onceConsumed) {
         reply.status(403);
-        return { error: 'Self-claim once policy already consumed for this cat' };
+        return { error: 'Self-claim once policy already consumed for this agent' };
       }
     }
 
     if (selfClaimScope === 'thread') {
       const now = Date.now();
-      const activeLeaseConflict = otherItems.some((item) => isActiveLeaseOwner(item, catId, now));
+      const activeLeaseConflict = otherItems.some((item) => isActiveLeaseOwner(item, agentId, now));
       if (activeLeaseConflict) {
         reply.status(409);
         return { error: 'Self-claim thread policy blocked by existing active leased thread' };
@@ -572,7 +572,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
       let next = existing;
       if (next.status === 'open') {
         const suggested = await backlogStore.suggestClaim(itemId, {
-          catId,
+          agentId,
           why: parsed.data.why,
           plan: parsed.data.plan,
           requestedPhase: parsed.data.requestedPhase as ThreadPhase,
@@ -589,14 +589,14 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
           reply.status(409);
           return { error: 'Invalid backlog transition: item is not waiting for decision' };
         }
-        if (next.suggestion.catId !== catId) {
+        if (next.suggestion.agentId !== agentId) {
           reply.status(409);
-          return { error: 'Invalid backlog transition: suggested owner does not match self-claim cat' };
+          return { error: 'Invalid backlog transition: suggested owner does not match self-claim agent' };
         }
         const approved = await backlogStore.decideClaim(itemId, {
           decision: 'approve',
           decidedBy: userId,
-          note: `self-claim:${catId}`,
+          note: `self-claim:${agentId}`,
         });
         if (!approved) {
           reply.status(404);
@@ -606,9 +606,9 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
       }
 
       if (next.status === 'approved') {
-        if (next.suggestion?.catId && next.suggestion.catId !== catId) {
+        if (next.suggestion?.agentId && next.suggestion.agentId !== agentId) {
           reply.status(409);
-          return { error: 'Invalid backlog transition: approved suggestion belongs to another cat' };
+          return { error: 'Invalid backlog transition: approved suggestion belongs to another agent' };
         }
         const dispatchedResult = await dispatchApprovedItem(next, userId, parsed.data.requestedPhase as ThreadPhase);
         reply.status(dispatchedResult.statusCode);
@@ -650,7 +650,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
 
     try {
       const updated = await backlogStore.suggestClaim(request.params.id, {
-        catId: parsed.data.catId as CatId,
+        agentId: parsed.data.agentId as AgentId,
         why: parsed.data.why,
         plan: parsed.data.plan,
         requestedPhase: parsed.data.requestedPhase,
@@ -771,7 +771,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
 
     try {
       const updated = await backlogStore.acquireLease(request.params.id, {
-        catId: parsed.data.catId as CatId,
+        agentId: parsed.data.agentId as AgentId,
         ttlMs: parsed.data.ttlMs,
         actorId: userId,
       });
@@ -810,7 +810,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
 
     try {
       const updated = await backlogStore.heartbeatLease(request.params.id, {
-        catId: parsed.data.catId as CatId,
+        agentId: parsed.data.agentId as AgentId,
         ttlMs: parsed.data.ttlMs,
         actorId: userId,
       });
@@ -850,7 +850,7 @@ export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (ap
     try {
       const updated = await backlogStore.releaseLease(request.params.id, {
         actorId: userId,
-        ...(parsed.data.catId ? { catId: parsed.data.catId as CatId } : {}),
+        ...(parsed.data.agentId ? { agentId: parsed.data.agentId as AgentId } : {}),
       });
       if (!updated) {
         reply.status(404);

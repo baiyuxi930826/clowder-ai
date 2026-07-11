@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Embedding server for Cat Cafe memory system.
+Embedding server for Agent Studio memory system.
 
 Backends: MLX (macOS GPU) → fastembed/ONNX (CPU/CUDA) → sentence-transformers.
 Env vars: EMBED_PORT, EMBED_MODEL (MLX), EMBED_ONNX_MODEL (fastembed), EMBED_DIM.
@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 
 log = logging.getLogger("embed-api")
 
-app = FastAPI(title="Cat Cafe Embedding Server (MLX)")
+app = FastAPI(title="Agent Studio Embedding Server (MLX)")
 
 
 @app.on_event("startup")
@@ -252,7 +252,7 @@ def main():
     global mlx_model, mlx_tokenizer, model_name, embed_dim, model_loaded
     global _use_fallback, _st_model, _backend, _fallback_device
 
-    parser = argparse.ArgumentParser(description="Cat Cafe Embedding Server (MLX GPU)")
+    parser = argparse.ArgumentParser(description="Agent Studio Embedding Server (MLX GPU)")
     parser.add_argument(
         "--model",
         required=True,
@@ -275,7 +275,7 @@ def main():
     model_name = args.model
     embed_dim = args.dim
 
-    log.info("=== Cat Cafe Embedding Server ===")
+    log.info("=== Agent Studio Embedding Server ===")
     log.info("Model: %s | Dim: %d | Port: %d", model_name, embed_dim, args.port)
 
     # Try MLX-native first, then fastembed. On Apple Silicon, do not silently

@@ -1,19 +1,19 @@
 /**
  * GeminiAgentService Tests (CLI dual adapter mode)
- * 测试暹罗猫 CLI 子进程调用 (gemini-cli + antigravity-desktop)
+ * 测试Frontend Designer CLI 子进程调用 (gemini-cli + antigravity-desktop)
  */
 
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, mock, test } from 'node:test';
 import Database from 'better-sqlite3';
 import { ensureFakeCliOnPath } from './helpers/fake-cli-path.js';
 
-const { GeminiAgentService } = await import('../dist/domains/cats/services/agents/providers/GeminiAgentService.js');
+const { GeminiAgentService } = await import('../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
 
 ensureFakeCliOnPath('gemini');
 ensureFakeCliOnPath('agy');
@@ -122,6 +122,15 @@ function writeGeminiJsonlSession(home, projectDir, sessionId, messages) {
   return path;
 }
 
+function cliCommandName(command) {
+  return basename(command).replace(/\.(cmd|exe|bat)$/i, '');
+}
+
+function isChildPath(parent, child) {
+  const rel = relative(parent, child);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
 // ===== gemini-cli adapter tests =====
 
 describe('GeminiAgentService (gemini-cli adapter)', () => {
@@ -144,7 +153,7 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
     assert.equal(msgs.length, 3);
     assert.equal(msgs[0].type, 'session_init');
     assert.equal(msgs[0].sessionId, 'sess-abc');
-    assert.equal(msgs[0].catId, 'gemini');
+    assert.equal(msgs[0].agentId, 'gemini');
     assert.equal(msgs[1].type, 'text');
     assert.equal(msgs[1].content, 'Hello from Gemini!');
     assert.equal(msgs[2].type, 'done');
@@ -206,9 +215,9 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
     const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-789',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-789',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-789',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-789',
     };
 
     const promise = collect(
@@ -231,9 +240,9 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
     const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-123',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-456',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-123',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-456',
     };
 
     const promise = collect(service.invoke('test', { callbackEnv }));
@@ -241,8 +250,8 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
     await promise;
 
     const spawnOpts = spawnFn.mock.calls[0].arguments[2];
-    assert.equal(spawnOpts.env.CAT_CAFE_INVOCATION_ID, 'inv-123');
-    assert.equal(spawnOpts.env.CAT_CAFE_CALLBACK_TOKEN, 'tok-456');
+    assert.equal(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID, 'inv-123');
+    assert.equal(spawnOpts.env.AGENT_STUDIO_CALLBACK_TOKEN, 'tok-456');
   });
 
   test('maps tool_use events', async () => {
@@ -360,7 +369,7 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
     assert.equal(msgs[2].type, 'done');
   });
 
-  test('all messages have catId gemini', async () => {
+  test('all messages have agentId gemini', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
     const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
@@ -374,7 +383,7 @@ describe('GeminiAgentService (gemini-cli adapter)', () => {
 
     const msgs = await promise;
     for (const msg of msgs) {
-      assert.equal(msg.catId, 'gemini', `expected catId gemini for ${msg.type} message`);
+      assert.equal(msg.agentId, 'gemini', `expected agentId gemini for ${msg.type} message`);
     }
   });
 
@@ -488,7 +497,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     assert.match(done?.metadata?.model ?? '', /antigravity-cli/);
 
     const call = spawnFn.mock.calls[0];
-    assert.ok(call.arguments[0] === 'agy' || call.arguments[0].endsWith('/agy'));
+    assert.equal(cliCommandName(call.arguments[0]), 'agy');
     const args = call.arguments[1];
     assert.ok(args.includes('--print'));
     assert.ok(args.includes('--print-timeout'));
@@ -541,7 +550,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.command, 'agy');
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.invocationId, 'inv-agy-empty');
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.homeMode, 'process_home');
-      assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'cat_cafe_agy_cwd');
+      assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'agent_studio_agy_cwd');
       assert.match(String(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdKey), /^[a-f0-9]{16}$/);
     } finally {
       rmSync(workDir, { recursive: true, force: true });
@@ -643,7 +652,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.command, 'agy');
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.invocationId, 'inv-agy-empty-unclassified-stderr');
       assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.homeMode, 'child_env_home');
-      assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'cat_cafe_agy_cwd');
+      assert.equal(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'agent_studio_agy_cwd');
       assert.match(String(diagnostic.metadata?.cliDiagnostics?.debugRef.spawnCwdKey), /^[a-f0-9]{16}$/);
       assert.ok(
         !JSON.stringify(diagnostic.metadata?.cliDiagnostics).includes(childHomePath),
@@ -690,7 +699,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       assert.equal(err.metadata?.cliDiagnostics?.debugRef.command, 'agy');
       assert.equal(err.metadata?.cliDiagnostics?.debugRef.invocationId, 'inv-agy-auth');
       assert.equal(err.metadata?.cliDiagnostics?.debugRef.homeMode, 'process_home');
-      assert.equal(err.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'cat_cafe_agy_cwd');
+      assert.equal(err.metadata?.cliDiagnostics?.debugRef.spawnCwdMode, 'agent_studio_agy_cwd');
       assert.match(String(err.metadata?.cliDiagnostics?.debugRef.spawnCwdKey), /^[a-f0-9]{16}$/);
       assert.ok(
         !JSON.stringify(err.metadata?.cliDiagnostics).includes('accounts.google.com'),
@@ -708,7 +717,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       model: 'gemini-3.5-flash',
     });
     const workDir = mkdtempSync(join(tmpdir(), 'agy-exit-diagnostics-'));
-    const serverHomePath = process.env.HOME ?? '/tmp/cat-cafe-test-home';
+    const serverHomePath = process.env.HOME ?? '/tmp/agent-studio-test-home';
     const childHomePath = '/srv/agy/home';
     const stderrText = [
       `401 Unauthorized while reading ${childHomePath}/.config/agy/auth.json`,
@@ -1382,7 +1391,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       const cwdBase = join(profileRoot, 'gemini', 'cwd');
       const spawnCwd = call.arguments[2].cwd;
       assert.ok(
-        spawnCwd.startsWith(`${cwdBase}/`) && spawnCwd !== cwdBase,
+        isChildPath(cwdBase, spawnCwd),
         `spawn cwd 应是 profile cwd base 下 per-worktree 子目录，实际 ${spawnCwd}`,
       );
       assert.equal(
@@ -1412,8 +1421,8 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     const proc = createMockProcess();
     const cwdRoot = mkdtempSync(join(tmpdir(), 'agy-cwd-root-'));
     const workDir = mkdtempSync(join(tmpdir(), 'agy-noprofile-workdir-'));
-    const prevEnv = process.env.CAT_CAFE_AGY_CWD_ROOT;
-    process.env.CAT_CAFE_AGY_CWD_ROOT = cwdRoot;
+    const prevEnv = process.env.AGENT_STUDIO_AGY_CWD_ROOT;
+    process.env.AGENT_STUDIO_AGY_CWD_ROOT = cwdRoot;
     const spawnFn = mock.fn((_command, _args, opts) => {
       // 模拟 AGY 写 cwd-relative cache/projects.json 到 spawn cwd（实证 2026-06-03 真跑行为）
       if (opts?.cwd) {
@@ -1436,11 +1445,11 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
 
       const call = spawnFn.mock.calls[0];
       const args = call.arguments[1];
-      // service catId 默认 'gemini' → base = <root>/gemini，spawn cwd = base 下 per-worktree 子目录（cloud P1）
+      // service agentId 默认 'gemini' → base = <root>/gemini，spawn cwd = base 下 per-worktree 子目录（cloud P1）
       const base = join(cwdRoot, 'gemini');
       const spawnCwd = call.arguments[2].cwd;
       assert.ok(
-        spawnCwd.startsWith(`${base}/`) && spawnCwd !== base,
+        isChildPath(base, spawnCwd),
         `no-profile spawn cwd 应是 base 下 per-worktree 子目录，实际 ${spawnCwd}`,
       );
       const done = collected.find((m) => m.type === 'done');
@@ -1456,8 +1465,8 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       assert.ok(existsSync(join(spawnCwd, 'cache', 'projects.json')), 'cwd-relative cache 落默认 sandbox');
       assert.ok(!existsSync(join(workDir, 'cache', 'projects.json')), 'workDir(repo) 不得生成 cache/projects.json');
     } finally {
-      if (prevEnv === undefined) delete process.env.CAT_CAFE_AGY_CWD_ROOT;
-      else process.env.CAT_CAFE_AGY_CWD_ROOT = prevEnv;
+      if (prevEnv === undefined) delete process.env.AGENT_STUDIO_AGY_CWD_ROOT;
+      else process.env.AGENT_STUDIO_AGY_CWD_ROOT = prevEnv;
       rmSync(cwdRoot, { recursive: true, force: true });
       rmSync(workDir, { recursive: true, force: true });
     }
@@ -1484,7 +1493,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     const addDirVal = args[addDirIdx + 1];
     assert.notEqual(addDirVal, '.', '不能透传相对路径（会相对 sandbox cwd 解析 → 授权错目录）');
     assert.equal(addDirVal, resolve('.'), '--add-dir 必须是绝对路径（resolve(".") = process.cwd()）');
-    assert.ok(addDirVal.startsWith('/'), 'normalize 后必须是绝对路径');
+    assert.ok(isAbsolute(addDirVal), 'normalize 后必须是绝对路径');
   });
 
   test('fails closed when AGY observed model differs from the configured profile model', async () => {
@@ -1754,7 +1763,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
 
     const promise = collect(
       service.invoke('model override check', {
-        callbackEnv: { CAT_CAFE_GEMINI_MODEL_OVERRIDE: 'gemini-override-should-not-be-used' },
+        callbackEnv: { AGENT_STUDIO_GEMINI_MODEL_OVERRIDE: 'gemini-override-should-not-be-used' },
       }),
     );
     emitPlainText(proc, 'AGY_MODEL_BOUNDARY_OK\n');
@@ -1834,12 +1843,12 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     assert.equal(text?.content, 'AGY_OVERRIDE_OK');
     assert.equal(spawnFn.mock.callCount(), 0);
     assert.equal(capturedOpts?.outputMode, 'plainText');
-    assert.ok(capturedOpts?.command === 'agy' || capturedOpts?.command.endsWith('/agy'));
+    assert.equal(cliCommandName(capturedOpts?.command ?? ''), 'agy');
     // F210 cache-leak fix: spawn cwd 不再是 workingDirectory（AGY 写 cwd-relative cache/projects.json
-    // 会泄漏到 repo），而是默认 sandbox 下 per-worktree 子目录（无 agyProfile，catId='gemini'，cloud P1）。
+    // 会泄漏到 repo），而是默认 sandbox 下 per-worktree 子目录（无 agyProfile，agentId='gemini'，cloud P1）。
     assert.notEqual(capturedOpts?.cwd, '/tmp/agy-override', 'spawn cwd 不应是 workingDirectory（cache leak）');
     assert.ok(
-      capturedOpts?.cwd?.includes('/.cat-cafe/agy-cwd/gemini/'),
+      capturedOpts?.cwd?.includes(join('.agent-studio', 'agy-cwd', 'gemini')),
       `spawn cwd 应是默认 cwd sandbox 下 per-worktree 子目录，实际 ${capturedOpts?.cwd}`,
     );
     assert.equal(capturedOpts?.invocationId, 'inv-agy-override');
@@ -2096,7 +2105,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     assert.equal(errorMsg.metadata.cliDiagnostics.safeExcerpt, 'ETIMEDOUT after 30s');
     assert.match(errorMsg.metadata.cliDiagnostics.publicSummary, /网络/);
     assert.equal(errorMsg.metadata.cliDiagnostics.debugRef.homeMode, 'process_home');
-    assert.equal(errorMsg.metadata.cliDiagnostics.debugRef.spawnCwdMode, 'cat_cafe_agy_cwd');
+    assert.equal(errorMsg.metadata.cliDiagnostics.debugRef.spawnCwdMode, 'agent_studio_agy_cwd');
     assert.match(String(errorMsg.metadata.cliDiagnostics.debugRef.spawnCwdKey), /^[a-f0-9]{16}$/);
   });
 });
@@ -2117,9 +2126,9 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-1',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-1',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-1',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-1',
     };
 
     const msgs = await collect(service.invoke('Design a logo', { callbackEnv }));
@@ -2145,9 +2154,9 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-2',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-2',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-2',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-2',
     };
 
     await collect(service.invoke('Design a logo', { callbackEnv }));
@@ -2160,8 +2169,8 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     const spawnOpts = call.arguments[2];
     assert.equal(spawnOpts.detached, true);
     assert.equal(spawnOpts.stdio, 'ignore');
-    assert.equal(spawnOpts.env.CAT_CAFE_INVOCATION_ID, 'inv-2');
-    assert.equal(spawnOpts.env.CAT_CAFE_CALLBACK_TOKEN, 'tok-2');
+    assert.equal(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID, 'inv-2');
+    assert.equal(spawnOpts.env.AGENT_STUDIO_CALLBACK_TOKEN, 'tok-2');
   });
 
   test('preserves inherited env vars (not whitelist) — regression for v2 strip approach', async () => {
@@ -2182,9 +2191,9 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-inherit',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-inherit',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-inherit',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-inherit',
     };
 
     try {
@@ -2195,7 +2204,7 @@ describe('GeminiAgentService (antigravity adapter)', () => {
       assert.equal(spawnOpts.env.GEMINI_API_KEY, 'aiza-inherited-key');
       assert.equal(spawnOpts.env.MY_CUSTOM_VAR, 'custom-value');
       // callbackEnv still merged
-      assert.equal(spawnOpts.env.CAT_CAFE_INVOCATION_ID, 'inv-inherit');
+      assert.equal(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID, 'inv-inherit');
     } finally {
       if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
       else delete process.env.GEMINI_API_KEY;
@@ -2241,9 +2250,9 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-async',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-async',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-async',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-async',
     };
 
     const msgs = await collect(service.invoke('test', { callbackEnv }));
@@ -2270,9 +2279,9 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-3',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-3',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-3',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-3',
     };
 
     const msgs = await collect(service.invoke('test', { callbackEnv }));
@@ -2288,7 +2297,7 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     );
   });
 
-  test('all messages have catId gemini', async () => {
+  test('all messages have agentId gemini', async () => {
     const antigravitySpawnFn = mock.fn(() => ({
       on: mock.fn(),
       unref: mock.fn(),
@@ -2301,15 +2310,15 @@ describe('GeminiAgentService (antigravity adapter)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-4',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-4',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-4',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-4',
     };
 
     const msgs = await collect(service.invoke('test', { callbackEnv }));
 
     for (const msg of msgs) {
-      assert.equal(msg.catId, 'gemini', `expected catId gemini for ${msg.type} message`);
+      assert.equal(msg.agentId, 'gemini', `expected agentId gemini for ${msg.type} message`);
     }
   });
 });
@@ -2338,7 +2347,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
       assert.ok(
-        spawnedCommand === 'agy' || spawnedCommand.endsWith('/agy'),
+        cliCommandName(spawnedCommand) === 'agy',
         `Expected agy command, got: ${spawnedCommand}`,
       );
       assert.ok(call.arguments[1].includes('--print'));
@@ -2366,7 +2375,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
       assert.ok(
-        spawnedCommand === 'gemini' || spawnedCommand.endsWith('/gemini'),
+        cliCommandName(spawnedCommand) === 'gemini',
         `Expected gemini command, got: ${spawnedCommand}`,
       );
       assert.ok(call.arguments[1].includes('stream-json'), 'gemini-cli fallback should keep NDJSON output');
@@ -2390,9 +2399,9 @@ describe('GeminiAgentService (adapter selection)', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-5',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-5',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-5',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-5',
     };
 
     await collect(service.invoke('test', { callbackEnv }));
@@ -2466,12 +2475,12 @@ test('F690 intake: injects per-turn input tokens from local Gemini jsonl', async
   process.env.HOME = fakeHome;
 
   try {
-    writeGeminiJsonlSession(fakeHome, 'cat-cafe', 'gem-turn-1', [
+    writeGeminiJsonlSession(fakeHome, 'agent-studio', 'gem-turn-1', [
       { type: 'user', content: 'prompt' },
       { type: 'gemini', content: 'Final answer', tokens: { input: 12345, total: 15000, output: 1000 } },
     ]);
 
-    const promise = collect(service.invoke('stats test', { workingDirectory: '/tmp/cat-cafe' }));
+    const promise = collect(service.invoke('stats test', { workingDirectory: '/tmp/agent-studio' }));
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-turn-1', model: 'gemini-2.5-pro' },
       { type: 'message', role: 'assistant', content: 'Final answer', delta: true },
@@ -2510,11 +2519,11 @@ test('F690 intake: strips whitespace added between split assistant events for js
   process.env.HOME = fakeHome;
 
   try {
-    writeGeminiJsonlSession(fakeHome, 'cat-cafe', 'gem-turn-2', [
+    writeGeminiJsonlSession(fakeHome, 'agent-studio', 'gem-turn-2', [
       { type: 'gemini', content: '调用完成', tokens: { input: 33333, total: 35000 } },
     ]);
 
-    const promise = collect(service.invoke('chunk test', { workingDirectory: '/tmp/cat-cafe' }));
+    const promise = collect(service.invoke('chunk test', { workingDirectory: '/tmp/agent-studio' }));
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-turn-2', model: 'gemini-2.5-pro' },
       { type: 'message', role: 'assistant', content: '调', delta: true },
@@ -2543,11 +2552,11 @@ test('F690 intake: injects per-turn input tokens for tool-only Gemini turns', as
   process.env.HOME = fakeHome;
 
   try {
-    writeGeminiJsonlSession(fakeHome, 'cat-cafe', 'gem-tool-1', [
+    writeGeminiJsonlSession(fakeHome, 'agent-studio', 'gem-tool-1', [
       { type: 'gemini', content: '', tokens: { input: 22222, total: 24000 } },
     ]);
 
-    const promise = collect(service.invoke('tool only', { workingDirectory: '/tmp/cat-cafe' }));
+    const promise = collect(service.invoke('tool only', { workingDirectory: '/tmp/agent-studio' }));
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-tool-1', model: 'gemini-2.5-pro' },
       { type: 'tool_use', tool_name: 'read_file', tool_id: 'tool-1', parameters: { path: '/tmp/a' } },
@@ -2599,13 +2608,13 @@ test('emits wrapped thinking from local Gemini session snapshots when available'
   const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
   const fakeHome = mkdtempSync(join(tmpdir(), 'gemini-home-'));
-  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'clowder-ai', 'chats');
+  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'baiyuxi-agent-studio', 'chats');
   mkdirSync(sessionDir, { recursive: true });
   const previousHome = process.env.HOME;
   process.env.HOME = fakeHome;
 
   try {
-    const promise = collect(service.invoke('test thinking', { workingDirectory: '/home/user/clowder-ai' }));
+    const promise = collect(service.invoke('test thinking', { workingDirectory: '/home/user/baiyuxi-agent-studio' }));
 
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-s1', model: 'gemini-3.1-pro-preview' },
@@ -2653,13 +2662,13 @@ test('skips Gemini local thinking hydration when the latest session content does
   const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
   const fakeHome = mkdtempSync(join(tmpdir(), 'gemini-home-'));
-  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'clowder-ai', 'chats');
+  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'baiyuxi-agent-studio', 'chats');
   mkdirSync(sessionDir, { recursive: true });
   const previousHome = process.env.HOME;
   process.env.HOME = fakeHome;
 
   try {
-    const promise = collect(service.invoke('test mismatch', { workingDirectory: '/home/user/clowder-ai' }));
+    const promise = collect(service.invoke('test mismatch', { workingDirectory: '/home/user/baiyuxi-agent-studio' }));
 
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-s2', model: 'gemini-3.1-pro-preview' },

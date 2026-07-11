@@ -3,7 +3,7 @@
  * Enforces isolated test Redis and provides keyPrefix-safe cleanup.
  */
 
-const ISOLATION_FLAG = 'CAT_CAFE_REDIS_TEST_ISOLATED';
+const ISOLATION_FLAG = 'AGENT_STUDIO_REDIS_TEST_ISOLATED';
 
 function parseRedisUrl(redisUrl) {
   try {
@@ -22,7 +22,7 @@ export function assertRedisIsolationOrThrow(redisUrl, suiteName) {
   if (process.env[ISOLATION_FLAG] !== '1') {
     throw new Error(
       `[${suiteName}] REDIS_URL is set without ${ISOLATION_FLAG}=1. ` +
-        'Run via: pnpm --filter @cat-cafe/api test:redis',
+        'Run via: pnpm --filter @agent-studio/api test:redis',
     );
   }
 
@@ -52,7 +52,7 @@ export function redisIsolationSkipReason(redisUrl) {
 }
 
 function normalizePattern(pattern) {
-  return pattern.replace(/^cat-cafe:/, '');
+  return pattern.replace(/^agent-studio:/, '');
 }
 
 /**
@@ -60,12 +60,12 @@ function normalizePattern(pattern) {
  */
 export async function cleanupPrefixedRedisKeys(redis, patterns) {
   const normalized = patterns.map(normalizePattern);
-  const expandedPatterns = normalized.flatMap((pattern) => [`cat-cafe:${pattern}`, `cat-cafe:cat-cafe:${pattern}`]);
+  const expandedPatterns = normalized.flatMap((pattern) => [`agent-studio:${pattern}`, `agent-studio:agent-studio:${pattern}`]);
 
   const grouped = await Promise.all(expandedPatterns.map((pattern) => redis.keys(pattern)));
   const prefixedKeys = [...new Set(grouped.flat())];
   if (prefixedKeys.length === 0) return 0;
 
-  const stripped = prefixedKeys.map((key) => key.replace(/^cat-cafe:/, ''));
+  const stripped = prefixedKeys.map((key) => key.replace(/^agent-studio:/, ''));
   return redis.del(...stripped);
 }

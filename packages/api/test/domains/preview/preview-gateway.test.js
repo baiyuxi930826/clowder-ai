@@ -181,7 +181,7 @@ describe('PreviewGateway', () => {
     const res = await httpGet(url);
     // The WS patch must override the WebSocket constructor so HMR connections
     // include __preview_port, allowing the gateway to proxy them correctly
-    assert.ok(res.body.includes('cat-cafe-ws-patch'), 'Should inject ws-patch script tag');
+    assert.ok(res.body.includes('agent-studio-ws-patch'), 'Should inject ws-patch script tag');
   });
 
   // --- F156 D-5: Origin validation ---

@@ -31,13 +31,13 @@ export function useProfileUpdateTerminalSync({ block, messageId }: { block: Rich
       if (!detail || detail.proposalId !== proposalId) return;
       collapseProfileUpdateCardForStatus(detail.status, block, messageId);
     };
-    window.addEventListener('cat-cafe:proposal-updated', handler);
+    window.addEventListener('agent-studio:proposal-updated', handler);
     void hydrateProfileUpdateStatus(proposalId).then((status) => {
       if (!cancelled) collapseProfileUpdateCardForStatus(status, block, messageId);
     });
     return () => {
       cancelled = true;
-      window.removeEventListener('cat-cafe:proposal-updated', handler);
+      window.removeEventListener('agent-studio:proposal-updated', handler);
     };
   }, [block, messageId, proposalId]);
 }

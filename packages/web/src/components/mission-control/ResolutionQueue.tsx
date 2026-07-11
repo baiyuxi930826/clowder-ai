@@ -1,6 +1,6 @@
 'use client';
 
-import type { IntentCard, ResolutionItem } from '@cat-cafe/shared';
+import type { IntentCard, ResolutionItem } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 
@@ -80,11 +80,11 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold text-cafe">澄清队列</div>
+        <div className="text-sm font-semibold text-studio">澄清队列</div>
         <button
           type="button"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)]"
+          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)]"
         >
           {showForm ? '取消' : 'Add Question'}
         </button>
@@ -96,7 +96,7 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
           <select
             value={cardId}
             onChange={(e) => setCardId(e.target.value)}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           >
             <option value="">选择 Card...</option>
             {cards.map((c) => (
@@ -108,7 +108,7 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
           <select
             value={path}
             onChange={(e) => setPath(e.target.value as NonNullPath)}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           >
             {PATH_OPTIONS.map((p) => (
               <option key={p} value={p}>
@@ -121,20 +121,20 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="问题..."
             rows={2}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           />
           <textarea
             value={recommendation}
             onChange={(e) => setRecommendation(e.target.value)}
             placeholder="建议..."
             rows={2}
-            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-cafe"
+            className="w-full rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] px-2 py-1.5 text-xs text-studio"
           />
           <button
             type="button"
             onClick={() => void handleCreate()}
             disabled={submitting || !cardId || !question.trim()}
-            className="w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
+            className="w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
           >
             {submitting ? '提交中...' : '提交'}
           </button>
@@ -143,7 +143,7 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
 
       {/* Resolution list */}
       {resolutions.length === 0 ? (
-        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-cafe-secondary">
+        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-studio-secondary">
           暂无澄清问题
         </div>
       ) : (
@@ -159,16 +159,16 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
                   <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${style.bg} ${style.text}`}>
                     {item.status}
                   </span>
-                  <span className="rounded bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-medium text-cafe-secondary">
+                  <span className="rounded bg-[var(--console-hover-bg)] px-1.5 py-0.5 text-micro font-medium text-studio-secondary">
                     {item.path}
                   </span>
-                  <span className="text-micro text-cafe-muted">{item.cardId.slice(0, 8)}</span>
+                  <span className="text-micro text-studio-muted">{item.cardId.slice(0, 8)}</span>
                 </div>
-                <div className="mb-1 font-medium text-cafe">{item.question}</div>
+                <div className="mb-1 font-medium text-studio">{item.question}</div>
                 {item.recommendation && (
-                  <div className="mb-1 text-micro text-cafe-secondary">建议: {item.recommendation}</div>
+                  <div className="mb-1 text-micro text-studio-secondary">建议: {item.recommendation}</div>
                 )}
-                {item.answer && <div className="rounded bg-conn-green-bg px-2 py-1 text-cafe">{item.answer}</div>}
+                {item.answer && <div className="rounded bg-conn-green-bg px-2 py-1 text-studio">{item.answer}</div>}
                 {item.status === 'open' && (
                   <div className="mt-2 flex gap-2">
                     <input
@@ -180,14 +180,14 @@ export function ResolutionQueue({ projectId, resolutions, cards, onUpdate }: Res
                     <button
                       type="button"
                       onClick={() => void handleAnswer(item.id)}
-                      className="rounded bg-[var(--semantic-success)] px-2 py-1 text-micro font-medium text-[var(--cafe-surface)] hover:opacity-90"
+                      className="rounded bg-[var(--semantic-success)] px-2 py-1 text-micro font-medium text-[var(--studio-surface)] hover:opacity-90"
                     >
                       Answer
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleEscalate(item.id)}
-                      className="rounded bg-[var(--semantic-critical)] px-2 py-1 text-micro font-medium text-[var(--cafe-surface)] hover:opacity-90"
+                      className="rounded bg-[var(--semantic-critical)] px-2 py-1 text-micro font-medium text-[var(--studio-surface)] hover:opacity-90"
                     >
                       Escalate
                     </button>

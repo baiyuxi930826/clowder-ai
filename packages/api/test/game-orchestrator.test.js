@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameOrchestrator } from '../dist/domains/cats/services/game/GameOrchestrator.js';
+import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
 
 /** In-memory GameStore stub */
 function createStubGameStore() {
@@ -96,7 +96,7 @@ function makeDefinition() {
 
 function makeSeats() {
   return [
-    { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
     { seatId: 'P2', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
   ];
 }
@@ -266,7 +266,7 @@ describe('GameOrchestrator', () => {
       });
 
       const seats = makeSeats();
-      seats.push({ seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} });
+      seats.push({ seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} });
 
       const game = await orchestrator.startGame({
         threadId: 'thread-seer-scope',
@@ -475,8 +475,8 @@ describe('GameOrchestrator', () => {
 
       // Seats: wolf + villager — NO guard
       const seats = [
-        { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-        { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'villager', alive: true, properties: {} },
+        { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+        { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'villager', alive: true, properties: {} },
       ];
 
       const runtime = await orchestrator.startGame({
@@ -527,8 +527,8 @@ describe('GameOrchestrator', () => {
       };
 
       const seats = [
-        { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-        { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'villager', alive: true, properties: {} },
+        { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+        { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'villager', alive: true, properties: {} },
       ];
 
       const runtime = await orchestrator.startGame({

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
-import { getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
+import { getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
 import { getServiceConfig, setServiceConfig } from '../domains/services/service-config.js';
 import {
   appendServiceLog,

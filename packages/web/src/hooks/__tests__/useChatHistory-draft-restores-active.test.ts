@@ -5,7 +5,7 @@
  * reports idle, it clears hasActiveInvocation and persists to IDB. Then /messages
  * returns draft messages with isStreaming: true but never restores hasActiveInvocation.
  * Result: cancel button disappears because ChatInputActionButton sees
- * hasActiveInvocation=false even though a cat is actively streaming.
+ * hasActiveInvocation=false even though a agent is actively streaming.
  */
 import 'fake-indexeddb/auto';
 import React, { act } from 'react';
@@ -53,9 +53,9 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       activeInvocations: {},
 
@@ -86,7 +86,7 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
       threadId: 'thread-draft',
       role: 'assistant',
       content: 'I am thinking about...',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       isDraft: true,
       timestamp: Date.now(),
     };
@@ -99,7 +99,7 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
         );
       }
       if (typeof url === 'string' && url.includes('/messages')) {
-        // /messages returns a draft assistant message — cat is still streaming
+        // /messages returns a draft assistant message — agent is still streaming
         return Promise.resolve(
           new Response(
             JSON.stringify({
@@ -132,10 +132,10 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
     // hasActiveInvocation must be restored despite /queue saying idle
     expect(state.hasActiveInvocation).toBe(true);
 
-    // A synthetic active invocation slot must exist for the drafting cat
+    // A synthetic active invocation slot must exist for the drafting agent
     const slots = Object.values(state.activeInvocations);
     expect(slots.length).toBeGreaterThanOrEqual(1);
-    expect(slots.some((s) => s.catId === 'opus-47')).toBe(true);
+    expect(slots.some((s) => s.agentId === 'opus-47')).toBe(true);
   });
 
   it('P1 regression: draft-restored slot is clearable by terminal cleanup (hydrated-* orphan sweep)', async () => {
@@ -144,7 +144,7 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
       threadId: 'thread-draft',
       role: 'assistant',
       content: 'Working on it...',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       isDraft: true,
       timestamp: Date.now(),
     };
@@ -177,7 +177,7 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
     expect(slotEntries.length).toBe(1);
     const [slotKey] = slotEntries[0]!;
 
-    // Simulate terminal cleanup: find orphan for catId, check hydrated-* prefix, remove.
+    // Simulate terminal cleanup: find orphan for agentId, check hydrated-* prefix, remove.
     // This mirrors useAgentMessages.ts lines 3888-3893.
     expect(slotKey.startsWith('hydrated-')).toBe(true);
     useChatStore.getState().removeActiveInvocation(slotKey);
@@ -192,7 +192,7 @@ describe('/queue idle + /messages draft → hasActiveInvocation restored (cancel
       threadId: 'thread-draft',
       role: 'assistant',
       content: 'Completed response.',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       isDraft: false,
       timestamp: Date.now(),
     };

@@ -28,7 +28,7 @@ const cancelSchema = z.object({
   toolName: z.string().min(1),
   paramsSummary: z.string().max(500).optional(),
   reason: z.enum(CANCEL_REASONS).optional(),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   threadId: z.string().min(1),
   sessionId: z.string().optional(),
 });

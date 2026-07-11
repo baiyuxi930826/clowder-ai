@@ -10,7 +10,7 @@ const THREAD = 'thread-1';
 function tool(parent: string, ts: number) {
   return {
     type: 'tool_use' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
     toolName: 'shell',
     toolInput: { command: 'rg --files' },
@@ -22,7 +22,7 @@ function tool(parent: string, ts: number) {
 function text(parent: string, turn: string, content = '我来查，不靠记忆猜。', ts = 1100) {
   return {
     type: 'text' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
     content,
     origin: 'stream' as const,
@@ -35,9 +35,9 @@ function text(parent: string, turn: string, content = '我来查，不靠记忆�
 function invocationCreated(parent: string, turn: string, ts = 1050) {
   return {
     type: 'system_info' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
-    content: JSON.stringify({ type: 'invocation_created', catId: 'codex', invocationId: turn }),
+    content: JSON.stringify({ type: 'invocation_created', agentId: 'codex', invocationId: turn }),
     invocationId: parent,
     turnInvocationId: turn,
     timestamp: ts,
@@ -56,7 +56,7 @@ describe('Codex active path — parent-only residue isolation', () => {
         {
           id: 'earlier-seed',
           type: 'assistant',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'earlier work-log',
           origin: 'stream',
           isStreaming: true,
@@ -99,7 +99,7 @@ describe('Codex active path — parent-only residue isolation', () => {
         {
           id: residueId,
           type: 'assistant',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'recovered old work-log',
           origin: 'stream',
           isStreaming: true,
@@ -146,7 +146,7 @@ describe('Codex active path — parent-only residue isolation', () => {
         {
           id: residueId,
           type: 'assistant',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'old active residue',
           origin: 'stream',
           isStreaming: true,
@@ -191,7 +191,7 @@ describe('Codex active path — parent-only residue isolation', () => {
         {
           id: residueId,
           type: 'assistant',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'old fresh active seed',
           origin: 'stream',
           isStreaming: true,

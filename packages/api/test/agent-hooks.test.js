@@ -9,11 +9,11 @@ import Fastify from 'fastify';
 import { buildAgentHookTargets, getAgentHookStatus, syncAgentHooks } from '../dist/agent-hooks/index.js';
 import { agentHooksRoutes } from '../dist/routes/agent-hooks.js';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const HEADERS = { 'x-agent-studio-user': 'test-user' };
 const SESSION_HEADERS = { 'x-test-session-user': 'test-user' };
 
 function bashCmd(scriptPath) {
-  return `bash "${scriptPath}"`;
+  return `bash "${scriptPath.replace(/\\/g, '/')}"`;
 }
 
 function codexStopCmd(scriptPath) {
@@ -132,6 +132,39 @@ describe('agent hook sync targets', () => {
         `${target.name} should match renderer bytes`,
       );
     }
+  });
+
+  it('sync accepts UTF-8 BOM Claude settings files', async () => {
+    const claudeDir = join(targetRoot, '.claude');
+    await mkdir(claudeDir, { recursive: true });
+    const settingsPath = join(claudeDir, 'settings.json');
+    await writeFile(
+      settingsPath,
+      `\uFEFF${JSON.stringify(
+        {
+          permissions: {
+            allow: ['Bash(git status:*)'],
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
+
+    const result = await syncAgentHooks({ projectRoot, targetRoot });
+    assert.equal(result.status, 'configured');
+
+    const settings = JSON.parse(await readFile(settingsPath, 'utf8'));
+    assert.deepEqual(settings.permissions.allow, ['Bash(git status:*)']);
+    assert.equal(
+      settings.hooks.SessionStart[0].hooks[0].command,
+      bashCmd(join(targetRoot, '.claude', 'hooks', 'session-start-recall.sh')),
+    );
+    assert.equal(
+      settings.hooks.Stop[0].hooks[0].command,
+      bashCmd(join(targetRoot, '.claude', 'hooks', 'session-stop-check.sh')),
+    );
   });
 
   it('recognizes quoted $HOME Claude template commands and avoids duplicate managed hooks on sync', async () => {
@@ -398,7 +431,7 @@ describe('agent hook routes', () => {
     await assert.rejects(readFile(join(targetRoot, '.codex', 'hooks.json'), 'utf8'));
   });
 
-  it('does not fall back to the API process home for non-local peers', async () => {
+  it('reports unsupported status instead of falling back to the API process home for non-local peers', async () => {
     const implicitApp = Fastify();
     addSessionTestHook(implicitApp);
     await implicitApp.register(agentHooksRoutes, { projectRoot });
@@ -408,11 +441,14 @@ describe('agent hook routes', () => {
       const res = await implicitApp.inject({
         method: 'GET',
         url: '/api/agent-hooks/status',
-        headers: { ...SESSION_HEADERS, host: 'cat-cafe.example.com' },
+        headers: { ...SESSION_HEADERS, host: 'agent-studio.example.com' },
         remoteAddress: '203.0.113.10',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.equal(body.targets[0]?.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -455,13 +491,15 @@ describe('agent hook routes', () => {
         url: '/api/agent-hooks/status',
         headers: {
           ...SESSION_HEADERS,
-          host: 'cafe.example.com',
-          origin: 'https://cafe.example.com',
+          host: 'studio.example.com',
+          origin: 'https://studio.example.com',
         },
         remoteAddress: '127.0.0.1',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -480,12 +518,14 @@ describe('agent hook routes', () => {
         headers: {
           ...SESSION_HEADERS,
           host: 'localhost:3004',
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
         },
         remoteAddress: '127.0.0.1',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -504,8 +544,10 @@ describe('agent hook routes', () => {
         headers: { ...SESSION_HEADERS, host: 'localhost:3003' },
         remoteAddress: '203.0.113.10',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -532,7 +574,8 @@ describe('agent hook routes', () => {
   it('returns error status instead of throwing when a target file cannot be read', async () => {
     await syncAgentHooks({ projectRoot, targetRoot });
     const startPath = join(targetRoot, '.claude', 'hooks', 'session-start-recall.sh');
-    await chmod(startPath, 0o000);
+    await rm(startPath, { force: true });
+    await mkdir(startPath);
 
     try {
       const body = await getAgentHookStatus({ projectRoot, targetRoot });
@@ -540,7 +583,7 @@ describe('agent hook routes', () => {
       assert.equal(start?.status, 'error');
       assert.equal(body.status, 'error');
     } finally {
-      await chmod(startPath, 0o755);
+      await rm(startPath, { recursive: true, force: true });
     }
   });
 });

@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, mock, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
-import { InMemoryAntigravitySupervisorStore } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { InMemoryAntigravitySupervisorStore } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
 import { collect, createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 function readSideEffectAuditEntriesByInvocation(invocationId) {
@@ -23,6 +23,15 @@ function readSideEffectAuditEntriesByInvocation(invocationId) {
     .filter(Boolean)
     .map((line) => JSON.parse(line))
     .filter((entry) => entry.invocationId === invocationId);
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function promptPathPattern(value) {
+  const jsonEscapedValue = JSON.stringify(value).slice(1, -1);
+  return new RegExp(`(?:${escapeRegExp(value)}|${escapeRegExp(jsonEscapedValue)})`);
 }
 
 describe('AntigravityAgentService (Bridge) — fatal errors', () => {
@@ -68,7 +77,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -88,10 +97,10 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     const retryPrompt = bridge.sendMessage.mock.calls[1].arguments[1];
     assert.equal(firstPrompt, 'hello', 'initial send must not inject continuity before rotation');
     assert.ok(
-      retryPrompt.startsWith('<cat-cafe-control-block type="antigravity-continuity-bootstrap" version="1">'),
+      retryPrompt.startsWith('<agent-studio-control-block type="antigravity-continuity-bootstrap" version="1">'),
       'capacity retry must prepend continuity to the first prompt in the fresh cascade',
     );
-    assert.equal((retryPrompt.match(/cat-cafe-control-block/g) ?? []).length, 2, 'retry prompt gets one wrapper');
+    assert.equal((retryPrompt.match(/agent-studio-control-block/g) ?? []).length, 2, 'retry prompt gets one wrapper');
     assert.match(retryPrompt, /Reason: model_capacity/);
     assert.match(retryPrompt, /Previous runtime session: cascade-1/);
     assert.match(retryPrompt, /Current runtime session: cascade-2/);
@@ -150,7 +159,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -163,7 +172,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-reg3-retry',
           invocationId: 'inv-reg3-retry',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -219,7 +228,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -227,11 +236,11 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     const messages = await collect(
       service.invoke('Read the latest thread context', {
         callbackEnv: {
-          CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-          CAT_CAFE_INVOCATION_ID: 'inv-123',
-          CAT_CAFE_CALLBACK_TOKEN: 'tok-456',
+          AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'inv-123',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'tok-456',
         },
-        auditContext: { threadId: 'thread-f061-capacity', invocationId: 'inv-123', userId: 'u1', catId: 'antigravity' },
+        auditContext: { threadId: 'thread-f061-capacity', invocationId: 'inv-123', userId: 'u1', agentId: 'antigravity' },
       }),
     );
 
@@ -240,7 +249,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     assert.equal(bridge.resetSession.mock.callCount(), 1, 'should reset once for quota-style capacity retry');
     assert.equal(bridge.sendMessage.mock.callCount(), 2, 'should resend prompt after quota-style capacity retry');
     const resentPrompt = bridge.sendMessage.mock.calls[1].arguments[1];
-    assert.match(resentPrompt, /Clowder AI callback fallback/, 'retry prompt must preserve callback fallback');
+    assert.match(resentPrompt, /Baiyuxi Agent Studio callback fallback/, 'retry prompt must preserve callback fallback');
     assert.match(resentPrompt, /thread-context\?invocationId=inv-123&callbackToken=tok-456/);
     assert.match(resentPrompt, /post-message/, 'retry prompt must preserve reply path');
     const capacityErrors = messages.filter((m) => m.type === 'error' && m.errorCode === 'model_capacity');
@@ -305,7 +314,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -356,7 +365,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -401,7 +410,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -452,7 +461,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -502,7 +511,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -553,7 +562,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -598,7 +607,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -651,7 +660,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -696,7 +705,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -745,7 +754,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -810,7 +819,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -853,7 +862,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -908,7 +917,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -970,7 +979,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
             metadata: {
               toolCall: {
                 id: 'toolu_search_evidence',
-                name: 'cat_cafe_search_evidence',
+                name: 'agent_studio_search_evidence',
                 argumentsJson: '{"query":"F201"}',
               },
               sourceTrajectoryStepInfo: { cascadeId: 'c1', trajectoryId: 't1', stepIndex: 4 },
@@ -996,7 +1005,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1070,7 +1079,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1131,7 +1140,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1182,7 +1191,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1250,7 +1259,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1305,7 +1314,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1374,7 +1383,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1452,7 +1461,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1536,7 +1545,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1603,7 +1612,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1672,7 +1681,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -1723,7 +1732,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1764,7 +1773,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1797,7 +1806,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -1849,7 +1858,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         cursor: { baselineStepCount: 2, lastDeliveredStepCount: 3, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
     const messages = await collect(service.invoke('hello'));
 
     const texts = messages.filter((m) => m.type === 'text').map((m) => m.content);
@@ -1900,7 +1909,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         cursor: { baselineStepCount: 2, lastDeliveredStepCount: 3, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('hello'));
 
     const streamErrors = messages.filter((m) => m.type === 'error' && m.errorCode === 'stream_error');
@@ -1948,7 +1957,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1989,7 +1998,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -2017,7 +2026,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('hello'));
 
     const emptyErrs = messages.filter((m) => m.type === 'error' && m.errorCode === 'empty_response');
@@ -2048,7 +2057,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         cursor: { baselineStepCount: 1, lastDeliveredStepCount: 2, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('hello'));
 
     const texts = messages.filter((m) => m.type === 'text');
@@ -2104,7 +2113,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
 
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     assert.equal(
@@ -2146,7 +2155,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       pollTimeoutMs: 20,
@@ -2163,15 +2172,15 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
 
   // Bug-E: after a fatal terminal error (stream_error / upstream_error / model_capacity
   // retries exhausted), a subsequent invocation with the same callbackEnv must still
-  // have `[Clowder AI callback fallback]` injected into the prompt. The service is
+  // have `[Baiyuxi Agent Studio callback fallback]` injected into the prompt. The service is
   // stateless per-invoke by construction; this test locks that invariant so future
   // stateful optimizations (e.g. caching resolved session info across invokes) don't
   // accidentally skip injection on the "continuity" path.
   test('Bug-E: fatal error does not invalidate callback fallback injection for subsequent invocation', async () => {
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-continuity-42',
-      CAT_CAFE_CALLBACK_TOKEN: 'token-xyz',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-continuity-42',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'token-xyz',
     };
 
     const bridge = createMockBridge();
@@ -2220,7 +2229,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     });
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [], // disable retry → fatal exits immediately
@@ -2245,12 +2254,12 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     const [, round2Text] = sendCalls[1].arguments;
 
     // Invocation 1 prompt: must contain callback fallback + the prompt body
-    assert.match(round1Text, /\[Clowder AI callback fallback\]/);
+    assert.match(round1Text, /\[Baiyuxi Agent Studio callback fallback\]/);
     assert.ok(round1Text.includes('inv-continuity-42'), 'round 1 prompt carries invocationId');
     assert.ok(round1Text.includes('token-xyz'), 'round 1 prompt carries callbackToken');
 
     // Invocation 2 prompt: fatal did NOT invalidate fallback injection
-    assert.match(round2Text, /\[Clowder AI callback fallback\]/);
+    assert.match(round2Text, /\[Baiyuxi Agent Studio callback fallback\]/);
     assert.ok(round2Text.includes('inv-continuity-42'), 'round 2 prompt keeps invocationId after fatal');
     assert.ok(round2Text.includes('token-xyz'), 'round 2 prompt keeps callbackToken after fatal');
     assert.ok(round2Text.includes('round-2 question'), 'round 2 prompt body present');
@@ -2258,14 +2267,14 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
 
   // F061 Bug-F UX (codex peer review on 8b1a71ba): cold-start onboarding tools
   // MUST exist in READONLY_ALLOWED_TOOLS or be accessed via callback HTTP.
-  // The previous version of the prompt referenced cat_cafe_get_thread_context
+  // The previous version of the prompt referenced agent_studio_get_thread_context
   // with invocationId/callbackToken — that tool is NOT in the readonly whitelist
   // AND its schema doesn't accept those args. Lock the contract here.
   test('cold-start onboarding tools must match actual MCP whitelist + callback paths', async () => {
     const { READONLY_ALLOWED_TOOLS } = await import('../../mcp-server/dist/server-toolsets.js');
     const fs = await import('node:fs');
     const sourcePath = fileURLToPath(
-      new URL('../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js', import.meta.url),
+      new URL('../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js', import.meta.url),
     );
     const source = fs.readFileSync(sourcePath, 'utf-8');
 
@@ -2276,25 +2285,25 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     assert.ok(sectionEnd > startIdx, 'cold-start onboarding section must end before Bug-F workaround section');
     const section = source.slice(startIdx, sectionEnd);
 
-    // (1) Every cat_cafe_* tool referenced in cold-start MUST be in the readonly
-    // whitelist (otherwise Bengal calls it and gets "tool not found"). The
-    // previous prompt referenced cat_cafe_get_thread_context which was NOT in
+    // (1) Every agent_studio_* tool referenced in cold-start MUST be in the readonly
+    // whitelist (otherwise Andy calls it and gets "tool not found"). The
+    // previous prompt referenced agent_studio_get_thread_context which was NOT in
     // the whitelist — that was the R1 regression target.
-    const toolMatches = section.match(/cat_cafe_[a-z_]+/g) ?? [];
+    const toolMatches = section.match(/agent_studio_[a-z_]+/g) ?? [];
     const uniqueTools = [...new Set(toolMatches)];
     for (const tool of uniqueTools) {
       assert.ok(
         READONLY_ALLOWED_TOOLS.has(tool),
         `cold-start onboarding references "${tool}" but it's not in READONLY_ALLOWED_TOOLS — ` +
-          `Bengal will fail to call it. Either add to whitelist or stop referencing it.`,
+          `Andy will fail to call it. Either add to whitelist or stop referencing it.`,
       );
     }
 
-    // (2) If cold-start references cat_cafe_shell_exec, every commandLine MUST
-    // pass shell_exec's own readonly whitelist (pwd / ls / cat / git log|status|
+    // (2) If cold-start references agent_studio_shell_exec, every commandLine MUST
+    // pass shell_exec's own readonly whitelist (pwd / ls / agent / git log|status|
     // rev-parse|diff|show). The R2 regression was using `curl ...` here, which
     // shell_exec refuses. Lock that against再犯.
-    if (section.includes('cat_cafe_shell_exec')) {
+    if (section.includes('agent_studio_shell_exec')) {
       const { isReadOnlyShellCommand } = await import('../../mcp-server/dist/tools/shell-tools.js');
       // Extract every commandLine: "..." occurrence inside cold-start section.
       const cmdLineMatches = [...section.matchAll(/commandLine:\s*"([^"]+)"/g)];
@@ -2303,12 +2312,12 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         assert.ok(
           isReadOnlyShellCommand(cmd),
           `cold-start onboarding embeds shell_exec commandLine="${cmd}" but it fails ` +
-            `isReadOnlyShellCommand whitelist. Bengal will get a "Refused" error at runtime.`,
+            `isReadOnlyShellCommand whitelist. Andy will get a "Refused" error at runtime.`,
         );
       }
     }
 
-    // (3) R3 regression target: cat_cafe_list_session_chain requires threadId,
+    // (3) R3 regression target: agent_studio_list_session_chain requires threadId,
     // but callbackEnv didn't inject it before. With the fix, threadId must be
     // a concrete string in the rendered prompt (or backtick template var that
     // resolves at render time), NOT the bare token "threadId" or undefined.
@@ -2316,15 +2325,15 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     // with a populated callbackEnv and assert the rendered string contains the
     // threadId literal — not the variable name.
     const fakeEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'test-inv-001',
-      CAT_CAFE_CALLBACK_TOKEN: 'test-tok-xyz',
-      CAT_CAFE_USER_ID: 'default-user',
-      CAT_CAFE_CAT_ID: 'antig-opus',
-      CAT_CAFE_THREAD_ID: 'thread_test_001',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'test-inv-001',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'test-tok-xyz',
+      AGENT_STUDIO_USER_ID: 'default-user',
+      AGENT_STUDIO_CAT_ID: 'antig-opus',
+      AGENT_STUDIO_THREAD_ID: 'thread_test_001',
     };
     const svcSourceModule = await import(
-      '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js'
+      '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js'
     );
     // buildCallbackFallbackInstructions is internal — but it's invoked during
     // invoke() and the rendered prompt ends up in bridge.sendMessage call.
@@ -2337,7 +2346,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       section,
       /threadId:\s*"\$\{threadId/,
       `cold-start onboarding must render concrete threadId via \${threadId} interpolation, ` +
-        `not the literal word "threadId" — Bengal needs the actual id to call list_session_chain`,
+        `not the literal word "threadId" — Andy needs the actual id to call list_session_chain`,
     );
     void fakeEnv;
   });
@@ -2390,7 +2399,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -2445,7 +2454,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0, 0],
@@ -2505,7 +2514,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -2561,7 +2570,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -2612,7 +2621,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -2643,7 +2652,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   });
 
   test('AC-G6: Tier 2 owned sentinel stream_error auto-resumes once with resume context', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = path.join(ownedDir, 'sentinel.json');
     fs.writeFileSync(target, '{"ok":true}\n', 'utf-8');
 
@@ -2685,7 +2694,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -2698,7 +2707,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-acg6-tier2',
           invocationId: 'inv-acg6-tier2',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -2716,10 +2725,10 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     );
 
     const resumedPrompt = bridge.sendMessage.mock.calls[1].arguments[1];
-    assert.match(resumedPrompt, /Clowder AI Antigravity safe auto-resume/);
+    assert.match(resumedPrompt, /Baiyuxi Agent Studio Antigravity safe auto-resume/);
     assert.match(resumedPrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(resumedPrompt, /tier2_auto_probe_owned/);
-    assert.match(resumedPrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(resumedPrompt, promptPathPattern(target));
 
     const record = await supervisorStore.get('inv-acg6-tier2', 'cascade-acg6-tier2-1');
     assert.ok(record, 'supervisor should retain the first cascade auto-resume record');
@@ -2729,7 +2738,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   });
 
   test('AC-G6: Tier 2 owned sentinel empty_response auto-resumes with resume context', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = path.join(ownedDir, 'empty-response-sentinel.json');
     fs.writeFileSync(target, '{"ok":true}\n', 'utf-8');
 
@@ -2765,7 +2774,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -2777,7 +2786,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-acg6-empty',
           invocationId: 'inv-acg6-empty',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -2810,10 +2819,10 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     });
 
     const resumedPrompt = bridge.sendMessage.mock.calls[1].arguments[1];
-    assert.match(resumedPrompt, /Clowder AI Antigravity safe auto-resume/);
+    assert.match(resumedPrompt, /Baiyuxi Agent Studio Antigravity safe auto-resume/);
     assert.match(resumedPrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(resumedPrompt, /tier2_auto_probe_owned/);
-    assert.match(resumedPrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(resumedPrompt, promptPathPattern(target));
 
     const record = await supervisorStore.get('inv-acg6-empty', 'cascade-acg6-empty-1');
     assert.ok(record, 'supervisor should retain the empty_response auto-resume record');
@@ -2823,7 +2832,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   });
 
   test('AC-G6: safe auto-resume prompt survives a later pre-side-effect retry', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = path.join(ownedDir, 'resume-context-survives-retry.json');
     fs.writeFileSync(target, '{"ok":true}\n', 'utf-8');
 
@@ -2879,7 +2888,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -2891,7 +2900,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-acg6-preserve',
           invocationId: 'inv-acg6-preserve',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -2912,15 +2921,15 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
 
     const firstResumePrompt = bridge.sendMessage.mock.calls[1].arguments[1];
     const secondResumePrompt = bridge.sendMessage.mock.calls[2].arguments[1];
-    assert.match(firstResumePrompt, /Clowder AI Antigravity safe auto-resume/);
-    assert.match(secondResumePrompt, /Clowder AI Antigravity safe auto-resume/);
+    assert.match(firstResumePrompt, /Baiyuxi Agent Studio Antigravity safe auto-resume/);
+    assert.match(secondResumePrompt, /Baiyuxi Agent Studio Antigravity safe auto-resume/);
     assert.match(secondResumePrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(secondResumePrompt, /tier2_auto_probe_owned/);
-    assert.match(secondResumePrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(secondResumePrompt, promptPathPattern(target));
   });
 
   test('AC-G6: autoResume=false keeps Tier 2 interruption on manual recovery path', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = path.join(ownedDir, 'sentinel.json');
     fs.writeFileSync(target, '{"ok":true}\n', 'utf-8');
 
@@ -2945,7 +2954,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       autoResume: false,
@@ -2962,7 +2971,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   });
 
   test('AC-G6: auto-resume attempt cap surfaces manual recovery card on the second interruption', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = path.join(ownedDir, 'sentinel.json');
     fs.writeFileSync(target, '{"ok":true}\n', 'utf-8');
 
@@ -3010,7 +3019,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -3033,7 +3042,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   });
 
   test('AC-G6: Tier 4 shell delete stays manual even when target path is owned', async () => {
-    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-antigravity-owned-'));
+    const ownedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-studio-antigravity-owned-'));
     const target = `rm -rf ${ownedDir}`;
     const bridge = createMockBridge();
     bridge.pollForSteps = async function* () {
@@ -3062,7 +3071,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -3101,7 +3110,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -3181,7 +3190,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       };
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -3232,7 +3241,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       streamErrorGraceWindowMs: 10,
@@ -3263,14 +3272,14 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       throw new Error('Antigravity poll RPC exhausted after side effect');
     };
 
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(
       service.invoke('hello', {
         auditContext: {
           threadId: 'thread-f201-outer-catch-flush',
           invocationId,
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3314,7 +3323,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     }));
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3325,7 +3334,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-supervisor-liveness',
           invocationId: 'inv-f201-supervisor-liveness',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3379,7 +3388,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3390,7 +3399,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-timestamp-heartbeat',
           invocationId: 'inv-f201-timestamp-heartbeat',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3445,7 +3454,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     });
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3457,7 +3466,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-timestamp-dead',
           invocationId: 'inv-f201-timestamp-dead',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3498,7 +3507,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     });
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3510,7 +3519,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-step-count-dead',
           invocationId: 'inv-f201-step-count-dead',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3551,7 +3560,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3564,7 +3573,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-supervisor-resumable',
           invocationId: 'inv-f201-supervisor-resumable',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3601,7 +3610,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3613,7 +3622,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-supervisor-empty-response',
           invocationId: 'inv-f201-supervisor-empty-response',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3683,7 +3692,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3695,7 +3704,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-receipt-conflict',
           invocationId: 'inv-f201-receipt-conflict',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3807,7 +3816,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -3819,7 +3828,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-readonly-gh-retry',
           invocationId: 'inv-readonly-gh-retry',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3920,7 +3929,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       supervisorStore,
@@ -3933,7 +3942,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-terminal-prefill-tail',
           invocationId: 'inv-f201-terminal-prefill-tail',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -3999,7 +4008,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       streamErrorGraceWindowMs: 0,
@@ -4047,7 +4056,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       streamErrorGraceWindowMs: 0,
@@ -4095,7 +4104,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       streamErrorGraceWindowMs: 0,
@@ -4157,7 +4166,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       supervisorStore,
@@ -4170,7 +4179,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           threadId: 'thread-f201-yolo-journal',
           invocationId: 'inv-f201-yolo-journal',
           userId: 'u1',
-          catId: 'antigravity',
+          agentId: 'antigravity',
         },
       }),
     );
@@ -4261,7 +4270,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],

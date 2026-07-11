@@ -1,7 +1,7 @@
 Command:
 BROWSER=echo \
-/tmp/cat-cafe-f210-agy-recon/bin/agy \
-  --log-file /tmp/cat-cafe-f210-agy-recon/raw/real-home-print.log \
+/tmp/agent-studio-f210-agy-recon/bin/agy \
+  --log-file /tmp/agent-studio-f210-agy-recon/raw/real-home-print.log \
   --print-timeout 15s \
   --print "Reply with AGY_RECON_OK only."
 

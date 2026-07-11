@@ -9,12 +9,12 @@ import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { apiFetch } from '@/utils/api-client';
 export function BindSessionInput({
   threadId,
-  catId,
+  agentId,
   onBound,
   disabled,
 }: {
   threadId: string;
-  catId: string;
+  agentId: string;
   onBound: () => void;
   disabled?: boolean;
 }) {
@@ -29,7 +29,7 @@ export function BindSessionInput({
     if (!trimmed || status === 'saving') return;
     setStatus('saving');
     try {
-      const res = await apiFetch(`/api/threads/${threadId}/sessions/${catId}/bind`, {
+      const res = await apiFetch(`/api/threads/${threadId}/sessions/${agentId}/bind`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cliSessionId: trimmed }),
@@ -56,7 +56,7 @@ export function BindSessionInput({
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className="text-xs text-cafe-muted hover:text-cafe-secondary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        className="text-xs text-studio-muted hover:text-studio-secondary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         bind...
       </button>
@@ -80,7 +80,7 @@ export function BindSessionInput({
         }}
         placeholder="CLI session ID"
         maxLength={500}
-        className="flex-1 text-xs font-mono px-1.5 py-0.5 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+        className="flex-1 text-xs font-mono px-1.5 py-0.5 rounded-[10px] border-transparent bg-[var(--console-field-bg,var(--console-card-bg))] focus:outline-none focus:ring-1 focus:ring-studio-accent"
         // biome-ignore lint/a11y/noAutofocus: intentional UX — focus input immediately on open
         autoFocus
       />
@@ -88,7 +88,7 @@ export function BindSessionInput({
         type="button"
         onClick={() => void handleBind()}
         disabled={status === 'saving' || !value.trim() || disabled}
-        className="text-xs px-1.5 py-0.5 rounded bg-cafe-surface hover:bg-[var(--console-hover-bg)] disabled:opacity-40 transition-colors"
+        className="text-xs px-1.5 py-0.5 rounded bg-studio-surface hover:bg-[var(--console-hover-bg)] disabled:opacity-40 transition-colors"
       >
         {status === 'saving' ? '...' : status === 'ok' ? 'ok' : status === 'error' ? 'err' : 'bind'}
       </button>
@@ -98,7 +98,7 @@ export function BindSessionInput({
           setOpen(false);
           setStatus('idle');
         }}
-        className="text-micro text-cafe-muted hover:text-cafe-secondary"
+        className="text-micro text-studio-muted hover:text-studio-secondary"
       >
         ✕
       </button>
@@ -116,7 +116,7 @@ export function SessionIdTag({ id }: { id: string }) {
   return (
     <button
       type="button"
-      className="min-w-0 flex-1 truncate text-left text-xs font-mono text-cafe-muted hover:text-cafe-secondary cursor-pointer transition-colors whitespace-nowrap"
+      className="min-w-0 flex-1 truncate text-left text-xs font-mono text-studio-muted hover:text-studio-secondary cursor-pointer transition-colors whitespace-nowrap"
       title={`点击复制: ${id}`}
       onClick={handleCopy}
     >

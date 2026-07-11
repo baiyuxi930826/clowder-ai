@@ -2,7 +2,7 @@
 // WORKTREE_PORT_OFFSET 派生函数（F182 大赛基建 + 多 worktree 并发）
 // 核心 4 服务：Redis / API / Web / NEXT_PUBLIC_API_URL
 // Sidecar 不在范围（大赛 worktree 全禁用）
-// 砚砚 review 拍板：cat-cafe/docs/plans/2026-04-30-worktree-port-offset.md
+// 砚砚 review 拍板：agent-studio/docs/plans/2026-04-30-worktree-port-offset.md
 
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

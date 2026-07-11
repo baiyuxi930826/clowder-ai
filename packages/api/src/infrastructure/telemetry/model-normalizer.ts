@@ -1,7 +1,7 @@
 /**
  * F152: Model name normalization for bounded metric cardinality.
  *
- * `defaultModel` in runtime-cat-catalog is a free string — reporting
+ * `defaultModel` in runtime-agent-catalog is a free string — reporting
  * raw values as metric attributes would cause cardinality explosion.
  * This module buckets model names into provider+family groups.
  */

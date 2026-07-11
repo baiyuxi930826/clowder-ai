@@ -3,13 +3,13 @@
  *
  * Three phases, called at well-defined points by route-serial / route-parallel:
  * 1. prepareGuideContext()  — resolve existing guide state only (before loop)
- * 2. guideContextForCat()   — decide per-cat injection (inside loop)
- * 3. ackGuideCompletion()   — write completionAcked (after cat output)
+ * 2. guideContextForAgent()   — decide per-agent injection (inside loop)
+ * 3. ackGuideCompletion()   — write completionAcked (after agent output)
  *
  * Routing core stays guide-agnostic: no guide imports, no state machine knowledge.
  */
 
-import type { GuideStateV1 } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStateV1 } from '../agents/services/stores/ports/ThreadStore.js';
 import type { GuideStateBridge, IGuideSessionStore } from './GuideSessionRepository.js';
 import { sessionToLegacyState } from './GuideSessionRepository.js';
 import { canAccessGuideState, hasHiddenForeignNonTerminalGuideState } from './guide-state-access.js';
@@ -52,28 +52,28 @@ export interface GuideRoutingContext {
 
 function shouldHandleCompleted(
   completionOwner: string | undefined,
-  targetCatIds: ReadonlySet<string>,
+  targetAgentIds: ReadonlySet<string>,
   fallback: string | undefined,
-  catId: string,
+  agentId: string,
 ): boolean {
   if (!completionOwner) return true;
-  if (completionOwner === catId) return true;
-  if (!targetCatIds.has(completionOwner)) return fallback === catId;
+  if (completionOwner === agentId) return true;
+  if (!targetAgentIds.has(completionOwner)) return fallback === agentId;
   return false;
 }
 
 function shouldHandleOffered(
   offerOwner: string | undefined,
-  targetCatIds: ReadonlySet<string>,
+  targetAgentIds: ReadonlySet<string>,
   fallback: string | undefined,
-  catId: string,
+  agentId: string,
   hasSelection: boolean,
   allowFallback = false,
 ): boolean {
   if (!offerOwner) return true;
-  if (offerOwner === catId) return true;
-  if ((hasSelection || allowFallback) && !targetCatIds.has(offerOwner)) {
-    return fallback === catId;
+  if (offerOwner === agentId) return true;
+  if ((hasSelection || allowFallback) && !targetAgentIds.has(offerOwner)) {
+    return fallback === agentId;
   }
   return false;
 }
@@ -93,8 +93,8 @@ async function resolveRegistryEntry(guideId: string): Promise<{ name: string; es
   }
 }
 
-function needsFallback(offeredBy: string | undefined, targetCatIds: ReadonlySet<string>): boolean {
-  return offeredBy !== undefined && !targetCatIds.has(offeredBy);
+function needsFallback(offeredBy: string | undefined, targetAgentIds: ReadonlySet<string>): boolean {
+  return offeredBy !== undefined && !targetAgentIds.has(offeredBy);
 }
 
 /** Resolve offer/completion ownership into ctx. */
@@ -102,20 +102,20 @@ function resolveOwnership(
   gs: GuideStateV1,
   selectionMatch: RegExpMatchArray | null,
   justCompleted: boolean,
-  targetCats: readonly string[],
-  targetCatIds: ReadonlySet<string>,
+  targetAgents: readonly string[],
+  targetAgentIds: ReadonlySet<string>,
   ctx: GuideRoutingContext,
 ): void {
   if (gs.status === 'offered' || gs.status === 'awaiting_choice') {
     ctx.offerOwner = gs.offeredBy;
-    if ((selectionMatch || gs.status === 'awaiting_choice') && needsFallback(gs.offeredBy, targetCatIds)) {
-      ctx.offerSelectionFallback = targetCats[0];
+    if ((selectionMatch || gs.status === 'awaiting_choice') && needsFallback(gs.offeredBy, targetAgentIds)) {
+      ctx.offerSelectionFallback = targetAgents[0];
     }
   }
   if (justCompleted) {
     ctx.completionOwner = gs.offeredBy;
-    if (needsFallback(gs.offeredBy, targetCatIds)) {
-      ctx.completionFallback = targetCats[0];
+    if (needsFallback(gs.offeredBy, targetAgentIds)) {
+      ctx.completionFallback = targetAgents[0];
     }
   }
 }
@@ -124,8 +124,8 @@ function resolveOwnership(
 async function resolveExistingCandidate(
   gs: GuideStateV1,
   message: string,
-  targetCats: readonly string[],
-  targetCatIds: ReadonlySet<string>,
+  targetAgents: readonly string[],
+  targetAgentIds: ReadonlySet<string>,
   ctx: GuideRoutingContext,
 ): Promise<void> {
   const justCompleted = gs.status === 'completed' && !gs.completionAcked;
@@ -143,7 +143,7 @@ async function resolveExistingCandidate(
     ...(selectionMatch ? { userSelection: selectionMatch[1] } : {}),
   };
 
-  resolveOwnership(gs, selectionMatch, justCompleted, targetCats, targetCatIds, ctx);
+  resolveOwnership(gs, selectionMatch, justCompleted, targetAgents, targetAgentIds, ctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -158,7 +158,7 @@ const BOOTCAMP_PHASE_GUIDE_MAP: Record<string, string> = {
 
 async function resolveBootcampGuide(
   thread: GuideThread | null | undefined,
-  targetCats: readonly string[],
+  targetAgents: readonly string[],
   ctx: GuideRoutingContext,
   dismissTracker?: import('./GuideDismissTracker.js').IGuideDismissTracker,
 ): Promise<void> {
@@ -184,7 +184,7 @@ async function resolveBootcampGuide(
     status: 'offered',
     isNewOffer: true,
   };
-  ctx.offerOwner = targetCats[0];
+  ctx.offerOwner = targetAgents[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -199,15 +199,15 @@ async function resolveBootcampGuide(
 export async function prepareGuideContext(params: {
   thread: GuideThread | null | undefined;
   guideSessionStore?: IGuideSessionStore;
-  targetCats: readonly string[];
+  targetAgents: readonly string[];
   message: string;
   userId: string;
   threadId: string;
   log?: { info: (...args: unknown[]) => void };
   dismissTracker?: import('./GuideDismissTracker.js').IGuideDismissTracker;
 }): Promise<GuideRoutingContext> {
-  const { thread, guideSessionStore, targetCats, message, userId, threadId, dismissTracker } = params;
-  const targetCatIds = new Set(targetCats);
+  const { thread, guideSessionStore, targetAgents, message, userId, threadId, dismissTracker } = params;
+  const targetAgentIds = new Set(targetAgents);
   const ctx: GuideRoutingContext = { hiddenForeign: false };
 
   // Read guide state from independent store (B-4) or fallback to thread.guideState
@@ -226,29 +226,29 @@ export async function prepareGuideContext(params: {
   }
 
   if (guideState) {
-    await resolveExistingCandidate(guideState, message, targetCats, targetCatIds, ctx);
+    await resolveExistingCandidate(guideState, message, targetAgents, targetAgentIds, ctx);
   }
 
   // F171: Bootcamp phase → guide bridge (auto-offer before keyword matching)
   if (!ctx.candidate && !ctx.hiddenForeign) {
-    await resolveBootcampGuide(thread, targetCats, ctx, dismissTracker);
+    await resolveBootcampGuide(thread, targetAgents, ctx, dismissTracker);
   }
 
   return ctx;
 }
 
 // ---------------------------------------------------------------------------
-// Phase 2: Per-cat injection
+// Phase 2: Per-agent injection
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the guide-related fields to spread into InvocationContext for a specific cat.
- * Empty object means this cat should not see guide state.
+ * Returns the guide-related fields to spread into InvocationContext for a specific agent.
+ * Empty object means this agent should not see guide state.
  */
-export function guideContextForCat(
+export function guideContextForAgent(
   ctx: GuideRoutingContext,
-  catId: string,
-  targetCatIds: ReadonlySet<string>,
+  agentId: string,
+  targetAgentIds: ReadonlySet<string>,
   threadId: string,
 ): { guideCandidate: GuideCandidate; threadId: string } | Record<string, never> {
   const c = ctx.candidate;
@@ -256,13 +256,13 @@ export function guideContextForCat(
 
   const eligible =
     c.status === 'completed'
-      ? shouldHandleCompleted(ctx.completionOwner, targetCatIds, ctx.completionFallback, catId)
+      ? shouldHandleCompleted(ctx.completionOwner, targetAgentIds, ctx.completionFallback, agentId)
       : c.status === 'offered' || c.status === 'awaiting_choice'
         ? shouldHandleOffered(
             ctx.offerOwner,
-            targetCatIds,
+            targetAgentIds,
             ctx.offerSelectionFallback,
-            catId,
+            agentId,
             Boolean(c.userSelection),
             c.status === 'awaiting_choice',
           )
@@ -276,23 +276,23 @@ export function guideContextForCat(
 // ---------------------------------------------------------------------------
 
 /**
- * After a cat produces visible output, ack guide completion so the one-shot
+ * After a agent produces visible output, ack guide completion so the one-shot
  * congratulation message isn't re-injected on the next turn.
  */
 export async function ackGuideCompletion(params: {
   ctx: GuideRoutingContext;
-  catId: string;
-  catProducedOutput: boolean;
-  targetCatIds: ReadonlySet<string>;
+  agentId: string;
+  agentProducedOutput: boolean;
+  targetAgentIds: ReadonlySet<string>;
   threadId: string;
   userId: string;
   guideStore: GuideStateBridge;
   threadStore: { get(id: string): GuideThread | null | Promise<GuideThread | null> };
 }): Promise<void> {
-  const { ctx, catId, catProducedOutput, targetCatIds, threadId, userId, guideStore, threadStore } = params;
-  if (!catProducedOutput) return;
+  const { ctx, agentId, agentProducedOutput, targetAgentIds, threadId, userId, guideStore, threadStore } = params;
+  if (!agentProducedOutput) return;
   if (ctx.candidate?.status !== 'completed') return;
-  if (!shouldHandleCompleted(ctx.completionOwner, targetCatIds, ctx.completionFallback, catId)) return;
+  if (!shouldHandleCompleted(ctx.completionOwner, targetAgentIds, ctx.completionFallback, agentId)) return;
 
   try {
     // Re-verify access at ack time (thread for ownership, guideStore for state)

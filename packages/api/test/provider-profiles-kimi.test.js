@@ -1,10 +1,10 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 test('accounts route accepts kimi api_key account creation', async () => {
   const Fastify = (await import('fastify')).default;
@@ -14,8 +14,8 @@ test('accounts route accepts kimi api_key account creation', async () => {
   await app.ready();
 
   const projectDir = await mkdtemp(join(process.cwd(), '.tmp-accounts-kimi-'));
-  const previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-  process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = projectDir;
+  const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+  process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectDir;
 
   try {
     const createRes = await app.inject({
@@ -43,8 +43,8 @@ test('accounts route accepts kimi api_key account creation', async () => {
     assert.ok(account, 'Kimi account should be listed');
     assert.equal(account.authType, 'api_key');
   } finally {
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     await rm(projectDir, { recursive: true, force: true });
     await app.close();
   }

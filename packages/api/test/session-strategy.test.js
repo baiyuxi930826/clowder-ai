@@ -3,7 +3,7 @@
  * Unit tests for the pure strategy decision function.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -265,8 +265,8 @@ describe('session-strategy', () => {
       assert.equal(config.thresholds.action, 0.65);
     });
 
-    test('returns opencode-specific defaults for opencode (clowder#915)', async () => {
-      // clowder#915: before this fix, opencode fell through to GLOBAL_DEFAULT_STRATEGY
+    test('returns opencode-specific defaults for opencode (agent-studio#915)', async () => {
+      // agent-studio#915: before this fix, opencode fell through to GLOBAL_DEFAULT_STRATEGY
       // because DEFAULT_STRATEGY_BY_PROVIDER had no opencode entry. The fallback was
       // technically correct (handoff at 0.75/0.85) but masked an architectural gap:
       // any opencode-specific threshold tuning was silently dropped. We add an explicit
@@ -274,15 +274,15 @@ describe('session-strategy', () => {
       const { getSessionStrategy } = await loadModule();
       const config = getSessionStrategy('opencode');
       assert.equal(config.strategy, 'handoff');
-      // Opencode (golden chinchilla / GLM-5.1) has 160k effective context per cat-template.
+      // Opencode (golden chinchilla / GLM-5.1) has 160k effective context per agent-template.
       // Use 0.75/0.85 thresholds like openai (similar context budget envelope).
       assert.equal(config.thresholds.warn, 0.75);
       assert.equal(config.thresholds.action, 0.85);
     });
 
-    test('returns global default for unknown cat', async () => {
+    test('returns global default for unknown agent', async () => {
       const { getSessionStrategy } = await loadModule();
-      const config = getSessionStrategy('unknown-cat-42');
+      const config = getSessionStrategy('unknown-agent-42');
       assert.equal(config.strategy, 'handoff');
       assert.equal(config.thresholds.warn, 0.75);
       assert.equal(config.thresholds.action, 0.85);
@@ -290,10 +290,10 @@ describe('session-strategy', () => {
 
     test('all strategies have turnBudget and safetyMargin', async () => {
       const { getSessionStrategy } = await loadModule();
-      for (const cat of ['opus', 'codex', 'gemini', 'unknown']) {
-        const config = getSessionStrategy(cat);
-        assert.equal(config.turnBudget, 12_000, `${cat} turnBudget`);
-        assert.equal(config.safetyMargin, 4_000, `${cat} safetyMargin`);
+      for (const agent of ['opus', 'codex', 'gemini', 'unknown']) {
+        const config = getSessionStrategy(agent);
+        assert.equal(config.turnBudget, 12_000, `${agent} turnBudget`);
+        assert.equal(config.safetyMargin, 4_000, `${agent} safetyMargin`);
       }
     });
   });

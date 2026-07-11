@@ -31,7 +31,7 @@ describe('getRecallStats24h (F200 AC-A4)', () => {
     const now = Date.now();
     const insert = db.prepare(`
       INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, candidates_json, consumed_json,
+        (recall_id, agent_id, invocation_id, tool_name, query, candidates_json, consumed_json,
          reformulated, fell_back_to_grep, abandoned, next_graph_resolve_after_read, token_cost, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);

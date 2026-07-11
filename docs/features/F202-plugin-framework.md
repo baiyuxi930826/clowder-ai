@@ -9,7 +9,7 @@ architecture-cell: plugin
 
 # F202: Plugin Framework — local discovery, config, resource activation, and schedule resources
 
-> **Status**: in-progress (Phase 1 merged 2026-05-31 via cat-cafe#1999; Phase 2 scoped 2026-06-08) | **Owner**: community @mindfn + Cat Cafe maintainers | **Priority**: P1
+> **Status**: in-progress (Phase 1 merged 2026-05-31 via agent-studio#1999; Phase 2 scoped 2026-06-08) | **Owner**: community @mindfn + Agent Studio maintainers | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -19,15 +19,15 @@ Why: F202 introduces the first repository-local plugin lifecycle boundary: manif
 
 ## Source
 
-- Community PR: [clowder-ai #686](https://github.com/zts212653/clowder-ai/pull/686)
+- Community PR: [clowder-ai #686](https://github.com/baiyuxi930826/clowder-ai/pull/686)
 - PR author: `mindfn`
 - Feature ID assignment: `F202`, assigned by You on 2026-05-15.
 
 ## Why
 
-Cat Cafe already has pieces of a capability ecosystem:
+Agent Studio already has pieces of a capability ecosystem:
 
-- F041 made `.cat-cafe/capabilities.json` the static capability truth source.
+- F041 made `.agent-studio/capabilities.json` the static capability truth source.
 - F126 introduced the limb control-plane boundary.
 - F129 defined pack/mod direction and rejected unsafe same-power script plugins.
 - F146 moved MCP addition toward a managed marketplace/control-plane flow.
@@ -46,7 +46,7 @@ Phase 1 covers:
 - Discover plugin manifests from `plugins/<plugin-id>/plugin.yaml`.
 - Validate plugin manifests before any runtime activation.
 - Expose plugin list/detail/config/enable/disable/test endpoints.
-- Persist plugin-owned resources into `.cat-cafe/capabilities.json` with explicit ownership metadata.
+- Persist plugin-owned resources into `.agent-studio/capabilities.json` with explicit ownership metadata.
 - Activate declared skill, MCP, and limb resources through one resource activator.
 - Add Settings UI for plugin status, configuration, enable/disable, and test affordances.
 - Rehydrate enabled plugin limb resources during API startup.
@@ -128,15 +128,15 @@ Phase 2 covers:
 - [ ] AC-H1: PR tracking can store user-provided task instructions without overriding system/developer/harness instructions.
 - [ ] AC-H2: `unregister_tracking` can remove PR and issue trackers by subject key without deleting unrelated tasks.
 - [ ] AC-H3: Issue tracking routes new issue comments to the owning thread, seeds cursors at registration/reactivation, and auto-closes tracking when the GitHub issue closes.
-- [ ] AC-H4: GitHub PR/issue bodies and comments are explicitly marked or delimited as untrusted external content before they are routed to cats.
+- [ ] AC-H4: GitHub PR/issue bodies and comments are explicitly marked or delimited as untrusted external content before they are routed to agents.
 - [ ] AC-H5: Existing PR tracking tasks remain backward compatible after the migration.
 
 ## Intake Timeline
 
 | Date | Event |
 |------|-------|
-| 2026-05-31 | clowder-ai#686 absorbed into cat-cafe via cat-cafe#1999 (squash `11b24d60334789a3f95d12be355d3ddbd196309c`). Intake ledger advanced to clowder-ai merge `60d1dbbfcbf84954000fcfcdbd645fd20948aa5d`. |
-| 2026-05-31 | Post-merge follow-ups opened: cat-cafe#2000 for P2 deferral re-ranking, cat-cafe#2001 for `eval:capability-wakeup` with the new limb/plugin surface. Architecture ownership cell `plugin` added in this doc sync. |
+| 2026-05-31 | clowder-ai#686 absorbed into agent-studio via agent-studio#1999 (squash `11b24d60334789a3f95d12be355d3ddbd196309c`). Intake ledger advanced to clowder-ai merge `60d1dbbfcbf84954000fcfcdbd645fd20948aa5d`. |
+| 2026-05-31 | Post-merge follow-ups opened: agent-studio#2000 for P2 deferral re-ranking, agent-studio#2001 for `eval:capability-wakeup` with the new limb/plugin surface. Architecture ownership cell `plugin` added in this doc sync. |
 | 2026-06-08 | Maintainer decision: clowder-ai#844/#846 is re-anchored from its conflicting standalone feature number to F202 Phase 2. The source-truth plan lives here; the open PR must retitle/rewrite body/docs/roadmap before merge review continues. |
 
 ## Current Maintainer Position
@@ -147,4 +147,4 @@ Phase 2 is accepted as the correct home for schedule resources and the existing 
 
 Concrete product plugins such as Weixin MP (F204) and MediaHub providers (F205) keep their own feature anchors because they add new user-visible capabilities on top of F202. GitHub schedule migration is different: it moves an existing core integration into the F202 lifecycle boundary and therefore belongs under this feature.
 
-[Maine Coon/GPT-5.5🐾]
+[Owen/GPT-5.5]

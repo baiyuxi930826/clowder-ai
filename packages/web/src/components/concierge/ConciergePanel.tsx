@@ -3,7 +3,7 @@
 /**
  * F229 PR-A3a: ConciergePanel — 漫画气泡（Layer 3）
  *
- * V4 (P1): 漫画气泡风格（圆角 + 尖角指向猫 + canvas bg）
+ * V4 (P1): compact assistant bubble style (rounded + pointer + canvas bg)
  * V2 (P0): 全部颜色从 OKLCH token 来，零 Tailwind 原生色
  *
  * surfaceState='bubble' 时渲染，其他态返回 null（INV-3 variant）
@@ -21,13 +21,13 @@
  * Liveness (P0 fix):
  *   - Polls /api/threads/:threadId/queue for authoritative activeInvocations
  *   - Replaces 60s local safety valve with server-truth-driven status
- *   - Shows real "值班猫处理中" / "似乎卡住了" / "未收到回复" status
+ *   - Shows real "值班 Agent处理中" / "似乎卡住了" / "未收到回复" status
  *
  * z-30: same layer as ball (below FloatingPresentationSurface z-[35])
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { useConciergeStore } from '@/stores/conciergeStore';
 import { apiFetch } from '@/utils/api-client';
@@ -43,8 +43,8 @@ export function ConciergePanel() {
   const setInputFocused = useConciergeStore((s) => s.setInputFocused);
   const fetchThreadId = useConciergeStore((s) => s.fetchThreadId);
   const displayName = useConciergeStore((s) => s.displayName);
-  // FIX-4 KD-16: show which cat is on duty in the panel header
-  const dutyCatProfileId = useConciergeStore((s) => s.dutyCatProfileId);
+  // FIX-4 KD-16: show which agent is on duty in the panel header
+  const dutyAgentProfileId = useConciergeStore((s) => s.dutyAgentProfileId);
   const invocationStatus = useConciergeStore((s) => s.invocationStatus);
   const muted = useConciergeStore((s) => s.muted);
   const setMuted = useConciergeStore((s) => s.setMuted);
@@ -64,14 +64,14 @@ export function ConciergePanel() {
   // nativeEvent.isComposing — Chrome fires compositionend BEFORE keydown(Enter),
   // so isComposing is already false. The hook keeps a ref true for one extra rAF frame.
   const ime = useIMEGuard();
-  // FIX-4 R2: resolve dutyCatProfileId → human-readable display name from cat roster
-  const { cats } = useCatData();
-  const dutyCatDisplayName = cats.find((c) => c.id === dutyCatProfileId)?.displayName;
+  // FIX-4 R2: resolve dutyAgentProfileId → human-readable display name from agent roster
+  const { agents } = useAgentData();
+  const dutyAgentDisplayName = agents.find((c) => c.id === dutyAgentProfileId)?.displayName;
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   // A3a P2 R4 fix: count non-user messages at send time for reply detection
-  const catMsgCountAtSendRef = useRef(0);
+  const agentMsgCountAtSendRef = useRef(0);
   const [inputValue, setInputValue] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -115,11 +115,11 @@ export function ConciergePanel() {
     }
   }, [messages]);
 
-  // A3a P2 R4 fix: reply detection — cat reply arrived → return to idle immediately
+  // A3a P2 R4 fix: reply detection — agent reply arrived → return to idle immediately
   useEffect(() => {
     if (invocationStatus !== 'in_progress') return;
-    const catCount = messages.filter((m) => !m.isUser).length;
-    if (catCount > catMsgCountAtSendRef.current) {
+    const agentMessageCount = messages.filter((m) => !m.isUser).length;
+    if (agentMessageCount > agentMsgCountAtSendRef.current) {
       setInvocationStatus('idle');
     }
   }, [messages, invocationStatus, setInvocationStatus]);
@@ -143,8 +143,8 @@ export function ConciergePanel() {
     let settleId: ReturnType<typeof setTimeout> | undefined;
     const graceId = setTimeout(() => {
       refresh();
-      // After refresh, the reply-detection effect (catCount comparison) will
-      // set idle if a cat reply arrived. If not, force idle after another 1s.
+      // After refresh, the reply-detection effect (agentMessageCount comparison) will
+      // set idle if a agent reply arrived. If not, force idle after another 1s.
       settleId = setTimeout(() => {
         // Reading from store directly avoids stale closure
         const current = useConciergeStore.getState().invocationStatus;
@@ -167,14 +167,14 @@ export function ConciergePanel() {
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    // cloud R5 fix: block send while initial history is loading so catMsgCountAtSendRef
+    // cloud R5 fix: block send while initial history is loading so agentMsgCountAtSendRef
     // is captured from settled messages, not from a stale empty array
     // R8 P2 fix: also block if a send is already in-flight (keyboard path bypasses button disabled guard)
     if (!text || !threadId || isLoading || invocationStatus === 'pending' || invocationStatus === 'in_progress') return;
 
     setSendError(null);
-    // cloud R4 fix: snapshot pre-send cat-message count for reply detection
-    catMsgCountAtSendRef.current = messages.filter((m) => !m.isUser).length;
+    // cloud R4 fix: snapshot pre-send agent-message count for reply detection
+    agentMsgCountAtSendRef.current = messages.filter((m) => !m.isUser).length;
     // cloud R3 fix: ball enters thinking state; send button is disabled during send
     setInvocationStatus('pending');
     // Optimistic insert before clearing input — allows draft restore on failure
@@ -196,7 +196,7 @@ export function ConciergePanel() {
         setInvocationStatus('idle');
         return;
       }
-      // in_progress: message delivered, waiting for cat reply (reply detection effect handles idle)
+      // in_progress: message delivered, waiting for agent reply (reply detection effect handles idle)
       setInvocationStatus('in_progress');
       // P1 gpt52 fix: initial burst of refreshes — 800ms catches fast replies, 2500/5000ms slower ones.
       // Continued polling and idle transition handled by the three effects below (cloud R4 fix).
@@ -243,8 +243,8 @@ export function ConciergePanel() {
       aria-label={`${displayName} 对话气泡`}
       aria-modal="false"
       style={{
-        backgroundColor: 'var(--cafe-surface-canvas)',
-        borderColor: 'var(--cafe-border-subtle)',
+        backgroundColor: 'var(--studio-surface-canvas)',
+        borderColor: 'var(--studio-border-subtle)',
         boxShadow: 'var(--shadow-elevation-2)',
       }}
       className={[
@@ -262,14 +262,14 @@ export function ConciergePanel() {
         'animate-[concierge-bubble-pop_200ms_cubic-bezier(0.34,1.56,0.64,1)_both]',
       ].join(' ')}
     >
-      {/* Speech bubble tail (CSS triangle pointing toward cat) */}
+      {/* Speech bubble tail (CSS triangle pointing toward agent) */}
       {/* R7 fix: tail sits outside the inner overflow-hidden wrapper so it is never clipped */}
       <div
         className="absolute -bottom-2 right-8 w-0 h-0"
         style={{
           borderLeft: '8px solid transparent',
           borderRight: '8px solid transparent',
-          borderTop: '8px solid var(--cafe-border-subtle)',
+          borderTop: '8px solid var(--studio-border-subtle)',
         }}
         aria-hidden="true"
       />
@@ -278,7 +278,7 @@ export function ConciergePanel() {
         style={{
           borderLeft: '7px solid transparent',
           borderRight: '7px solid transparent',
-          borderTop: '7px solid var(--cafe-surface-canvas)',
+          borderTop: '7px solid var(--studio-surface-canvas)',
         }}
         aria-hidden="true"
       />
@@ -288,13 +288,13 @@ export function ConciergePanel() {
       <div data-testid="concierge-inner-content" className="flex flex-col overflow-hidden rounded-2xl flex-1 min-h-0">
         {/* Header */}
         <div
-          style={{ borderBottomColor: 'var(--cafe-border-subtle)' }}
+          style={{ borderBottomColor: 'var(--studio-border-subtle)' }}
           className="flex items-center gap-2 px-4 py-3 border-b"
         >
-          <span style={{ color: 'var(--cafe-text)' }} className="text-sm font-semibold flex-1">
-            {/* FIX-4 KD-16 R2: show duty cat's display name (not raw catId) so user
-                sees "猫猫球 · 值班：烁烁" instead of "猫猫球 · 值班：gemini25" */}
-            {dutyCatProfileId ? `${displayName} · 值班：${dutyCatDisplayName ?? dutyCatProfileId}` : displayName}
+          <span style={{ color: 'var(--studio-text)' }} className="text-sm font-semibold flex-1">
+            {/* FIX-4 KD-16 R2: show duty agent's display name (not raw agentId) so user
+                sees "Agent 前台 · 值班：烁烁" instead of "Agent 前台 · 值班：gemini25" */}
+            {dutyAgentProfileId ? `${displayName} · 值班：${dutyAgentDisplayName ?? dutyAgentProfileId}` : displayName}
           </span>
           {invocationStatus === 'error' && (
             <span style={{ color: 'var(--semantic-critical)' }} className="text-xs" role="status">
@@ -306,15 +306,15 @@ export function ConciergePanel() {
             type="button"
             aria-label={muted ? '取消静音' : '静音'}
             onClick={handleMuteToggle}
-            title={muted ? '取消静音，召回猫猫球' : '静音，隐藏猫猫球'}
+            title={muted ? '取消静音，召回 Agent 前台' : '静音，隐藏 Agent 前台'}
             style={{
-              color: muted ? 'var(--semantic-warning)' : 'var(--cafe-text-muted)',
+              color: muted ? 'var(--semantic-warning)' : 'var(--studio-text-muted)',
             }}
             className={[
               'p-1 rounded',
               'transition-colors duration-150',
               'hover:opacity-80',
-              'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--cafe-accent)]',
+              'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--studio-accent)]',
             ].join(' ')}
           >
             {muted ? '🔔' : '🔕'}
@@ -323,12 +323,12 @@ export function ConciergePanel() {
             type="button"
             aria-label="关闭面板"
             onClick={handleClose}
-            style={{ color: 'var(--cafe-text-muted)' }}
+            style={{ color: 'var(--studio-text-muted)' }}
             className={[
               'p-1 rounded',
               'transition-colors duration-150',
               'hover:opacity-80',
-              'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--cafe-accent)]',
+              'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--studio-accent)]',
             ].join(' ')}
           >
             ✕
@@ -343,16 +343,16 @@ export function ConciergePanel() {
           aria-label="对话内容"
         >
           {invocationStatus === 'error' ? (
-            <p style={{ color: 'var(--cafe-text-secondary)' }} className="text-sm text-center mt-4">
+            <p style={{ color: 'var(--studio-text-secondary)' }} className="text-sm text-center mt-4">
               无法加载对话，请重试
             </p>
           ) : isLoading && messages.length === 0 ? (
-            <p style={{ color: 'var(--cafe-text-muted)' }} className="text-sm text-center mt-4">
+            <p style={{ color: 'var(--studio-text-muted)' }} className="text-sm text-center mt-4">
               加载中…
             </p>
           ) : messages.length === 0 ? (
-            <p style={{ color: 'var(--cafe-text-secondary)' }} className="text-sm text-center mt-4">
-              你好！我是值班前台猫，有什么可以帮你？
+            <p style={{ color: 'var(--studio-text-secondary)' }} className="text-sm text-center mt-4">
+              你好！我是值班前台 Agent，有什么可以帮你？
             </p>
           ) : (
             <div className="flex flex-col gap-2">
@@ -362,22 +362,22 @@ export function ConciergePanel() {
                     style={
                       msg.isUser
                         ? {
-                            backgroundColor: 'var(--cafe-accent)',
-                            color: 'var(--cafe-surface-canvas)',
+                            backgroundColor: 'var(--studio-accent)',
+                            color: 'var(--studio-surface-canvas)',
                           }
                         : {
-                            backgroundColor: 'var(--cafe-surface-elevated)',
-                            color: 'var(--cafe-text)',
+                            backgroundColor: 'var(--studio-surface-elevated)',
+                            color: 'var(--studio-text)',
                             // FIX-1: canvas vs elevated 差 0.005 OKLCH 肉眼不可分辨，
                             // 加 border 确保气泡可见（operator 首验 Q3）
                             borderWidth: '1px',
                             borderStyle: 'solid',
-                            borderColor: 'var(--cafe-border-subtle)',
+                            borderColor: 'var(--studio-border-subtle)',
                           }
                     }
                     className="max-w-[85%] px-3 py-1.5 rounded-xl text-sm leading-snug whitespace-pre-wrap break-words"
                   >
-                    {/* Bug2 method A: inline marker buttons for duty cat replies.
+                    {/* Bug2 method A: inline marker buttons for duty agent replies.
                          User messages render as plain text (no markers to parse). */}
                     {msg.isUser ? (
                       msg.content
@@ -422,7 +422,7 @@ export function ConciergePanel() {
           {/* P0 liveness status — shows real invocation state from server */}
           {invocationStatus === 'pending' && (
             <div
-              style={{ color: 'var(--cafe-text-muted)' }}
+              style={{ color: 'var(--studio-text-muted)' }}
               className="text-xs text-center mt-2 animate-pulse"
               role="status"
             >
@@ -430,9 +430,9 @@ export function ConciergePanel() {
             </div>
           )}
           {invocationStatus === 'in_progress' && (
-            <div style={{ color: 'var(--cafe-text-secondary)' }} className="text-xs text-center mt-2" role="status">
+            <div style={{ color: 'var(--studio-text-secondary)' }} className="text-xs text-center mt-2" role="status">
               {queueStatus.isRunning ? (
-                <span className="animate-pulse">值班猫正在处理…</span>
+                <span className="animate-pulse">值班 Agent 正在处理…</span>
               ) : (
                 <span className="animate-pulse">确认回复中…</span>
               )}
@@ -449,7 +449,7 @@ export function ConciergePanel() {
         </div>
 
         {/* Input area */}
-        <div style={{ borderTopColor: 'var(--cafe-border-subtle)' }} className="border-t px-3 py-2">
+        <div style={{ borderTopColor: 'var(--studio-border-subtle)' }} className="border-t px-3 py-2">
           <textarea
             ref={inputRef}
             rows={2}
@@ -461,17 +461,17 @@ export function ConciergePanel() {
             onKeyDown={handleKeyDown}
             onCompositionStart={ime.onCompositionStart}
             onCompositionEnd={ime.onCompositionEnd}
-            placeholder="发消息给前台猫…"
+            placeholder="发消息给前台 Agent…"
             aria-label="消息输入框"
             style={{
-              backgroundColor: 'var(--cafe-surface-elevated)',
-              color: 'var(--cafe-text)',
+              backgroundColor: 'var(--studio-surface-elevated)',
+              color: 'var(--studio-text)',
               borderColor: 'transparent',
             }}
             className={[
               'w-full resize-none text-sm',
               'rounded-lg px-3 py-2',
-              'placeholder-[color:var(--cafe-text-muted)]',
+              'placeholder-[color:var(--studio-text-muted)]',
               'focus:outline-none',
               'border',
               'transition-colors duration-150',
@@ -489,15 +489,15 @@ export function ConciergePanel() {
               }
               onClick={() => void handleSend()}
               style={{
-                backgroundColor: 'var(--cafe-accent)',
-                color: 'var(--cafe-surface-canvas)',
+                backgroundColor: 'var(--studio-accent)',
+                color: 'var(--studio-surface-canvas)',
               }}
               className={[
                 'ml-auto px-3 py-1 rounded-lg text-xs font-medium',
                 'transition-opacity duration-150',
                 'disabled:opacity-40 disabled:cursor-not-allowed',
                 'hover:opacity-90',
-                'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--cafe-accent)]',
+                'focus:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--studio-accent)]',
               ].join(' ')}
             >
               发送

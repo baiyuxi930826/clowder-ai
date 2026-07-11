@@ -3,12 +3,12 @@
  *
  * `reconcileThreadWithServer` must respect F173 KD-2 mirror invariant:
  *   for any thread T, server-side reconcile writes that touch liveness fields
- *   (activeInvocations / hasActiveInvocation / catStatuses / targetCats /
+ *   (activeInvocations / hasActiveInvocation / agentStatuses / targetAgents /
  *   isLoading / intentMode / message.isStreaming) MUST go through thread-scoped
  *   writers so flat state and threadStates[T] stay in lockstep.
  *
  * Before Task 10 the active-thread branch called flat-only writers
- * (addActiveInvocation / setLoading / setIntentMode / clearCatStatuses /
+ * (addActiveInvocation / setLoading / setIntentMode / clearAgentStatuses /
  *  setStreaming) — these did NOT mirror to threadStates[currentThreadId],
  * which is exactly the structural drift F173 PR-A/B closed for the read side.
  * Reconcile was the last writer that still split active-vs-background paths.
@@ -42,9 +42,9 @@ function resetStore() {
     hasActiveInvocation: false,
     hasDraft: false,
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentInvocations: {},
     activeInvocations: {},
     currentGame: null,
     threadStates: {},
@@ -78,7 +78,7 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
 
   describe('reconnect: server has slots, ACTIVE thread', () => {
     it('re-hydrate writes flat AND mirrors threadStates[active] (mirror invariant)', async () => {
-      mockApiFetchOnce({ activeInvocations: [{ catId: 'opus', startedAt: 1000 }] });
+      mockApiFetchOnce({ activeInvocations: [{ agentId: 'opus', startedAt: 1000 }] });
 
       await reconcileThreadWithServer(ACTIVE_TID, () => false, 'TestReconnect');
 
@@ -87,24 +87,24 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
       expect(s.hasActiveInvocation).toBe(true);
       const flatInvIds = Object.keys(s.activeInvocations);
       expect(flatInvIds.length).toBe(1);
-      expect(s.activeInvocations[flatInvIds[0]]?.catId).toBe('opus');
-      expect(s.targetCats).toContain('opus');
-      expect(s.catStatuses.opus).toBe('streaming');
+      expect(s.activeInvocations[flatInvIds[0]]?.agentId).toBe('opus');
+      expect(s.targetAgents).toContain('opus');
+      expect(s.agentStatuses.opus).toBe('streaming');
       // mirror — threadStates[active] must reflect same payload (RED before Task 10)
       const ts = s.threadStates[ACTIVE_TID];
       expect(ts).toBeDefined();
       expect(ts?.hasActiveInvocation).toBe(true);
       const tsInvIds = Object.keys(ts?.activeInvocations ?? {});
       expect(tsInvIds.length).toBe(1);
-      expect(ts?.activeInvocations[tsInvIds[0]]?.catId).toBe('opus');
-      expect(ts?.targetCats).toContain('opus');
-      expect(ts?.catStatuses.opus).toBe('streaming');
+      expect(ts?.activeInvocations[tsInvIds[0]]?.agentId).toBe('opus');
+      expect(ts?.targetAgents).toContain('opus');
+      expect(ts?.agentStatuses.opus).toBe('streaming');
     });
   });
 
   describe('cross-post: server has slots, BACKGROUND thread', () => {
     it('writes only threadStates[bg], flat untouched', async () => {
-      mockApiFetchOnce({ activeInvocations: [{ catId: 'gpt52', startedAt: 2000 }] });
+      mockApiFetchOnce({ activeInvocations: [{ agentId: 'gpt52', startedAt: 2000 }] });
 
       await reconcileThreadWithServer(BG_TID, () => false, 'TestCrossPost');
 
@@ -112,17 +112,17 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
       // flat untouched — never the BG thread's truth
       expect(s.hasActiveInvocation).toBe(false);
       expect(Object.keys(s.activeInvocations).length).toBe(0);
-      expect(s.targetCats.length).toBe(0);
-      expect(s.catStatuses).toEqual({});
+      expect(s.targetAgents.length).toBe(0);
+      expect(s.agentStatuses).toEqual({});
       // threadStates[bg] reflects the server slot
       const ts = s.threadStates[BG_TID];
       expect(ts).toBeDefined();
       expect(ts?.hasActiveInvocation).toBe(true);
       const bgInvIds = Object.keys(ts?.activeInvocations ?? {});
       expect(bgInvIds.length).toBe(1);
-      expect(ts?.activeInvocations[bgInvIds[0]]?.catId).toBe('gpt52');
-      expect(ts?.targetCats).toContain('gpt52');
-      expect(ts?.catStatuses.gpt52).toBe('streaming');
+      expect(ts?.activeInvocations[bgInvIds[0]]?.agentId).toBe('gpt52');
+      expect(ts?.targetAgents).toContain('gpt52');
+      expect(ts?.agentStatuses.gpt52).toBe('streaming');
     });
   });
 
@@ -134,11 +134,11 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
         hasActiveInvocation: true,
         isLoading: true,
         intentMode: 'execute',
-        targetCats: ['opus'],
-        catStatuses: { opus: 'streaming' },
-        activeInvocations: { 'inv-stale': { catId: 'opus', mode: 'execute', startedAt: 100 } },
+        targetAgents: ['opus'],
+        agentStatuses: { opus: 'streaming' },
+        activeInvocations: { 'inv-stale': { agentId: 'opus', mode: 'execute', startedAt: 100 } },
         messages: [
-          { id: 'asst-1', type: 'assistant', catId: 'opus', content: 'partial', timestamp: 200, isStreaming: true },
+          { id: 'asst-1', type: 'assistant', agentId: 'opus', content: 'partial', timestamp: 200, isStreaming: true },
         ],
       });
       mockApiFetchOnce({ activeInvocations: [] });
@@ -151,7 +151,7 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
       expect(s.isLoading).toBe(false);
       expect(s.intentMode).toBeNull();
       expect(Object.keys(s.activeInvocations).length).toBe(0);
-      expect(s.catStatuses).toEqual({});
+      expect(s.agentStatuses).toEqual({});
       expect(s.messages.find((m) => m.id === 'asst-1')?.isStreaming).toBeFalsy();
       // mirror — threadStates[active] should match cleared flat (RED before Task 10)
       const ts = s.threadStates[ACTIVE_TID];
@@ -160,7 +160,7 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
       expect(ts?.isLoading).toBe(false);
       expect(ts?.intentMode).toBeNull();
       expect(Object.keys(ts?.activeInvocations ?? {}).length).toBe(0);
-      expect(ts?.catStatuses).toEqual({});
+      expect(ts?.agentStatuses).toEqual({});
       expect(ts?.messages.find((m) => m.id === 'asst-1')?.isStreaming).toBeFalsy();
     });
   });
@@ -175,7 +175,7 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
               {
                 id: 'bg-asst-1',
                 type: 'assistant',
-                catId: 'gpt52',
+                agentId: 'gpt52',
                 content: 'partial',
                 timestamp: 1,
                 isStreaming: true,
@@ -183,9 +183,9 @@ describe('reconcileThreadWithServer — F173 PR-C Task 10 mirror invariant', () 
             ],
             isLoading: true,
             hasActiveInvocation: true,
-            activeInvocations: { 'bg-stale-inv': { catId: 'gpt52', mode: 'execute', startedAt: 1 } },
-            targetCats: ['gpt52'],
-            catStatuses: { gpt52: 'streaming' },
+            activeInvocations: { 'bg-stale-inv': { agentId: 'gpt52', mode: 'execute', startedAt: 1 } },
+            targetAgents: ['gpt52'],
+            agentStatuses: { gpt52: 'streaming' },
           },
         },
       });

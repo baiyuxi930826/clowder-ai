@@ -17,8 +17,8 @@ vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/ConnectorBubble', () => ({ ConnectorBubble: () => null }));
 vi.mock('@/components/EvidencePanel', () => ({ EvidencePanel: () => null }));
@@ -61,18 +61,18 @@ describe('ChatMessage Postmark v2 source pill', () => {
     const message = {
       id: 'm1',
       type: 'assistant',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       content: '',
       timestamp: Date.now(),
       isStreaming: false,
       extra: { crossPost: { sourceThreadId } },
     };
 
-    const getCatById = vi.fn(() => ({
+    const getAgentById = vi.fn(() => ({
       id: 'gpt52',
-      displayName: '缅因猫',
+      displayName: 'Owen（验证与审查）',
       variantLabel: 'GPT-5.2',
-      breedId: 'maine-coon',
+      roleId: 'code-reviewer',
       clientId: 'openai',
       defaultModel: 'gpt-5.2',
       avatar: '/avatars/gpt52.png',
@@ -83,7 +83,7 @@ describe('ChatMessage Postmark v2 source pill', () => {
     }));
 
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: message as never, getCatById: getCatById as never }));
+      root.render(React.createElement(ChatMessage, { message: message as never, getAgentById: getAgentById as never }));
     });
 
     const pill = Array.from(container.querySelectorAll('a')).find(
@@ -91,13 +91,13 @@ describe('ChatMessage Postmark v2 source pill', () => {
     );
     expect(pill).toBeTruthy();
     expect(pill?.textContent).toContain('📮');
-    // sender label: variantLabel is 'GPT-5.2', so catStyle.label = '缅因猫（GPT-5.2）'
-    expect(pill?.textContent).toContain('缅因猫（GPT-5.2）');
+    // sender label: variantLabel is 'GPT-5.2', so agentStyle.label = 'Owen（验证与审查）（GPT-5.2）'
+    expect(pill?.textContent).toContain('Owen（验证与审查）（GPT-5.2）');
     expect(pill?.getAttribute('title')).toBe(sourceThreadId);
-    expect(pill?.className).toContain('bg-cafe-surface');
-    expect(pill?.className).toContain('border-cafe');
-    expect(pill?.className).toContain('text-cafe');
-    expect(pill?.className).toContain('hover:bg-cafe-surface-sunken');
+    expect(pill?.className).toContain('bg-studio-surface');
+    expect(pill?.className).toContain('border-studio');
+    expect(pill?.className).toContain('text-studio');
+    expect(pill?.className).toContain('hover:bg-studio-surface-sunken');
 
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
@@ -121,18 +121,18 @@ describe('ChatMessage Postmark v2 source pill', () => {
     const message = {
       id: 'm1',
       type: 'assistant',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       content: '',
       timestamp: Date.now(),
       isStreaming: false,
       extra: { crossPost: { sourceThreadId, sourceInvocationId: 'inv-src-1' } },
     };
 
-    const getCatById = vi.fn(() => ({
+    const getAgentById = vi.fn(() => ({
       id: 'gpt52',
-      displayName: '缅因猫',
+      displayName: 'Owen（验证与审查）',
       variantLabel: 'GPT-5.2',
-      breedId: 'maine-coon',
+      roleId: 'code-reviewer',
       clientId: 'openai',
       defaultModel: 'gpt-5.2',
       avatar: '/avatars/gpt52.png',
@@ -143,7 +143,7 @@ describe('ChatMessage Postmark v2 source pill', () => {
     }));
 
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: message as never, getCatById: getCatById as never }));
+      root.render(React.createElement(ChatMessage, { message: message as never, getAgentById: getAgentById as never }));
     });
 
     const pill = Array.from(container.querySelectorAll('a')).find((a) => (a.textContent ?? '').includes('mm72eyvc'));
@@ -154,11 +154,11 @@ describe('ChatMessage Postmark v2 source pill', () => {
     });
 
     // After click, the source thread should have a pending scroll intent carrying the
-    // cross-post invocation id + the sender catId (used to resolve the bubble post-navigation).
+    // cross-post invocation id + the sender agentId (used to resolve the bubble post-navigation).
     expect(consumePendingCrossPostScroll(sourceThreadId)).toEqual({
       threadId: sourceThreadId,
       sourceInvocationId: 'inv-src-1',
-      senderCatId: 'gpt52',
+      senderAgentId: 'gpt52',
     });
   });
 });

@@ -130,12 +130,12 @@ export const LEGACY_SERVICE_ENABLED_ENV_VARS: Record<string, string> = {
 };
 
 export const API_SERVICE_ENABLED_ENV_VARS: Record<string, string> = {
-  'whisper-stt': 'CAT_CAFE_SERVICE_ASR_ENABLED',
-  'qwen3-asr': 'CAT_CAFE_SERVICE_QWEN3_ASR_ENABLED',
-  'mlx-tts': 'CAT_CAFE_SERVICE_TTS_ENABLED',
-  'embedding-model': 'CAT_CAFE_SERVICE_EMBED_ENABLED',
-  'llm-postprocess': 'CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED',
-  'audio-capture': 'CAT_CAFE_SERVICE_AUDIO_ENABLED',
+  'whisper-stt': 'AGENT_STUDIO_SERVICE_ASR_ENABLED',
+  'qwen3-asr': 'AGENT_STUDIO_SERVICE_QWEN3_ASR_ENABLED',
+  'mlx-tts': 'AGENT_STUDIO_SERVICE_TTS_ENABLED',
+  'embedding-model': 'AGENT_STUDIO_SERVICE_EMBED_ENABLED',
+  'llm-postprocess': 'AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED',
+  'audio-capture': 'AGENT_STUDIO_SERVICE_AUDIO_ENABLED',
 };
 
 type ServiceModel = NonNullable<NonNullable<ServiceManifest['prerequisites']>['models']>[number];
@@ -161,7 +161,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     healthPath: '/health',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/whisper-venv',
+      venvPath: '~/.agent-studio/whisper-venv',
       packages: ['mlx-whisper', 'fastapi', 'uvicorn'],
       models: [
         serviceModel('mlx-community/whisper-large-v3-turbo', '~1.5GB', 'Fast, high-quality local transcription', true),
@@ -190,7 +190,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     healthPath: '/health',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/asr-venv',
+      venvPath: '~/.agent-studio/asr-venv',
       packages: ['mlx-audio', 'fastapi', 'uvicorn', 'python-multipart'],
       models: [
         serviceModel('mlx-community/Qwen3-ASR-1.7B-8bit', '~2.5GB', 'High-quality Qwen3 ASR (default)', true),
@@ -219,7 +219,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     deepHealthPath: '/health/deep',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/tts-venv',
+      venvPath: '~/.agent-studio/tts-venv',
       packages: ['mlx-audio', 'fastapi', 'uvicorn'],
       models: [serviceModel('mlx-community/Kokoro-82M-bf16', '~160MB', 'Lightweight local speech synthesis', true)],
       estimatedMinutes: 3,
@@ -245,7 +245,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     healthPath: '/health',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/embed-venv',
+      venvPath: '~/.agent-studio/embed-venv',
       packages: ['sentence-transformers', 'fastapi', 'uvicorn'],
       models: [
         serviceModel(
@@ -277,7 +277,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     healthPath: '/health',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/llm-venv',
+      venvPath: '~/.agent-studio/llm-venv',
       packages: ['mlx-vlm', 'fastapi', 'uvicorn', 'pydantic'],
       models: [
         serviceModel(
@@ -311,7 +311,7 @@ export const SERVICE_MANIFESTS: readonly ServiceManifest[] = [
     healthPath: '/status',
     prerequisites: {
       runtime: 'python3.10+',
-      venvPath: '~/.cat-cafe/audio-capture-venv',
+      venvPath: '~/.agent-studio/audio-capture-venv',
       packages: ['sounddevice', 'fastapi', 'uvicorn', 'numpy'],
       // No models — audio-capture has no ML inference. Modal still shows
       // install button (allModels.length === 0 short-circuits canConfirm).
@@ -356,11 +356,11 @@ export function deriveLegacyServiceConfig(
   const apiKey = API_SERVICE_ENABLED_ENV_VARS[service.id];
   const legacyKey = LEGACY_SERVICE_ENABLED_ENV_VARS[service.id];
   const apiEnabled = parseEnabledEnv(apiKey ? env[apiKey] : undefined);
-  // start-dev/start-windows set CAT_CAFE_SERVICE_* only for explicit .env
+  // start-dev/start-windows set AGENT_STUDIO_SERVICE_* only for explicit .env
   // legacy flags. When a profile is active, ignore raw *_ENABLED values so
   // profile defaults do not unexpectedly auto-start ML sidecars.
   const legacyEnabled =
-    apiEnabled ?? (env.CAT_CAFE_PROFILE ? null : parseEnabledEnv(legacyKey ? env[legacyKey] : undefined));
+    apiEnabled ?? (env.AGENT_STUDIO_PROFILE ? null : parseEnabledEnv(legacyKey ? env[legacyKey] : undefined));
   if (legacyEnabled !== true) return undefined;
 
   const config: ServiceConfig = { installed: true, enabled: true };

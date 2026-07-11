@@ -39,7 +39,7 @@ describe('WeixinAdapter', () => {
             message_id: 1001,
             from_user_id: 'user-wx-123',
             context_token: 'ctx-token-abc',
-            item_list: [{ type: 1, text_item: { text: '你好猫猫' } }],
+            item_list: [{ type: 1, text_item: { text: '你好智能体' } }],
           },
         ],
       };
@@ -51,7 +51,7 @@ describe('WeixinAdapter', () => {
 
       const msg = result.messages[0];
       assert.equal(msg.chatId, 'user-wx-123');
-      assert.equal(msg.text, '你好猫猫');
+      assert.equal(msg.text, '你好智能体');
       assert.equal(msg.messageId, '1001');
       assert.equal(msg.senderId, 'user-wx-123');
       assert.equal(msg.contextToken, 'ctx-token-abc');
@@ -467,7 +467,7 @@ describe('WeixinAdapter', () => {
         return { ok: true, json: async () => ({ ret: 0 }) };
       });
 
-      await sendAndFlush(adapter, 'user-1', 'Hello from Clowder AI!');
+      await sendAndFlush(adapter, 'user-1', 'Hello from Baiyuxi Agent Studio!');
 
       assert.ok(capturedUrl.includes('/ilink/bot/sendmessage'));
       assert.ok(capturedBody.msg, 'body must have msg wrapper');
@@ -476,7 +476,7 @@ describe('WeixinAdapter', () => {
       assert.equal(capturedBody.msg.message_state, 2);
       assert.equal(capturedBody.msg.item_list.length, 1);
       assert.equal(capturedBody.msg.item_list[0].type, 1);
-      assert.equal(capturedBody.msg.item_list[0].text_item.text, 'Hello from Clowder AI!');
+      assert.equal(capturedBody.msg.item_list[0].text_item.text, 'Hello from Baiyuxi Agent Studio!');
       assert.ok(capturedBody.base_info, 'body must include base_info');
     });
 
@@ -517,15 +517,15 @@ describe('WeixinAdapter', () => {
       });
 
       // Queue two replies without flushing
-      const p1 = adapter.sendReply('user-1', '[Cat A] Hello!');
-      const p2 = adapter.sendReply('user-1', '[Cat B] Meow!');
+      const p1 = adapter.sendReply('user-1', '[Agent A] Hello!');
+      const p2 = adapter.sendReply('user-1', '[Agent B] Ready!');
       await adapter._flushAllPending();
       await Promise.all([p1, p2]);
 
       // Should be merged into a single API call
       assert.equal(sentTexts.length, 1);
-      assert.ok(sentTexts[0].includes('Cat A'));
-      assert.ok(sentTexts[0].includes('Cat B'));
+      assert.ok(sentTexts[0].includes('Agent A'));
+      assert.ok(sentTexts[0].includes('Agent B'));
     });
 
     it('uses token bound at queue time, not token at flush time (token rotation safety)', async () => {
@@ -687,8 +687,8 @@ describe('WeixinAdapter', () => {
         return { ok: true, json: async () => ({ ret: 0 }) };
       });
 
-      await sendAndFlush(adapter, 'user-1', '**Hello** from [Clowder AI](https://example.com)!');
-      assert.equal(capturedText, 'Hello from Clowder AI!');
+      await sendAndFlush(adapter, 'user-1', '**Hello** from [Baiyuxi Agent Studio](https://example.com)!');
+      assert.equal(capturedText, 'Hello from Baiyuxi Agent Studio!');
     });
 
     it('sends official sendmessage fields expected by openclaw protocol', async () => {
@@ -709,7 +709,7 @@ describe('WeixinAdapter', () => {
       assert.equal(capturedMsg.message_type, 2);
       assert.equal(capturedMsg.message_state, 2);
       assert.equal(capturedMsg.context_token, 'ctx-1');
-      assert.match(capturedMsg.client_id, /^cat-cafe-weixin-/);
+      assert.match(capturedMsg.client_id, /^agent-studio-weixin-/);
     });
 
     it('parses raw text sendmessage responses without requiring res.json()', async () => {
@@ -889,7 +889,7 @@ describe('WeixinAdapter', () => {
     });
 
     it('strips image syntax keeping alt text', () => {
-      assert.equal(WeixinAdapter.stripMarkdownForWeixin('![cat photo](https://img.com/cat.jpg)'), 'cat photo');
+      assert.equal(WeixinAdapter.stripMarkdownForWeixin('![agent photo](https://img.com/agent.jpg)'), 'agent photo');
     });
 
     it('strips fenced code blocks but keeps code content', () => {
@@ -1673,10 +1673,10 @@ describe('WeixinAdapter', () => {
       }
     });
 
-    it('resolves internal /uploads route URLs against CAT_CAFE_API_URL before downloading', async () => {
+    it('resolves internal /uploads route URLs against AGENT_STUDIO_API_URL before downloading', async () => {
       const adapter = new WeixinAdapter('test-token', noopLog());
-      const originalApiUrl = process.env.CAT_CAFE_API_URL;
-      process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
+      const originalApiUrl = process.env.AGENT_STUDIO_API_URL;
+      process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
       /** @type {string[]} */
       const seenUrls = [];
       try {
@@ -1691,8 +1691,8 @@ describe('WeixinAdapter', () => {
         assert.ok(tempPath, 'download should succeed');
         assert.equal(seenUrls[0], 'http://127.0.0.1:3004/uploads/photo.jpg');
       } finally {
-        if (originalApiUrl === undefined) delete process.env.CAT_CAFE_API_URL;
-        else process.env.CAT_CAFE_API_URL = originalApiUrl;
+        if (originalApiUrl === undefined) delete process.env.AGENT_STUDIO_API_URL;
+        else process.env.AGENT_STUDIO_API_URL = originalApiUrl;
       }
     });
 
@@ -1700,7 +1700,7 @@ describe('WeixinAdapter', () => {
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
 
-      const wavPath = join(tmpdir(), `cat-cafe-audio-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-audio-${Date.now()}.wav`);
       await writeFile(wavPath, Buffer.from('not-a-real-wav'));
 
       /** @type {any} */
@@ -1744,7 +1744,7 @@ describe('WeixinAdapter', () => {
       delete process.env.WEIXIN_VOICE_ITEM_MODE;
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-default-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-default-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -1781,7 +1781,7 @@ describe('WeixinAdapter', () => {
         process.env.WEIXIN_VOICE_ITEM_MODE = invalidMode;
         const adapter = new WeixinAdapter('test-token', noopLog());
         adapter._injectContextToken('user-1', 'ctx-1');
-        const silkPath = join(tmpdir(), `cat-cafe-invalid-voice-mode-${invalidMode}-${Date.now()}.silk`);
+        const silkPath = join(tmpdir(), `agent-studio-invalid-voice-mode-${invalidMode}-${Date.now()}.silk`);
         await writeFile(silkPath, Buffer.from('#!SILK_V3\nfake'));
         /** @type {Record<string, unknown> | null} */
         let sentMsg = null;
@@ -1818,7 +1818,7 @@ describe('WeixinAdapter', () => {
     it('retries transient iLink -2 responses when sending media messages', async () => {
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const filePath = join(tmpdir(), `cat-cafe-media-retry-${Date.now()}.txt`);
+      const filePath = join(tmpdir(), `agent-studio-media-retry-${Date.now()}.txt`);
       await writeFile(filePath, Buffer.from('hello'));
       let sendCalls = 0;
 
@@ -1850,7 +1850,7 @@ describe('WeixinAdapter', () => {
       process.env.WEIXIN_VOICE_ITEM_MODE = 'playtime';
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-playtime-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-playtime-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -1885,7 +1885,7 @@ describe('WeixinAdapter', () => {
       delete process.env.WEIXIN_ENABLE_UNSAFE_VOICE_MODES;
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-pt-enc-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-pt-enc-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -1921,7 +1921,7 @@ describe('WeixinAdapter', () => {
       process.env.WEIXIN_ENABLE_UNSAFE_VOICE_MODES = '1';
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-pt-enc-unsafe-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-pt-enc-unsafe-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -1956,7 +1956,7 @@ describe('WeixinAdapter', () => {
       process.env.WEIXIN_VOICE_ITEM_MODE = 'playtime-sec';
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-pt-sec-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-pt-sec-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -1992,7 +1992,7 @@ describe('WeixinAdapter', () => {
       process.env.WEIXIN_VOICE_ITEM_MODE = 'playtime-sec';
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-pt-sec-short-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-pt-sec-short-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 0.2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -2027,7 +2027,7 @@ describe('WeixinAdapter', () => {
       process.env.WEIXIN_ENABLE_UNSAFE_VOICE_MODES = '1';
       const adapter = new WeixinAdapter('test-token', noopLog());
       adapter._injectContextToken('user-1', 'ctx-1');
-      const wavPath = join(tmpdir(), `cat-cafe-voice-metadata-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-voice-metadata-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 2));
       /** @type {Record<string, unknown> | null} */
       let sentMsg = null;
@@ -2063,7 +2063,7 @@ describe('WeixinAdapter', () => {
       // 0xFFFF as int16LE = -1, read as invalid frame-size by WeChat's decoder.
       // Old code appended Buffer.from([0xff, 0xff]) — this test turns RED on that code.
       const adapter = new WeixinAdapter('test-token', noopLog());
-      const wavPath = join(tmpdir(), `cat-cafe-silk-eos-regression-${Date.now()}.wav`);
+      const wavPath = join(tmpdir(), `agent-studio-silk-eos-regression-${Date.now()}.wav`);
       await writeFile(wavPath, makeMalformedWav(24000, 1));
 
       try {

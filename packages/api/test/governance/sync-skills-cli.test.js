@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 /**
@@ -25,11 +25,36 @@ const PROJECT_ROOT = join(import.meta.dirname, '..', '..', '..', '..');
 const SCRIPT = join(PROJECT_ROOT, 'scripts', 'sync-skills.sh');
 const PROVIDERS = ['.claude', '.codex', '.gemini', '.kimi'];
 
+function resolvePosixShell() {
+  if (process.platform !== 'win32') return 'bash';
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  const candidates = [
+    process.env.SHELL,
+    process.env.BASH,
+    'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+    ...pathEntries.map((entry) => `${entry.replace(/[\\/]$/, '')}\\bash.exe`),
+  ].filter(Boolean);
+
+  return candidates.find(
+    (candidate) =>
+      /\\bash\.exe$/i.test(candidate) &&
+      existsSync(candidate) &&
+      !/\\(System32|WindowsApps)\\bash\.exe$/i.test(candidate),
+  );
+}
+
 function runScript(args, tmpHome) {
-  return spawnSync('bash', [SCRIPT, ...args], {
+  const shell = resolvePosixShell();
+  assert.ok(shell, 'A usable bash shell is required for sync-skills.sh assertions');
+  const shellDir = dirname(shell);
+  const gitUsrBin = /[\\/]usr[\\/]bin$/i.test(shellDir) ? shellDir : join(dirname(shellDir), 'usr', 'bin');
+  return spawnSync(shell, [SCRIPT, ...args], {
     cwd: PROJECT_ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, HOME: tmpHome, NO_COLOR: '1' },
+    env: { ...process.env, HOME: tmpHome, NO_COLOR: '1', PATH: [shellDir, gitUsrBin, process.env.PATH].join(delimiter) },
     // 4 providers × N worktrees × ~46 skills produces thousands of sync_link calls;
     // each readlink/stat round-trip is small but adds up. Allow up to 120s in CI.
     timeout: 120_000,
@@ -37,6 +62,14 @@ function runScript(args, tmpHome) {
     // 1 MiB buffer (~1.2 MiB observed locally with 43 worktrees); use 50 MiB.
     maxBuffer: 50 * 1024 * 1024,
   });
+}
+
+function normalizeOutputPaths(stdout) {
+  return stdout.replace(/\\/g, '/');
+}
+
+function homeSkillsNeedle(tmpHome, provider) {
+  return `${basename(tmpHome)}/${provider}/skills`;
 }
 
 describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
@@ -61,10 +94,11 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
     it('does not target HOME-level skill paths for any provider', () => {
       const r = runScript(['--dry-run'], tmpHome);
       assert.equal(r.status, 0, `script failed: stderr=${r.stderr}`);
+      const stdout = normalizeOutputPaths(r.stdout);
       for (const provider of PROVIDERS) {
-        const homePath = `${tmpHome}/${provider}/skills`;
+        const homePath = homeSkillsNeedle(tmpHome, provider);
         assert.ok(
-          !r.stdout.includes(homePath),
+          !stdout.includes(homePath),
           `default mode must NOT target HOME path ${homePath}; ` +
             `found in dry-run output (excerpt: ${r.stdout.slice(0, 800)})`,
         );
@@ -89,10 +123,11 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
     it('targets HOME-level skill paths for all 4 providers', () => {
       const r = runScript(['--user', '--dry-run'], tmpHome);
       assert.equal(r.status, 0, `script failed: stderr=${r.stderr}`);
+      const stdout = normalizeOutputPaths(r.stdout);
       for (const provider of PROVIDERS) {
-        const homePath = `${tmpHome}/${provider}/skills`;
+        const homePath = homeSkillsNeedle(tmpHome, provider);
         assert.ok(
-          r.stdout.includes(homePath),
+          stdout.includes(homePath),
           `--user mode must target HOME path ${homePath}; ` +
             `not found in dry-run output (excerpt: ${r.stdout.slice(0, 800)})`,
         );
@@ -102,9 +137,10 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
     it('accepts --dry-run --user flag order swap', () => {
       const r = runScript(['--dry-run', '--user'], tmpHome);
       assert.equal(r.status, 0, `script failed: stderr=${r.stderr}`);
+      const stdout = normalizeOutputPaths(r.stdout);
       for (const provider of PROVIDERS) {
-        const homePath = `${tmpHome}/${provider}/skills`;
-        assert.ok(r.stdout.includes(homePath), `flag order --dry-run --user must still target HOME path ${homePath}`);
+        const homePath = homeSkillsNeedle(tmpHome, provider);
+        assert.ok(stdout.includes(homePath), `flag order --dry-run --user must still target HOME path ${homePath}`);
       }
     });
   });

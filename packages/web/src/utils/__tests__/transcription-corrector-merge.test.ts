@@ -10,8 +10,8 @@ describe('mergeTermEntries', () => {
   });
 
   it('adds new custom terms alongside built-in', () => {
-    const entries = mergeTermEntries([{ from: '喵喵', to: '猫猫' }]);
-    expect(applyTermDictionary('喵喵来了', entries)).toBe('猫猫来了');
+    const entries = mergeTermEntries([{ from: '团队', to: '智能体' }]);
+    expect(applyTermDictionary('团队来了', entries)).toBe('智能体来了');
     // Built-in still works
     expect(applyTermDictionary('icp', entries)).toBe('MCP');
   });
@@ -41,8 +41,8 @@ describe('mergeTermEntries', () => {
   });
 
   it('works end-to-end with correctTranscription', () => {
-    const entries = mergeTermEntries([{ from: '测试猫', to: '布偶猫' }]);
-    const result = correctTranscription('嗯那个测试猫帮我看看', entries);
-    expect(result).toBe('布偶猫帮我看看');
+    const entries = mergeTermEntries([{ from: '测试智能体', to: 'Ethan（任务主控与实现）' }]);
+    const result = correctTranscription('嗯那个测试智能体帮我看看', entries);
+    expect(result).toBe('Ethan（任务主控与实现）帮我看看');
   });
 });

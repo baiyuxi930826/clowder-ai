@@ -1,7 +1,7 @@
 /**
  * ConciergeThreadService (F229 PR-A1)
  *
- * 懒创建/获取 per-user 专属前台猫对话载体（concierge thread）。
+ * 懒创建/获取 per-user 专属前台智能体对话载体（concierge thread）。
  *
  * 设计决策（架构归一，Design Gate §3 选项 a）：
  * - 对话载体 = 普通 thread（消息/invocation/记忆全复用现有设施）
@@ -16,9 +16,9 @@
  * - 测试/无 Redis：内部 Map（单实例内幂等，跨实例不持久）
  */
 
-import type { CatId } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
-import type { IThreadStore } from '../cats/services/stores/ports/ThreadStore.js';
+import type { AgentId } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
+import type { IThreadStore } from '../agents/services/stores/ports/ThreadStore.js';
 import type { IConciergeConfigStore } from './ConciergeConfigStore.js';
 import { ConciergeKeys } from './concierge-keys.js';
 
@@ -31,9 +31,9 @@ export interface ConciergeThreadServiceDeps {
   /** Production: Redis client for per-user threadId persistence */
   redis?: RedisClient;
   /**
-   * F229 P1 routing fix: load ConciergeConfig to sync thread.preferredCats = [dutyCatProfileId].
-   * When provided, getOrCreate() calls updatePreferredCats so routing targets the duty cat
-   * on threads with no @mentions (standard AgentRouter preferredCats fallback path).
+   * F229 P1 routing fix: load ConciergeConfig to sync thread.preferredAgents = [dutyAgentProfileId].
+   * When provided, getOrCreate() calls updatePreferredAgents so routing targets the duty agent
+   * on threads with no @mentions (standard AgentRouter preferredAgents fallback path).
    */
   conciergeConfigStore?: IConciergeConfigStore;
 }
@@ -113,13 +113,13 @@ export class ConciergeThreadService {
       threadId = await this.createThread(userId);
     }
 
-    // F229 P1 routing fix: sync preferredCats = [dutyCatProfileId] so routing targets the
-    // duty cat on messages without @mention (standard AgentRouter preferredCats fallback path).
+    // F229 P1 routing fix: sync preferredAgents = [dutyAgentProfileId] so routing targets the
+    // duty agent on messages without @mention (standard AgentRouter preferredAgents fallback path).
     // Called on every getOrCreate so config changes stay in sync.
     if (this.conciergeConfigStore) {
       const config = await this.conciergeConfigStore.get(userId);
-      if (config.dutyCatProfileId) {
-        await this.threadStore.updatePreferredCats(threadId, [config.dutyCatProfileId as CatId]);
+      if (config.dutyAgentProfileId) {
+        await this.threadStore.updatePreferredAgents(threadId, [config.dutyAgentProfileId as AgentId]);
       }
     }
 
@@ -129,7 +129,7 @@ export class ConciergeThreadService {
   private async createThread(userId: string): Promise<string> {
     // createdBy = userId: thread is per-user indexed; threadKind='concierge' is the
     // route-layer signal for default filtering (hidden unless includeConcierge=true).
-    const thread = await this.threadStore.create(userId, `前台猫·${userId}`, undefined);
+    const thread = await this.threadStore.create(userId, `前台智能体·${userId}`, undefined);
     // R18 P2 (crash-atomicity): claim the canonical key BEFORE setting threadKind.
     // If the process crashes between create() and storeThreadId(), the orphan is a
     // plain thread (no threadKind) — visible in sidebar but single-canonical-carrier
@@ -167,18 +167,18 @@ export class ConciergeThreadService {
   }
 
   /**
-   * Sync routing preference immediately after a duty-cat config change (P2 cloud fix).
-   * Without this, preferredCats on the thread stays stale until the next getOrCreate call,
-   * so the old cat answers without the concierge duty prompt after a dutyCatProfileId update.
+   * Sync routing preference immediately after a duty-agent config change (P2 cloud fix).
+   * Without this, preferredAgents on the thread stays stale until the next getOrCreate call,
+   * so the old agent answers without the concierge duty prompt after a dutyAgentProfileId update.
    * No-op when the thread does not exist yet — getOrCreate will sync on first call.
    */
-  async syncPreferredCats(userId: string, dutyCatProfileId: CatId): Promise<void> {
+  async syncPreferredAgents(userId: string, dutyAgentProfileId: AgentId): Promise<void> {
     const stored = await this.getStoredThreadId(userId);
     if (!stored) return;
     const thread = await this.threadStore.get(stored);
     // Skip soft-deleted threads — routing sync is only meaningful on live threads
     if (!thread || thread.deletedAt) return;
-    await this.threadStore.updatePreferredCats(stored, [dutyCatProfileId]);
+    await this.threadStore.updatePreferredAgents(stored, [dutyAgentProfileId]);
   }
 
   // ---------------------------------------------------------------------------

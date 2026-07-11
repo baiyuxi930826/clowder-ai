@@ -2,7 +2,7 @@
  * F194 Phase Z9 — 砚砚 R2 P1: parallel done yield 必须 stamp ownInvocationId。
  *
  * Bug in R1 fix: route-parallel.ts:808 captures `ownInvId` before
- * route-parallel.ts:812 `catInvocationId.delete(msg.catId)`. The done-yield
+ * route-parallel.ts:812 `agentInvocationId.delete(msg.agentId)`. The done-yield
  * stamp at route-parallel.ts:1246 then re-queries the (now empty) map,
  * getting `undefined` → done event yielded without invocationId →
  * messages.ts broadcaster falls back to parent for turnInvocationId →
@@ -16,17 +16,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createMockService(catId, innerInvocationId, text) {
+function createMockService(agentId, innerInvocationId, text) {
   return {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: innerInvocationId }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -73,7 +73,7 @@ function createMockDeps(services) {
 
 describe('F194 Phase Z9 砚砚 R2 P1 — routeParallel done yield stamps ownInvocationId', () => {
   it('done event yielded by parallel route has invocationId = ownInvocationId (not undefined)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'cli-inner-id-parallel', 'hello') });
 
     const yielded = [];
@@ -85,13 +85,13 @@ describe('F194 Phase Z9 砚砚 R2 P1 — routeParallel done yield stamps ownInvo
 
     const doneMsg = yielded.find((m) => m.type === 'done');
     assert.ok(doneMsg, 'done event yielded');
-    // Bug before R2 fix: catInvocationId.delete(msg.catId) at parallel:812 ran
+    // Bug before R2 fix: agentInvocationId.delete(msg.agentId) at parallel:812 ran
     // BEFORE the done yield stamp at parallel:1246 — stamp lookup returned undefined.
     assert.ok(doneMsg.invocationId, 'parallel done MUST carry invocationId (ownInvocationId captured before delete)');
     assert.notEqual(
       doneMsg.invocationId,
       'parent-z9-parallel-done',
-      'parallel done invocationId is own per-cat-turn, NOT parent (otherwise turn collapses to parent)',
+      'parallel done invocationId is own per-agent-turn, NOT parent (otherwise turn collapses to parent)',
     );
   });
 });

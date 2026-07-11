@@ -10,7 +10,7 @@
  *   - 500 when reminder template is missing
  *
  * Counter state lives in a module-local Map, so each test uses a distinct
- * (threadId, catId) pair to avoid cross-test contamination.
+ * (threadId, agentId) pair to avoid cross-test contamination.
  */
 
 import assert from 'node:assert/strict';
@@ -79,9 +79,9 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
   });
@@ -145,7 +145,7 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
     assert.equal(task.templateId, 'reminder');
     assert.equal(task.trigger.type, 'once');
     assert.equal(task.deliveryThreadId, thread.id);
-    assert.equal(task.params.targetCatId, 'codex');
+    assert.equal(task.params.targetAgentId, 'codex');
     assert.equal(task.params.triggerUserId, 'user-hb-200');
     assert.match(task.params.message, /持球唤醒/);
     assert.match(task.params.message, /CI still running/);
@@ -154,7 +154,7 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
   });
 
   test('F167-G AC-G3/G5: second hold_ball replaces first pending (single-slot semantics, KD-23)', async () => {
-    // KD-23: hold_ball 是单-槽语义。同 (thread, cat) 同时只有一个 pending hold wake；
+    // KD-23: hold_ball 是单-槽语义。同 (thread, agent) 同时只有一个 pending hold wake；
     // 二次调用覆盖前者（unregister + remove 旧 task，insert 新的）。
     // 避免 stale wake 累积（持球中被 external 唤醒，再次 hold_ball 时前一个 wake
     // 的 nextStep 已经过时——不应仍 fire）。
@@ -174,7 +174,7 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
     assert.equal(r1.statusCode, 200, 'first hold should succeed');
     const firstTaskId = JSON.parse(r1.body).taskId;
 
-    // Second hold_ball (same thread, same cat)
+    // Second hold_ball (same thread, same agent)
     const r2 = await app.inject({
       method: 'POST',
       url: '/api/callbacks/hold-ball',
@@ -204,7 +204,7 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
 
   test('F167-G cloud P1: registerDynamic failure rolls back new insert and retains prior hold (atomic swap)', async () => {
     // Cloud Codex P1 on c04c5552a: if taskRunner.registerDynamic throws AFTER
-    // the prior hold was already cancelled, cat ends up with ZERO scheduled wakes.
+    // the prior hold was already cancelled, agent ends up with ZERO scheduled wakes.
     // Fix: insert + register NEW first; only on success cancel prior. If register
     // throws: remove the just-inserted row (rollback) + return 500; prior hold
     // (if any) stays authoritative.
@@ -265,8 +265,8 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
     );
   });
 
-  test('F167-G AC-G3: different cats in same thread do NOT cancel each others holds', async () => {
-    // Single-slot is PER (threadId, catId). Two different cats holding in the
+  test('F167-G AC-G3: different agents in same thread do NOT cancel each others holds', async () => {
+    // Single-slot is PER (threadId, agentId). Two different agents holding in the
     // same thread must both have their own pending wake.
     const deps = makeStubDeps();
     const app = await createApp(deps);
@@ -289,10 +289,10 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
       payload: { reason: 'opus-wait', nextStep: 'opus-next', wakeAfterMs: 10_000 },
     });
 
-    // Neither should have been cancelled by the other — single-slot is per (thread, cat).
-    assert.equal(deps._unregisteredIds.length, 0, 'different cats should not trigger cross-cancel');
+    // Neither should have been cancelled by the other — single-slot is per (thread, agent).
+    assert.equal(deps._unregisteredIds.length, 0, 'different agents should not trigger cross-cancel');
     const liveTasks = deps.dynamicTaskStore.getAll();
-    assert.equal(liveTasks.length, 2, 'both cats should have their own pending hold');
+    assert.equal(liveTasks.length, 2, 'both agents should have their own pending hold');
   });
 
   test('F167-G cloud P2 round-2 (gpt52 pushback): forged panel dyn-* task with matching createdBy MUST NOT be cancelled', async () => {
@@ -315,7 +315,7 @@ describe('F167 C1: /api/callbacks/hold-ball scheduling + errors', () => {
       id: 'dyn-forged-12345',
       templateId: 'reminder',
       trigger: { type: 'once', fireAt: Date.now() + 900_000 },
-      params: { message: 'unrelated reminder', targetCatId: 'codex', triggerUserId: 'user-hb-forge' },
+      params: { message: 'unrelated reminder', targetAgentId: 'codex', triggerUserId: 'user-hb-forge' },
       display: { label: 'panel reminder', category: 'system', description: '…' },
       deliveryThreadId: thread.id,
       enabled: true,

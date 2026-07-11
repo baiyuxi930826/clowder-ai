@@ -1,32 +1,32 @@
 /**
  * F232 Phase A.1 — ArtifactsPanel 纯函数单元测试。
- * AC-A5: catId → 昵称映射（fallback 原值）+ createdAt → 相对时间（委托 formatRelativeTime）。
+ * AC-A5: agentId → 昵称映射（fallback 原值）+ createdAt → 相对时间（委托 formatRelativeTime）。
  * AC-A7: classifyArtifactView — 产物按 type/数据可用性分发到内容查看策略。
  */
 import { describe, expect, it } from 'vitest';
 import { artifactRowMeta, classifyArtifactView, prRefToUrl, resolveAssetUrl } from '../artifacts/artifact-view';
 
-describe('F232 AC-A5 artifactRowMeta — catId 昵称映射 + 相对时间', () => {
+describe('F232 AC-A5 artifactRowMeta — agentId 昵称映射 + 相对时间', () => {
   const resolveNickname = (id: string): string | undefined =>
     ({ 'opus-48': '宪宪', codex: '砚砚' })[id as 'opus-48' | 'codex'];
 
-  it('known catId → nickname', () => {
-    const meta = artifactRowMeta({ catId: 'opus-48', createdAt: Date.now() }, resolveNickname);
-    expect(meta.catLabel).toBe('宪宪');
+  it('known agentId → nickname', () => {
+    const meta = artifactRowMeta({ agentId: 'opus-48', createdAt: Date.now() }, resolveNickname);
+    expect(meta.agentLabel).toBe('宪宪');
   });
 
-  it('unknown catId → raw catId (fallback, 不崩)', () => {
-    const meta = artifactRowMeta({ catId: 'mystery-cat', createdAt: Date.now() }, resolveNickname);
-    expect(meta.catLabel).toBe('mystery-cat');
+  it('unknown agentId → raw agentId (fallback, 不崩)', () => {
+    const meta = artifactRowMeta({ agentId: 'mystery-agent', createdAt: Date.now() }, resolveNickname);
+    expect(meta.agentLabel).toBe('mystery-agent');
   });
 
-  it('null catId → —', () => {
-    const meta = artifactRowMeta({ catId: null, createdAt: Date.now() }, resolveNickname);
-    expect(meta.catLabel).toBe('—');
+  it('null agentId → —', () => {
+    const meta = artifactRowMeta({ agentId: null, createdAt: Date.now() }, resolveNickname);
+    expect(meta.agentLabel).toBe('—');
   });
 
   it('relativeTime 委托 formatRelativeTime (recent → 刚刚)', () => {
-    const meta = artifactRowMeta({ catId: null, createdAt: Date.now() }, resolveNickname);
+    const meta = artifactRowMeta({ agentId: null, createdAt: Date.now() }, resolveNickname);
     expect(meta.relativeTime).toBe('刚刚');
   });
 });
@@ -98,7 +98,7 @@ describe('F232 AC-A7 classifyArtifactView — 产物 → 内容查看策略', ()
 
 describe('F232 AC-A7 prRefToUrl — PR ref → GitHub url', () => {
   it('org/repo#123 → github pull url', () => {
-    expect(prRefToUrl('zts212653/cat-cafe#2247')).toBe('https://github.com/zts212653/clowder-ai/pull/2247');
+    expect(prRefToUrl('baiyuxi930826/clowder-ai#2247')).toBe('https://github.com/baiyuxi930826/clowder-ai/pull/2247');
   });
 
   it('malformed ref → undefined', () => {

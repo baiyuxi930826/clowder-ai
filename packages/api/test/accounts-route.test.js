@@ -1,5 +1,5 @@
 // @ts-check
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
@@ -7,30 +7,30 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 /** @param {string} prefix */
 async function makeTmpDir(prefix) {
-  return mkdtemp(join(homedir(), `.cat-cafe-provider-profile-route-${prefix}-`));
+  return mkdtemp(join(homedir(), `.agent-studio-provider-profile-route-${prefix}-`));
 }
 
 /** @param {string} prefix */
 async function makeWorkspaceDir(prefix) {
-  return mkdtemp(join(process.cwd(), '..', '..', `.cat-cafe-provider-profile-route-workspace-${prefix}-`));
+  return mkdtemp(join(process.cwd(), '..', '..', `.agent-studio-provider-profile-route-workspace-${prefix}-`));
 }
 
 async function writeBoundCatalog(projectDir, accountRef) {
-  mkdirSync(join(projectDir, '.cat-cafe'), { recursive: true });
+  mkdirSync(join(projectDir, '.agent-studio'), { recursive: true });
   writeFileSync(
-    join(projectDir, '.cat-cafe', 'cat-catalog.json'),
+    join(projectDir, '.agent-studio', 'agent-catalog.json'),
     JSON.stringify({
       version: 2,
-      breeds: [
+      roles: [
         {
-          id: 'ragdoll',
-          catId: 'opus',
-          name: '布偶猫',
-          displayName: '布偶猫',
+          id: 'lead-architect',
+          agentId: 'opus',
+          name: 'Lead Architect',
+          displayName: 'Lead Architect',
           avatar: '/avatars/opus.png',
           color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
           mentionPatterns: ['@opus'],
@@ -50,7 +50,7 @@ async function writeBoundCatalog(projectDir, accountRef) {
       ],
       roster: {
         opus: {
-          family: 'ragdoll',
+          family: 'lead-architect',
           roles: ['architect'],
           lead: true,
           available: true,
@@ -72,16 +72,16 @@ describe('accounts routes', () => {
   /** @type {string | undefined} */ let savedHome;
 
   function setGlobalRoot(dir) {
-    savedGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    savedGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     savedHome = process.env.HOME;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = dir;
-    // Isolate homedir so the homedir migration doesn't pick up real ~/.cat-cafe/ files
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = dir;
+    // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
     process.env.HOME = dir;
   }
 
   function restoreGlobalRoot() {
-    if (savedGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = savedGlobalRoot;
+    if (savedGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = savedGlobalRoot;
     if (savedHome === undefined) delete process.env.HOME;
     else process.env.HOME = savedHome;
   }
@@ -139,7 +139,7 @@ describe('accounts routes', () => {
       assert.equal(listRes.statusCode, 200);
       const list = listRes.json();
       assert.ok(Array.isArray(list.providers));
-      // clowder-ai#340: activeProfileId removed — activate concept retired
+      // baiyuxi-agent-studio#340: activeProfileId removed — activate concept retired
       assert.equal(list.activeProfileId, undefined);
       const listed = list.providers.find((p) => p.id === created.profile.id);
       assert.ok(listed, 'created profile should appear in list');
@@ -151,7 +151,7 @@ describe('accounts routes', () => {
     }
   });
 
-  // clowder-ai#340: POST /api/accounts/:id/test route removed — incomplete feature with no frontend entry.
+  // baiyuxi-agent-studio#340: POST /api/accounts/:id/test route removed — incomplete feature with no frontend entry.
   // Probe/heuristic protocol inference deleted alongside.
 
   it('rejects blank profile name in create request', async () => {
@@ -339,7 +339,7 @@ describe('accounts routes', () => {
 
     const projectDir = await makeTmpDir('default-root');
     setGlobalRoot(projectDir);
-    const templatePath = join(projectDir, 'cat-template.json');
+    const templatePath = join(projectDir, 'agent-template.json');
     await writeFile(templatePath, '{}\n', 'utf-8');
     const prevTemplate = process.env.CAT_TEMPLATE_PATH;
     process.env.CAT_TEMPLATE_PATH = templatePath;
@@ -373,11 +373,11 @@ describe('accounts routes', () => {
     setGlobalRoot(projectDir);
     try {
       // Bootstrap minimal catalog
-      const catCafeDir = join(projectDir, '.cat-cafe');
-      mkdirSync(catCafeDir, { recursive: true });
+      const agentStudioDir = join(projectDir, '.agent-studio');
+      mkdirSync(agentStudioDir, { recursive: true });
       writeFileSync(
-        join(catCafeDir, 'cat-catalog.json'),
-        JSON.stringify({ version: 2, breeds: [], roster: {}, reviewPolicy: {}, accounts: {} }),
+        join(agentStudioDir, 'agent-catalog.json'),
+        JSON.stringify({ version: 2, roles: [], roster: {}, reviewPolicy: {}, accounts: {} }),
       );
 
       // Write builtin accounts — protocol derived at runtime, not stored
@@ -419,11 +419,11 @@ describe('accounts routes', () => {
     const projectDir = await makeTmpDir('unmapped-clientid');
     setGlobalRoot(projectDir);
     try {
-      const catCafeDir = join(projectDir, '.cat-cafe');
-      mkdirSync(catCafeDir, { recursive: true });
+      const agentStudioDir = join(projectDir, '.agent-studio');
+      mkdirSync(agentStudioDir, { recursive: true });
       writeFileSync(
-        join(catCafeDir, 'cat-catalog.json'),
-        JSON.stringify({ version: 2, breeds: [], roster: {}, reviewPolicy: {}, accounts: {} }),
+        join(agentStudioDir, 'agent-catalog.json'),
+        JSON.stringify({ version: 2, roles: [], roster: {}, reviewPolicy: {}, accounts: {} }),
       );
 
       // 'claude' is in BUILTIN_CLIENT_FOR_ID → should get clientId
@@ -556,9 +556,9 @@ describe('accounts routes', () => {
     await app.ready();
 
     const projectDir = await makeTmpDir('no-env-delete');
-    // Deliberately do NOT set CAT_CAFE_GLOBAL_CONFIG_ROOT — storage layer defaults to projectRoot
-    const savedRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    // Deliberately do NOT set AGENT_STUDIO_GLOBAL_CONFIG_ROOT — storage layer defaults to projectRoot
+    const savedRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     resetMigrationState();
     try {
       writeCatalogAccount(projectDir, 'project-local-account', {
@@ -575,8 +575,8 @@ describe('accounts routes', () => {
       assert.equal(res.statusCode, 200, `expected 200 but got ${res.statusCode}: ${res.json().error ?? ''}`);
       assert.equal(readCatalogAccounts(projectDir)['project-local-account'], undefined);
     } finally {
-      if (savedRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-      else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = savedRoot;
+      if (savedRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = savedRoot;
       await rm(projectDir, { recursive: true, force: true });
       await app.close();
     }
@@ -643,12 +643,12 @@ describe('accounts routes', () => {
           displayName: 'Global Shared',
         });
         resetMigrationState();
-        mkdirSync(join(projectDir, '.cat-cafe'), { recursive: true });
+        mkdirSync(join(projectDir, '.agent-studio'), { recursive: true });
         writeFileSync(
-          join(projectDir, '.cat-cafe', 'cat-catalog.json'),
+          join(projectDir, '.agent-studio', 'agent-catalog.json'),
           JSON.stringify({
             version: 2,
-            breeds: [],
+            roles: [],
             roster: {},
             reviewPolicy: {},
             accounts: {

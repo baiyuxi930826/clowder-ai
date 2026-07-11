@@ -1,12 +1,12 @@
 #!/bin/bash
 # scripts/preflight-shared-state.sh — 启动前检查未 push 的共享状态 commit
 #
-# 厂商无关：任意猫的启动入口均可调用。
+# 厂商无关：任意智能体的启动入口均可调用。
 # 检查当前分支是否有已 commit 但未 push 的共享状态文件变更。
 #
 # 共享状态文件（与 .githooks/pre-commit 保持一致）：
 #   - docs/BACKLOG.md
-#   - cat-template.json
+#   - agent-template.json
 #
 # Exit codes:
 #   0 = clean
@@ -35,17 +35,17 @@ if [[ -z "$UPSTREAM" ]]; then
     if [[ -z "$MERGE_BASE" ]]; then
       exit 0
     fi
-    UNPUSHED_SHARED=$(git diff --name-only "$MERGE_BASE"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|cat-template\.json)$' || true)
+    UNPUSHED_SHARED=$(git diff --name-only "$MERGE_BASE"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|agent-template\.json)$' || true)
   else
-    UNPUSHED_SHARED=$(git diff --name-only "$REMOTE_REF"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|cat-template\.json)$' || true)
+    UNPUSHED_SHARED=$(git diff --name-only "$REMOTE_REF"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|agent-template\.json)$' || true)
   fi
 else
-  UNPUSHED_SHARED=$(git diff --name-only "$UPSTREAM"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|cat-template\.json)$' || true)
+  UNPUSHED_SHARED=$(git diff --name-only "$UPSTREAM"..HEAD 2>/dev/null | grep -E '^(docs/BACKLOG\.md|agent-template\.json)$' || true)
 fi
 
 # Also check uncommitted changes to shared state
-UNCOMMITTED_SHARED=$(git diff --name-only 2>/dev/null | grep -E '^(docs/BACKLOG\.md|cat-template\.json)$' || true)
-STAGED_SHARED=$(git diff --cached --name-only 2>/dev/null | grep -E '^(docs/BACKLOG\.md|cat-template\.json)$' || true)
+UNCOMMITTED_SHARED=$(git diff --name-only 2>/dev/null | grep -E '^(docs/BACKLOG\.md|agent-template\.json)$' || true)
+STAGED_SHARED=$(git diff --cached --name-only 2>/dev/null | grep -E '^(docs/BACKLOG\.md|agent-template\.json)$' || true)
 
 HAS_PROBLEM=false
 
@@ -54,7 +54,7 @@ if [[ -n "$UNPUSHED_SHARED" ]]; then
   echo "🚨 PREFLIGHT: 有共享状态文件 commit 了但没 push！" >&2
   echo "未 push 的文件：" >&2
   echo "$UNPUSHED_SHARED" | sed 's/^/  - /' >&2
-  echo "请立刻 git push，否则其他猫的修改可能被覆盖。" >&2
+  echo "请立刻 git push，否则其他智能体的修改可能被覆盖。" >&2
   HAS_PROBLEM=true
 fi
 

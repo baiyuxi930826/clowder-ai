@@ -242,30 +242,30 @@ Evidence:
     assert.ok(a2aDomain, 'eval:a2a must appear in domains');
     assert.equal(a2aDomain.hasVerdict, true);
     assert.ok(a2aDomain.latestVerdictId, 'eval:a2a should have latestVerdictId');
-    assert.equal(a2aDomain.evalCatHandle, '@codex');
+    assert.equal(a2aDomain.evalAgentHandle, '@codex');
 
     const memoryDomain = summary.domains.find((d) => d.domainId === 'eval:memory');
     assert.ok(memoryDomain, 'eval:memory must appear in domains');
     // Updated 2026-06-10: PR #2187 merged the first eval:memory live verdict.
     assert.equal(memoryDomain.hasVerdict, true);
     assert.ok(memoryDomain.latestVerdictId, 'eval:memory should have latestVerdictId');
-    assert.equal(memoryDomain.evalCatHandle, '@opus47');
+    assert.equal(memoryDomain.evalAgentHandle, '@opus47');
 
     const sopDomain = summary.domains.find((d) => d.domainId === 'eval:sop');
     assert.ok(sopDomain, 'eval:sop must appear in domains (weekly domain)');
     assert.equal(sopDomain.hasVerdict, false);
-    assert.equal(sopDomain.evalCatHandle, '@opus47');
+    assert.equal(sopDomain.evalAgentHandle, '@opus47');
 
     const capabilityWakeupDomain = summary.domains.find((d) => d.domainId === 'eval:capability-wakeup');
     assert.ok(capabilityWakeupDomain, 'eval:capability-wakeup must appear in domains');
     // Updated 2026-06-06: PR #2129 merged cap-wakeup-c1-baseline-probe verdict to main
     assert.equal(capabilityWakeupDomain.hasVerdict, true);
     assert.ok(capabilityWakeupDomain.latestVerdictId, 'eval:capability-wakeup should have latestVerdictId');
-    assert.equal(capabilityWakeupDomain.evalCatHandle, '@opus47');
+    assert.equal(capabilityWakeupDomain.evalAgentHandle, '@opus47');
   });
 
-  // OQ-20: domain summary must include evalCatId + nextCronFireAt for frontend edit + display
-  it('includes evalCatId and nextCronFireAt in domain summaries (#OQ-20)', () => {
+  // OQ-20: domain summary must include evalAgentId + nextCronFireAt for frontend edit + display
+  it('includes evalAgentId and nextCronFireAt in domain summaries (#OQ-20)', () => {
     const summary = loadEvalHubSummary({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
       now: FIXTURE_NOW_BEFORE_DEADLINE,
@@ -273,8 +273,8 @@ Evidence:
 
     const a2aDomain = summary.domains.find((d) => d.domainId === 'eval:a2a');
     assert.ok(a2aDomain);
-    // evalCatId must be exposed for the PATCH edit endpoint
-    assert.equal(a2aDomain.evalCatId, 'codex', 'domain summary must include evalCatId');
+    // evalAgentId must be exposed for the PATCH edit endpoint
+    assert.equal(a2aDomain.evalAgentId, 'codex', 'domain summary must include evalAgentId');
     // P1-2 fix: nextCronFireAt is the scheduler's next fire time, not verdict re-eval deadline
     // FIXTURE_NOW_BEFORE_DEADLINE = 2026-05-23T12:00 → next daily 03:00 UTC = 2026-05-24T03:00
     assert.equal(
@@ -286,7 +286,7 @@ Evidence:
     // P1-2 fix: ALL domains get nextCronFireAt, including those without verdicts
     const memoryDomain = summary.domains.find((d) => d.domainId === 'eval:memory');
     assert.ok(memoryDomain);
-    assert.equal(memoryDomain.evalCatId, 'opus-47');
+    assert.equal(memoryDomain.evalAgentId, 'opus-47');
     assert.equal(
       memoryDomain.nextCronFireAt,
       '2026-05-24T03:00:00.000Z',

@@ -72,7 +72,7 @@ function stubPacket(overrides = {}) {
     verdict: 'keep_observe',
     ownerAsk: {
       targetFeatureId: 'F192',
-      targetOwnerCatId: 'opus',
+      targetOwnerAgentId: 'opus',
       requestedAction: 'No action required.',
     },
     acceptanceReevalPlan: {

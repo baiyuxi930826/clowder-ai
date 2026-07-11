@@ -4,51 +4,51 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { AutomationState, CatId, CatRoutingError, RichBlock, SuggestedCrossPostAction } from '@cat-cafe/shared';
+import type { AutomationState, AgentId, AgentRoutingError, RichBlock, SuggestedCrossPostAction } from '@agent-studio/shared';
 import {
-  catRegistry,
-  createCatId,
+  agentRegistry,
+  createAgentId,
   isTrackingKind,
   normalizeRichBlock,
   normalizeSopDefinitionId,
   resolveWorkflowSopSkill,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import type { FastifyBaseLogger, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { resolveFrontendBaseUrl } from '../config/frontend-origin.js';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
-import { MessageDeliveryService } from '../domains/cats/services/agents/invocation/MessageDeliveryService.js';
-import { getRichBlockBuffer } from '../domains/cats/services/agents/invocation/RichBlockBuffer.js';
-import { stampVisibleTurn } from '../domains/cats/services/agents/invocation/visible-turn.js';
-import { extractImagePaths, extractImageUrls } from '../domains/cats/services/agents/providers/image-paths.js';
-import { analyzeA2AMentions } from '../domains/cats/services/agents/routing/a2a-mentions.js';
-import { resolveCatTarget } from '../domains/cats/services/agents/routing/cat-target-resolver.js';
-import { extractRichFromText } from '../domains/cats/services/agents/routing/rich-block-extract.js';
-import { buildVoteNotification } from '../domains/cats/services/agents/routing/vote-intercept.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import type { EventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { IRuntimeSessionStore } from '../domains/cats/services/runtime-session/RuntimeSessionStore.js';
-import type { IBacklogStore } from '../domains/cats/services/stores/ports/BacklogStore.js';
-import type { DeliveryCursorStore } from '../domains/cats/services/stores/ports/DeliveryCursorStore.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
+import { MessageDeliveryService } from '../domains/agents/services/agents/invocation/MessageDeliveryService.js';
+import { getRichBlockBuffer } from '../domains/agents/services/agents/invocation/RichBlockBuffer.js';
+import { stampVisibleTurn } from '../domains/agents/services/agents/invocation/visible-turn.js';
+import { extractImagePaths, extractImageUrls } from '../domains/agents/services/agents/providers/image-paths.js';
+import { analyzeA2AMentions } from '../domains/agents/services/agents/routing/a2a-mentions.js';
+import { resolveAgentTarget } from '../domains/agents/services/agents/routing/agent-target-resolver.js';
+import { extractRichFromText } from '../domains/agents/services/agents/routing/rich-block-extract.js';
+import { buildVoteNotification } from '../domains/agents/services/agents/routing/vote-intercept.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import type { EventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { IRuntimeSessionStore } from '../domains/agents/services/runtime-session/RuntimeSessionStore.js';
+import type { IBacklogStore } from '../domains/agents/services/stores/ports/BacklogStore.js';
+import type { DeliveryCursorStore } from '../domains/agents/services/stores/ports/DeliveryCursorStore.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
 import {
   hydrateReplyPreview,
   type IMessageStore,
   isDelivered,
   type StoredMessage,
-} from '../domains/cats/services/stores/ports/MessageStore.js';
-import { type ITaskStore, isSubjectOwnershipConflictError } from '../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore, VotingStateV1 } from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/stores/ports/MessageStore.js';
+import { type ITaskStore, isSubjectOwnershipConflictError } from '../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore, VotingStateV1 } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import {
   canViewMessage,
   isInternalNonQuotableParent,
   isSystemUserMessage,
   resolveVisibleReplyParent,
   type Viewer,
-} from '../domains/cats/services/stores/visibility.js';
-import { getVoiceBlockSynthesizer } from '../domains/cats/services/tts/VoiceBlockSynthesizer.js';
+} from '../domains/agents/services/stores/visibility.js';
+import { getVoiceBlockSynthesizer } from '../domains/agents/services/tts/VoiceBlockSynthesizer.js';
 import type { IEvidenceStore, IMarkerQueue, IReflectionService } from '../domains/memory/interfaces.js';
 import { buildThreadDeepLink } from '../infrastructure/connectors/connector-command-helpers.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
@@ -86,7 +86,7 @@ import {
   resolveScopedThreadId,
 } from './callback-scope-helpers.js';
 import { registerCallbackTaskRoutes } from './callback-task-routes.js';
-import { registerCallbackThreadCatsRoutes } from './callback-thread-cats-routes.js';
+import { registerCallbackThreadAgentsRoutes } from './callback-thread-agents-routes.js';
 import { registerCallbackWeComActionRoutes } from './callback-wecom-action-routes.js';
 import { registerCallbackWorkflowSopRoutes } from './callback-workflow-sop-routes.js';
 import { type FeatIndexEntry, readFeatIndexEntries } from './feat-index-doc-import.js';
@@ -124,20 +124,20 @@ function hasPlausibleLineStartMention(content: string): boolean {
   return false;
 }
 
-function resolveSlashSeparatedOwnerCatId(ownerWithoutAnnotations: string): CatId | undefined {
+function resolveSlashSeparatedOwnerAgentId(ownerWithoutAnnotations: string): AgentId | undefined {
   const segments = ownerWithoutAnnotations
     .split(/[/／]/)
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0);
   if (segments.length < 2) return undefined;
 
-  const firstResolved = resolveCatTarget(segments[0]);
+  const firstResolved = resolveAgentTarget(segments[0]);
   if (!('ok' in firstResolved)) return undefined;
 
-  const resolved = new Set<CatId>();
+  const resolved = new Set<AgentId>();
   const unresolved: string[] = [];
   for (const segment of segments) {
-    const result = resolveCatTarget(segment);
+    const result = resolveAgentTarget(segment);
     if ('ok' in result) {
       resolved.add(result.ok);
     } else {
@@ -150,7 +150,7 @@ function resolveSlashSeparatedOwnerCatId(ownerWithoutAnnotations: string): CatId
   return firstResolved.ok;
 }
 
-function resolveFeatureOwnerCatId(owner: string | undefined): string | undefined {
+function resolveFeatureOwnerAgentId(owner: string | undefined): string | undefined {
   if (!owner) return undefined;
   const trimmed = owner.trim();
   if (!trimmed) return undefined;
@@ -159,8 +159,8 @@ function resolveFeatureOwnerCatId(owner: string | undefined): string | undefined
     .replace(/\s+/g, ' ')
     .trim();
   if (/[+＋、，,；;]/.test(ownerWithoutAnnotations)) return undefined;
-  const slashSeparatedOwnerCatId = resolveSlashSeparatedOwnerCatId(ownerWithoutAnnotations);
-  if (slashSeparatedOwnerCatId) return slashSeparatedOwnerCatId;
+  const slashSeparatedOwnerAgentId = resolveSlashSeparatedOwnerAgentId(ownerWithoutAnnotations);
+  if (slashSeparatedOwnerAgentId) return slashSeparatedOwnerAgentId;
 
   const candidates = [
     trimmed,
@@ -170,33 +170,33 @@ function resolveFeatureOwnerCatId(owner: string | undefined): string | undefined
   ].filter((value): value is string => Boolean(value && value.trim().length > 0));
 
   for (const candidate of candidates) {
-    const resolved = resolveCatTarget(candidate);
+    const resolved = resolveAgentTarget(candidate);
     if ('ok' in resolved) return resolved.ok;
   }
   return undefined;
 }
 
 function buildFeatIndexQueryHaystack(item: FeatIndexEntry): string {
-  const ownerCatId = resolveFeatureOwnerCatId(item.owner);
-  return [item.featId, item.name, item.status, item.owner, ownerCatId].filter(Boolean).join(' ').toLowerCase();
+  const ownerAgentId = resolveFeatureOwnerAgentId(item.owner);
+  return [item.featId, item.name, item.status, item.owner, ownerAgentId].filter(Boolean).join(' ').toLowerCase();
 }
 
 function buildFeatIndexSuggestedAction(
   item: FeatIndexEntry,
   threadId: string | undefined,
-  ownerCatId: string | undefined,
+  ownerAgentId: string | undefined,
   currentThreadId: string | undefined,
 ): SuggestedCrossPostAction | undefined {
   const targetThreadId = threadId?.trim();
   const current = currentThreadId?.trim();
-  const owner = ownerCatId?.trim();
+  const owner = ownerAgentId?.trim();
   if (targetThreadId && current && targetThreadId === current) return undefined;
   if (!targetThreadId && !owner) return undefined;
   return {
     type: 'cross_post',
     ...(targetThreadId ? { threadId: targetThreadId } : {}),
     featureId: item.featId,
-    ...(owner ? { ownerCatId: owner, targetCats: [owner] } : {}),
+    ...(owner ? { ownerAgentId: owner, targetAgents: [owner] } : {}),
     reason: targetThreadId
       ? owner
         ? `${item.featId} is owned by ${owner}; dispatch findings to the owning thread.`
@@ -208,7 +208,7 @@ function buildFeatIndexSuggestedAction(
 
 function buildPostMessageRoutingMessage(
   routedIds: string[],
-  warnings: CatRoutingError[],
+  warnings: AgentRoutingError[],
   notEnqueuedIds: string[] = [],
 ): string {
   const parts: string[] = [];
@@ -217,12 +217,12 @@ function buildPostMessageRoutingMessage(
     parts.push(`${notEnqueuedIds.map((id) => `@${id}`).join('、')} 未新增唤醒（可能已有待处理队列或当前不可调度）。`);
   }
   for (const w of warnings) {
-    if (w.kind === 'cat_disabled') {
+    if (w.kind === 'agent_disabled') {
       const alts = w.alternatives
         .slice(0, 2)
         .map((a) => a.mention)
         .join('、');
-      parts.push(`@${w.catId} 已停用，已跳过${alts ? `（可用替代：${alts}）` : ''}。`);
+      parts.push(`@${w.agentId} 已停用，已跳过${alts ? `（可用替代：${alts}）` : ''}。`);
     } else {
       parts.push(`${w.mention} 不存在，已跳过。`);
     }
@@ -281,10 +281,10 @@ async function findRecentExactCallbackDuplicate(
   input: {
     threadId: string;
     userId: string;
-    catId: string;
+    agentId: string;
     content: string;
     richBlocks?: readonly RichBlock[] | undefined;
-    mentions: readonly CatId[];
+    mentions: readonly AgentId[];
     mentionsUser?: boolean | undefined;
     replyTo?: string | undefined;
     now: number;
@@ -296,7 +296,7 @@ async function findRecentExactCallbackDuplicate(
     const ts = msg.deliveredAt ?? msg.timestamp;
     if (input.now - ts > CALLBACK_EXACT_DUPLICATE_WINDOW_MS) continue;
     if (msg.origin !== 'callback') continue;
-    if (msg.catId !== input.catId) continue;
+    if (msg.agentId !== input.agentId) continue;
     if (msg.content !== input.content) continue;
     if (!sameRichBlocks(msg.extra?.rich?.blocks, input.richBlocks)) continue;
     if ((msg.replyTo ?? undefined) !== (input.replyTo ?? undefined)) continue;
@@ -309,24 +309,24 @@ async function findRecentExactCallbackDuplicate(
 
 /**
  * Stable fingerprint over the exact dimensions findRecentExactCallbackDuplicate compares
- * (thread/user/cat/content/richBlocks/replyTo/mentionsUser/mentions). Used as the key for the atomic
+ * (thread/user/agent/content/richBlocks/replyTo/mentionsUser/mentions). Used as the key for the atomic
  * content-dedup claim that closes the check-then-act race in the duplicate scan. Hashed so
  * the key stays bounded regardless of message length.
  */
 function buildCallbackContentDedupFingerprint(input: {
   threadId: string;
   userId: string;
-  catId: string;
+  agentId: string;
   content: string;
   richBlocks?: readonly RichBlock[] | undefined;
-  mentions: readonly CatId[];
+  mentions: readonly AgentId[];
   mentionsUser?: boolean | undefined;
   replyTo?: string | undefined;
 }): string {
   const parts = [
     input.threadId,
     input.userId,
-    input.catId,
+    input.agentId,
     input.replyTo ?? '',
     input.mentionsUser ? '1' : '0',
     [...input.mentions].join(','),
@@ -358,10 +358,10 @@ async function claimCallbackContentOrDuplicate(
   input: {
     threadId: string;
     userId: string;
-    catId: string;
+    agentId: string;
     content: string;
     richBlocks?: readonly RichBlock[] | undefined;
-    mentions: readonly CatId[];
+    mentions: readonly AgentId[];
     mentionsUser?: boolean | undefined;
     replyTo?: string | undefined;
     clientMessageId?: string | undefined;
@@ -373,7 +373,7 @@ async function claimCallbackContentOrDuplicate(
   const fingerprint = buildCallbackContentDedupFingerprint({
     threadId: input.threadId,
     userId: input.userId,
-    catId: input.catId,
+    agentId: input.agentId,
     content: input.content,
     ...(input.richBlocks && input.richBlocks.length > 0 ? { richBlocks: input.richBlocks } : {}),
     mentions: input.mentions,
@@ -385,7 +385,7 @@ async function claimCallbackContentOrDuplicate(
   const raced = await findRecentExactCallbackDuplicate(messageStore, {
     threadId: input.threadId,
     userId: input.userId,
-    catId: input.catId,
+    agentId: input.agentId,
     content: input.content,
     ...(input.richBlocks && input.richBlocks.length > 0 ? { richBlocks: input.richBlocks } : {}),
     mentions: input.mentions,
@@ -416,7 +416,7 @@ async function recoverQueuedDuplicateCallbackMessage(input: {
   invocationQueue?: InvocationQueue;
   threadId: string;
   log: Pick<FastifyBaseLogger, 'error' | 'warn'>;
-  enqueueA2A: () => Promise<{ enqueued: readonly CatId[] }>;
+  enqueueA2A: () => Promise<{ enqueued: readonly AgentId[] }>;
   markDelivered?: (deliveredAt: number) => Promise<unknown> | unknown;
   zeroEnqueuedWarnMessage: string;
   enqueueFailureMessage: string;
@@ -448,7 +448,7 @@ async function recoverQueuedDuplicateCallbackMessage(input: {
 
 export interface CallbackRoutesOptions {
   registry: InvocationRegistry;
-  agentKeyRegistry?: import('../domains/cats/services/agents/agent-key/AgentKeyRegistry.js').AgentKeyRegistry;
+  agentKeyRegistry?: import('../domains/agents/services/agents/agent-key/AgentKeyRegistry.js').AgentKeyRegistry;
   messageStore: IMessageStore;
   socketManager: SocketManager;
   /** F174 D2b-1: in-context surface for callback auth failures (optional — back-compat). */
@@ -461,23 +461,23 @@ export interface CallbackRoutesOptions {
   ) => Promise<{ memberCardCount: number }> | { memberCardCount: number };
   taskStore?: ITaskStore;
   backlogStore?: IBacklogStore;
-  /** For thinking mode filtering in thread-context + thread-cats discovery */
+  /** For thinking mode filtering in thread-context + thread-agents discovery */
   threadStore?: IThreadStore;
   /** F211 Phase B: external IDE-direct runtime session registration. */
-  sessionChainStore?: import('../domains/cats/services/stores/ports/SessionChainStore.js').ISessionChainStore;
+  sessionChainStore?: import('../domains/agents/services/stores/ports/SessionChainStore.js').ISessionChainStore;
   runtimeSessionStore?: IRuntimeSessionStore;
   eventAuditLog?: Pick<EventAuditLog, 'append'>;
-  /** F128: cat-side thread proposals (propose endpoint) */
-  proposalStore?: import('../domains/cats/services/stores/ports/ProposalStore.js').IProposalStore;
-  /** F225: cat-initiated session handoff proposals (propose endpoint) */
-  handoffProposalStore?: import('../domains/cats/services/stores/ports/SessionHandoffProposalStore.js').ISessionHandoffProposalStore;
-  /** F231 Phase C: cat-side profile-update proposals (propose endpoint) */
-  profileUpdateProposalStore?: import('../domains/cats/services/stores/ports/ProfileUpdateProposalStore.js').IProfileUpdateProposalStore;
+  /** F128: agent-side thread proposals (propose endpoint) */
+  proposalStore?: import('../domains/agents/services/stores/ports/ProposalStore.js').IProposalStore;
+  /** F225: agent-initiated session handoff proposals (propose endpoint) */
+  handoffProposalStore?: import('../domains/agents/services/stores/ports/SessionHandoffProposalStore.js').ISessionHandoffProposalStore;
+  /** F231 Phase C: agent-side profile-update proposals (propose endpoint) */
+  profileUpdateProposalStore?: import('../domains/agents/services/stores/ports/ProfileUpdateProposalStore.js').IProfileUpdateProposalStore;
   /** F231 Phase C: profile data dir — propose route reads the current primer to pin beforeContent/baseContentHash */
   profileDir?: string;
   /** F155 B-4: Independent guide session store */
   guideSessionStore?: import('../domains/guides/GuideSessionRepository.js').IGuideSessionStore;
-  /** AgentRegistry for thread-cats MCP callback */
+  /** AgentRegistry for thread-agents MCP callback */
   agentRegistry?: { getAllEntries(): Map<string, unknown> };
   /** For post_message @mention → invocation triggering */
   router?: AgentRouter;
@@ -487,6 +487,16 @@ export interface CallbackRoutesOptions {
   deliveryCursorStore?: DeliveryCursorStore;
   /** Phase D: validates GitHub repo exists before PR tracking registration */
   validateRepo?: (repoFullName: string) => Promise<boolean>;
+  /** Read-only GitHub permission lookup for callback tools. Must not expose tokens. */
+  getGitHubPermission?: (repoFullName: string) => Promise<{
+    repoFullName: string;
+    accessible: boolean;
+    viewerPermission: string | null;
+    login?: string;
+    url?: string;
+    source: string;
+    error?: string;
+  }>;
   /** F202 Phase 2 follow-up: validates specific PR exists (number-level validation) */
   validatePr?: (repoFullName: string, prNumber: number) => Promise<boolean>;
   /** F202 Phase 2 follow-up: validates specific issue exists (number-level validation) */
@@ -498,7 +508,7 @@ export interface CallbackRoutesOptions {
   /** F043 P1: feat_index provider override for tests */
   featIndexProvider?: () => Promise<FeatIndexEntry[]>;
   /** F073 P1: workflow SOP store for bulletin board */
-  workflowSopStore?: import('../domains/cats/services/stores/ports/WorkflowSopStore.js').IWorkflowSopStore;
+  workflowSopStore?: import('../domains/agents/services/stores/ports/WorkflowSopStore.js').IWorkflowSopStore;
   /** F102: DI memory services — SQLite-backed evidence store */
   evidenceStore: IEvidenceStore;
   markerQueue: IMarkerQueue;
@@ -508,7 +518,7 @@ export interface CallbackRoutesOptions {
   queueProcessor?: {
     onInvocationComplete(
       threadId: string,
-      catId: string,
+      agentId: string,
       status: 'succeeded' | 'failed' | 'canceled' | 'canceled_by_user',
     ): Promise<void>;
     tryAutoExecute(threadId: string): Promise<void>;
@@ -523,19 +533,19 @@ export interface CallbackRoutesOptions {
     unregisterEntryCompleteHook(entryId: string): void;
   };
   /** F122B: InvocationQueue for agent-sourced A2A entries */
-  invocationQueue?: import('../domains/cats/services/agents/invocation/InvocationQueue.js').InvocationQueue;
+  invocationQueue?: import('../domains/agents/services/agents/invocation/InvocationQueue.js').InvocationQueue;
   /** F126: Limb node registry for device/hardware capability management */
   limbRegistry?: import('../domains/limb/LimbRegistry.js').LimbRegistry;
   /** F126 Phase C: Limb pairing store for remote device approval */
   limbPairingStore?: import('../domains/limb/LimbPairingStore.js').LimbPairingStore;
   /** F187 Phase C: Label store for list-labels callback. */
-  labelStore?: import('../domains/cats/services/stores/ports/ThreadStore.js').ILabelStore;
+  labelStore?: import('../domains/agents/services/stores/ports/ThreadStore.js').ILabelStore;
   /** F088: Outbound delivery hook for connector-bound threads (late-bound after gateway bootstrap). */
   outboundHook?: {
     deliver(
       threadId: string,
       content: string,
-      catId?: string,
+      agentId?: string,
       richBlocks?: RichBlock[],
       threadMeta?: { threadShortId: string; threadTitle?: string; deepLinkUrl?: string },
       origin?: 'callback' | 'agent' | 'system',
@@ -549,7 +559,7 @@ const postMessageSchema = z.object({
   threadId: z.string().min(1).optional(),
   replyTo: z.string().optional(),
   clientMessageId: z.string().min(1).max(200).optional(),
-  targetCats: z.array(z.string().min(1)).optional(),
+  targetAgents: z.array(z.string().min(1)).optional(),
 });
 
 const threadContextQuerySchema = z.object({
@@ -558,7 +568,7 @@ const threadContextQuerySchema = z.object({
   messageId: z.string().min(1).optional(),
   before: z.coerce.number().int().min(0).max(50).optional(),
   after: z.coerce.number().int().min(0).max(50).optional(),
-  catId: z.string().min(1).optional(),
+  agentId: z.string().min(1).optional(),
   keyword: z.string().min(1).optional(),
 });
 
@@ -760,6 +770,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     invocationTracker,
     deliveryCursorStore,
     validateRepo,
+    getGitHubPermission,
     validatePr,
     validateIssue,
     fetchPrTrackingBoundary,
@@ -797,7 +808,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         return { error: threadResult.error };
       }
       const effectiveThreadId = threadResult.threadId;
-      const { content, replyTo, clientMessageId, targetCats: explicitTargetCats } = parsed.data;
+      const { content, replyTo, clientMessageId, targetAgents: explicitTargetAgents } = parsed.data;
 
       if (clientMessageId && agentKeyRegistry) {
         const isFirst = await agentKeyRegistry.claimClientMessageId(principal.agentKeyId, clientMessageId);
@@ -811,27 +822,27 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       const synthesizer = getVoiceBlockSynthesizer();
       if (synthesizer && richBlocks.some((b) => b.kind === 'audio' && 'text' in b)) {
         try {
-          richBlocks = await synthesizer.resolveVoiceBlocks(richBlocks, principal.catId);
+          richBlocks = await synthesizer.resolveVoiceBlocks(richBlocks, principal.agentId);
         } catch (err) {
           app.log.error({ err }, '[agent-key/post-message] Voice block synthesis failed');
         }
       }
 
-      const senderCatId = createCatId(principal.catId);
-      // F182 AC-C1: use analyzeA2AMentions (captures routing_warnings for disabled cats)
-      const contentAnalysis = analyzeA2AMentions(storedContent, senderCatId);
+      const senderAgentId = createAgentId(principal.agentId);
+      // F182 AC-C1: use analyzeA2AMentions (captures routing_warnings for disabled agents)
+      const contentAnalysis = analyzeA2AMentions(storedContent, senderAgentId);
       const contentTargets = contentAnalysis.mentions;
-      const validExplicitTargets: CatId[] = [];
-      const routing_warnings: CatRoutingError[] = [...contentAnalysis.routing_warnings];
-      for (const id of explicitTargetCats ?? []) {
-        const resolved = resolveCatTarget(id);
+      const validExplicitTargets: AgentId[] = [];
+      const routing_warnings: AgentRoutingError[] = [...contentAnalysis.routing_warnings];
+      for (const id of explicitTargetAgents ?? []) {
+        const resolved = resolveAgentTarget(id);
         if ('ok' in resolved) {
-          validExplicitTargets.push(createCatId(resolved.ok));
+          validExplicitTargets.push(createAgentId(resolved.ok));
         } else {
           routing_warnings.push(resolved.error);
         }
       }
-      const mergedTargets = new Set<CatId>([...contentTargets, ...validExplicitTargets]);
+      const mergedTargets = new Set<AgentId>([...contentTargets, ...validExplicitTargets]);
       if (contentTargets.length === 1 && mergedTargets.size > 1) {
         const [primaryTarget] = contentTargets;
         if (primaryTarget) {
@@ -839,13 +850,13 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           mergedTargets.add(primaryTarget);
         }
       }
-      const mentions: CatId[] = [...mergedTargets];
+      const mentions: AgentId[] = [...mergedTargets];
       const mentionsUser = detectUserMention(storedContent);
 
       let validatedReplyTo: string | undefined;
       if (replyTo) {
         // #699: atomic fetch + visibility gate — callback replies are always public.
-        const senderViewer: Viewer = { type: 'cat', catId: createCatId(principal.catId) };
+        const senderViewer: Viewer = { type: 'agent', agentId: createAgentId(principal.agentId) };
         const parent = await resolveVisibleReplyParent(messageStore, replyTo, {
           threadId: effectiveThreadId,
           viewer: senderViewer,
@@ -855,10 +866,10 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       }
 
       const richExtra = richBlocks.length > 0 ? { rich: { v: 1 as const, blocks: richBlocks } } : {};
-      const targetCatsExtra = validExplicitTargets.length ? { targetCats: validExplicitTargets } : {};
+      const targetAgentsExtra = validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {};
       // #814: Mark as explicit post_message so frontend TD112 dedup does not
-      // merge this into the cat's CLI stream bubble.
-      const extraParts = { isExplicitPost: true as const, ...richExtra, ...targetCatsExtra };
+      // merge this into the agent's CLI stream bubble.
+      const extraParts = { isExplicitPost: true as const, ...richExtra, ...targetAgentsExtra };
       const extra = Object.keys(extraParts).length > 0 ? extraParts : undefined;
 
       const hasA2AMentions = !!(mentions.length > 0 && router && invocationRecordStore && effectiveThreadId);
@@ -869,7 +880,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           ? await findRecentExactCallbackDuplicate(messageStore, {
               threadId: effectiveThreadId,
               userId: principal.userId,
-              catId: principal.catId,
+              agentId: principal.agentId,
               content: storedContent,
               ...(richBlocks.length > 0 ? { richBlocks } : {}),
               mentions,
@@ -899,12 +910,12 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
                 log: app.log,
               },
               {
-                targetCats: mentions,
+                targetAgents: mentions,
                 content: storedContent,
                 userId: principal.userId,
                 threadId: effectiveThreadId,
                 triggerMessage: duplicateMsg,
-                callerCatId: senderCatId,
+                callerAgentId: senderAgentId,
               },
             ),
           markDelivered: (deliveredAt) => messageStore.markDelivered?.(duplicateMsg.id, deliveredAt),
@@ -917,7 +928,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
             socketManager.broadcastAgentMessage(
               {
                 type: 'text',
-                catId: principal.catId,
+                agentId: principal.agentId,
                 content: duplicateMsg.content,
                 origin: 'callback',
                 messageId: duplicateMsg.id,
@@ -925,7 +936,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
                 // #814: Always include isExplicitPost in broadcast so frontend TD112 dedup skips merge
                 extra: {
                   isExplicitPost: true,
-                  ...(validExplicitTargets.length ? { targetCats: validExplicitTargets } : {}),
+                  ...(validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {}),
                 },
                 ...(duplicateMsg.mentionsUser ? { mentionsUser: true } : {}),
                 ...(validatedReplyTo ? { replyTo: validatedReplyTo } : {}),
@@ -950,7 +961,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       const agentKeyContentDuplicate = await claimCallbackContentOrDuplicate(messageStore, {
         threadId: effectiveThreadId,
         userId: principal.userId,
-        catId: principal.catId,
+        agentId: principal.agentId,
         content: storedContent,
         ...(richBlocks.length > 0 ? { richBlocks } : {}),
         mentions,
@@ -965,7 +976,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       const storedMsg = await messageStore.append({
         threadId: effectiveThreadId,
         userId: principal.userId,
-        catId: principal.catId,
+        agentId: principal.agentId,
         content: storedContent,
         mentions,
         ...(mentionsUser ? { mentionsUser } : {}),
@@ -998,12 +1009,12 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
               log: app.log,
             },
             {
-              targetCats: mentions,
+              targetAgents: mentions,
               content: storedContent,
               userId: principal.userId,
               threadId: effectiveThreadId,
               triggerMessage: storedMsg,
-              callerCatId: senderCatId,
+              callerAgentId: senderAgentId,
             },
           ),
         markDelivered: (deliveredAt) => messageStore.markDelivered?.(storedMsg.id, deliveredAt),
@@ -1017,7 +1028,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         socketManager.broadcastAgentMessage(
           {
             type: 'text',
-            catId: principal.catId,
+            agentId: principal.agentId,
             content: storedContent,
             origin: 'callback',
             messageId: storedMsg.id,
@@ -1025,7 +1036,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
             // #814: Always include isExplicitPost in broadcast so frontend TD112 dedup skips merge
             extra: {
               isExplicitPost: true,
-              ...(validExplicitTargets.length ? { targetCats: validExplicitTargets } : {}),
+              ...(validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {}),
             },
             ...(mentionsUser ? { mentionsUser } : {}),
             ...(validatedReplyTo ? { replyTo: validatedReplyTo } : {}),
@@ -1039,7 +1050,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           socketManager.broadcastAgentMessage(
             {
               type: 'system_info' as const,
-              catId: principal.catId,
+              agentId: principal.agentId,
               content: JSON.stringify({ type: 'rich_block', block, messageId: storedMsg.id }),
               invocationId: storedMsg.id,
               timestamp: Date.now(),
@@ -1061,7 +1072,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           .deliver(
             effectiveThreadId,
             storedContent,
-            principal.catId,
+            principal.agentId,
             richBlocks.length > 0 ? richBlocks : undefined,
             threadMeta,
             'callback',
@@ -1075,7 +1086,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       // F182 AC-C1: soft degradation — routing_warnings + KD-7 message field
       // If caller specified explicit targets and ALL were unavailable → signal routing failure
       const allExplicitFailed =
-        (explicitTargetCats?.length ?? 0) > 0 && validExplicitTargets.length === 0 && contentTargets.length === 0;
+        (explicitTargetAgents?.length ?? 0) > 0 && validExplicitTargets.length === 0 && contentTargets.length === 0;
       if (allExplicitFailed) {
         return {
           isError: true,
@@ -1115,15 +1126,15 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       return { error: 'Invalid request body', details: parsed.error.issues };
     }
 
-    const { content, threadId, replyTo, clientMessageId, targetCats: explicitTargetCats } = parsed.data;
+    const { content, threadId, replyTo, clientMessageId, targetAgents: explicitTargetAgents } = parsed.data;
     const { invocationId } = actor;
     // #573: identity for cross-handler dedup. stream + callback for same logical
     // response must broadcast/persist with the same id; QueueProcessor + route-serial
     // use the parent (outer) id, so callback aligns to it.
     const effectiveInvId = effectiveInvocationId(actor);
 
-    // Stale callback guard (cloud Codex P1 + 缅因猫 R3): reject callbacks from
-    // preempted invocations. A newer invocation for the same thread+cat supersedes.
+    // Stale callback guard (cloud Codex P1 + Owen（验证与审查） R3): reject callbacks from
+    // preempted invocations. A newer invocation for the same thread+agent supersedes.
     // Return 200 + stale_ignored to avoid retry storms from the dying CLI process.
     if (!(await registry.isLatest(invocationId))) {
       return { status: 'stale_ignored', replyTo, ...(clientMessageId ? { clientMessageId } : {}) };
@@ -1135,7 +1146,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       app.log.info(
         {
           invocationId,
-          catId: actor.catId,
+          agentId: actor.agentId,
           recordThreadId: actor.threadId,
           requestedThreadId: threadId,
         },
@@ -1168,15 +1179,15 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     const isCrossThread = effectiveThreadId !== actor.threadId;
     if (isCrossThread) {
       const hasRawLineStartMention = hasPlausibleLineStartMention(content);
-      const hasRawTargetCats = (explicitTargetCats?.length ?? 0) > 0;
-      if (!hasRawLineStartMention && !hasRawTargetCats) {
+      const hasRawTargetAgents = (explicitTargetAgents?.length ?? 0) > 0;
+      if (!hasRawLineStartMention && !hasRawTargetAgents) {
         reply.status(400);
         return {
           kind: 'cross_post_no_routing',
           message: 'Cross-thread post requires routing credentials (F193 KD-1 / AC-A4).',
           alternatives: [
-            'Pass targetCats: ["catHandle"] to route to specific cat(s) in the target thread',
-            'Add a line-start @catHandle in content (must be at start of line, not mid-sentence)',
+            'Pass targetAgents: ["agentHandle"] to route to specific agent(s) in the target thread',
+            'Add a line-start @agentHandle in content (must be at start of line, not mid-sentence)',
           ],
         };
       }
@@ -1196,14 +1207,14 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // F088-J hotfix: Consume any buffered rich blocks (e.g. file blocks from generate_document).
     // CLI agents don't go through route-serial, so the buffer must be consumed here.
     // For route-serial agents, the buffer is already consumed before post_message — this is a no-op.
-    const bufferedBlocks = getRichBlockBuffer().consume(effectiveThreadId, actor.catId as string, invocationId);
+    const bufferedBlocks = getRichBlockBuffer().consume(effectiveThreadId, actor.agentId as string, invocationId);
 
     // F34-b: Resolve voice blocks (audio with text, no url) before storing
     const synthesizer = getVoiceBlockSynthesizer();
     let richBlocks = [...extractedBlocks, ...bufferedBlocks];
     if (synthesizer && richBlocks.some((b) => b.kind === 'audio' && 'text' in b)) {
       try {
-        richBlocks = await synthesizer.resolveVoiceBlocks(richBlocks, actor.catId as string);
+        richBlocks = await synthesizer.resolveVoiceBlocks(richBlocks, actor.agentId as string);
       } catch (err) {
         app.log.error({ err }, '[callbacks/post-message] Voice block synthesis failed');
       }
@@ -1212,45 +1223,45 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // F52: isCrossThread already computed above (before idempotency claim, F193 AC-A4 gate).
 
     // Parse line-start @mentions (A2A rule: only line-start, strip code blocks, single target)
-    // Uses analyzeA2AMentions to capture routing_warnings for disabled cats (F182 KD-10).
+    // Uses analyzeA2AMentions to capture routing_warnings for disabled agents (F182 KD-10).
     // F52: Cross-thread posts skip self-reference filter so @codex can trigger target thread's codex
-    const senderCatId = createCatId(actor.catId);
-    const contentAnalysis = analyzeA2AMentions(storedContent, isCrossThread ? undefined : senderCatId);
+    const senderAgentId = createAgentId(actor.agentId);
+    const contentAnalysis = analyzeA2AMentions(storedContent, isCrossThread ? undefined : senderAgentId);
     const contentTargets = contentAnalysis.mentions;
-    // F098-C1: Merge explicit targetCats with content-parsed mentions (deduped)
-    // F182: use resolveCatTarget to distinguish disabled vs unknown — collect routing_warnings
-    const validExplicitTargets: CatId[] = [];
-    const routing_warnings: CatRoutingError[] = [...contentAnalysis.routing_warnings];
-    for (const id of explicitTargetCats ?? []) {
-      const resolved = resolveCatTarget(id);
+    // F098-C1: Merge explicit targetAgents with content-parsed mentions (deduped)
+    // F182: use resolveAgentTarget to distinguish disabled vs unknown — collect routing_warnings
+    const validExplicitTargets: AgentId[] = [];
+    const routing_warnings: AgentRoutingError[] = [...contentAnalysis.routing_warnings];
+    for (const id of explicitTargetAgents ?? []) {
+      const resolved = resolveAgentTarget(id);
       if ('ok' in resolved) {
-        validExplicitTargets.push(createCatId(resolved.ok));
+        validExplicitTargets.push(createAgentId(resolved.ok));
       } else {
         routing_warnings.push(resolved.error);
         app.log.warn(
-          { droppedId: id, catId: actor.catId, invocationId, reason: resolved.error.kind },
-          '[callbacks/post-message] Dropped unavailable catId from targetCats',
+          { droppedId: id, agentId: actor.agentId, invocationId, reason: resolved.error.kind },
+          '[callbacks/post-message] Dropped unavailable agentId from targetAgents',
         );
       }
     }
-    const mergedTargets = new Set<CatId>([...contentTargets, ...validExplicitTargets]);
+    const mergedTargets = new Set<AgentId>([...contentTargets, ...validExplicitTargets]);
 
     if (contentTargets.length === 1 && mergedTargets.size > 1) {
       const [primaryTarget] = contentTargets;
       if (!primaryTarget) {
         app.log.warn(
-          { invocationId, threadId: effectiveThreadId, senderCatId, contentTargets, validExplicitTargets },
+          { invocationId, threadId: effectiveThreadId, senderAgentId, contentTargets, validExplicitTargets },
           '[A2A/fail-closed] Unexpected empty primary target; skip fail-closed pruning',
         );
       } else {
-        const droppedTargets = [...mergedTargets].filter((catId) => catId !== primaryTarget);
+        const droppedTargets = [...mergedTargets].filter((agentId) => agentId !== primaryTarget);
         mergedTargets.clear();
         mergedTargets.add(primaryTarget);
         app.log.warn(
           {
             invocationId,
             threadId: effectiveThreadId,
-            senderCatId,
+            senderAgentId,
             contentTargets,
             validExplicitTargets,
             droppedTargets,
@@ -1260,13 +1271,13 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         );
       }
     }
-    const mentions: CatId[] = [...mergedTargets];
+    const mentions: AgentId[] = [...mergedTargets];
     if (contentTargets.length > 0 || validExplicitTargets.length > 0) {
       app.log.info(
         {
           invocationId,
           threadId: effectiveThreadId,
-          senderCatId,
+          senderAgentId,
           contentTargets,
           validExplicitTargets,
           mergedTargets: mentions,
@@ -1279,10 +1290,10 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       ? { crossPost: { sourceThreadId: actor.threadId, sourceInvocationId: invocationId } }
       : {};
     const richExtra = richBlocks.length > 0 ? { rich: { v: 1 as const, blocks: richBlocks } } : {};
-    const targetCatsExtra = validExplicitTargets.length ? { targetCats: validExplicitTargets } : {};
+    const targetAgentsExtra = validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {};
     // #814: Mark as explicit post_message so frontend TD112 dedup does not
-    // merge this into the cat's CLI stream bubble.
-    const extraParts = { isExplicitPost: true as const, ...richExtra, ...crossPostExtra, ...targetCatsExtra };
+    // merge this into the agent's CLI stream bubble.
+    const extraParts = { isExplicitPost: true as const, ...richExtra, ...crossPostExtra, ...targetAgentsExtra };
     const extra = Object.keys(extraParts).length > 0 ? extraParts : undefined;
 
     // F121: Validate replyTo — must exist in the same thread
@@ -1309,7 +1320,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     const effectiveReplyTo = replyTo ?? autoFilledReplyTo;
     if (effectiveReplyTo) {
       // #699: atomic fetch + visibility gate — A2A replies are always public.
-      const actorViewer: Viewer = { type: 'cat', catId: createCatId(actor.catId) };
+      const actorViewer: Viewer = { type: 'agent', agentId: createAgentId(actor.agentId) };
       const parent = await resolveVisibleReplyParent(messageStore, effectiveReplyTo, {
         threadId: effectiveThreadId,
         viewer: actorViewer,
@@ -1338,7 +1349,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // Merge with any existing extra (cross-post / explicit targets) without losing it.
     // F194 Phase Z9 AC-Z25 (KD-28): always stamp turnInvocationId. When first-in-chain
     // (invocationId === effectiveInvId), still stamp explicitly so frontend bubble
-    // identity never falls back to parent (which would collapse multi-turn same-cat).
+    // identity never falls back to parent (which would collapse multi-turn same-agent).
     const persistedExtra = {
       ...(extra ?? {}),
       stream: {
@@ -1352,7 +1363,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         ? await findRecentExactCallbackDuplicate(messageStore, {
             threadId: effectiveThreadId,
             userId: actor.userId,
-            catId: actor.catId,
+            agentId: actor.agentId,
             content: storedContent,
             ...(richBlocks.length > 0 ? { richBlocks } : {}),
             mentions,
@@ -1382,12 +1393,12 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
               log: app.log,
             },
             {
-              targetCats: mentions,
+              targetAgents: mentions,
               content: storedContent,
               userId: actor.userId,
               threadId: effectiveThreadId,
               triggerMessage: duplicateMsg,
-              callerCatId: senderCatId,
+              callerAgentId: senderAgentId,
               parentInvocationId: record.parentInvocationId,
               callerTraceContext: record.traceContext,
             },
@@ -1400,7 +1411,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           socketManager.broadcastAgentMessage(
             {
               type: 'text',
-              catId: actor.catId,
+              agentId: actor.agentId,
               content: duplicateMsg.content,
               origin: 'callback',
               messageId: duplicateMsg.id,
@@ -1411,7 +1422,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
                 ...(isCrossThread
                   ? { crossPost: { sourceThreadId: actor.threadId, sourceInvocationId: effectiveInvId } }
                   : {}),
-                ...(validExplicitTargets.length ? { targetCats: validExplicitTargets } : {}),
+                ...(validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {}),
               },
               ...(duplicateMsg.mentionsUser ? { mentionsUser: true } : {}),
               ...(validatedReplyTo ? { replyTo: validatedReplyTo } : {}),
@@ -1435,7 +1446,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     const contentDuplicate = await claimCallbackContentOrDuplicate(messageStore, {
       threadId: effectiveThreadId,
       userId: actor.userId,
-      catId: actor.catId,
+      agentId: actor.agentId,
       content: storedContent,
       ...(richBlocks.length > 0 ? { richBlocks } : {}),
       mentions,
@@ -1448,7 +1459,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     if (contentDuplicate) return contentDuplicate;
     const storedMsg = await messageStore.append({
       userId: actor.userId,
-      catId: actor.catId,
+      agentId: actor.agentId,
       content: storedContent,
       mentions,
       ...(mentionsUser ? { mentionsUser } : {}),
@@ -1463,7 +1474,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // F121: Hydrate reply preview for broadcast
     const replyPreview = validatedReplyTo ? await hydrateReplyPreview(messageStore, validatedReplyTo) : undefined;
 
-    // F27: Enqueue @mentioned cats into parent worklist (unified A2A path)
+    // F27: Enqueue @mentioned agents into parent worklist (unified A2A path)
     const deliveryDecision = await MessageDeliveryService.resolveCallbackDeliveryDecision({
       canEnqueueA2A: hasA2AMentions,
       willEnqueueToQueue,
@@ -1484,12 +1495,12 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
             log: app.log,
           },
           {
-            targetCats: mentions,
+            targetAgents: mentions,
             content: storedContent,
             userId: actor.userId,
             threadId: effectiveThreadId,
             triggerMessage: storedMsg,
-            callerCatId: senderCatId,
+            callerAgentId: senderAgentId,
             parentInvocationId: record.parentInvocationId,
             callerTraceContext: record.traceContext,
           },
@@ -1505,20 +1516,20 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       socketManager.broadcastAgentMessage(
         {
           type: 'text',
-          catId: actor.catId,
+          agentId: actor.agentId,
           content: storedContent,
           origin: 'callback',
           messageId: storedMsg.id,
           // F194 Phase Z9 (砚砚 R1 P1-2): unified visible turn stamp via helper.
           ...stampVisibleTurn(effectiveInvId, invocationId),
-          // F52+F098-C1: Include crossPost + targetCats in real-time broadcast
+          // F52+F098-C1: Include crossPost + targetAgents in real-time broadcast
           // #814: Always include isExplicitPost so frontend TD112 dedup skips merge
           extra: {
             isExplicitPost: true,
             ...(isCrossThread
               ? { crossPost: { sourceThreadId: actor.threadId, sourceInvocationId: effectiveInvId } }
               : {}),
-            ...(validExplicitTargets.length ? { targetCats: validExplicitTargets } : {}),
+            ...(validExplicitTargets.length ? { targetAgents: validExplicitTargets } : {}),
           },
           ...(mentionsUser ? { mentionsUser } : {}),
           ...(validatedReplyTo ? { replyTo: validatedReplyTo } : {}),
@@ -1537,7 +1548,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         socketManager.broadcastAgentMessage(
           {
             type: 'system_info' as const,
-            catId: actor.catId,
+            agentId: actor.agentId,
             content: JSON.stringify({ type: 'rich_block', block, messageId: storedMsg.id }),
             ...stampVisibleTurn(effectiveInvId, invocationId),
             timestamp: Date.now(),
@@ -1559,7 +1570,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         .deliver(
           effectiveThreadId,
           storedContent,
-          actor.catId,
+          actor.agentId,
           richBlocks.length > 0 ? richBlocks : undefined,
           threadMeta,
           'callback',
@@ -1573,7 +1584,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // F182 AC-C1: soft degradation — include routing_warnings + KD-7 message field
     // If caller specified explicit targets and ALL were unavailable → signal routing failure
     const allExplicitFailed =
-      (explicitTargetCats?.length ?? 0) > 0 && validExplicitTargets.length === 0 && contentTargets.length === 0;
+      (explicitTargetAgents?.length ?? 0) > 0 && validExplicitTargets.length === 0 && contentTargets.length === 0;
     if (allExplicitFailed) {
       return {
         isError: true,
@@ -1623,28 +1634,28 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     app.log.debug(
       {
         invocationId: record.invocationId,
-        catId: record.catId,
+        agentId: record.agentId,
         threadId: record.threadId,
       },
       '[DIAG/ghost-thread] pending-mentions: polling',
     );
 
     // #77: Use mention ack cursor to filter already-processed mentions
-    const catId = createCatId(record.catId);
+    const agentId = createAgentId(record.agentId);
     const lastAckId = deliveryCursorStore
-      ? await deliveryCursorStore.getMentionAckCursor(record.userId, catId, record.threadId)
+      ? await deliveryCursorStore.getMentionAckCursor(record.userId, agentId, record.threadId)
       : undefined;
 
     const rawMentions = shouldIncludeAcked
-      ? await messageStore.getRecentMentionsFor(record.catId, 20, record.userId, record.threadId)
-      : await messageStore.getMentionsFor(record.catId, 20, record.userId, record.threadId, lastAckId);
-    // F35: Filter out whispers not intended for this cat
-    const mentionViewer = { type: 'cat' as const, catId };
+      ? await messageStore.getRecentMentionsFor(record.agentId, 20, record.userId, record.threadId)
+      : await messageStore.getMentionsFor(record.agentId, 20, record.userId, record.threadId, lastAckId);
+    // F35: Filter out whispers not intended for this agent
+    const mentionViewer = { type: 'agent' as const, agentId };
     const mentions = rawMentions.filter((m) => canViewMessage(m, mentionViewer));
     return {
       mentions: mentions.map((item) => ({
         id: item.id,
-        from: item.catId ?? item.userId,
+        from: item.agentId ?? item.userId,
         message: item.content,
         timestamp: item.timestamp,
         ...(shouldIncludeAcked ? { acked: Boolean(lastAckId && item.id <= lastAckId) } : {}),
@@ -1670,7 +1681,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       return { error: 'Mention ack not available (no cursor store)' };
     }
 
-    const catId = createCatId(record.catId);
+    const agentId = createAgentId(record.agentId);
 
     // Validation 1: existence
     const targetMsg = await messageStore.getById(upToMessageId);
@@ -1679,7 +1690,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       return { error: 'upToMessageId does not exist' };
     }
 
-    // Validation 2: ownership (userId + threadId + mentions catId)
+    // Validation 2: ownership (userId + threadId + mentions agentId)
     if (targetMsg.userId !== record.userId) {
       reply.status(400);
       return { error: 'upToMessageId does not belong to current user session' };
@@ -1688,20 +1699,20 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       reply.status(400);
       return { error: 'upToMessageId does not belong to current thread' };
     }
-    if (!targetMsg.mentions.includes(catId)) {
+    if (!targetMsg.mentions.includes(agentId)) {
       reply.status(400);
-      return { error: 'upToMessageId does not mention current cat' };
+      return { error: 'upToMessageId does not mention current agent' };
     }
 
     // Validation 3: monotonic (noop if backwards)
-    const currentCursor = await deliveryCursorStore.getMentionAckCursor(record.userId, catId, record.threadId);
+    const currentCursor = await deliveryCursorStore.getMentionAckCursor(record.userId, agentId, record.threadId);
     if (currentCursor && upToMessageId <= currentCursor) {
       return { status: 'noop', reason: 'already acknowledged' };
     }
 
     // Validation 4: window — upToMessageId must be within current pending window
     const pendingWindow = await messageStore.getMentionsFor(
-      record.catId,
+      record.agentId,
       20,
       record.userId,
       record.threadId,
@@ -1718,7 +1729,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       }
     }
 
-    await deliveryCursorStore.ackMentionCursor(record.userId, catId, record.threadId, upToMessageId);
+    await deliveryCursorStore.ackMentionCursor(record.userId, agentId, record.threadId, upToMessageId);
     return { status: 'ok', ackedUpTo: upToMessageId };
   });
 
@@ -1738,13 +1749,13 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       messageId,
       before: beforeWindow,
       after: afterWindow,
-      catId: filterCatId,
+      agentId: filterAgentId,
       keyword,
     } = parsed.data;
 
-    if (filterCatId && filterCatId !== 'user' && !catRegistry.has(filterCatId)) {
+    if (filterAgentId && filterAgentId !== 'user' && !agentRegistry.has(filterAgentId)) {
       reply.status(400);
-      return { error: `Unknown catId filter: ${filterCatId}` };
+      return { error: `Unknown agentId filter: ${filterAgentId}` };
     }
 
     let effectiveThreadId: string;
@@ -1758,7 +1769,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     } else {
       effectiveThreadId = overrideThreadId ?? principal.threadId;
     }
-    const principalCatId = principal.kind === 'invocation' ? principal.catId : principal.catId;
+    const principalAgentId = principal.kind === 'invocation' ? principal.agentId : principal.agentId;
     const principalUserId = principal.userId;
     // F148 Phase B (AC-B2): tokenize keyword for relevance scoring
     const keywordTerms = keyword ? tokenizeKeyword(keyword) : [];
@@ -1773,18 +1784,18 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     let filtered: Awaited<ReturnType<typeof messageStore.getByThread>>;
 
     // F35: Viewer for whisper filtering.
-    // Debug mode: cats see everything (like co-creator) — full transparency for debugging.
-    // Play mode: cats only see whispers addressed to them — game privacy.
+    // Debug mode: agents see everything (like co-creator) — full transparency for debugging.
+    // Play mode: agents only see whispers addressed to them — game privacy.
     const viewer = needsPlayFilter
-      ? { type: 'cat' as const, catId: createCatId(principalCatId) }
+      ? { type: 'agent' as const, agentId: createAgentId(principalAgentId) }
       : { type: 'user' as const };
     const matchesExtraFilters = (item: Awaited<ReturnType<typeof messageStore.getByThread>>[number]): boolean => {
-      // F148 Phase E (AC-E2): briefing messages are non-routing, never enter cat context
+      // F148 Phase E (AC-E2): briefing messages are non-routing, never enter agent context
       if (item.origin === 'briefing') return false;
-      if (filterCatId) {
-        if (filterCatId === 'user') {
-          if (item.catId !== null) return false;
-        } else if (item.catId !== filterCatId) {
+      if (filterAgentId) {
+        if (filterAgentId === 'user') {
+          if (item.agentId !== null) return false;
+        } else if (item.agentId !== filterAgentId) {
           return false;
         }
       }
@@ -1800,8 +1811,8 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       if (item.userId !== principalUserId && !isSystemUserMessage(item)) return false;
       if (!canViewMessage(item, viewer)) return false;
       if (needsPlayFilter) {
-        const isOtherCat = item.catId && item.catId !== principalCatId;
-        if (isOtherCat && item.origin === 'stream') return false;
+        const isOtherAgent = item.agentId && item.agentId !== principalAgentId;
+        if (isOtherAgent && item.origin === 'stream') return false;
       }
       return matchesExtraFilters(item);
     };
@@ -1899,14 +1910,14 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         if (batch.length === 0) break; // no more messages
 
         for (const item of batch) {
-          // F35: Skip whispers not intended for this cat
+          // F35: Skip whispers not intended for this agent
           if (!canViewMessage(item, viewer)) continue;
-          // Visible in play mode: user messages, own cat's messages,
-          // or other cats' messages that are NOT explicitly stream.
+          // Visible in play mode: user messages, own agent's messages,
+          // or other agents' messages that are NOT explicitly stream.
           // Legacy messages (no origin) are treated as visible for backward
           // compatibility — all new writes are tagged, so untagged = legacy callback.
-          const isOtherCat = item.catId && item.catId !== principalCatId;
-          if (!isOtherCat || item.origin !== 'stream') {
+          const isOtherAgent = item.agentId && item.agentId !== principalAgentId;
+          if (!isOtherAgent || item.origin !== 'stream') {
             if (!matchesExtraFilters(item)) continue;
             visible.push(item);
           }
@@ -1966,11 +1977,11 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     }
 
     // F211 BUG1 fix: resolve /uploads/ relative image URLs to absolute paths
-    // so external runtimes (Antigravity/Bengal) can access image files.
+    // so external runtimes (Antigravity/Andy) can access image files.
     const uploadDir = getDefaultUploadDir(process.env.UPLOAD_DIR);
 
     return {
-      // TD091: echo threadId so cats know which thread they're in
+      // TD091: echo threadId so agents know which thread they're in
       threadId: effectiveThreadId,
       messages: filtered.map((item) => {
         const imagePaths = extractImagePaths(item.contentBlocks, uploadDir);
@@ -1978,7 +1989,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         return {
           id: item.id,
           userId: item.userId,
-          catId: item.catId,
+          agentId: item.agentId,
           content: item.content,
           ...(item.contentBlocks ? { contentBlocks: item.contentBlocks } : {}),
           ...(imagePaths.length > 0 ? { imagePaths } : {}),
@@ -2031,19 +2042,19 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       reply.status(404);
       return { error: 'Message not found' };
     }
-    // Align with thread-context: debug = cats see all (user viewer), play = cats see own (cat viewer)
+    // Align with thread-context: debug = agents see all (user viewer), play = agents see own (agent viewer)
     let needsPlayFilter = false;
     if (message.threadId && threadStore) {
       const thread = await threadStore.get(message.threadId);
       needsPlayFilter = !!thread && (thread.thinkingMode ?? 'debug') === 'play';
     }
-    const viewer: Viewer = needsPlayFilter ? { type: 'cat', catId: principal.catId } : { type: 'user' };
+    const viewer: Viewer = needsPlayFilter ? { type: 'agent', agentId: principal.agentId } : { type: 'user' };
     if (!canViewMessage(message, viewer)) {
       reply.status(404);
       return { error: 'Message not found' };
     }
-    // Play mode: hide other cats' stream messages (cross-cat thinking isolation)
-    if (needsPlayFilter && message.origin === 'stream' && message.catId && message.catId !== principal.catId) {
+    // Play mode: hide other agents' stream messages (cross-agent thinking isolation)
+    if (needsPlayFilter && message.origin === 'stream' && message.agentId && message.agentId !== principal.agentId) {
       reply.status(404);
       return { error: 'Message not found' };
     }
@@ -2055,7 +2066,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       return {
         id: m.id,
         userId: m.userId,
-        catId: m.catId,
+        agentId: m.agentId,
         content: m.content,
         ...(m.contentBlocks ? { contentBlocks: m.contentBlocks } : {}),
         ...(imagePaths.length > 0 ? { imagePaths } : {}),
@@ -2096,7 +2107,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
           if (!isDelivered(m)) return false;
           if (m.userId !== principalUserId && !isSystemUserMessage(m)) return false;
           if (!canViewMessage(m, viewer)) return false;
-          if (needsPlayFilter && m.origin === 'stream' && m.catId && m.catId !== principal.catId) return false;
+          if (needsPlayFilter && m.origin === 'stream' && m.agentId && m.agentId !== principal.agentId) return false;
           return true;
         })
         .sort((a, b) => a.timestamp - b.timestamp || a.id.localeCompare(b.id));
@@ -2210,14 +2221,14 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     return {
       items: sliced.map((item) => {
         const threadIds = threadIdsByFeatId.get(normalizeFeatId(item.featId)) ?? [];
-        const ownerCatId = resolveFeatureOwnerCatId(item.owner);
-        const suggestedAction = buildFeatIndexSuggestedAction(item, threadIds[0], ownerCatId, record.threadId);
+        const ownerAgentId = resolveFeatureOwnerAgentId(item.owner);
+        const suggestedAction = buildFeatIndexSuggestedAction(item, threadIds[0], ownerAgentId, record.threadId);
         return {
           featId: item.featId,
           name: item.name,
           status: item.status,
           ...(item.owner ? { owner: item.owner } : {}),
-          ...(ownerCatId ? { ownerCatId } : {}),
+          ...(ownerAgentId ? { ownerAgentId } : {}),
           ...(item.keyDecisions ? { keyDecisions: item.keyDecisions } : {}),
           threadIds,
           ...(suggestedAction ? { suggestedAction } : {}),
@@ -2226,9 +2237,41 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     };
   });
 
+  const githubPermissionQuerySchema = z.object({
+    repoFullName: z
+      .string()
+      .min(1)
+      .regex(/^[^/]+\/[^/]+$/, 'Must be owner/repo format'),
+  });
+
+  app.get('/api/callbacks/github-permission', async (request, reply) => {
+    const parsed = githubPermissionQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      reply.status(400);
+      return { error: 'Invalid query', details: parsed.error.issues };
+    }
+
+    const principal = requireCallbackPrincipal(request, reply);
+    if (!principal) return;
+
+    if (!getGitHubPermission) {
+      reply.status(503);
+      return { error: 'GitHub permission query not configured' };
+    }
+
+    try {
+      const permission = await getGitHubPermission(parsed.data.repoFullName);
+      return { status: 'ok', ...permission };
+    } catch (err) {
+      log.warn({ err, repoFullName: parsed.data.repoFullName }, 'GitHub permission query failed');
+      reply.status(503);
+      return { error: 'GitHub permission query unavailable - try again later' };
+    }
+  });
+
   // TD091: PR tracking registration via MCP callback
-  // Cats call this after `gh pr create` to register the PR for Layer 1 routing.
-  // Server resolves threadId from invocation record — cat doesn't need to know it.
+  // Agents call this after `gh pr create` to register the PR for Layer 1 routing.
+  // Server resolves threadId from invocation record — agent doesn't need to know it.
   const registerPrTrackingSchema = z.object({
     repoFullName: z
       .string()
@@ -2237,7 +2280,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     prNumber: z.number().int().positive(),
     // F202 Phase 2C (AC-C1): tracking instructions appended to trigger messages
     instructions: z.string().max(2000).optional(),
-    catId: z.string().min(1).optional(), // ignored — server uses record.catId
+    agentId: z.string().min(1).optional(), // ignored — server uses record.agentId
     // F140: wake intent. 'review' (default) = waiting on review feedback → CI-pass stays silent.
     // 'merge' = waiting on CI-green to merge → CI-pass wakes. Re-register (upsert) to flip it.
     intent: z.enum(['review', 'merge']).optional(),
@@ -2261,8 +2304,8 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
 
     const { repoFullName, prNumber, instructions } = parsed.data;
 
-    // Use authoritative catId from invocation record, not caller payload.
-    const catId = record.catId;
+    // Use authoritative agentId from invocation record, not caller payload.
+    const agentId = record.agentId;
 
     // Phase D: validate repo exists and is accessible (AC-D1)
     if (validateRepo) {
@@ -2329,9 +2372,9 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         subjectKey,
         threadId: record.threadId,
         title: `PR tracking: ${repoFullName}#${prNumber}`,
-        ownerCatId: catId,
+        ownerAgentId: agentId,
         why: `Tracking PR ${repoFullName}#${prNumber} (intent=${intent}): review feedback + conflicts always wake; CI-pass wakes only when intent=merge`,
-        createdBy: catId,
+        createdBy: agentId,
         userId: record.userId,
         // F202 Phase 2C (AC-C1): store user-provided tracking instructions
         automationState: Object.keys(automationState).length > 0 ? automationState : undefined,
@@ -2376,7 +2419,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     if (!record) return;
 
     const { repoFullName, issueNumber, instructions } = parsed.data;
-    const catId = record.catId;
+    const agentId = record.agentId;
 
     // F202 Phase 2D P2-fix: validate repo exists and is accessible (mirrors PR tracking at L1975)
     if (validateRepo) {
@@ -2443,9 +2486,9 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         subjectKey,
         threadId: record.threadId,
         title: `Issue tracking: ${repoFullName}#${issueNumber}`,
-        ownerCatId: catId,
+        ownerAgentId: agentId,
         why: `Tracking issue ${repoFullName}#${issueNumber} for comment notifications`,
-        createdBy: catId,
+        createdBy: agentId,
         userId: record.userId,
         automationState: Object.keys(automationState).length > 0 ? automationState : undefined,
       });
@@ -2505,7 +2548,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
   });
 
   // F174 Phase C: refresh-token endpoint — keep tokens alive in long sessions
-  // where猫 has no incidental tool calls. Heartbeat = empty verify (preHandler
+  // where智能体 has no incidental tool calls. Heartbeat = empty verify (preHandler
   // slides TTL via Phase B mechanism); we just compute remaining TTL.
   //
   // P1 fix (gpt52 review): cooldown MUST run before app-level preHandler.
@@ -2567,14 +2610,14 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         // request.callbackAuth so the preHandler early-returns).
         const result = await registry.verifyLatest(creds.invocationId, creds.callbackToken);
         if (!result.ok) {
-          const catId = peeked.ok ? peeked.record.catId : undefined;
-          recordCallbackAuthFailure({ reason: result.reason, tool: 'refresh-token', catId });
+          const agentId = peeked.ok ? peeked.record.agentId : undefined;
+          recordCallbackAuthFailure({ reason: result.reason, tool: 'refresh-token', agentId });
           if (result.reason === 'stale_invocation') {
             reply.status(401).send({
               error: 'callback_auth_failed',
               reason: 'stale_invocation',
-              message: 'Invocation has been superseded by a newer one for the same thread/cat slot',
-              hint: 'A newer invocation now owns this (threadId, catId) slot. Old invocations cannot be refreshed.',
+              message: 'Invocation has been superseded by a newer one for the same thread/agent slot',
+              hint: 'A newer invocation now owns this (threadId, agentId) slot. Old invocations cannot be refreshed.',
             });
             return;
           }
@@ -2601,7 +2644,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       // Re-fetch to get the new expiresAt without triggering another slide.
       const fresh = await registry.getRecord(record.invocationId);
       if (!fresh) {
-        recordCallbackAuthFailure({ reason: 'unknown_invocation', tool: 'refresh-token', catId: record.catId });
+        recordCallbackAuthFailure({ reason: 'unknown_invocation', tool: 'refresh-token', agentId: record.agentId });
         reply.status(401);
         return {
           error: 'callback_auth_failed',
@@ -2651,12 +2694,12 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     let resolvedBlock: RichBlock = block as unknown as RichBlock;
     const synthesizer = getVoiceBlockSynthesizer();
     if (synthesizer && block.kind === 'audio' && 'text' in block) {
-      const resolved = await synthesizer.resolveVoiceBlocks([block as unknown as RichBlock], record.catId as string);
+      const resolved = await synthesizer.resolveVoiceBlocks([block as unknown as RichBlock], record.agentId as string);
       if (resolved.length > 0) resolvedBlock = resolved[0]!;
     }
 
     // Buffer the block — consumed at append time in route-serial/route-parallel
-    const isNew = getRichBlockBuffer().add(record.threadId, record.catId as string, resolvedBlock, invocationId);
+    const isNew = getRichBlockBuffer().add(record.threadId, record.agentId as string, resolvedBlock, invocationId);
 
     // Only broadcast new blocks (dedup retries at server to prevent frontend duplicates)
     // #454/573: include effectiveInvId (parent/outer) so frontend can exact-match
@@ -2666,7 +2709,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       socketManager.broadcastAgentMessage(
         {
           type: 'system_info' as const,
-          catId: record.catId,
+          agentId: record.agentId,
           content: JSON.stringify({ type: 'rich_block', block: resolvedBlock }),
           ...stampVisibleTurn(effectiveInvId, invocationId),
           timestamp: Date.now(),
@@ -2679,7 +2722,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     return { status: 'ok', routing_warnings: [], message: '富文本块已创建。' };
   });
 
-  // F079 Gap 4: Cat-initiated vote via MCP callback
+  // F079 Gap 4: Agent-initiated vote via MCP callback
   const startVoteCallbackSchema = z.object({
     question: z.string().min(1).max(500),
     options: z.array(z.string().min(1).max(100)).min(2).max(20),
@@ -2717,15 +2760,15 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       return { error: '对话不存在', code: 'THREAD_NOT_FOUND' };
     }
 
-    // F182 AC-C2: B class — validate all voters are available, collect resolved canonical catIds
-    const resolvedVoters: CatId[] = [];
+    // F182 AC-C2: B class — validate all voters are available, collect resolved canonical agentIds
+    const resolvedVoters: AgentId[] = [];
     for (const voter of voters) {
-      const resolved = resolveCatTarget(voter);
+      const resolved = resolveAgentTarget(voter);
       if ('error' in resolved) {
         reply.status(400);
         return resolved.error;
       }
-      resolvedVoters.push(createCatId(resolved.ok));
+      resolvedVoters.push(createAgentId(resolved.ok));
     }
 
     // Check for existing active vote
@@ -2736,7 +2779,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     }
 
     // P1-1 fix: createdBy must be userId (closeVoteInternal uses it as message userId).
-    // initiatedByCat tracks which cat started the vote (for display purposes).
+    // initiatedByAgent tracks which agent started the vote (for display purposes).
     const votingState: VotingStateV1 = {
       v: 1,
       question,
@@ -2747,7 +2790,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       createdBy: record.userId,
       status: 'active',
       voters: resolvedVoters,
-      initiatedByCat: record.catId as string,
+      initiatedByAgent: record.agentId as string,
     };
 
     await threadStore.updateVotingState(record.threadId, votingState);
@@ -2769,14 +2812,14 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
 
     // Send notification message to each voter (so they see the vote request in chat)
     const notificationContent = buildVoteNotification(question, options);
-    const mentionCatIds = resolvedVoters;
+    const mentionAgentIds = resolvedVoters;
     let notificationMsg: Awaited<ReturnType<typeof messageStore.append>> | undefined;
     try {
       notificationMsg = await messageStore.append({
         userId: record.userId,
-        catId: record.catId,
+        agentId: record.agentId,
         content: notificationContent,
-        mentions: mentionCatIds,
+        mentions: mentionAgentIds,
         origin: 'callback',
         timestamp: Date.now(),
         threadId: record.threadId,
@@ -2785,7 +2828,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
       log.warn({ err }, 'Failed to persist vote notification');
     }
 
-    // Dispatch voter cats so they receive the notification and can vote.
+    // Dispatch voter agents so they receive the notification and can vote.
     // Uses enqueueA2ATargets (standard A2A dispatch, NOT multi_mention depth guard).
     // If queue overflows (>MAX_QUEUE_DEPTH), falls back to direct dispatch for remaining voters.
     if (notificationMsg && router && invocationRecordStore) {
@@ -2801,27 +2844,27 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         log: app.log,
       };
       const a2aOpts = {
-        targetCats: mentionCatIds,
+        targetAgents: mentionAgentIds,
         content: notificationContent,
         userId: record.userId,
         threadId: record.threadId,
         triggerMessage: notificationMsg,
-        callerCatId: record.catId as CatId,
+        callerAgentId: record.agentId as AgentId,
         callerTraceContext: record.traceContext,
       };
       try {
         const { enqueued, coalesced } = await enqueueA2ATargets(a2aDeps, a2aOpts);
         // Fallback: voters that hit queue capacity limit → direct dispatch.
         // F216 AC-D5: coalesced voters are already handled (content merged into existing entry),
-        // so they must NOT be counted as missed. Only truly unhandled cats get direct dispatch.
+        // so they must NOT be counted as missed. Only truly unhandled agents get direct dispatch.
         const handled = new Set([...enqueued, ...(coalesced ?? [])]);
-        const missed = mentionCatIds.filter((c) => !handled.has(c));
+        const missed = mentionAgentIds.filter((c) => !handled.has(c));
         if (missed.length > 0) {
           app.log.info(
             { threadId: record.threadId, missed, enqueued },
             '[callbacks/start-vote] Queue overflow: falling back to direct dispatch for remaining voters',
           );
-          await triggerA2AInvocation(a2aDeps, { ...a2aOpts, targetCats: missed });
+          await triggerA2AInvocation(a2aDeps, { ...a2aOpts, targetAgents: missed });
         }
       } catch (err) {
         app.log.warn(`[callbacks/start-vote] Failed to dispatch voter invocations: ${String(err)}`);
@@ -2860,15 +2903,15 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     registerCallbackHoldBallRoutes(app, opts.holdBallDeps);
   }
 
-  // Thread cats discovery for MCP
+  // Thread agents discovery for MCP
   if (opts.threadStore && opts.agentRegistry) {
-    registerCallbackThreadCatsRoutes(app, {
+    registerCallbackThreadAgentsRoutes(app, {
       threadStore: opts.threadStore,
       agentRegistry: opts.agentRegistry,
     });
   }
 
-  // F128: Cat-side thread proposal callback
+  // F128: Agent-side thread proposal callback
   if (opts.proposalStore && opts.threadStore) {
     registerCallbackProposeThreadRoutes(app, {
       registry,
@@ -2879,7 +2922,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     });
   }
 
-  // F231 Phase C: Cat-side profile-update proposal callback
+  // F231 Phase C: Agent-side profile-update proposal callback
   if (opts.profileUpdateProposalStore && opts.profileDir) {
     registerCallbackProposeProfileUpdateRoutes(app, {
       registry,
@@ -2890,7 +2933,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     });
   }
 
-  // F225: Cat-initiated session handoff propose callback
+  // F225: Agent-initiated session handoff propose callback
   if (opts.handoffProposalStore && opts.sessionChainStore) {
     registerCallbackProposeSessionHandoffRoutes(app, {
       registry,
@@ -2941,7 +2984,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
   // F162 Phase B: Lark/Feishu enterprise action callback routes
   registerCallbackLarkActionRoutes(app, { registry });
 
-  // F101: Game action callback for non-Claude cats (OpenCode/Codex/Gemini)
+  // F101: Game action callback for non-Claude agents (OpenCode/Codex/Gemini)
   registerCallbackGameRoutes(app);
 
   // F155: Guide engine — state-validated routes with ThreadStore authority

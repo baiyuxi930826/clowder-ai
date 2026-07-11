@@ -13,8 +13,8 @@
  * them with normal commands (which DO auto-prefix). See RedisSessionChainStore.scanKeys().
  */
 
-import type { SessionStrategyConfig } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { SessionStrategyConfig } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { SessionStrategyKeys } from './session-strategy-keys.js';
 
@@ -32,9 +32,9 @@ export async function initRuntimeOverrides(redis: RedisClient): Promise<void> {
   await hydrateFromRedis();
 }
 
-/** Get the runtime override for a specific cat (sync, from cache). */
-export function getRuntimeOverride(catId: string): Partial<SessionStrategyConfig> | undefined {
-  return _cache.get(catId);
+/** Get the runtime override for a specific agent (sync, from cache). */
+export function getRuntimeOverride(agentId: string): Partial<SessionStrategyConfig> | undefined {
+  return _cache.get(agentId);
 }
 
 /** Get all runtime overrides (sync, from cache). */
@@ -43,30 +43,30 @@ export function getAllRuntimeOverrides(): ReadonlyMap<string, Partial<SessionStr
 }
 
 /**
- * Set a runtime strategy override for a variant cat.
+ * Set a runtime strategy override for a variant agent.
  * Write-through: Redis first, then cache on success (P1-3: no cache split on Redis failure).
  */
-export async function setRuntimeOverride(catId: string, override: Partial<SessionStrategyConfig>): Promise<void> {
+export async function setRuntimeOverride(agentId: string, override: Partial<SessionStrategyConfig>): Promise<void> {
   if (_redis) {
-    await _redis.set(SessionStrategyKeys.override(catId), JSON.stringify(override));
+    await _redis.set(SessionStrategyKeys.override(agentId), JSON.stringify(override));
   }
-  _cache.set(catId, override);
+  _cache.set(agentId, override);
 }
 
 /**
- * Delete a runtime strategy override for a variant cat.
+ * Delete a runtime strategy override for a variant agent.
  * Redis DEL result is the source of truth for existence (not cache).
  * Falls back to cache check only when Redis is unavailable.
  */
-export async function deleteRuntimeOverride(catId: string): Promise<boolean> {
+export async function deleteRuntimeOverride(agentId: string): Promise<boolean> {
   let existed: boolean;
   if (_redis) {
-    const deleted = await _redis.del(SessionStrategyKeys.override(catId));
+    const deleted = await _redis.del(SessionStrategyKeys.override(agentId));
     existed = deleted > 0;
   } else {
-    existed = _cache.has(catId);
+    existed = _cache.has(agentId);
   }
-  _cache.delete(catId);
+  _cache.delete(agentId);
   return existed;
 }
 
@@ -103,9 +103,9 @@ async function hydrateFromRedis(): Promise<void> {
       const bareKey = prefix && key.startsWith(prefix) ? key.slice(prefix.length) : key;
       const raw = await _redis.get(bareKey);
       if (raw) {
-        const catId = key.slice(keyPrefix.length);
+        const agentId = key.slice(keyPrefix.length);
         try {
-          tempCache.set(catId, JSON.parse(raw) as Partial<SessionStrategyConfig>);
+          tempCache.set(agentId, JSON.parse(raw) as Partial<SessionStrategyConfig>);
         } catch {
           log.warn({ key }, 'invalid JSON in Redis key, skipping');
         }
@@ -115,7 +115,7 @@ async function hydrateFromRedis(): Promise<void> {
   // Atomic swap: replace cache contents (not append) so deleted Redis keys
   // don't linger in memory after re-hydration.
   _cache.clear();
-  for (const [catId, override] of tempCache) {
-    _cache.set(catId, override);
+  for (const [agentId, override] of tempCache) {
+    _cache.set(agentId, override);
   }
 }

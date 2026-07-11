@@ -4,13 +4,13 @@
  * POST /api/callbacks/start-guide
  * POST /api/callbacks/guide-control
  *
- * Tests forward-only state machine, multi-cat dedup, and authorization.
+ * Tests forward-only state machine, multi-agent dedup, and authorization.
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('F155 Guide State Callbacks', () => {
   let registry;
@@ -24,10 +24,10 @@ describe('F155 Guide State Callbacks', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InMemoryGuideSessionStore, createGuideStoreBridge } = await import(
       '../dist/domains/guides/GuideSessionRepository.js'
     );
@@ -65,7 +65,7 @@ describe('F155 Guide State Callbacks', () => {
       socketManager,
       threadStore,
       guideSessionStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     await app.register(leaderboardEventsRoutes, {
       gameStore: new GameStore(),

@@ -10,7 +10,7 @@ type Brand<T, B> = T & { readonly [brand]: B };
 
 // Branded ID types
 export type MessageId = Brand<string, 'MessageId'>;
-export type CatId = Brand<string, 'CatId'>;
+export type AgentId = Brand<string, 'AgentId'>;
 export type ThreadId = Brand<string, 'ThreadId'>;
 export type SessionId = Brand<string, 'SessionId'>;
 export type UserId = Brand<string, 'UserId'>;
@@ -40,15 +40,15 @@ export function generateMessageId(): MessageId {
 }
 
 /**
- * Create a CatId from a string (lightweight syntax check only).
- * Does NOT validate against a registry — use assertKnownCatId() for that.
+ * Create a AgentId from a string (lightweight syntax check only).
+ * Does NOT validate against a registry — use assertKnownAgentId() for that.
  * @throws Error if id is empty or not a string
  */
-export function createCatId(id: string): CatId {
+export function createAgentId(id: string): AgentId {
   if (!id || typeof id !== 'string') {
-    throw new Error('Invalid cat ID: must be non-empty string');
+    throw new Error('Invalid agent ID: must be non-empty string');
   }
-  return id as CatId;
+  return id as AgentId;
 }
 
 /**

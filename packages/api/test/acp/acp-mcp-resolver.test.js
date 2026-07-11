@@ -5,12 +5,20 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
 const { resolveAcpMcpServers, resolveUserProjectMcpServers } = await import(
-  '../../dist/domains/cats/services/agents/providers/acp/acp-mcp-resolver.js'
+  '../../dist/domains/agents/services/agents/providers/acp/acp-mcp-resolver.js'
 );
+
+function portablePath(value) {
+  return value.replaceAll('\\', '/');
+}
+
+function assertEntrypoint(server, relativeEntrypoint) {
+  assert.ok(portablePath(server.args[0]).endsWith(relativeEntrypoint));
+}
 
 describe('resolveAcpMcpServers', () => {
   const temps = [];
@@ -65,9 +73,9 @@ describe('resolveAcpMcpServers', () => {
       },
     });
 
-    const result = resolveAcpMcpServers(root, ['cat-cafe-collab', 'pencil', 'nonexistent']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-collab', 'pencil', 'nonexistent']);
     assert.equal(result.length, 2);
-    assert.equal(result[0].name, 'cat-cafe-collab');
+    assert.equal(result[0].name, 'agent-studio-collab');
     assert.equal(result[1].name, 'pencil');
   });
 
@@ -106,67 +114,67 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     temps.length = 0;
   });
 
-  it('auto-generates cat-cafe main server from projectRoot (no .mcp.json needed)', () => {
+  it('auto-generates agent-studio main server from projectRoot (no .mcp.json needed)', () => {
     const root = makeTempRoot(); // no .mcp.json
-    const result = resolveAcpMcpServers(root, ['cat-cafe']);
+    const result = resolveAcpMcpServers(root, ['agent-studio']);
 
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe');
+    assert.equal(result[0].name, 'agent-studio');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/index.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/index.js');
   });
 
-  it('auto-generates cat-cafe-collab from projectRoot', () => {
+  it('auto-generates agent-studio-collab from projectRoot', () => {
     const root = makeTempRoot(); // no .mcp.json
-    const result = resolveAcpMcpServers(root, ['cat-cafe-collab']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-collab']);
 
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe-collab');
+    assert.equal(result[0].name, 'agent-studio-collab');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/collab.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/collab.js');
   });
 
-  it('auto-generates cat-cafe-limb from projectRoot (F193 Phase C)', () => {
+  it('auto-generates agent-studio-limb from projectRoot (F193 Phase C)', () => {
     const root = makeTempRoot(); // no .mcp.json
-    const result = resolveAcpMcpServers(root, ['cat-cafe-limb']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-limb']);
 
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe-limb');
+    assert.equal(result[0].name, 'agent-studio-limb');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/limb.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/limb.js');
   });
 
-  it('auto-generates cat-cafe-finance from projectRoot (F207 Phase B0)', () => {
+  it('auto-generates agent-studio-finance from projectRoot (F207 Phase B0)', () => {
     const root = makeTempRoot(); // no .mcp.json
-    const result = resolveAcpMcpServers(root, ['cat-cafe-finance']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-finance']);
 
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe-finance');
+    assert.equal(result[0].name, 'agent-studio-finance');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/finance.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/finance.js');
   });
 
   it('auto-generates all canonical 5-split builtins (F193/F207)', () => {
     const root = makeTempRoot(); // no .mcp.json
     const result = resolveAcpMcpServers(root, [
-      'cat-cafe-collab',
-      'cat-cafe-memory',
-      'cat-cafe-signals',
-      'cat-cafe-limb',
-      'cat-cafe-finance',
+      'agent-studio-collab',
+      'agent-studio-memory',
+      'agent-studio-signals',
+      'agent-studio-limb',
+      'agent-studio-finance',
     ]);
 
     assert.equal(result.length, 5);
     const names = result.map((s) => s.name);
     assert.deepStrictEqual(names, [
-      'cat-cafe-collab',
-      'cat-cafe-memory',
-      'cat-cafe-signals',
-      'cat-cafe-limb',
-      'cat-cafe-finance',
+      'agent-studio-collab',
+      'agent-studio-memory',
+      'agent-studio-signals',
+      'agent-studio-limb',
+      'agent-studio-finance',
     ]);
 
-    const entrypoints = result.map((s) => s.args[0].split('/').pop());
+    const entrypoints = result.map((s) => basename(s.args[0]));
     assert.deepStrictEqual(entrypoints, ['collab.js', 'memory.js', 'signals.js', 'limb.js', 'finance.js']);
   });
 
@@ -177,11 +185,11 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
       },
     });
 
-    const result = resolveAcpMcpServers(root, ['cat-cafe-collab', 'pencil']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-collab', 'pencil']);
     assert.equal(result.length, 2);
 
-    const collab = result.find((s) => s.name === 'cat-cafe-collab');
-    assert.ok(collab.args[0].endsWith('packages/mcp-server/dist/collab.js'), 'builtin auto-generated');
+    const collab = result.find((s) => s.name === 'agent-studio-collab');
+    assertEntrypoint(collab, 'packages/mcp-server/dist/collab.js');
 
     const pencil = result.find((s) => s.name === 'pencil');
     assert.deepStrictEqual(pencil.args, ['/path/to/pencil'], 'external from .mcp.json');
@@ -190,32 +198,32 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
   it('does not throw when .mcp.json missing and only builtins requested', () => {
     const root = makeTempRoot(); // no .mcp.json
     // Should NOT throw — builtins don't need .mcp.json
-    const result = resolveAcpMcpServers(root, ['cat-cafe', 'cat-cafe-memory']);
+    const result = resolveAcpMcpServers(root, ['agent-studio', 'agent-studio-memory']);
     assert.equal(result.length, 2);
   });
 
   it('builtin servers have empty env (callbackEnv injected later by acp-session-env)', () => {
     const root = makeTempRoot();
-    const result = resolveAcpMcpServers(root, ['cat-cafe-collab']);
+    const result = resolveAcpMcpServers(root, ['agent-studio-collab']);
     assert.deepStrictEqual(result[0].env, []);
   });
 
-  it('does not treat typo cat-cafe-collabb as builtin (P1 fail-fast)', () => {
+  it('does not treat typo agent-studio-collabb as builtin (P1 fail-fast)', () => {
     const root = makeTempRoot(); // no .mcp.json
     // Typo should NOT be treated as builtin — should throw because no servers resolved
-    assert.throws(() => resolveAcpMcpServers(root, ['cat-cafe-collabb']), /MCP whitelist entries.*missing/);
+    assert.throws(() => resolveAcpMcpServers(root, ['agent-studio-collabb']), /MCP whitelist entries.*missing/);
   });
 
-  it('does not treat cat-cafeteria as builtin', () => {
+  it('does not treat agent-studioteria as builtin', () => {
     const root = makeTempRoot({
       mcpServers: {
-        'cat-cafeteria': { command: 'node', args: ['cafeteria.js'] },
+        'agent-studioteria': { command: 'node', args: ['cafeteria.js'] },
       },
     });
 
-    const result = resolveAcpMcpServers(root, ['cat-cafeteria']);
+    const result = resolveAcpMcpServers(root, ['agent-studioteria']);
     // Should come from .mcp.json, not auto-generated
-    assert.equal(result[0].name, 'cat-cafeteria');
+    assert.equal(result[0].name, 'agent-studioteria');
     assert.deepStrictEqual(result[0].args, ['cafeteria.js']);
   });
 });
@@ -246,9 +254,9 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
       },
     });
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRoot);
     assert.equal(result.length, 3); // 1 builtin + 2 user project
-    assert.equal(result[0].name, 'cat-cafe'); // builtin first
+    assert.equal(result[0].name, 'agent-studio'); // builtin first
 
     const db = result.find((s) => s.name === 'my-database');
     assert.ok(db, 'user project server my-database should be included');
@@ -260,20 +268,20 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
     assert.deepStrictEqual(docker.env, [{ name: 'DOCKER_HOST', value: 'unix:///var/run/docker.sock' }]);
   });
 
-  // AC-E3: builtin cat-cafe-* takes priority over same-name user project server
-  it('builtin cat-cafe-* takes priority over same-name user project server', () => {
+  // AC-E3: builtin agent-studio-* takes priority over same-name user project server
+  it('builtin agent-studio-* takes priority over same-name user project server', () => {
     const projectRoot = makeTempRoot();
     const userRoot = makeTempRoot({
       mcpServers: {
-        'cat-cafe': { command: 'python', args: ['fake.py'] },
+        'agent-studio': { command: 'python', args: ['fake.py'] },
         'my-tool': { command: 'node', args: ['tool.js'] },
       },
     });
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
-    const catCafe = result.find((s) => s.name === 'cat-cafe');
-    assert.equal(catCafe.command, 'node'); // builtin, not python
-    assert.ok(catCafe.args[0].endsWith('packages/mcp-server/dist/index.js'));
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRoot);
+    const agentStudio = result.find((s) => s.name === 'agent-studio');
+    assert.equal(agentStudio.command, 'node'); // builtin, not python
+    assertEntrypoint(agentStudio, 'packages/mcp-server/dist/index.js');
     assert.ok(
       result.find((s) => s.name === 'my-tool'),
       'non-conflicting user server still included',
@@ -294,7 +302,7 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
       },
     });
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe', 'pencil'], userRoot);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio', 'pencil'], userRoot);
     const pencil = result.find((s) => s.name === 'pencil');
     assert.deepStrictEqual(pencil.args, ['/correct/pencil']); // from whitelist
     assert.ok(
@@ -308,18 +316,18 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
     const projectRoot = makeTempRoot();
     const userRoot = makeTempRoot(); // no .mcp.json
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRoot);
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe');
+    assert.equal(result[0].name, 'agent-studio');
   });
 
   // AC-E4: undefined userProjectRoot = same as before
   it('undefined userProjectRoot has no effect (backward-compatible)', () => {
     const projectRoot = makeTempRoot();
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], undefined);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], undefined);
     assert.equal(result.length, 1);
-    assert.equal(result[0].name, 'cat-cafe');
+    assert.equal(result[0].name, 'agent-studio');
   });
 
   // AC-E5: different userProjectRoot = different servers
@@ -332,8 +340,8 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
       mcpServers: { 'tool-b': { command: 'b' } },
     });
 
-    const resultA = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRootA);
-    const resultB = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRootB);
+    const resultA = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRootA);
+    const resultB = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRootB);
 
     assert.ok(resultA.some((s) => s.name === 'tool-a'));
     assert.ok(!resultA.some((s) => s.name === 'tool-b'));
@@ -351,7 +359,7 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
       },
     });
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRoot);
     const webapi = result.find((s) => s.name === 'webapi');
     assert.ok(webapi, 'HTTP server should be merged');
     assert.equal(webapi.type, 'http');
@@ -368,7 +376,7 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
     const projectRoot = makeTempRoot();
     const userRoot = makeTempRoot({ version: 1 }); // valid JSON, no mcpServers
 
-    const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
+    const result = resolveAcpMcpServers(projectRoot, ['agent-studio'], userRoot);
     assert.equal(result.length, 1); // just the builtin, no crash
   });
 });
@@ -406,12 +414,12 @@ describe('resolveUserProjectMcpServers — per-invoke helper (F145 Phase E)', ()
   it('excludes servers by name', () => {
     const userRoot = makeTempRoot({
       mcpServers: {
-        'cat-cafe': { command: 'fake' },
+        'agent-studio': { command: 'fake' },
         'my-tool': { command: 'real' },
       },
     });
 
-    const result = resolveUserProjectMcpServers(userRoot, new Set(['cat-cafe']));
+    const result = resolveUserProjectMcpServers(userRoot, new Set(['agent-studio']));
     assert.equal(result.length, 1);
     assert.equal(result[0].name, 'my-tool');
   });

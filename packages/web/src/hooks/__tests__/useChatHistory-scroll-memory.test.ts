@@ -22,7 +22,7 @@ function HookHost({ threadId }: { threadId: string }) {
 }
 
 function makeMsg(id: string, timestamp: number): ChatMessage {
-  return { id, type: 'assistant', catId: 'opus', content: id, timestamp };
+  return { id, type: 'assistant', agentId: 'opus', content: id, timestamp };
 }
 
 function makeThreadState(messages: ChatMessage[]): ThreadState {
@@ -34,10 +34,10 @@ function makeThreadState(messages: ChatMessage[]): ThreadState {
     hasActiveInvocation: false,
     activeInvocations: {},
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catStatusDetails: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentStatusDetails: {},
+    agentInvocations: {},
     currentGame: null,
     unreadCount: 0,
     hasUserMention: false,
@@ -325,7 +325,7 @@ describe('useChatHistory scroll memory (#27)', () => {
     });
 
     act(() => {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
       flushAnimationFrames();
     });
 
@@ -367,7 +367,7 @@ describe('useChatHistory scroll memory (#27)', () => {
     });
 
     act(() => {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
       flushAnimationFrames();
     });
 

@@ -37,8 +37,8 @@
  * fans out from the case projection. An un-routed issue has no owner thread, so
  * delivery is intentionally not this poller's concern.
  */
-import type { CommunityEvent } from '@cat-cafe/shared';
-import { issueSubjectKey } from '@cat-cafe/shared';
+import type { CommunityEvent } from '@agent-studio/shared';
+import { issueSubjectKey } from '@agent-studio/shared';
 import type { ICommunityEventLog } from '../../../domains/community/CommunityEventLog.js';
 import { issueCommentEventId } from '../../../domains/community/community-keys.js';
 import type { GateResult, TaskSpec_P1 } from '../../scheduler/types.js';

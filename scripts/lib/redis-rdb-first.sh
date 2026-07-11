@@ -2,7 +2,7 @@
 
 # Shared Redis daemon startup helpers. Sourced by local/dev recovery scripts.
 
-cat_cafe_file_size_bytes() {
+agent_studio_file_size_bytes() {
   local path="$1"
   [ -f "$path" ] || {
     echo "0"
@@ -21,7 +21,7 @@ cat_cafe_file_size_bytes() {
   wc -c < "$path" | tr -d ' '
 }
 
-cat_cafe_redis_wait_for_ping() {
+agent_studio_redis_wait_for_ping() {
   local port="$1"
   local attempts="${2:-50}"
   local delay="${3:-0.1}"
@@ -35,14 +35,14 @@ cat_cafe_redis_wait_for_ping() {
   return 1
 }
 
-cat_cafe_redis_enable_aof_after_rdb_boot() {
+agent_studio_redis_enable_aof_after_rdb_boot() {
   local port="$1"
   local dump_path="$2"
   local appendfsync="$3"
 
   local dbsize dump_size
   dbsize="$(redis-cli -p "$port" dbsize 2>/dev/null || echo "0")"
-  dump_size="$(cat_cafe_file_size_bytes "$dump_path")"
+  dump_size="$(agent_studio_file_size_bytes "$dump_path")"
 
   if [ "${dump_size:-0}" -ge 1024 ] && [ "${dbsize:-0}" = "0" ]; then
     echo "[redis-rdb-first] refusing to enable AOF after suspicious empty RDB load: dump=${dump_size}B dbsize=0" >&2
@@ -64,7 +64,7 @@ cat_cafe_redis_enable_aof_after_rdb_boot() {
   return 1
 }
 
-cat_cafe_redis_server_supports_appenddirname() {
+agent_studio_redis_server_supports_appenddirname() {
   local major
   major="$(redis-server --version 2>/dev/null | sed -nE 's/.* v=([0-9]+).*/\1/p' | head -n 1)"
 
@@ -75,7 +75,7 @@ cat_cafe_redis_server_supports_appenddirname() {
   [ "$major" -ge 7 ]
 }
 
-cat_cafe_redis_start_daemon() {
+agent_studio_redis_start_daemon() {
   local port=""
   local bind_addr=""
   local dir=""
@@ -123,7 +123,7 @@ cat_cafe_redis_start_daemon() {
   local boot_appendonly="$appendonly"
   local rdb_first=false
 
-  if cat_cafe_redis_server_supports_appenddirname; then
+  if agent_studio_redis_server_supports_appenddirname; then
     appenddirname_supported=true
     missing_append_artifact="$appenddirname"
     [ -d "$append_dir_path" ] && append_artifact_exists=true
@@ -153,9 +153,9 @@ cat_cafe_redis_start_daemon() {
   [ -n "$logfile" ] && args+=(--logfile "$logfile")
 
   redis-server "${args[@]}" >/dev/null 2>&1 || return 1
-  cat_cafe_redis_wait_for_ping "$port" || return 1
+  agent_studio_redis_wait_for_ping "$port" || return 1
 
   if [ "$rdb_first" = true ]; then
-    cat_cafe_redis_enable_aof_after_rdb_boot "$port" "$dump_path" "$appendfsync" || return 1
+    agent_studio_redis_enable_aof_after_rdb_boot "$port" "$dump_path" "$appendfsync" || return 1
   fi
 }

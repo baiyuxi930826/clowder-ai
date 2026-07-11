@@ -128,7 +128,7 @@ check_error_rate() {
 # ─── Main ────────────────────────────────────────────────────────────────────
 
 echo ""
-echo "🐾 Clowder AI Log Health Check (F130)"
+echo "◆ Baiyuxi Agent Studio Log Health Check (F130)"
 echo "────────────────────────────────────"
 echo ""
 echo "  Layer          Size    Files  Status"

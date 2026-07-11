@@ -56,7 +56,7 @@ describe('CommunityObjectStore + projector (Redis)', { skip: redisIsolationSkipR
     const pMod = await import('../dist/domains/community/community-projector.js');
     CommunityProjector = pMod.CommunityProjector;
 
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient(REDIS_URL);

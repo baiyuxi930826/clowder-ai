@@ -18,7 +18,7 @@ export interface ExternalRuntimeSessionLifecycle {
 }
 
 export interface ExternalRuntimeIdentityHistoryEntry {
-  catId: string;
+  agentId: string;
   model?: string;
   modelVerified?: boolean;
   provider?: string;
@@ -44,8 +44,8 @@ export interface ExternalRuntimeSessionListItem {
   runtime: 'antigravity-desktop' | string;
   runtimeSessionId: string;
   runtimeConversationId?: string;
-  catId: string;
-  surface?: 'cat-cafe-dispatch' | 'ide-direct' | string;
+  agentId: string;
+  surface?: 'agent-studio-dispatch' | 'ide-direct' | string;
   model?: string;
   identityHistory?: ExternalRuntimeIdentityHistoryEntry[];
   title?: string;

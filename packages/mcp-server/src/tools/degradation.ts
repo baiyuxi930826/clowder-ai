@@ -14,8 +14,8 @@
  *        state on a superseded invocation. Surface the structured reason.
  */
 
-import type { CallbackAuthFailureReason } from '@cat-cafe/shared';
-import { CALLBACK_AUTH_FAILURE_REASONS, isCallbackAuthFailureReason } from '@cat-cafe/shared';
+import type { CallbackAuthFailureReason } from '@agent-studio/shared';
+import { CALLBACK_AUTH_FAILURE_REASONS, isCallbackAuthFailureReason } from '@agent-studio/shared';
 import type { ToolResult } from './file-tools.js';
 
 const KNOWN_REASONS: ReadonlySet<CallbackAuthFailureReason> = new Set(CALLBACK_AUTH_FAILURE_REASONS);
@@ -81,7 +81,7 @@ export async function withDegradation(opts: WithDegradationOptions): Promise<Too
 
 /**
  * For kind:'none' tools, surface that the failure is auth-degradable but
- * the tool currently has no fallback path. Lets cats / users see the
+ * the tool currently has no fallback path. Lets agents / users see the
  * structured reason explicitly without scanning the original message.
  */
 function appendNoFallbackHint(result: ToolResult, toolName: string, reason: CallbackAuthFailureReason): ToolResult {

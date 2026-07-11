@@ -24,7 +24,7 @@ describe('saveUploadedImages', () => {
   let uploadDir;
 
   beforeEach(async () => {
-    uploadDir = await mkdtemp(join(tmpdir(), 'cat-cafe-upload-'));
+    uploadDir = await mkdtemp(join(tmpdir(), 'agent-studio-upload-'));
   });
 
   afterEach(async () => {
@@ -116,14 +116,15 @@ describe('extractImagePaths', () => {
     const { getDefaultUploadDir } = await import('../dist/utils/upload-paths.js');
 
     const dir = getDefaultUploadDir();
+    const normalizedDir = dir.replaceAll('\\', '/');
     assert.ok(
-      dir.endsWith('/packages/api/uploads'),
+      normalizedDir.endsWith('/packages/api/uploads'),
       `expected default upload dir to end with /packages/api/uploads, got ${dir}`,
     );
   });
 
   it('extracts absolute paths from /uploads/ URLs', async () => {
-    const { extractImagePaths } = await import('../dist/domains/cats/services/agents/providers/image-paths.js');
+    const { extractImagePaths } = await import('../dist/domains/agents/services/agents/providers/image-paths.js');
 
     const blocks = [
       { type: 'text', text: 'hello' },
@@ -138,12 +139,12 @@ describe('extractImagePaths', () => {
   });
 
   it('returns empty array for undefined contentBlocks', async () => {
-    const { extractImagePaths } = await import('../dist/domains/cats/services/agents/providers/image-paths.js');
+    const { extractImagePaths } = await import('../dist/domains/agents/services/agents/providers/image-paths.js');
     assert.deepEqual(extractImagePaths(undefined), []);
   });
 
   it('ignores non-image blocks', async () => {
-    const { extractImagePaths } = await import('../dist/domains/cats/services/agents/providers/image-paths.js');
+    const { extractImagePaths } = await import('../dist/domains/agents/services/agents/providers/image-paths.js');
 
     const blocks = [
       { type: 'text', text: 'hello' },
@@ -153,7 +154,7 @@ describe('extractImagePaths', () => {
   });
 
   it('uses custom uploadDir when provided (regression: env vs opts mismatch)', async () => {
-    const { extractImagePaths } = await import('../dist/domains/cats/services/agents/providers/image-paths.js');
+    const { extractImagePaths } = await import('../dist/domains/agents/services/agents/providers/image-paths.js');
     const { resolve } = await import('node:path');
 
     const blocks = [{ type: 'image', url: '/uploads/test.png' }];
@@ -172,7 +173,7 @@ describe('Claude CLI image fallback', () => {
       return proc;
     };
 
-    const { ClaudeAgentService } = await import('../dist/domains/cats/services/agents/providers/ClaudeAgentService.js');
+    const { ClaudeAgentService } = await import('../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
     const service = new ClaudeAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn: mockSpawnFn });
 
     for await (const _ of service.invoke('test', {
@@ -206,7 +207,7 @@ describe('Codex CLI image text fallback', () => {
       return createMockProcess([]);
     };
 
-    const { CodexAgentService } = await import('../dist/domains/cats/services/agents/providers/CodexAgentService.js');
+    const { CodexAgentService } = await import('../dist/domains/agents/services/agents/providers/CodexAgentService.js');
     const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn: mockSpawnFn });
 
     for await (const _ of service.invoke('review this', {
@@ -231,14 +232,14 @@ describe('Gemini CLI image fallback', () => {
       return createMockProcess([]);
     };
 
-    const { GeminiAgentService } = await import('../dist/domains/cats/services/agents/providers/GeminiAgentService.js');
+    const { GeminiAgentService } = await import('../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
     const service = new GeminiAgentService({
       adapter: 'gemini-cli',
       spawnFn: mockSpawnFn,
     });
 
     for await (const _ of service.invoke('describe this', {
-      contentBlocks: [{ type: 'image', url: '/uploads/cat-photo.jpg' }],
+      contentBlocks: [{ type: 'image', url: '/uploads/agent-photo.jpg' }],
     })) {
       // consume
     }
@@ -251,7 +252,7 @@ describe('Gemini CLI image fallback', () => {
     assert.ok(includeDirIdx >= 0, 'should include image directory for tool access');
     const prompt = args.find((a) => typeof a === 'string' && a.includes('[Local image path:'));
     assert.ok(prompt, 'prompt should include local image path hint');
-    assert.ok(prompt.includes('cat-photo.jpg'));
+    assert.ok(prompt.includes('agent-photo.jpg'));
   });
 });
 
@@ -260,11 +261,11 @@ describe('contentBlocks in GET /api/messages', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     messageStore = new MessageStore();
@@ -285,7 +286,7 @@ describe('contentBlocks in GET /api/messages', () => {
   it('returns contentBlocks when present', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'check this image',
       contentBlocks: [
         { type: 'text', text: 'check this image' },
@@ -307,7 +308,7 @@ describe('contentBlocks in GET /api/messages', () => {
   it('omits contentBlocks when not present', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'text only',
       mentions: [],
       timestamp: 1000,
@@ -327,16 +328,16 @@ describe('multipart image target routing', () => {
   const broadcastedAgentMessages = [];
 
   beforeEach(async () => {
-    uploadDir = await mkdtemp(join(tmpdir(), 'cat-cafe-image-target-'));
+    uploadDir = await mkdtemp(join(tmpdir(), 'agent-studio-image-target-'));
     routeExecutionCalls.length = 0;
     broadcastedAgentMessages.length = 0;
 
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -344,17 +345,17 @@ describe('multipart image target routing', () => {
     const mockRouter = {
       async resolveTargetsAndIntent() {
         return {
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: { intent: 'execute', explicit: false, promptTags: [] },
         };
       },
-      async *routeExecution(_userId, _content, _threadId, _userMessageId, targetCats, _intent, routeOptions) {
+      async *routeExecution(_userId, _content, _threadId, _userMessageId, targetAgents, _intent, routeOptions) {
         routeExecutionCalls.push({
-          targetCats: [...targetCats],
+          targetAgents: [...targetAgents],
           contentBlocks: routeOptions?.contentBlocks,
           uploadDir: routeOptions?.uploadDir,
         });
-        yield { type: 'done', catId: targetCats[0], timestamp: Date.now(), isFinal: true };
+        yield { type: 'done', agentId: targetAgents[0], timestamp: Date.now(), isFinal: true };
       },
       async ackCollectedCursors() {},
     };
@@ -381,8 +382,8 @@ describe('multipart image target routing', () => {
     if (uploadDir) await rm(uploadDir, { recursive: true, force: true });
   });
 
-  it('routes multipart image messages to the mentioned cat (not forced to codex)', async () => {
-    const boundary = '----cat-cafe-test-boundary';
+  it('routes multipart image messages to the mentioned agent (not forced to codex)', async () => {
+    const boundary = '----agent-studio-test-boundary';
     const payload = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="content"\r\n\r\n请看图\r\n`),
       Buffer.from(
@@ -396,7 +397,7 @@ describe('multipart image target routing', () => {
       url: '/api/messages',
       headers: {
         'content-type': `multipart/form-data; boundary=${boundary}`,
-        'x-cat-cafe-user': 'alice',
+        'x-agent-studio-user': 'alice',
       },
       payload,
     });
@@ -404,11 +405,11 @@ describe('multipart image target routing', () => {
     assert.equal(res.statusCode, 200);
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(routeExecutionCalls.length, 1);
-    // P1 regression guard: targetCats must match router resolution, not be overridden to codex
+    // P1 regression guard: targetAgents must match router resolution, not be overridden to codex
     assert.deepEqual(
-      routeExecutionCalls[0].targetCats,
+      routeExecutionCalls[0].targetAgents,
       ['opus'],
-      'image message should route to the resolved target cat, not forced to codex',
+      'image message should route to the resolved target agent, not forced to codex',
     );
     assert.equal(routeExecutionCalls[0].uploadDir, uploadDir);
     assert.ok(Array.isArray(routeExecutionCalls[0].contentBlocks), 'routeExecution should receive contentBlocks');
@@ -418,7 +419,7 @@ describe('multipart image target routing', () => {
     );
     // No forced-to-codex notice should be broadcast
     const notice = broadcastedAgentMessages.find(
-      (m) => m?.type === 'system_info' && typeof m?.content === 'string' && m.content.includes('已自动转交缅因猫'),
+      (m) => m?.type === 'system_info' && typeof m?.content === 'string' && m.content.includes('已自动转交Code Reviewer'),
     );
     assert.equal(notice, undefined, 'should NOT broadcast forced-to-codex notice');
   });

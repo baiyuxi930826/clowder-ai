@@ -2,18 +2,18 @@
  * F088 Phase J2: Document generation callback routes.
  *
  * Endpoint: POST /api/callbacks/generate-document
- * Cat calls this to generate PDF/DOCX/MD from Markdown content.
+ * Agent calls this to generate PDF/DOCX/MD from Markdown content.
  * The generated file is saved to uploads/ and a file RichBlock is attached to the message.
  */
 
 import { randomBytes } from 'node:crypto';
 import { copyFile, mkdir, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { RichBlock } from '@cat-cafe/shared';
+import type { RichBlock } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { getRichBlockBuffer } from '../domains/cats/services/agents/invocation/RichBlockBuffer.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { getRichBlockBuffer } from '../domains/agents/services/agents/invocation/RichBlockBuffer.js';
 import { PandocService } from '../infrastructure/document/PandocService.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { getDefaultUploadDir } from '../utils/upload-paths.js';
@@ -87,14 +87,14 @@ export function registerCallbackDocumentRoutes(
       fileSize: fileStats.size,
     };
 
-    const isNew = getRichBlockBuffer().add(record.threadId, record.catId as string, fileBlock, invocationId);
+    const isNew = getRichBlockBuffer().add(record.threadId, record.agentId as string, fileBlock, invocationId);
 
     // #454: include invocationId so frontend can exact-match callback to stream bubble
     if (isNew) {
       deps.socketManager.broadcastAgentMessage(
         {
           type: 'system_info' as const,
-          catId: record.catId,
+          agentId: record.agentId,
           content: JSON.stringify({ type: 'rich_block', block: fileBlock }),
           invocationId,
           timestamp: Date.now(),

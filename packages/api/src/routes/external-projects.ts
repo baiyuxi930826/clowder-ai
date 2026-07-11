@@ -4,9 +4,9 @@
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ExternalProject } from '@cat-cafe/shared';
+import type { ExternalProject } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import type { IBacklogStore } from '../domains/cats/services/stores/ports/BacklogStore.js';
+import type { IBacklogStore } from '../domains/agents/services/stores/ports/BacklogStore.js';
 import type { ExternalProjectStore } from '../domains/projects/external-project-store.js';
 import type { NeedAuditFrameStore } from '../domains/projects/need-audit-frame-store.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';

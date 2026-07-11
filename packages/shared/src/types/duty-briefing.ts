@@ -10,7 +10,7 @@
  * 无 handoff/fyi/done intent 维度，故只能产候选不产结论）。卡面两者视觉必须可区分。
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 /**
  * 球的数据来源。与所在区数组解耦：区（needsUser/deadBalls/...）表示"哪种掉球形态"，
@@ -32,8 +32,8 @@ export interface BallEntry {
   title: string;
   /** 晾龄（ms）——区内降序排列依据 */
   ageMs: number;
-  /** 持球者：死球=catId / 搁置=ownerCatId 或 'user'(operator)；虚空传球可能无明确持有者 */
-  holder?: CatId | 'user';
+  /** 持球者：死球=agentId / 搁置=ownerAgentId 或 'user'(operator)；虚空传球可能无明确持有者 */
+  holder?: AgentId | 'user';
   /**
    * 跳转锚点（优先级 task > message > thread > invocation）。
    * ⚠️ void-pass 恒为空 {}——F167 telemetry id 经 RedactingSpanProcessor 单向 HMAC 不可逆

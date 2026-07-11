@@ -34,7 +34,7 @@ export function buildPacket(overrides = {}) {
       alternatives: ['alt-1'],
     },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F167', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F167', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-12T11:00:00.000Z', closureCondition: 'no friction' },
     counterarguments: ['counter-1'],
     ...overrides,

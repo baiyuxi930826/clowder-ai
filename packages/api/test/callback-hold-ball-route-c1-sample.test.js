@@ -88,9 +88,9 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
     otelExporter.reset();
@@ -146,10 +146,10 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
     const secondTaskId = JSON.parse(r2.body).taskId;
 
     const spans = otelExporter.getFinishedSpans();
-    const sampleSpan = spans.find((s) => s.name === 'cat_cafe.a2a.c1.zombie_hold_sample');
+    const sampleSpan = spans.find((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.ok(
       sampleSpan,
-      `must emit a cat_cafe.a2a.c1.zombie_hold_sample span; got names: ${JSON.stringify(spans.map((s) => s.name))}`,
+      `must emit a agent_studio.a2a.c1.zombie_hold_sample span; got names: ${JSON.stringify(spans.map((s) => s.name))}`,
     );
 
     const events = sampleSpan.events ?? [];
@@ -199,7 +199,7 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
     });
     assert.equal(r.statusCode, 200);
 
-    const sampleSpans = otelExporter.getFinishedSpans().filter((s) => s.name === 'cat_cafe.a2a.c1.zombie_hold_sample');
+    const sampleSpans = otelExporter.getFinishedSpans().filter((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.equal(sampleSpans.length, 0, 'no sample span on first hold (no prior to cancel)');
   });
 
@@ -227,7 +227,7 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
       payload: { reason: 'new-wait', nextStep: 'pivot', wakeAfterMs: 60_000 },
     });
 
-    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'cat_cafe.a2a.c1.zombie_hold_sample');
+    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.ok(sampleSpan, 'sample span must emit on replacement');
     assert.equal(sampleSpan.events[0].attributes.trigger, 'prior_long');
   });
@@ -255,7 +255,7 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
       payload: { reason: 'wait-B', nextStep: 'continue-B', wakeAfterMs: 60_000 },
     });
 
-    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'cat_cafe.a2a.c1.zombie_hold_sample');
+    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.ok(sampleSpan, 'sample span must emit on replacement');
     assert.equal(
       sampleSpan.events[0].attributes['thread.system_kind'],
@@ -286,7 +286,7 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
       payload: { reason: 'wait-B', nextStep: 'continue-B', wakeAfterMs: 60_000 },
     });
 
-    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'cat_cafe.a2a.c1.zombie_hold_sample');
+    const sampleSpan = otelExporter.getFinishedSpans().find((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.ok(sampleSpan);
     assert.equal(sampleSpan.events[0].attributes['thread.system_kind'], 'connector_hub');
   });

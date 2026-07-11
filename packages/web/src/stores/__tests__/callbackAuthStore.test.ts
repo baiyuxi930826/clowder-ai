@@ -1,8 +1,8 @@
 /**
  * F174 D2b-2 — global callback-auth store (砚砚 P1 #1403 fix).
  *
- * Asserts applySnapshot mutates byCatStatus/aggregate/isAvailable correctly,
- * and selectors reflect the new state. Covers: success, error, multi-cat,
+ * Asserts applySnapshot mutates byAgentStatus/aggregate/isAvailable correctly,
+ * and selectors reflect the new state. Covers: success, error, multi-agent,
  * topReasons/topTools sort + cap.
  */
 
@@ -13,18 +13,18 @@ import { buildAggregate, useCallbackAuthStore } from '../callbackAuthStore';
 const baseSnapshot: CallbackAuthSnapshot = {
   reasonCounts: { expired: 0, invalid_token: 0, unknown_invocation: 0, stale_invocation: 0, missing_creds: 0 },
   toolCounts: {},
-  byCat: {},
+  byAgent: {},
   recentSamples: [],
   totalFailures: 0,
   startedAt: 0,
   uptimeMs: 0,
-  recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byCat: {} },
+  recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byAgent: {} },
 };
 
 function resetStore() {
   useCallbackAuthStore.setState({
     snapshot: null,
-    byCatStatus: {},
+    byAgentStatus: {},
     aggregate: {
       byReason: {},
       byTool: {},
@@ -46,7 +46,7 @@ describe('callbackAuthStore (F174 D2b-2)', () => {
     expect(useCallbackAuthStore.getState().isAvailable).toBe(false);
   });
 
-  it('applySnapshot(snapshot) populates byCatStatus and aggregate', () => {
+  it('applySnapshot(snapshot) populates byAgentStatus and aggregate', () => {
     resetStore();
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
@@ -54,13 +54,13 @@ describe('callbackAuthStore (F174 D2b-2)', () => {
         totalFailures: 8,
         byReason: { expired: 5, invalid_token: 3 },
         byTool: { register_pr_tracking: 4, post_message: 4 },
-        byCat: { opus: 8 },
+        byAgent: { opus: 8 },
       },
     });
     const s = useCallbackAuthStore.getState();
     expect(s.isAvailable).toBe(true);
-    expect(s.byCatStatus.opus.status).toBe('broken');
-    expect(s.byCatStatus.opus.failures24h).toBe(8);
+    expect(s.byAgentStatus.opus.status).toBe('broken');
+    expect(s.byAgentStatus.opus.failures24h).toBe(8);
     expect(s.aggregate.totalFailures24h).toBe(8);
   });
 
@@ -68,14 +68,14 @@ describe('callbackAuthStore (F174 D2b-2)', () => {
     resetStore();
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
-      recent24h: { totalFailures: 10, byReason: { expired: 10 }, byTool: {}, byCat: { opus: 10 } },
+      recent24h: { totalFailures: 10, byReason: { expired: 10 }, byTool: {}, byAgent: { opus: 10 } },
     });
-    expect(useCallbackAuthStore.getState().byCatStatus.opus.status).toBe('broken');
+    expect(useCallbackAuthStore.getState().byAgentStatus.opus.status).toBe('broken');
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
-      recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byCat: {} },
+      recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byAgent: {} },
     });
-    expect(useCallbackAuthStore.getState().byCatStatus.opus).toBeUndefined();
+    expect(useCallbackAuthStore.getState().byAgentStatus.opus).toBeUndefined();
     expect(useCallbackAuthStore.getState().aggregate.totalFailures24h).toBe(0);
   });
 });
@@ -85,8 +85,8 @@ describe('Cloud P2 #1403 (round 6): unified snapshot source', () => {
     resetStore();
     const snap: CallbackAuthSnapshot = {
       ...baseSnapshot,
-      recent24h: { totalFailures: 7, byReason: { expired: 7 }, byTool: {}, byCat: { opus: 7 } },
-      recentSamples: [{ at: 1234, reason: 'expired', tool: 'register_pr_tracking', catId: 'opus' }],
+      recent24h: { totalFailures: 7, byReason: { expired: 7 }, byTool: {}, byAgent: { opus: 7 } },
+      recentSamples: [{ at: 1234, reason: 'expired', tool: 'register_pr_tracking', agentId: 'opus' }],
       legacyFallbackHits: { byTool: {}, total: 2 },
     };
     useCallbackAuthStore.getState().applySnapshot(snap);
@@ -95,9 +95,9 @@ describe('Cloud P2 #1403 (round 6): unified snapshot source', () => {
     expect(stored?.recent24h.totalFailures).toBe(7);
     expect(stored?.recentSamples[0].reason).toBe('expired');
     expect(stored?.legacyFallbackHits?.total).toBe(2);
-    // byCat used by panel + byCatStatus used by dot are derived from SAME snapshot
-    expect(stored?.recent24h.byCat.opus).toBe(7);
-    expect(useCallbackAuthStore.getState().byCatStatus.opus.failures24h).toBe(7);
+    // byAgent used by panel + byAgentStatus used by dot are derived from SAME snapshot
+    expect(stored?.recent24h.byAgent.opus).toBe(7);
+    expect(useCallbackAuthStore.getState().byAgentStatus.opus.failures24h).toBe(7);
   });
 
   it('error path keeps lastError so panel can render banner', () => {
@@ -113,7 +113,7 @@ describe('Cloud P2 #1403 (round 6): unified snapshot source', () => {
     expect(useCallbackAuthStore.getState().lastError).toBe('forbidden');
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
-      recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byCat: {} },
+      recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byAgent: {} },
     });
     expect(useCallbackAuthStore.getState().lastError).toBeNull();
     expect(useCallbackAuthStore.getState().isAvailable).toBe(true);
@@ -140,11 +140,11 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 1_000,
       uptimeMs: 9_000, // snapshot's effective "as of" = 10_000
       recentSamples: [
-        { at: 5_000, reason: 'expired', tool: 't', catId: 'opus' }, // pre-cutoff
-        { at: 7_000, reason: 'expired', tool: 't', catId: 'opus' }, // pre-cutoff
-        { at: 12_000, reason: 'expired', tool: 't', catId: 'opus' }, // post-cutoff (arrived after snapshot was fetched but before next poll)
+        { at: 5_000, reason: 'expired', tool: 't', agentId: 'opus' }, // pre-cutoff
+        { at: 7_000, reason: 'expired', tool: 't', agentId: 'opus' }, // pre-cutoff
+        { at: 12_000, reason: 'expired', tool: 't', agentId: 'opus' }, // post-cutoff (arrived after snapshot was fetched but before next poll)
       ],
-      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byCat: { opus: 3 } },
+      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byAgent: { opus: 3 } },
       unviewedFailures24h: 3, // server's value at snapshot time
     };
     useCallbackAuthStore.getState().applySnapshot(snap);
@@ -173,10 +173,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 100_000,
       recentSamples: [
-        { at: 50_000, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 80_000, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 50_000, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 80_000, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 2,
     };
     useCallbackAuthStore.getState().applySnapshot(snap);
@@ -205,10 +205,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 10_000, // viewedUpTo = 10_000
       recentSamples: [
-        { at: 5_000, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 7_000, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 5_000, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 7_000, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 2,
     };
     useCallbackAuthStore.getState().applySnapshot(snapA);
@@ -223,12 +223,12 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
         startedAt: 0,
         uptimeMs: 16_000,
         recentSamples: [
-          { at: 5_000, reason: 'expired', tool: 't', catId: 'opus' },
-          { at: 7_000, reason: 'expired', tool: 't', catId: 'opus' },
-          { at: 12_000, reason: 'expired', tool: 't', catId: 'opus' },
-          { at: 15_000, reason: 'expired', tool: 't', catId: 'opus' },
+          { at: 5_000, reason: 'expired', tool: 't', agentId: 'opus' },
+          { at: 7_000, reason: 'expired', tool: 't', agentId: 'opus' },
+          { at: 12_000, reason: 'expired', tool: 't', agentId: 'opus' },
+          { at: 15_000, reason: 'expired', tool: 't', agentId: 'opus' },
         ],
-        recent24h: { totalFailures: 4, byReason: { expired: 4 }, byTool: { t: 4 }, byCat: { opus: 4 } },
+        recent24h: { totalFailures: 4, byReason: { expired: 4 }, byTool: { t: 4 }, byAgent: { opus: 4 } },
         unviewedFailures24h: 4,
       };
       useCallbackAuthStore.getState().applySnapshot(snapB);
@@ -266,10 +266,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 50,
       recentSamples: [
-        { at: 30, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 40, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 30, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 40, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 2,
       lastViewedAt: 0,
     });
@@ -297,10 +297,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 60,
       recentSamples: [
-        { at: 30, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 40, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 30, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 40, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 2, // stale!
       lastViewedAt: 0, // stale — server hadn't seen our mark yet when this poll started
     });
@@ -314,10 +314,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 70,
       recentSamples: [
-        { at: 30, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 40, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 30, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 40, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 0, // server-authoritative now
       lastViewedAt: 50, // server caught up
     });
@@ -342,11 +342,11 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 300,
       recentSamples: [
-        { at: 50, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 150, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 250, reason: 'expired', tool: 't', catId: 'opus' },
+        { at: 50, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 150, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 250, reason: 'expired', tool: 't', agentId: 'opus' },
       ],
-      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byCat: { opus: 3 } },
+      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byAgent: { opus: 3 } },
       unviewedFailures24h: 3,
       lastViewedAt: 0,
     });
@@ -399,10 +399,10 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 50,
       recentSamples: [
-        { at: 30, reason: 'expired', tool: 't', catId: 'opus' },
-        { at: 150, reason: 'expired', tool: 't', catId: 'opus' }, // would re-appear if cutoff regressed to 100
+        { at: 30, reason: 'expired', tool: 't', agentId: 'opus' },
+        { at: 150, reason: 'expired', tool: 't', agentId: 'opus' }, // would re-appear if cutoff regressed to 100
       ],
-      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byCat: { opus: 2 } },
+      recent24h: { totalFailures: 2, byReason: { expired: 2 }, byTool: { t: 2 }, byAgent: { opus: 2 } },
       unviewedFailures24h: 2,
       lastViewedAt: 0,
     });
@@ -446,11 +446,11 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       startedAt: 0,
       uptimeMs: 1_000_000, // viewedUpTo = 1_000_000
       recentSamples: [
-        { at: 999_999, reason: 'expired', tool: 't', catId: 'opus' }, // pre-cutoff
-        { at: 1_000_000, reason: 'expired', tool: 't', catId: 'opus' }, // EXACT cutoff — must count
-        { at: 1_000_001, reason: 'expired', tool: 't', catId: 'opus' }, // post-cutoff
+        { at: 999_999, reason: 'expired', tool: 't', agentId: 'opus' }, // pre-cutoff
+        { at: 1_000_000, reason: 'expired', tool: 't', agentId: 'opus' }, // EXACT cutoff — must count
+        { at: 1_000_001, reason: 'expired', tool: 't', agentId: 'opus' }, // post-cutoff
       ],
-      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byCat: { opus: 3 } },
+      recent24h: { totalFailures: 3, byReason: { expired: 3 }, byTool: { t: 3 }, byAgent: { opus: 3 } },
       unviewedFailures24h: 3,
     };
     useCallbackAuthStore.getState().applySnapshot(snap);
@@ -473,8 +473,8 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
     expect(useCallbackAuthStore.getState().aggregate.unviewedFailures24h).toBe(2);
   });
 
-  it('alpha #6 fix: panel mount markViewed clears all 24h failures (offline cat scenario)', async () => {
-    // co-creator alpha #6 root case: cat went offline after generating 60 failures,
+  it('alpha #6 fix: panel mount markViewed clears all 24h failures (offline agent scenario)', async () => {
+    // co-creator alpha #6 root case: agent went offline after generating 60 failures,
     // user opens panel, badge should clear. Original viewedUpTo=snapshot 设计
     // didn't reliably clear (over-cautious). 新设计 markViewed POSTs without
     // body → server uses now() → lastViewedAt > all sample.at → optimistic
@@ -484,7 +484,7 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
       at: 1_000 + i * 10, // 60 samples at 1000-1590ms (all old)
       reason: 'expired',
       tool: 'register_pr_tracking',
-      catId: 'opus',
+      agentId: 'opus',
     }));
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
@@ -495,7 +495,7 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
         totalFailures: 60,
         byReason: { expired: 60 },
         byTool: { register_pr_tracking: 60 },
-        byCat: { opus: 60 },
+        byAgent: { opus: 60 },
       },
       unviewedFailures24h: 60,
     });
@@ -525,7 +525,7 @@ describe('markViewed — Cloud P2 #1425 round 2 reconcile-from-snapshot', () => 
     resetStore();
     useCallbackAuthStore.getState().applySnapshot({
       ...baseSnapshot,
-      recent24h: { totalFailures: 5, byReason: { expired: 5 }, byTool: {}, byCat: { opus: 5 } },
+      recent24h: { totalFailures: 5, byReason: { expired: 5 }, byTool: {}, byAgent: { opus: 5 } },
       unviewedFailures24h: 5,
     });
     expect(useCallbackAuthStore.getState().aggregate.unviewedFailures24h).toBe(5);
@@ -556,7 +556,7 @@ describe('buildAggregate (topReasons/topTools sort + cap)', () => {
         totalFailures: 21,
         byReason: { expired: 10, invalid_token: 1, unknown_invocation: 5, stale_invocation: 2, missing_creds: 3 },
         byTool: {},
-        byCat: {},
+        byAgent: {},
       },
     });
     expect(agg.topReasons).toEqual([
@@ -575,7 +575,7 @@ describe('buildAggregate (topReasons/topTools sort + cap)', () => {
         totalFailures: 1,
         byReason: { expired: 1, invalid_token: 0 },
         byTool: { register_pr_tracking: 1 },
-        byCat: {},
+        byAgent: {},
       },
     });
     expect(agg.topReasons.map((r) => r.name)).toEqual(['expired']);

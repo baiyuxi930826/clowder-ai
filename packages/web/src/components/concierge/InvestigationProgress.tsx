@@ -15,7 +15,7 @@
  *   github → external link
  */
 
-import type { InvestigationAnchor, InvestigationJobStatus, InvestigationReport } from '@cat-cafe/shared';
+import type { InvestigationAnchor, InvestigationJobStatus, InvestigationReport } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pushThreadRouteWithHistory } from '@/components/ThreadSidebar/thread-navigation';
 import { useChatStore } from '@/stores/chatStore';
@@ -151,7 +151,7 @@ export function InvestigationProgress({ jobId }: InvestigationProgressProps) {
 
   if (status === 'cancelled') {
     return (
-      <div data-testid="investigation-cancelled" className="mt-2 text-xs text-cafe-secondary">
+      <div data-testid="investigation-cancelled" className="mt-2 text-xs text-studio-secondary">
         调查已取消
       </div>
     );
@@ -159,7 +159,7 @@ export function InvestigationProgress({ jobId }: InvestigationProgressProps) {
 
   // queued / running → progress indicator
   return (
-    <div data-testid="investigation-progress" className="mt-2 flex items-center gap-2 text-xs text-cafe-secondary">
+    <div data-testid="investigation-progress" className="mt-2 flex items-center gap-2 text-xs text-studio-secondary">
       <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
       <span>{status === 'running' ? '正在调查...' : '排队中...'}</span>
       <button
@@ -191,7 +191,7 @@ function InvestigationReportCard({ report }: { report: InvestigationReport }) {
   const cleanSummary = report.summary.replace(ANCHOR_MARKER_RE, '');
   return (
     <div data-testid="investigation-report" className="mt-2 space-y-2">
-      <div className="text-xs text-cafe-primary">{cleanSummary}</div>
+      <div className="text-xs text-studio-primary">{cleanSummary}</div>
       {report.anchors.length > 0 && (
         <div className="space-y-1">
           {report.anchors.map((anchor) => (
@@ -230,11 +230,11 @@ function AnchorItem({ anchor }: { anchor: InvestigationAnchor }) {
         type="button"
         data-testid="anchor-link-thread"
         onClick={handleThreadClick}
-        className="flex items-start gap-1.5 w-full text-left text-xs group hover:bg-cafe-hover rounded px-1 py-0.5"
+        className="flex items-start gap-1.5 w-full text-left text-xs group hover:bg-studio-hover rounded px-1 py-0.5"
       >
         <span className="font-mono text-conn-blue-text shrink-0">{anchor.handle}</span>
         <span className="group-hover:underline text-conn-blue-text">{anchor.title}</span>
-        <span className="text-cafe-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
+        <span className="text-studio-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
       </button>
     );
   }
@@ -246,11 +246,11 @@ function AnchorItem({ anchor }: { anchor: InvestigationAnchor }) {
         target="_blank"
         rel="noopener noreferrer"
         data-testid="anchor-link-github"
-        className="flex items-start gap-1.5 text-xs group hover:bg-cafe-hover rounded px-1 py-0.5"
+        className="flex items-start gap-1.5 text-xs group hover:bg-studio-hover rounded px-1 py-0.5"
       >
         <span className="font-mono text-conn-blue-text shrink-0">{anchor.handle}</span>
         <span className="group-hover:underline text-conn-blue-text">{anchor.title}</span>
-        <span className="text-cafe-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
+        <span className="text-studio-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
       </a>
     );
   }
@@ -259,12 +259,12 @@ function AnchorItem({ anchor }: { anchor: InvestigationAnchor }) {
   return (
     <div
       data-testid={`anchor-link-${anchor.kind}`}
-      className="flex items-start gap-1.5 text-xs hover:bg-cafe-hover rounded px-1 py-0.5"
+      className="flex items-start gap-1.5 text-xs hover:bg-studio-hover rounded px-1 py-0.5"
     >
       <span className="font-mono text-conn-blue-text shrink-0">{anchor.handle}</span>
-      <span className="text-cafe-primary">{anchor.title}</span>
-      {anchor.path && <span className="font-mono text-cafe-tertiary ml-1 truncate">{anchor.path}</span>}
-      <span className="text-cafe-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
+      <span className="text-studio-primary">{anchor.title}</span>
+      {anchor.path && <span className="font-mono text-studio-tertiary ml-1 truncate">{anchor.path}</span>}
+      <span className="text-studio-tertiary ml-auto shrink-0 hidden sm:inline">{anchor.relevance}</span>
     </div>
   );
 }

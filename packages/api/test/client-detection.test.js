@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 
 const { detectAvailableClients, getInstalledClients, getCliSpecsForTest } = await import(
-  '../dist/domains/cats/services/first-run-quest/client-detection.js'
+  '../dist/domains/agents/services/first-run-quest/client-detection.js'
 );
 
 test('detectAvailableClients probes every spec via injected existsOnPath', async () => {

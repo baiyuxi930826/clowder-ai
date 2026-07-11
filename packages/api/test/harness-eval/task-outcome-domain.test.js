@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { parse } from 'yaml';
 
 import { parseEvalDomainRegistryEntry } from '../../dist/infrastructure/harness-eval/domain/eval-domain-registry.js';
-import { buildEvalCatInvocation } from '../../dist/infrastructure/harness-eval/eval-cat-invocation.js';
+import { buildEvalAgentInvocation } from '../../dist/infrastructure/harness-eval/eval-agent-invocation.js';
 import { parseVerdictHandoffPacket } from '../../dist/infrastructure/harness-eval/verdict-handoff.js';
 
 describe('eval:task-outcome domain registration (F192 Phase G)', () => {
@@ -13,7 +13,7 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
       domainId: 'eval:task-outcome',
       displayName: 'Task Outcome Eval',
       systemThreadId: 'thread_eval_task_outcome',
-      evalCat: { catId: 'opus-47', handle: '@opus47', model: 'claude-opus-4-7' },
+      evalAgent: { agentId: 'opus-47', handle: '@opus47', model: 'claude-opus-4-7' },
       frequency: 'weekly',
       sourceAdapter: 'task-outcome-eval',
       threadPolicy: {
@@ -24,7 +24,7 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
       legacyScheduledTaskIds: [],
       handoffTargetResolver: {
         featureId: 'F192',
-        ownerCatId: 'opus',
+        ownerAgentId: 'opus',
         threadLookup: 'feature-thread',
       },
       sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
@@ -68,14 +68,14 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
         direction: 'regressed',
       },
       rootCauseHypothesis: {
-        summary: 'Cat is over-using hold_ball when it should be passing',
+        summary: 'Agent is over-using hold_ball when it should be passing',
         confidence: 'medium',
         alternatives: ['operator preference shift', 'Task type distribution change'],
       },
       verdict: 'fix',
       ownerAsk: {
         targetFeatureId: 'F167',
-        targetOwnerCatId: 'opus-47',
+        targetOwnerAgentId: 'opus-47',
         requestedAction: 'Tune hold_ball trigger criteria to reduce false holds',
       },
       acceptanceReevalPlan: {
@@ -87,13 +87,13 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
     assert.equal(packet.domainId, 'eval:task-outcome');
   });
 
-  it('builds eval cat invocation for eval:task-outcome', () => {
-    const packet = buildEvalCatInvocation({
+  it('builds eval agent invocation for eval:task-outcome', () => {
+    const packet = buildEvalAgentInvocation({
       domain: {
         domainId: 'eval:task-outcome',
         displayName: 'Task Outcome Eval',
         systemThreadId: 'thread_eval_task_outcome',
-        evalCat: { catId: 'opus-47', handle: '@opus47', model: 'claude-opus-4-7' },
+        evalAgent: { agentId: 'opus-47', handle: '@opus47', model: 'claude-opus-4-7' },
         frequency: 'weekly',
         sourceAdapter: 'task-outcome-eval',
         threadPolicy: {
@@ -104,7 +104,7 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
         legacyScheduledTaskIds: [],
         handoffTargetResolver: {
           featureId: 'F192',
-          ownerCatId: 'opus',
+          ownerAgentId: 'opus',
           threadLookup: 'feature-thread',
         },
         sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
@@ -125,7 +125,7 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
       domainId: 'eval:a2a',
       displayName: 'A2A Harness Eval',
       systemThreadId: 'thread_eval_a2a',
-      evalCat: { catId: 'codex', handle: '@codex', model: 'gpt-5.5' },
+      evalAgent: { agentId: 'codex', handle: '@codex', model: 'gpt-5.5' },
       frequency: 'daily',
       sourceAdapter: 'f167-runtime-eval',
       threadPolicy: {
@@ -136,7 +136,7 @@ describe('eval:task-outcome domain registration (F192 Phase G)', () => {
       legacyScheduledTaskIds: [],
       handoffTargetResolver: {
         featureId: 'F167',
-        ownerCatId: 'opus-47',
+        ownerAgentId: 'opus-47',
         threadLookup: 'feature-thread',
       },
       sla: { acknowledgeHours: 24, reevalWithinHours: 72 },

@@ -7,7 +7,7 @@ const { signalsRoutes } = await import('../dist/routes/signals.js');
 const { ensureSignalWorkspace, resolveSignalPaths } = await import('../dist/domains/signals/config/sources-loader.js');
 const { ArticleStoreService } = await import('../dist/domains/signals/services/article-store.js');
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 function toIsoDay(value) {
   return value.toISOString().slice(0, 10);
@@ -54,7 +54,7 @@ describe('signals routes', () => {
   let today;
 
   beforeEach(async () => {
-    tempRoot = mkdtempSync('/tmp/cat-cafe-signals-route-');
+    tempRoot = mkdtempSync('/tmp/agent-studio-signals-route-');
     prevSignalsRoot = process.env.SIGNALS_ROOT_DIR;
     process.env.SIGNALS_ROOT_DIR = tempRoot;
 

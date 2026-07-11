@@ -7,7 +7,7 @@
   真相源：docs/features/F220-a2a-collab-reliability.md §设计稿
   铲屎官 2026-06-02 Design Gate 通过。Phase 3 实现对照此稿，勿走样。
   三态：① 默认低调入口 ② 卡死升级上浮 ③ 确认弹窗。
-  tokens 用真实 cat-cafe oklch 值；icon 全 lucide SVG（🐾 paw 例外=品牌元素）。
+  tokens 用真实 agent-studio oklch 值；icon 全 lucide SVG（ paw 例外=品牌元素）。
 -->
 <style>
 :root{
@@ -62,11 +62,11 @@ body{font-family:-apple-system,"PingFang SC","Segoe UI",sans-serif;background:va
 </style>
 </head>
 <body>
-  <div class="lbl">① 默认态 — 有猫在跑，强制重置藏在面板底（灰、不抢眼）</div>
+  <div class="lbl">① 默认态 — 有智能体在跑，强制重置藏在面板底（灰、不抢眼）</div>
   <div class="panel">
     <div class="pt">当前调用</div>
     <div class="er">
-      <span class="paw">🐾</span><span class="nm">砚砚</span><span class="st">回复中</span>
+      <span class="paw"></span><span class="nm">砚砚</span><span class="st">回复中</span>
       <span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
       <span class="sp"></span>
       <button class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>停止</button>
@@ -78,7 +78,7 @@ body{font-family:-apple-system,"PingFang SC","Segoe UI",sans-serif;background:va
   <div class="panel">
     <div class="pt">当前调用</div>
     <div class="er">
-      <span class="paw">🐾</span><span class="nm">砚砚</span><span class="st warn">可能卡住了 · 12m 无输出</span>
+      <span class="paw"></span><span class="nm">砚砚</span><span class="st warn">可能卡住了 · 12m 无输出</span>
       <span class="sp"></span>
       <button class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>停止</button>
     </div>
@@ -90,9 +90,9 @@ body{font-family:-apple-system,"PingFang SC","Segoe UI",sans-serif;background:va
     <div class="modal">
       <div class="mh"><h3>强制重置这个对话？</h3><span class="mhx">✕</span></div>
       <div class="mb">
-        <div class="mr do"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><div class="tx"><b>会做什么：</b>取消这个对话里所有正在运行的猫，清掉卡住的“正在回复中”。</div></div>
+        <div class="mr do"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><div class="tx"><b>会做什么：</b>取消这个对话里所有正在运行的智能体，清掉卡住的“正在回复中”。</div></div>
         <div class="mr keep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><div class="tx"><b>会保留什么：</b>消息和历史全部保留——只清运行状态。</div></div>
-        <div class="mr when"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="tx"><b>何时用：</b>仅在猫卡死、点「停止」也没反应时的最后手段。</div></div>
+        <div class="mr when"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="tx"><b>何时用：</b>仅在智能体卡死、点「停止」也没反应时的最后手段。</div></div>
       </div>
       <div class="mf"><button class="btn cancel">取消</button><button class="btn danger">强制重置</button></div>
     </div>

@@ -11,10 +11,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
 
 // D1: subject key helpers (must exist in shared)
-const { issueSubjectKey, parseIssueSubjectKey } = await import('@cat-cafe/shared');
+const { issueSubjectKey, parseIssueSubjectKey } = await import('@agent-studio/shared');
 
 // D2/D3: IssueCommentRouter + TaskSpec (may not exist yet → catch)
 let buildIssueCommentContent;
@@ -250,7 +250,7 @@ describe('AC-D3: IssueCommentTaskSpec', () => {
     });
 
     const mockRouter = {
-      route: async () => ({ kind: 'notified', threadId: 't1', catId: 'cat1', messageId: 'm1', content: 'test' }),
+      route: async () => ({ kind: 'notified', threadId: 't1', agentId: 'cat1', messageId: 'm1', content: 'test' }),
     };
     const mockLog = { info: () => {}, error: () => {}, warn: () => {} };
 
@@ -277,7 +277,7 @@ describe('AC-D3: IssueCommentTaskSpec', () => {
       title: 'Issue #42',
       why: 'track',
       createdBy: 'cat1',
-      ownerCatId: 'cat1', // required: execute() guard enforces ownerCatId presence (F168 PR-3)
+      ownerAgentId: 'cat1', // required: execute() guard enforces ownerAgentId presence (F168 PR-3)
       userId: 'u1',
     });
 
@@ -290,7 +290,7 @@ describe('AC-D3: IssueCommentTaskSpec', () => {
     const spec = createIssueCommentTaskSpec({
       taskStore: store,
       issueCommentRouter: {
-        route: async () => ({ kind: 'notified', threadId: 't1', catId: 'cat1', messageId: 'm1', content: 'test' }),
+        route: async () => ({ kind: 'notified', threadId: 't1', agentId: 'cat1', messageId: 'm1', content: 'test' }),
       },
       fetchComments: async () => [],
       fetchIssueState: async () => 'open',
@@ -378,7 +378,7 @@ describe('P2-cloud: process pending comments before closing', () => {
     store.patchAutomationState(task.id, { issue: { lastCommentCursor: 50 } });
 
     const mockRouter = {
-      route: async () => ({ kind: 'notified', threadId: 't1', catId: 'cat1', messageId: 'm1', content: 'test' }),
+      route: async () => ({ kind: 'notified', threadId: 't1', agentId: 'cat1', messageId: 'm1', content: 'test' }),
     };
     const mockLog = { info: () => {}, error: () => {}, warn: () => {} };
 
@@ -417,7 +417,7 @@ describe('P2-cloud: process pending comments before closing', () => {
     store.patchAutomationState(task.id, { issue: { lastCommentCursor: 10 } });
 
     const mockRouter = {
-      route: async () => ({ kind: 'notified', threadId: 't1', catId: 'cat1', messageId: 'm1', content: 'test' }),
+      route: async () => ({ kind: 'notified', threadId: 't1', agentId: 'cat1', messageId: 'm1', content: 'test' }),
     };
     const logMessages = [];
     const mockLog = { info: (...args) => logMessages.push(args.join(' ')), error: () => {}, warn: () => {} };
@@ -492,7 +492,7 @@ describe('P2-cloud: reseeded issue cursors', () => {
 
     const sinceIds = [];
     const mockRouter = {
-      route: async () => ({ kind: 'notified', threadId: 't1', catId: 'cat1', messageId: 'm1', content: 'test' }),
+      route: async () => ({ kind: 'notified', threadId: 't1', agentId: 'cat1', messageId: 'm1', content: 'test' }),
     };
     const mockLog = { info: () => {}, error: () => {}, warn: () => {} };
 

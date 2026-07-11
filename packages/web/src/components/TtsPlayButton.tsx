@@ -1,20 +1,20 @@
 import type { TtsState } from '@/hooks/useTts';
 
-/** F34: Tiny TTS play button for cat messages */
+/** F34: Tiny TTS play button for agent messages */
 export function TtsPlayButton({
   messageId,
   text,
-  catId,
+  agentId,
   ttsState,
   activeMessageId,
   onSynthesize,
 }: {
   messageId: string;
   text: string;
-  catId: string;
+  agentId: string;
   ttsState: TtsState;
   activeMessageId: string | null;
-  onSynthesize: (messageId: string, text: string, catId?: string) => void;
+  onSynthesize: (messageId: string, text: string, agentId?: string) => void;
 }) {
   const isActive = activeMessageId === messageId;
   const isLoading = isActive && ttsState === 'loading';
@@ -22,9 +22,9 @@ export function TtsPlayButton({
 
   return (
     <button
-      onClick={() => onSynthesize(messageId, text, catId)}
+      onClick={() => onSynthesize(messageId, text, agentId)}
       disabled={isLoading}
-      className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 p-0.5 rounded hover:bg-[var(--console-hover-bg)] text-cafe-muted hover:text-cafe-secondary"
+      className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 p-0.5 rounded hover:bg-[var(--console-hover-bg)] text-studio-muted hover:text-studio-secondary"
       title={isPlaying ? '停止' : '播放语音'}
     >
       {isLoading ? (

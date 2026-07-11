@@ -1,6 +1,6 @@
-import { type AgentKeyRecord, type CallbackPrincipal, type CatId, createCatId } from '@cat-cafe/shared';
-import type { InvocationRecord } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { DEFAULT_THREAD_ID, type IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { type AgentKeyRecord, type CallbackPrincipal, type AgentId, createAgentId } from '@agent-studio/shared';
+import type { InvocationRecord } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { DEFAULT_THREAD_ID, type IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 
 export interface CallbackActor {
   invocationId: string;
@@ -9,7 +9,7 @@ export interface CallbackActor {
   parentInvocationId?: string;
   threadId: string;
   userId: string;
-  catId: CatId;
+  agentId: AgentId;
 }
 
 export function deriveCallbackActor(record: InvocationRecord): CallbackActor {
@@ -18,7 +18,7 @@ export function deriveCallbackActor(record: InvocationRecord): CallbackActor {
     ...(record.parentInvocationId ? { parentInvocationId: record.parentInvocationId } : {}),
     threadId: record.threadId,
     userId: record.userId,
-    catId: createCatId(record.catId),
+    agentId: createAgentId(record.agentId),
   };
 }
 
@@ -26,7 +26,7 @@ export function deriveCallbackActor(record: InvocationRecord): CallbackActor {
  * #573: identity used for cross-handler broadcast/persistence dedup.
  * QueueProcessor:761 broadcasts agent_message with parent (outer) id; route-serial
  * persists with parent (outer) id. Callback path must use the same to keep the
- * frontend's `(catId, invocationId)` dedup contract intact across stream + callback.
+ * frontend's `(agentId, invocationId)` dedup contract intact across stream + callback.
  */
 export function effectiveInvocationId(actor: Pick<CallbackActor, 'invocationId' | 'parentInvocationId'>): string {
   return actor.parentInvocationId ?? actor.invocationId;
@@ -82,7 +82,7 @@ export function derivePrincipal(record: InvocationRecord | AgentKeyRecord): Call
       kind: 'agent_key',
       agentKeyId: record.agentKeyId,
       userId: record.userId,
-      catId: createCatId(record.catId),
+      agentId: createAgentId(record.agentId),
       scope: record.scope,
     };
   }
@@ -92,7 +92,7 @@ export function derivePrincipal(record: InvocationRecord | AgentKeyRecord): Call
     ...(record.parentInvocationId ? { parentInvocationId: record.parentInvocationId } : {}),
     threadId: record.threadId,
     userId: record.userId,
-    catId: createCatId(record.catId),
+    agentId: createAgentId(record.agentId),
   };
 }
 

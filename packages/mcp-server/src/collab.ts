@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Clowder AI MCP Server — Collab Surface
+ * Baiyuxi Agent Studio MCP Server — Collab Surface
  * 只暴露协作核心工具（消息、上下文、任务、权限）。
  */
 
@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { installShutdownHandlers, startRefreshLoop } from './refresh-loop.js';
 import { registerCollabToolset } from './server-toolsets.js';
-import { initCatCafeDir } from './utils/path-validator.js';
+import { initAgentStudioDir } from './utils/path-validator.js';
 
 function createBaseServer(name: string): McpServer {
   return new McpServer({
@@ -25,18 +25,18 @@ function createBaseServer(name: string): McpServer {
  * task management, and permission tools registered.
  */
 export function createCollabServer(): McpServer {
-  const server = createBaseServer('cat-cafe-collab-mcp');
+  const server = createBaseServer('agent-studio-collab-mcp');
   registerCollabToolset(server);
   return server;
 }
 
 async function main(): Promise<void> {
-  initCatCafeDir();
+  initAgentStudioDir();
   const server = createCollabServer();
   const transport = new StdioServerTransport();
-  console.error('[cat-cafe-collab] MCP Server starting...');
+  console.error('[agent-studio-collab] MCP Server starting...');
   await server.connect(transport);
-  console.error('[cat-cafe-collab] MCP Server running on stdio');
+  console.error('[agent-studio-collab] MCP Server running on stdio');
 
   const refreshLoop = startRefreshLoop();
   installShutdownHandlers(refreshLoop);
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
 const isEntryPoint = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (isEntryPoint) {
   main().catch((err) => {
-    console.error('[cat-cafe-collab] Fatal error:', err);
+    console.error('[agent-studio-collab] Fatal error:', err);
     process.exit(1);
   });
 }

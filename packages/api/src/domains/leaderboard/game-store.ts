@@ -1,10 +1,10 @@
 /**
  * F075 Phase B — In-memory game record store
- * Tracks game results (猫猫杀, 谁是卧底, etc.) and computes stats.
+ * Tracks game results (推理局, 谁是卧底, etc.) and computes stats.
  */
 
 import { randomUUID } from 'node:crypto';
-import type { GameRecord, GameRecordInput, GameStats, RankedCat } from '@cat-cafe/shared';
+import type { GameRecord, GameRecordInput, GameStats, RankedAgent } from '@agent-studio/shared';
 
 export class GameStore {
   private records: GameRecord[] = [];
@@ -15,27 +15,27 @@ export class GameStore {
     return record;
   }
 
-  getByCat(catId: string): GameRecord[] {
-    return this.records.filter((r) => r.catId === catId);
+  getByAgent(agentId: string): GameRecord[] {
+    return this.records.filter((r) => r.agentId === agentId);
   }
 
   getByGame(game: string): GameRecord[] {
     return this.records.filter((r) => r.game === game);
   }
 
-  computeGameStats(catNames: Record<string, string>): GameStats {
-    // Cat Kill stats
-    const catKillRecords = this.records.filter((r) => r.game === 'cat-kill');
-    const wins = catKillRecords.filter((r) => r.result === 'win' || r.result === 'mvp').length;
-    const mvps = catKillRecords.filter((r) => r.result === 'mvp').length;
+  computeGameStats(agentNames: Record<string, string>): GameStats {
+    // Agent Kill stats
+    const agentTeamDrillRecords = this.records.filter((r) => r.game === 'agent-kill');
+    const wins = agentTeamDrillRecords.filter((r) => r.result === 'win' || r.result === 'mvp').length;
+    const mvps = agentTeamDrillRecords.filter((r) => r.result === 'mvp').length;
 
     const winCount = new Map<string, number>();
-    for (const r of catKillRecords) {
+    for (const r of agentTeamDrillRecords) {
       if (r.result === 'win' || r.result === 'mvp') {
-        winCount.set(r.catId, (winCount.get(r.catId) ?? 0) + 1);
+        winCount.set(r.agentId, (winCount.get(r.agentId) ?? 0) + 1);
       }
     }
-    const topCat = this.topRanked(winCount, catNames);
+    const topAgent = this.topRanked(winCount, agentNames);
 
     // Who Spy stats
     const spyRecords = this.records.filter((r) => r.game === 'who-spy');
@@ -44,21 +44,21 @@ export class GameStore {
     const shameMap = new Map<string, number>();
     for (const r of spyRecords) {
       if (r.result === 'shame') {
-        shameMap.set(r.catId, (shameMap.get(r.catId) ?? 0) + 1);
+        shameMap.set(r.agentId, (shameMap.get(r.agentId) ?? 0) + 1);
       }
     }
-    const shameCat = this.topRanked(shameMap, catNames);
+    const shameAgent = this.topRanked(shameMap, agentNames);
 
     return {
-      catKill: { wins, mvps, ...(topCat ? { topCat } : {}) },
-      whoSpy: { shameCount, ...(shameCat ? { shameCat } : {}) },
+      agentTeamDrill: { wins, mvps, ...(topAgent ? { topAgent } : {}) },
+      whoSpy: { shameCount, ...(shameAgent ? { shameAgent } : {}) },
     };
   }
 
-  private topRanked(counter: Map<string, number>, catNames: Record<string, string>): RankedCat | undefined {
+  private topRanked(counter: Map<string, number>, agentNames: Record<string, string>): RankedAgent | undefined {
     if (counter.size === 0) return undefined;
-    const [catId, count] = [...counter.entries()].sort((a, b) => b[1] - a[1])[0]!;
-    return { catId, displayName: catNames[catId] ?? catId, count, rank: 1 };
+    const [agentId, count] = [...counter.entries()].sort((a, b) => b[1] - a[1])[0]!;
+    return { agentId, displayName: agentNames[agentId] ?? agentId, count, rank: 1 };
   }
 
   get size(): number {

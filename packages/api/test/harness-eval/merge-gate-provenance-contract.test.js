@@ -13,7 +13,7 @@ function read(relPath) {
 
 describe('merge-gate review provenance contract', () => {
   it('merge-gate skill records source provenance before pinging local reviewers', () => {
-    const mergeGate = read('cat-cafe-skills/merge-gate/SKILL.md');
+    const mergeGate = read('agent-studio-skills/merge-gate/SKILL.md');
 
     assert.ok(mergeGate.includes('Review Provenance Matrix'), 'merge-gate skill must define provenance matrix');
     assert.ok(mergeGate.includes('localPeerReviewSha'), 'merge-gate skill must track local peer review SHA');
@@ -27,8 +27,8 @@ describe('merge-gate review provenance contract', () => {
   });
 
   it('receive-review and pr-signals return fixes to the original feedback source', () => {
-    const receiveReview = read('cat-cafe-skills/receive-review/SKILL.md');
-    const prSignals = read('cat-cafe-skills/refs/pr-signals.md');
+    const receiveReview = read('agent-studio-skills/receive-review/SKILL.md');
+    const prSignals = read('agent-studio-skills/refs/pr-signals.md');
 
     assert.ok(receiveReview.includes('Feedback source'), 'receive-review must classify feedback source');
     assert.ok(receiveReview.includes('cloud / GitHub review'), 'receive-review must classify cloud/GitHub review');
@@ -47,7 +47,7 @@ describe('merge-gate review provenance contract', () => {
   it('L0 template, compiler overlay, and runtime prompt builder carry the same reflex', () => {
     const l0 = read('assets/system-prompts/system-prompt-l0.md');
     const compiler = read('scripts/compile-system-prompt-l0.mjs');
-    const runtimeBuilder = read('packages/api/src/domains/cats/services/context/SystemPromptBuilder.ts');
+    const runtimeBuilder = read('packages/api/src/domains/agents/services/context/SystemPromptBuilder.ts');
 
     assert.ok(l0.includes('merge-gate source provenance 反射'), 'L0 template must name the merge-gate reflex');
     assert.ok(

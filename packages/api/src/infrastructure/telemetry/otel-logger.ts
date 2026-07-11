@@ -14,7 +14,7 @@
 import { context, type Span, trace } from '@opentelemetry/api';
 import { type LogAttributes, logs, SeverityNumber } from '@opentelemetry/api-logs';
 
-const logger = logs.getLogger('cat-cafe-api', '0.1.0');
+const logger = logs.getLogger('agent-studio-api', '0.1.0');
 
 /**
  * Emit a structured log record through the OTel log pipeline.

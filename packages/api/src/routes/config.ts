@@ -8,18 +8,18 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { resolve } from 'node:path';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { collectConfigSnapshot } from '../config/ConfigRegistry.js';
 import { configStore } from '../config/ConfigStore.js';
 import {
-  clearRuntimeDefaultCatId,
-  getDefaultCatId,
-  hasRuntimeDefaultCatOverride,
-  isCatAvailable,
-  setRuntimeDefaultCatId,
-} from '../config/cat-config-loader.js';
+  clearRuntimeDefaultAgentId,
+  getDefaultAgentId,
+  hasRuntimeDefaultAgentOverride,
+  isAgentAvailable,
+  setRuntimeDefaultAgentId,
+} from '../config/agent-config-loader.js';
 import { configEventBus, createChangeSetId } from '../config/config-event-bus.js';
 import type { ConfigSnapshot } from '../config/config-snapshot.js';
 import {
@@ -29,9 +29,9 @@ import {
   hasSensitiveEditableVars,
   isEditableEnvVarName,
 } from '../config/env-registry.js';
-import { updateRuntimeCoCreator } from '../config/runtime-cat-catalog.js';
+import { updateRuntimeCoCreator } from '../config/runtime-agent-catalog.js';
 import { isValidTimeZone } from '../config/time-zone.js';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
 // F212 Phase F (cloud codex R4 P2-#2 on fc69597675): import logger's captured LOG_DIR
 // so env-summary returns the path the active pino destination is actually writing to.
 // Reading process.env.LOG_DIR here would diverge from logger after a runtime
@@ -42,7 +42,7 @@ import { isDirectLoopbackRequest } from '../utils/loopback-request.js';
 import { resolveOwnerGate } from '../utils/owner-gate.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 import { getDefaultUploadDir } from '../utils/upload-paths.js';
-import { configCatOrderRoutes } from './config-cat-order.js';
+import { configAgentOrderRoutes } from './config-agent-order.js';
 
 const patchSchema = z.object({
   key: z.string().min(1),
@@ -153,7 +153,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
   const projectRoot = opts.projectRoot ?? resolveActiveProjectRoot();
   const envFilePath = opts.envFilePath ?? resolve(projectRoot, '.env');
 
-  await app.register(configCatOrderRoutes, { projectRoot });
+  await app.register(configAgentOrderRoutes, { projectRoot });
 
   app.get('/api/config', async () => ({
     config: collectConfigSnapshot(),
@@ -168,7 +168,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const before = collectConfigSnapshot();
@@ -221,7 +221,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     try {
@@ -284,7 +284,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
           // Single source of truth = LOG_DIR_PATH.
           runtimeLogs: LOG_DIR_PATH,
           cliArchive: resolve(apiCwd, process.env.CLI_RAW_ARCHIVE_DIR ?? './data/cli-raw-archive'),
-          redisDevSandbox: resolve(home, '.cat-cafe/redis-dev-sandbox'),
+          redisDevSandbox: resolve(home, '.agent-studio/redis-dev-sandbox'),
           uploads: getDefaultUploadDir(process.env.UPLOAD_DIR),
         },
       },
@@ -300,7 +300,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     const sessionUserId = (request as FastifyRequest & { sessionUserId?: string }).sessionUserId;
     const sessionOperator = typeof sessionUserId === 'string' && sessionUserId.trim() ? sessionUserId.trim() : null;
@@ -396,75 +396,75 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
     return { ok: true, envFilePath, summary: buildEnvSummary() };
   });
 
-  // ── F154 AC-A4: Default cat runtime override (owner-gated) ──────────
+  // ── F154 AC-A4: Default agent runtime override (owner-gated) ──────────
 
-  function persistDefaultCatToEnv(catId: string | null): void {
+  function persistDefaultAgentToEnv(agentId: string | null): void {
     const current = existsSync(envFilePath) ? readFileSync(envFilePath, 'utf8') : '';
-    const updates = new Map<string, string | null>([['DEFAULT_CAT_ID', catId]]);
+    const updates = new Map<string, string | null>([['DEFAULT_AGENT_ID', agentId]]);
     const next = applyEnvUpdatesToFile(current, updates);
     writeFileSync(envFilePath, next, 'utf8');
-    if (catId) process.env.DEFAULT_CAT_ID = catId;
-    else delete process.env.DEFAULT_CAT_ID;
+    if (agentId) process.env.DEFAULT_AGENT_ID = agentId;
+    else delete process.env.DEFAULT_AGENT_ID;
   }
 
-  app.get('/api/config/default-cat', async () => ({
-    catId: getDefaultCatId(),
-    isOverride: hasRuntimeDefaultCatOverride(),
+  app.get('/api/config/default-agent', async () => ({
+    agentId: getDefaultAgentId(),
+    isOverride: hasRuntimeDefaultAgentOverride(),
   }));
 
-  const defaultCatPutSchema = z.object({
-    catId: z.string().min(1).nullable(),
+  const defaultAgentPutSchema = z.object({
+    agentId: z.string().min(1).nullable(),
   });
 
-  app.put('/api/config/default-cat', async (request: FastifyRequest, reply: FastifyReply) => {
+  app.put('/api/config/default-agent', async (request: FastifyRequest, reply: FastifyReply) => {
     const operator = resolveHeaderUserId(request);
     if (!operator) {
       reply.status(400);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
-    // Network guard: default-cat writes persist to .env — when
+    // Network guard: default-agent writes persist to .env — when
     // DEFAULT_OWNER_USER_ID is unset, restrict to direct loopback to
-    // prevent LAN/proxied clients from changing the default cat via
-    // forgeable X-Cat-Cafe-User header (#794 P2).
+    // prevent LAN/proxied clients from changing the default agent via
+    // forgeable X-Agent-Studio-User header (#794 P2).
     if (!isDirectLoopbackRequest(request) && !process.env.DEFAULT_OWNER_USER_ID?.trim()) {
       reply.status(403);
-      return { error: 'Default cat changes from non-localhost require DEFAULT_OWNER_USER_ID to be configured' };
+      return { error: 'Default agent changes from non-localhost require DEFAULT_OWNER_USER_ID to be configured' };
     }
 
     const gateResult = resolveOwnerGate(operator, {
-      errorMessage: 'Only the owner can change the default cat',
+      errorMessage: 'Only the owner can change the default agent',
     });
     if (gateResult) {
       reply.status(gateResult.status);
       return { error: gateResult.error };
     }
 
-    const parsed = defaultCatPutSchema.safeParse(request.body);
+    const parsed = defaultAgentPutSchema.safeParse(request.body);
     if (!parsed.success) {
       reply.status(400);
       return { error: 'Invalid request', details: parsed.error.issues };
     }
 
-    if (parsed.data.catId === null) {
-      persistDefaultCatToEnv(null);
-      clearRuntimeDefaultCatId();
-      return { ok: true, catId: getDefaultCatId(), isOverride: false };
+    if (parsed.data.agentId === null) {
+      persistDefaultAgentToEnv(null);
+      clearRuntimeDefaultAgentId();
+      return { ok: true, agentId: getDefaultAgentId(), isOverride: false };
     }
 
-    // Validate catId is registered
-    if (!catRegistry.has(parsed.data.catId)) {
+    // Validate agentId is registered
+    if (!agentRegistry.has(parsed.data.agentId)) {
       reply.status(400);
-      return { error: `Unknown catId: ${parsed.data.catId}` };
+      return { error: `Unknown agentId: ${parsed.data.agentId}` };
     }
 
-    if (!isCatAvailable(parsed.data.catId)) {
+    if (!isAgentAvailable(parsed.data.agentId)) {
       reply.status(400);
-      return { error: `Cat ${parsed.data.catId} is unavailable` };
+      return { error: `Agent ${parsed.data.agentId} is unavailable` };
     }
 
-    persistDefaultCatToEnv(parsed.data.catId);
-    setRuntimeDefaultCatId(parsed.data.catId);
-    return { ok: true, catId: parsed.data.catId, isOverride: true };
+    persistDefaultAgentToEnv(parsed.data.agentId);
+    setRuntimeDefaultAgentId(parsed.data.agentId);
+    return { ok: true, agentId: parsed.data.agentId, isOverride: true };
   });
 }

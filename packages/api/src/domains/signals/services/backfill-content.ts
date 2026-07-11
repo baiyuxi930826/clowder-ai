@@ -41,7 +41,7 @@ function isBodyEmpty(body: string): boolean {
 async function fetchHtml(url: string): Promise<string | null> {
   try {
     const response = await globalThis.fetch(url, {
-      headers: { 'User-Agent': 'CatCafe-Signal-Backfill/1.0' },
+      headers: { 'User-Agent': 'AgentStudio-Signal-Backfill/1.0' },
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) return null;

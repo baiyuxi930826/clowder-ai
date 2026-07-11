@@ -3,7 +3,7 @@ export function mockMsg(overrides) {
   return {
     threadId: overrides.threadId ?? 'thread-1',
     userId: overrides.userId ?? 'user-1',
-    catId: overrides.catId ?? null,
+    agentId: overrides.agentId ?? null,
     content: overrides.content ?? 'test message',
     mentions: overrides.mentions ?? [],
     timestamp: ts,

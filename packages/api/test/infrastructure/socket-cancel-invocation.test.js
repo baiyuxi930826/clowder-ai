@@ -38,7 +38,7 @@ describe('SocketManager cancel_invocation', () => {
   beforeEach(async () => {
     httpServer = createServer();
     invocationTracker = {
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       cancelAll: mock.fn(() => ['opus', 'codex']),
       startAll: mock.fn(() => new AbortController()),
       completeAll: mock.fn(),
@@ -66,7 +66,7 @@ describe('SocketManager cancel_invocation', () => {
     await new Promise((resolve) => httpServer?.close(resolve));
   });
 
-  it('cancel_all broadcasts cancel messages and clears queue processor slots for each cancelled cat', async () => {
+  it('cancel_all broadcasts cancel messages and clears queue processor slots for each cancelled agent', async () => {
     const socket = await connectClient(port);
     const received = [];
     socket.on('agent_message', (msg) => received.push(msg));
@@ -95,7 +95,7 @@ describe('SocketManager cancel_invocation', () => {
         ['thread-1', 'codex'],
       ],
     );
-    // cancelAll must suppress auto-resume for each cancelled cat (covers direct invocations)
+    // cancelAll must suppress auto-resume for each cancelled agent (covers direct invocations)
     assert.deepEqual(
       queueProcessor.suppressAutoResume.mock.calls.map((call) => call.arguments),
       [
@@ -111,7 +111,7 @@ describe('SocketManager cancel_invocation', () => {
     assert.deepEqual(
       received
         .filter((msg) => msg.type === 'done')
-        .map((msg) => msg.catId)
+        .map((msg) => msg.agentId)
         .sort(),
       ['codex', 'opus'],
     );
@@ -119,14 +119,14 @@ describe('SocketManager cancel_invocation', () => {
     socket.disconnect();
   });
 
-  it('slot-specific cancel clears queue processor state for the cancelled cat', async () => {
+  it('slot-specific cancel clears queue processor state for the cancelled agent', async () => {
     const socket = await connectClient(port);
     const received = [];
     socket.on('agent_message', (msg) => received.push(msg));
     socket.emit('join_room', 'thread:thread-1');
     await new Promise((resolve) => setTimeout(resolve, 30));
 
-    socket.emit('cancel_invocation', { threadId: 'thread-1', catId: 'opus' });
+    socket.emit('cancel_invocation', { threadId: 'thread-1', agentId: 'opus' });
     await waitFor(
       () =>
         received.filter((msg) => msg.type === 'system_info').length === 1 &&
@@ -148,7 +148,7 @@ describe('SocketManager cancel_invocation', () => {
     );
     assert.equal(received.filter((msg) => msg.type === 'system_info').length, 1);
     assert.deepEqual(
-      received.filter((msg) => msg.type === 'done').map((msg) => msg.catId),
+      received.filter((msg) => msg.type === 'done').map((msg) => msg.agentId),
       ['opus'],
     );
 

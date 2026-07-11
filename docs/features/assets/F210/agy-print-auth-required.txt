@@ -1,9 +1,9 @@
 Command:
-HOME=/tmp/cat-cafe-f210-agy-recon/home \
+HOME=/tmp/agent-studio-f210-agy-recon/home \
 BROWSER=echo \
 SSH_CONNECTION="127.0.0.1 1 127.0.0.1 2" \
-/tmp/cat-cafe-f210-agy-recon/bin/agy \
-  --log-file /tmp/cat-cafe-f210-agy-recon/raw/print-auth.log \
+/tmp/agent-studio-f210-agy-recon/bin/agy \
+  --log-file /tmp/agent-studio-f210-agy-recon/raw/print-auth.log \
   --print-timeout 10s \
   --print "Reply with OK only."
 

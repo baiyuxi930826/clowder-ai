@@ -9,16 +9,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 // Dynamic import so we can test ESM with --test
-const { prepareConciergeContext, conciergeContextForCat } = await import(
+const { prepareConciergeContext, conciergeContextForAgent } = await import(
   '../dist/domains/concierge/ConciergeRoutingInterceptor.js'
 );
 
 const MOCK_CONFIG = {
   enabled: true,
-  skin: 'ragdoll-v1',
-  displayName: '猫猫球',
+  skin: 'studio-mark-v1',
+  displayName: '任务球',
   personaTone: '温暖、简短',
-  dutyCatProfileId: 'gemini35',
+  dutyAgentProfileId: 'gemini35',
   proactivePolicy: 'quiet-badge',
   muted: false,
 };
@@ -74,28 +74,28 @@ describe('prepareConciergeContext', () => {
   });
 });
 
-describe('conciergeContextForCat', () => {
+describe('conciergeContextForAgent', () => {
   const ctx = {
     threadKind: 'concierge',
-    conciergeConfig: { ...MOCK_CONFIG, dutyCatProfileId: 'gemini35' },
+    conciergeConfig: { ...MOCK_CONFIG, dutyAgentProfileId: 'gemini35' },
   };
   const emptyCtx = {};
 
   it('returns empty when ctx has no conciergeConfig (normal thread)', () => {
-    assert.deepStrictEqual(conciergeContextForCat(emptyCtx, 'gemini35'), {});
+    assert.deepStrictEqual(conciergeContextForAgent(emptyCtx, 'gemini35'), {});
   });
 
-  it('returns full ctx when catId matches dutyCatProfileId', () => {
-    const result = conciergeContextForCat(ctx, 'gemini35');
+  it('returns full ctx when agentId matches dutyAgentProfileId', () => {
+    const result = conciergeContextForAgent(ctx, 'gemini35');
     assert.strictEqual(result.threadKind, 'concierge');
     assert.deepStrictEqual(result.conciergeConfig, ctx.conciergeConfig);
   });
 
-  it('returns empty when catId does NOT match dutyCatProfileId', () => {
-    assert.deepStrictEqual(conciergeContextForCat(ctx, 'opus47'), {});
+  it('returns empty when agentId does NOT match dutyAgentProfileId', () => {
+    assert.deepStrictEqual(conciergeContextForAgent(ctx, 'opus47'), {});
   });
 
-  it('returns empty when catId is empty string', () => {
-    assert.deepStrictEqual(conciergeContextForCat(ctx, ''), {});
+  it('returns empty when agentId is empty string', () => {
+    assert.deepStrictEqual(conciergeContextForAgent(ctx, ''), {});
   });
 });

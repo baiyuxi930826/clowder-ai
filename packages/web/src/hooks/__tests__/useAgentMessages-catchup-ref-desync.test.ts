@@ -9,7 +9,7 @@
  * This test verifies the resetRefs enhancement: after calling resetRefs(), the
  * hook must NOT try to recover or append to the old bubble from a prior invocation.
  *
- * Intake source: clowder-ai#378 (selective absorb — resetRefs patch only)
+ * Intake source: baiyuxi-agent-studio#378 (selective absorb — resetRefs patch only)
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -19,7 +19,7 @@ import { useAgentMessages } from '@/hooks/useAgentMessages';
 type TestMessage = {
   id: string;
   type: string;
-  catId?: string;
+  agentId?: string;
   content: string;
   isStreaming?: boolean;
   origin?: string;
@@ -37,12 +37,12 @@ const mockSetStreaming = vi.fn((id: string, streaming: boolean) => {
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn((catId: string, info: Record<string, unknown>) => {
-  storeState.catInvocations = {
-    ...storeState.catInvocations,
-    [catId]: { ...storeState.catInvocations[catId], ...info },
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn((agentId: string, info: Record<string, unknown>) => {
+  storeState.agentInvocations = {
+    ...storeState.agentInvocations,
+    [agentId]: { ...storeState.agentInvocations[agentId], ...info },
   };
 });
 const mockSetMessageUsage = vi.fn();
@@ -117,8 +117,8 @@ const mockBatchStreamChunkUpdate = vi.fn(
     );
   },
 );
-const mockUpdateThreadCatStatus = vi.fn();
-const mockSetThreadCatInvocation = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
+const mockSetThreadAgentInvocation = vi.fn();
 const mockSetThreadLoading = vi.fn();
 const mockSetThreadHasActiveInvocation = vi.fn();
 const mockAddThreadActiveInvocation = vi.fn();
@@ -128,8 +128,8 @@ const mockGetThreadState = vi.fn((threadId: string) => ({
   hasMore: true,
   isLoading: false,
   hasActiveInvocation: false,
-  catStatuses: {},
-  catInvocations: {},
+  agentStatuses: {},
+  agentInvocations: {},
   activeInvocations: {},
 }));
 
@@ -143,9 +143,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -163,8 +163,8 @@ const storeState = {
   replaceThreadMessageId: mockReplaceThreadMessageId,
   patchThreadMessage: mockPatchThreadMessage,
   batchStreamChunkUpdate: mockBatchStreamChunkUpdate,
-  updateThreadCatStatus: mockUpdateThreadCatStatus,
-  setThreadCatInvocation: mockSetThreadCatInvocation,
+  updateThreadAgentStatus: mockUpdateThreadAgentStatus,
+  setThreadAgentInvocation: mockSetThreadAgentInvocation,
   setThreadLoading: mockSetThreadLoading,
   setThreadHasActiveInvocation: mockSetThreadHasActiveInvocation,
   addThreadActiveInvocation: mockAddThreadActiveInvocation,
@@ -174,7 +174,7 @@ const storeState = {
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
   currentThreadId: 'thread-1',
-  catInvocations: {} as Record<string, { invocationId?: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
   activeInvocations: {} as Record<string, unknown>,
 };
 
@@ -210,7 +210,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     root = createRoot(container);
     captured = undefined;
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.activeInvocations = {};
     threadMessages.clear();
     vi.clearAllMocks();
@@ -229,11 +229,11 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     });
 
     // Step 1: Create active stream → activeRefs + sawStreamDataRef populated
-    storeState.catInvocations = { opus: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-1' } };
     storeState.messages.push({
       id: 'msg-1-opus',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Thinking...',
       isStreaming: true,
       origin: 'stream',
@@ -244,7 +244,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Thinking...',
       });
     });
@@ -256,7 +256,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -270,12 +270,12 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
 
     // Step 4: Wipe store messages (simulates fetchHistory replace) + start new invocation
     storeState.messages = [];
-    storeState.catInvocations = { opus: { invocationId: 'inv-2' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-2' } };
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'New response',
       });
     });
@@ -286,11 +286,11 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
 
     // Should create a fresh bubble via addMessage OR replaceMessages (F183 B1.2.3)
     const addedFresh = mockAddMessage.mock.calls.some(
-      ([m]) => m.type === 'assistant' && m.catId === 'opus' && m.content === 'New response' && m.origin === 'stream',
+      ([m]) => m.type === 'assistant' && m.agentId === 'opus' && m.content === 'New response' && m.origin === 'stream',
     );
     const replacedFresh = mockReplaceMessages.mock.calls.some((c) =>
-      (c[0] as Array<{ type?: string; catId?: string; content?: string; origin?: string }>).some(
-        (m) => m.type === 'assistant' && m.catId === 'opus' && m.content === 'New response' && m.origin === 'stream',
+      (c[0] as Array<{ type?: string; agentId?: string; content?: string; origin?: string }>).some(
+        (m) => m.type === 'assistant' && m.agentId === 'opus' && m.content === 'New response' && m.origin === 'stream',
       ),
     );
     expect(addedFresh || replacedFresh, 'fresh bubble must be created via addMessage or replaceMessages').toBe(true);
@@ -302,11 +302,11 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     });
 
     // Step 1: Stream + done → finalizedStreamRef set
-    storeState.catInvocations = { opus: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { opus: { invocationId: 'inv-1' } };
     storeState.messages.push({
       id: 'msg-stream',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Stream content',
       isStreaming: true,
       origin: 'stream',
@@ -317,7 +317,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Stream content',
       });
     });
@@ -325,7 +325,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -342,12 +342,12 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     // If finalizedStreamRef is NOT cleared, findInvocationlessStreamPlaceholder
     // will find msg-stream via the stale ref and patch it instead of creating new.
     storeState.messages[0] = { ...storeState.messages[0], isStreaming: false };
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'New callback',
         messageId: 'backend-msg-new',
@@ -363,7 +363,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       expect.objectContaining({
         id: 'backend-msg-new',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'New callback',
         origin: 'callback',
       }),
@@ -379,7 +379,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-race',
         origin: 'stream',
         content: 'stream head',
@@ -389,7 +389,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     expect(storeState.messages).toEqual([
       expect.objectContaining({
         id: 'msg-inv-race-opus',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'stream head',
         isStreaming: true,
@@ -400,7 +400,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-race',
         origin: 'callback',
         content: 'authoritative callback',
@@ -424,7 +424,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-race',
         origin: 'stream',
         content: ' + late stream tail',
@@ -444,7 +444,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'done',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-race',
         isFinal: true,
       });
@@ -456,7 +456,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
     const finalBubble = storeState.messages.find((m) => m.origin === 'callback')!;
     expect(streamBubble.content).toContain('stream head + late stream tail');
     expect(finalBubble.id).toBe('callback-race-final');
-    expect(finalBubble.catId).toBe('opus');
+    expect(finalBubble.agentId).toBe('opus');
     expect(finalBubble.isStreaming).toBe(false);
     expect(finalBubble.content).toContain('authoritative callback');
   });
@@ -470,7 +470,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final',
         origin: 'stream',
         content: 'stream head',
@@ -481,7 +481,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final',
         origin: 'callback',
         content: 'authoritative callback after text final',
@@ -502,7 +502,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final',
         origin: 'stream',
         content: ' terminal stream tail',
@@ -530,7 +530,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final-empty',
         origin: 'stream',
         content: 'stream head',
@@ -541,7 +541,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final-empty',
         origin: 'callback',
         content: 'authoritative callback after empty text final',
@@ -553,7 +553,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-text-final-empty',
         origin: 'stream',
         content: '',
@@ -584,7 +584,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-timeout',
           origin: 'stream',
           content: 'stale stream text',
@@ -595,7 +595,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-timeout',
           origin: 'callback',
           content: 'authoritative callback after missing done',
@@ -641,7 +641,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-bg',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-bg-timeout',
           origin: 'stream',
           content: 'background stream head',
@@ -652,7 +652,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-bg',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-bg-timeout',
           origin: 'callback',
           content: 'authoritative background callback after missing terminal',
@@ -699,7 +699,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-error',
           origin: 'stream',
           content: 'stale stream text',
@@ -710,7 +710,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-error',
           origin: 'callback',
           content: 'stale callback must not replay',
@@ -722,24 +722,24 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-fresh-error',
           origin: 'stream',
           content: 'fresh stream text',
         });
       });
 
-      // A newer invocation has taken the cat's active slot, so the old error is
+      // A newer invocation has taken the agent's active slot, so the old error is
       // stale and must not mutate the live bubble. It still owns the old pending
       // callback entry, and a terminal error is the last chance to invalidate it.
-      storeState.activeInvocations = { 'inv-fresh-error': { catId: 'opus', mode: 'execute' } };
-      storeState.catInvocations = { opus: { invocationId: 'inv-fresh-error' } };
+      storeState.activeInvocations = { 'inv-fresh-error': { agentId: 'opus', mode: 'execute' } };
+      storeState.agentInvocations = { opus: { invocationId: 'inv-fresh-error' } };
 
       act(() => {
         captured?.handleAgentMessage({
           type: 'error',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-error',
           error: 'stale invocation failed',
           isFinal: true,
@@ -774,7 +774,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-done',
           origin: 'stream',
           content: 'stale stream text',
@@ -785,7 +785,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-done',
           origin: 'callback',
           content: 'stale done callback must not replay',
@@ -797,7 +797,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-fresh-done',
           origin: 'stream',
           content: 'fresh stream text',
@@ -806,14 +806,14 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
 
       // The old done is stale for UI state, but still terminal for its own
       // invocation. It must invalidate the old deferred callback entry.
-      storeState.activeInvocations = { 'inv-fresh-done': { catId: 'opus', mode: 'execute' } };
-      storeState.catInvocations = { opus: { invocationId: 'inv-fresh-done' } };
+      storeState.activeInvocations = { 'inv-fresh-done': { agentId: 'opus', mode: 'execute' } };
+      storeState.agentInvocations = { opus: { invocationId: 'inv-fresh-done' } };
 
       act(() => {
         captured?.handleAgentMessage({
           type: 'done',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stale-done',
           isFinal: true,
         });
@@ -847,7 +847,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stopped',
           origin: 'stream',
           content: 'stopped stream text',
@@ -858,7 +858,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-stopped',
           origin: 'callback',
           content: 'stopped callback must not replay',
@@ -874,7 +874,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
         captured?.handleAgentMessage({
           type: 'text',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: 'inv-after-stop',
           origin: 'stream',
           content: 'new stream text',
@@ -907,7 +907,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-reset',
         origin: 'stream',
         content: 'background stream head',
@@ -927,7 +927,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-reset',
         origin: 'callback',
         content: 'authoritative background callback',
@@ -946,7 +946,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'done',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-reset',
         isFinal: true,
       });
@@ -972,7 +972,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-current-reset',
         origin: 'stream',
         content: 'background stream before switch',
@@ -983,7 +983,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'text',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-current-reset',
         origin: 'callback',
         content: 'authoritative callback after switch',
@@ -1005,7 +1005,7 @@ describe('useAgentMessages catch-up ref desync (#266 Round 2)', () => {
       captured?.handleAgentMessage({
         type: 'done',
         threadId: 'thread-bg',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-bg-current-reset',
         isFinal: true,
       });

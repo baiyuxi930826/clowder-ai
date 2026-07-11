@@ -4,22 +4,22 @@
 set -euo pipefail
 
 # Uninstall scripts are spawned by the API without sourcing
-# python-resolve.sh, so CAT_CAFE_HOME may not be set in env. Mirror
-# the resolver's default (caller env override -> <repoRoot>/.cat-cafe)
+# python-resolve.sh, so AGENT_STUDIO_HOME may not be set in env. Mirror
+# the resolver's default (caller env override -> <repoRoot>/.agent-studio)
 # so `set -u` doesn't trip on the unbound variable.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ -- bash parameter expansion doesnt tilde-expand
 # (codex P2 3264135134; matches python-resolve.sh install-time fix).
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 
-VENV_DIR="${CAT_CAFE_HOME}/tts-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/tts-venv"
 # Legacy path cleanup -- see embed-uninstall.sh for rationale.
-VENV_DIR_LEGACY="${HOME}/.cat-cafe/tts-venv"
+VENV_DIR_LEGACY="${HOME}/.agent-studio/tts-venv"
 
 removed=0
 if [ -d "$VENV_DIR" ]; then

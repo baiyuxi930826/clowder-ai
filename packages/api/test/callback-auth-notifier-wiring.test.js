@@ -3,7 +3,7 @@
  *
  * Proves: when registerCallbackAuthHook is given a notifier and the registry
  * exposes getRecord, a 401 surface-able failure looks up the record and calls
- * notifier.notify with the decoded threadId/catId/userId.
+ * notifier.notify with the decoded threadId/agentId/userId.
  */
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
@@ -13,7 +13,7 @@ const RECORD = {
   invocationId: 'inv-001',
   callbackToken: 'tok-correct',
   threadId: 'thread-abc',
-  catId: 'opus',
+  agentId: 'opus',
   userId: 'user-1',
 };
 
@@ -76,7 +76,7 @@ describe('preHandler × CallbackAuthSystemMessageNotifier wiring (F174-D2b-1)', 
     assert.equal(notifier.calls.length, 1);
     const call = notifier.calls[0];
     assert.equal(call.threadId, 'thread-abc');
-    assert.equal(call.catId, 'opus');
+    assert.equal(call.agentId, 'opus');
     assert.equal(call.userId, 'user-1');
     assert.equal(call.reason, 'invalid_token');
     assert.equal(call.tool, 'post-message'); // derived from /api/callbacks/{tool}

@@ -11,7 +11,7 @@ interface SettingsFieldProps {
 
 export function SettingsField({ label, hint, inline, compact, badge, children }: SettingsFieldProps) {
   if (inline) {
-    const labelSize = compact ? 'text-xs text-cafe-secondary' : 'text-sm font-medium text-cafe';
+    const labelSize = compact ? 'text-xs text-studio-secondary' : 'text-sm font-medium text-studio';
     return (
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
@@ -19,9 +19,9 @@ export function SettingsField({ label, hint, inline, compact, badge, children }:
             <span className={labelSize}>{label}</span>
             {badge}
           </div>
-          {hint && <p className="mt-0.5 text-xs text-cafe-muted">{hint}</p>}
+          {hint && <p className="mt-0.5 text-xs text-studio-muted">{hint}</p>}
         </div>
-        <div className={compact ? 'shrink-0 text-xs font-medium text-cafe-secondary' : 'shrink-0'}>{children}</div>
+        <div className={compact ? 'shrink-0 text-xs font-medium text-studio-secondary' : 'shrink-0'}>{children}</div>
       </div>
     );
   }
@@ -29,10 +29,10 @@ export function SettingsField({ label, hint, inline, compact, badge, children }:
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-cafe">{label}</label>
+        <label className="text-sm font-medium text-studio">{label}</label>
         {badge}
       </div>
-      {hint && <p className="text-xs text-cafe-muted">{hint}</p>}
+      {hint && <p className="text-xs text-studio-muted">{hint}</p>}
       <div>{children}</div>
     </div>
   );

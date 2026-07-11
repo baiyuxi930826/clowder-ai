@@ -1,21 +1,21 @@
 /**
  * F173 A.3 — deriveBubbleId unit tests.
  *
- * deterministic ID by (invocationId, catId) — eliminates dual-handler ID drift.
+ * deterministic ID by (invocationId, agentId) — eliminates dual-handler ID drift.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import { deriveBubbleId } from '@/debug/bubbleIdentity';
 
 describe('F173 A.3 — deriveBubbleId', () => {
-  it('returns deterministic id when both invocationId and catId are known', () => {
+  it('returns deterministic id when both invocationId and agentId are known', () => {
     const fallback = vi.fn(() => 'fallback-id');
     const id = deriveBubbleId('inv-1', 'gpt52', fallback);
     expect(id).toBe('msg-inv-1-gpt52');
     expect(fallback).not.toHaveBeenCalled();
   });
 
-  it('two handlers given the same (invocationId, catId) derive the SAME id', () => {
+  it('two handlers given the same (invocationId, agentId) derive the SAME id', () => {
     // This is the core invariant — eliminates ghost bubble dual-creation.
     const activeId = deriveBubbleId('inv-1', 'gpt52', () => 'msg-active-fallback');
     const bgId = deriveBubbleId('inv-1', 'gpt52', () => 'bg-fallback-fallback');
@@ -34,7 +34,7 @@ describe('F173 A.3 — deriveBubbleId', () => {
     expect(id).toBe('fallback');
   });
 
-  it('falls back when catId is undefined', () => {
+  it('falls back when agentId is undefined', () => {
     const id = deriveBubbleId('inv-1', undefined, () => 'fallback');
     expect(id).toBe('fallback');
   });
@@ -45,7 +45,7 @@ describe('F173 A.3 — deriveBubbleId', () => {
     expect(a).not.toBe(b);
   });
 
-  it('different cats in same invocation yield different ids', () => {
+  it('different agents in same invocation yield different ids', () => {
     const a = deriveBubbleId('inv-1', 'gpt52', () => 'fa');
     const b = deriveBubbleId('inv-1', 'opus', () => 'fb');
     expect(a).not.toBe(b);

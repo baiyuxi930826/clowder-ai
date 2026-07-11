@@ -43,7 +43,7 @@ function buildApiErrorTurn(sessionId) {
 describe('ClaudeThinkingRescue', () => {
   it('findBrokenClaudeThinkingSessions returns structured session scan results', async () => {
     const { findBrokenClaudeThinkingSessions } = await import(
-      '../dist/domains/cats/services/session/ClaudeThinkingRescue.js'
+      '../dist/domains/agents/services/session/ClaudeThinkingRescue.js'
     );
 
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-thinking-rescue-api-'));
@@ -78,7 +78,7 @@ describe('ClaudeThinkingRescue', () => {
 
   it('findBrokenClaudeThinkingSessions detects empty thinking signatures without an API error entry', async () => {
     const { findBrokenClaudeThinkingSessions } = await import(
-      '../dist/domains/cats/services/session/ClaudeThinkingRescue.js'
+      '../dist/domains/agents/services/session/ClaudeThinkingRescue.js'
     );
 
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-thinking-rescue-api-'));
@@ -101,7 +101,7 @@ describe('ClaudeThinkingRescue', () => {
 
   it('rescueClaudeThinkingSessions repairs selected sessions and reports structured results', async () => {
     const { rescueClaudeThinkingSessions } = await import(
-      '../dist/domains/cats/services/session/ClaudeThinkingRescue.js'
+      '../dist/domains/agents/services/session/ClaudeThinkingRescue.js'
     );
 
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-thinking-rescue-api-'));
@@ -142,7 +142,7 @@ describe('ClaudeThinkingRescue', () => {
 
   it('rescueClaudeThinkingSessions strips pure thinking turns with empty signatures', async () => {
     const { rescueClaudeThinkingSessions } = await import(
-      '../dist/domains/cats/services/session/ClaudeThinkingRescue.js'
+      '../dist/domains/agents/services/session/ClaudeThinkingRescue.js'
     );
 
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-thinking-rescue-api-'));
@@ -177,7 +177,7 @@ describe('ClaudeThinkingRescue', () => {
 
   it('rescueClaudeThinkingSessions returns partial when repaired and skipped results coexist', async () => {
     const { rescueClaudeThinkingSessions } = await import(
-      '../dist/domains/cats/services/session/ClaudeThinkingRescue.js'
+      '../dist/domains/agents/services/session/ClaudeThinkingRescue.js'
     );
 
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-thinking-rescue-api-'));

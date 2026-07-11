@@ -269,7 +269,7 @@ describe('uploadMediaToCdn', () => {
   const noopLog = { info: noop, warn: noop, error: noop, debug: noop, trace: noop, fatal: noop, child: () => noopLog };
 
   it('uploads through iLink upload_full_url when getuploadurl omits upload_param', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'cat-cafe-weixin-upload-'));
+    const dir = await mkdtemp(join(tmpdir(), 'agent-studio-weixin-upload-'));
     const filePath = join(dir, 'voice.silk');
     await writeFile(filePath, Buffer.from('silk bytes'));
 

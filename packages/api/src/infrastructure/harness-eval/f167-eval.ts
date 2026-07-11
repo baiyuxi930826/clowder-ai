@@ -14,7 +14,7 @@ export interface TelemetryGap {
     | 'no_counter'
     | 'span_not_persisted'
     | 'tool_use_not_queryable'
-    | 'cross_cat_403'
+    | 'cross_agent_403'
     | 'trace_context_incomplete'
     | 'ttl_expired';
   impact: string;
@@ -62,15 +62,15 @@ export interface F167EvalInput {
 
 // Prometheus key → short name mapping (dots in OTel become underscores in Prom)
 const PROM_TO_SHORT: Record<string, string> = {
-  cat_cafe_a2a_inline_action_checked: 'inline_action.checked',
-  cat_cafe_a2a_inline_action_detected: 'inline_action.detected',
-  cat_cafe_a2a_inline_action_shadow_miss: 'inline_action.shadow_miss',
-  cat_cafe_a2a_inline_action_feedback_written: 'inline_action.feedback_written',
-  cat_cafe_a2a_inline_action_feedback_write_failed: 'inline_action.feedback_write_failed',
-  cat_cafe_a2a_inline_action_hint_emitted: 'inline_action.hint_emitted',
-  cat_cafe_a2a_inline_action_hint_emit_failed: 'inline_action.hint_emit_failed',
-  cat_cafe_a2a_inline_action_routed_set_skip: 'inline_action.routed_set_skip',
-  cat_cafe_a2a_line_start_detected: 'line_start.detected',
+  agent_studio_a2a_inline_action_checked: 'inline_action.checked',
+  agent_studio_a2a_inline_action_detected: 'inline_action.detected',
+  agent_studio_a2a_inline_action_shadow_miss: 'inline_action.shadow_miss',
+  agent_studio_a2a_inline_action_feedback_written: 'inline_action.feedback_written',
+  agent_studio_a2a_inline_action_feedback_write_failed: 'inline_action.feedback_write_failed',
+  agent_studio_a2a_inline_action_hint_emitted: 'inline_action.hint_emitted',
+  agent_studio_a2a_inline_action_hint_emit_failed: 'inline_action.hint_emit_failed',
+  agent_studio_a2a_inline_action_routed_set_skip: 'inline_action.routed_set_skip',
+  agent_studio_a2a_line_start_detected: 'line_start.detected',
 };
 
 const ROUTE_SERIAL_ACTIVATION = new Set(['inline_action.checked', 'inline_action.detected', 'line_start.detected']);
@@ -113,7 +113,7 @@ function countHoldBallFromTraces(spans: EvalTraceSpan[]): number {
   let count = 0;
   for (const span of spans) {
     const toolName = span.attributes['tool.name'] as string | undefined;
-    if (toolName === 'cat_cafe_hold_ball' || (toolName && toolName.endsWith('__cat_cafe_hold_ball'))) {
+    if (toolName === 'agent_studio_hold_ball' || (toolName && toolName.endsWith('__agent_studio_hold_ball'))) {
       count++;
     }
   }
@@ -121,8 +121,8 @@ function countHoldBallFromTraces(spans: EvalTraceSpan[]): number {
 }
 
 function buildL1(metrics: Record<string, number>): ComponentHealth {
-  const streakWarn = sumMetricByPrefix(metrics, 'cat_cafe_a2a_l1_streak_warn_count');
-  const streakBreak = sumMetricByPrefix(metrics, 'cat_cafe_a2a_l1_streak_break_count');
+  const streakWarn = sumMetricByPrefix(metrics, 'agent_studio_a2a_l1_streak_warn_count');
+  const streakBreak = sumMetricByPrefix(metrics, 'agent_studio_a2a_l1_streak_break_count');
   const hasCounters = streakWarn != null || streakBreak != null;
 
   const activationCounts: Record<string, number | null> = {};
@@ -159,8 +159,8 @@ function buildL1(metrics: Record<string, number>): ComponentHealth {
 
 function buildC1(spans: EvalTraceSpan[], metrics: Record<string, number>): ComponentHealth {
   const holdBallCalls = countHoldBallFromTraces(spans);
-  const zombieHold = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c1_zombie_hold_count');
-  const holdCancel = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c1_hold_cancel_count');
+  const zombieHold = sumMetricByPrefix(metrics, 'agent_studio_a2a_c1_zombie_hold_count');
+  const holdCancel = sumMetricByPrefix(metrics, 'agent_studio_a2a_c1_hold_cancel_count');
   const hasCounters = zombieHold != null || holdCancel != null;
   const hasData = holdBallCalls > 0 || hasCounters;
 
@@ -218,12 +218,12 @@ function sumMetricByPrefix(metrics: Record<string, number>, prefix: string): num
 }
 
 function buildC2(spans: EvalTraceSpan[], metrics: Record<string, number>): ComponentHealth {
-  const hintCount = sumMetricByPrefix(metrics, 'cat_cafe_a2a_inline_action_hint_emitted');
-  const verdictHint = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c2_verdict_hint_emitted');
-  const voidHoldHint = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c2_void_hold_hint_emitted');
-  const verdictWithoutPass = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c2_verdict_without_pass_count');
-  const exitChecked = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c2_exit_checked');
-  const voidHoldChecked = sumMetricByPrefix(metrics, 'cat_cafe_a2a_c2_void_hold_checked');
+  const hintCount = sumMetricByPrefix(metrics, 'agent_studio_a2a_inline_action_hint_emitted');
+  const verdictHint = sumMetricByPrefix(metrics, 'agent_studio_a2a_c2_verdict_hint_emitted');
+  const voidHoldHint = sumMetricByPrefix(metrics, 'agent_studio_a2a_c2_void_hold_hint_emitted');
+  const verdictWithoutPass = sumMetricByPrefix(metrics, 'agent_studio_a2a_c2_verdict_without_pass_count');
+  const exitChecked = sumMetricByPrefix(metrics, 'agent_studio_a2a_c2_exit_checked');
+  const voidHoldChecked = sumMetricByPrefix(metrics, 'agent_studio_a2a_c2_void_hold_checked');
   const hasSplitCounters = verdictHint != null || voidHoldHint != null || verdictWithoutPass != null;
   const hasData = hasSplitCounters || (hintCount != null && hintCount > 0);
 

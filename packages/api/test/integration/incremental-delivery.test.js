@@ -1,15 +1,15 @@
 /**
  * Incremental Delivery Integration Tests
- * 验证每猫每线程只接收“未发送过”的增量消息，不重复、不漏发。
+ * 验证每智能体每线程只接收“未发送过”的增量消息，不重复、不漏发。
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, mock, test } from 'node:test';
 import { migrateRouterOpts } from '../helpers/agent-registry-helpers.js';
 
-const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
-const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { InvocationRegistry } = await import('../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
+const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 
 async function collect(iterable) {
   const items = [];
@@ -17,15 +17,15 @@ async function collect(iterable) {
   return items;
 }
 
-function createCapturingService(catId, replyTextPrefix) {
+function createCapturingService(agentId, replyTextPrefix) {
   const capturedPrompts = [];
   let counter = 0;
   const invoke = mock.fn(async function* (prompt) {
     capturedPrompts.push(prompt);
     counter += 1;
-    yield { type: 'session_init', catId, sessionId: `${catId}-sess`, timestamp: Date.now() };
-    yield { type: 'text', catId, content: `${replyTextPrefix}-${counter}`, timestamp: Date.now() };
-    yield { type: 'done', catId, timestamp: Date.now() };
+    yield { type: 'session_init', agentId, sessionId: `${agentId}-sess`, timestamp: Date.now() };
+    yield { type: 'text', agentId, content: `${replyTextPrefix}-${counter}`, timestamp: Date.now() };
+    yield { type: 'done', agentId, timestamp: Date.now() };
   });
   return { invoke, capturedPrompts };
 }
@@ -40,7 +40,7 @@ function extractDeliveredIds(prompt) {
   return ids;
 }
 
-const { getCatContextBudget } = await import('../../dist/config/cat-budgets.js');
+const { getAgentContextBudget } = await import('../../dist/config/agent-budgets.js');
 
 describe('Incremental Delivery', () => {
   let messageStore;
@@ -51,7 +51,7 @@ describe('Incremental Delivery', () => {
     registry = new InvocationRegistry();
   });
 
-  test('same cat across rounds: delivered message IDs must not overlap', async () => {
+  test('same agent across rounds: delivered message IDs must not overlap', async () => {
     const opus = createCapturingService('opus', 'opus-reply');
 
     const router = new AgentRouter(
@@ -80,7 +80,7 @@ describe('Incremental Delivery', () => {
     assert.equal(overlap.length, 0, `round-2 must not re-deliver IDs from round-1, overlap=${overlap.join(',')}`);
   });
 
-  test('cross-cat: codex should receive unseen user/peer messages exactly once', async () => {
+  test('cross-agent: codex should receive unseen user/peer messages exactly once', async () => {
     const opus = createCapturingService('opus', 'opus-reply');
     const codex = createCapturingService('codex', 'codex-reply');
 
@@ -102,7 +102,7 @@ describe('Incremental Delivery', () => {
     const codexPrompt2 = codex.capturedPrompts[1] ?? '';
 
     // First codex invocation should include previous user messages + current
-    // Note: opus-reply-1 is origin:'stream', hidden in play mode (cats don't see each other's thinking)
+    // Note: opus-reply-1 is origin:'stream', hidden in play mode (agents don't see each other's thinking)
     assert.ok(codexPrompt1.includes('alpha'), 'codex first prompt should include prior user message alpha');
     assert.ok(codexPrompt1.includes('beta'), 'codex first prompt should include current user message beta');
 
@@ -113,7 +113,7 @@ describe('Incremental Delivery', () => {
   });
 
   test('#91 regression: message between 2000~budget chars must NOT be truncated in incremental path', async () => {
-    const budget = getCatContextBudget('codex').maxContentLengthPerMsg;
+    const budget = getAgentContextBudget('codex').maxContentLengthPerMsg;
     // Construct a user message longer than old hardcoded 2000 but within budget
     const msgLength = Math.min(budget - 500, 5000);
     assert.ok(msgLength > 2000, `test requires msgLength > 2000, got ${msgLength}`);

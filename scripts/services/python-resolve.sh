@@ -10,7 +10,7 @@
 #   - Don't push uv / pyenv on users who haven't opted in. We *reuse* them,
 #     but never auto-install them as a precondition.
 #   - When nothing on the system satisfies our requirements, fall back to a
-#     project-owned interpreter under ~/.cat-cafe/python-x64/ so we don't
+#     project-owned interpreter under ~/.agent-studio/python-x64/ so we don't
 #     touch the user's system Python at all.
 #
 # Resolution order (first match wins, falls through on failure):
@@ -23,13 +23,13 @@
 #   3. pyenv (Linux/macOS, if installed) -- query installed 3.12.x version
 #      or install one if not present.
 #   4. Homebrew (macOS, if installed) -- brew --prefix python@3.12.
-#   5. Project-owned Python in ~/.cat-cafe/python-x64/ (or platform-equivalent)
+#   5. Project-owned Python in ~/.agent-studio/python-x64/ (or platform-equivalent)
 #      -- only when nothing above worked.
 #
 # Usage from an install script:
 #   source "$(dirname "$0")/python-resolve.sh"
 #   resolve_python_312     # sets RESOLVED_PYTHON to the absolute path
-#   "$RESOLVED_PYTHON" -m venv ~/.cat-cafe/whisper-venv
+#   "$RESOLVED_PYTHON" -m venv ~/.agent-studio/whisper-venv
 #
 # Exit codes:
 #   0 -- RESOLVED_PYTHON set, ready to use
@@ -39,30 +39,30 @@ RESOLVED_PYTHON=""
 RESOLVED_PYTHON_ARCH=""   # native | x86_64 (== amd64) | unknown
 RESOLVED_PYTHON_SOURCE="" # system | uv | pyenv | brew | project
 
-# Single source of truth for the cat-cafe data dir. Mirrors the Windows
+# Single source of truth for the agent-studio data dir. Mirrors the Windows
 # Redis convention (install-windows-helpers.ps1 line 104 places its
-# portable Redis under <ProjectRoot>/.cat-cafe/redis/windows/) -- Python
+# portable Redis under <ProjectRoot>/.agent-studio/redis/windows/) -- Python
 # + venvs + Piper voice models all live under the same project-rooted
-# .cat-cafe/ so uninstall = delete the project dir, no cross-instance
+# .agent-studio/ so uninstall = delete the project dir, no cross-instance
 # pollution in $HOME.
 #
 # Resolution priority:
-#   1. CAT_CAFE_HOME env (caller override -- e.g. a CI environment that
+#   1. AGENT_STUDIO_HOME env (caller override -- e.g. a CI environment that
 #      wants its own scratch path)
-#   2. <repo-root>/.cat-cafe (derived from this script's location:
+#   2. <repo-root>/.agent-studio (derived from this script's location:
 #      scripts/services/python-resolve.sh -> repo-root is two levels up)
 _RESOLVER_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-_CAT_CAFE_HOME="${CAT_CAFE_HOME:-${_RESOLVER_REPO_ROOT}/.cat-cafe}"
+_AGENT_STUDIO_HOME="${AGENT_STUDIO_HOME:-${_RESOLVER_REPO_ROOT}/.agent-studio}"
 # Expand leading ~ -- bash parameter expansion does NOT tilde-expand, so a
-# value like CAT_CAFE_HOME=~/.cat-cafe-shared coming from a .env file or
+# value like AGENT_STUDIO_HOME=~/.agent-studio-shared coming from a .env file or
 # config (where the shell didnt get to expand at assignment time) would
-# stay literal and resolve to <cwd>/~/.cat-cafe-shared. Codex P2 3251761227.
-case "$_CAT_CAFE_HOME" in
-  "~") _CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) _CAT_CAFE_HOME="${HOME}/${_CAT_CAFE_HOME#~/}" ;;
+# stay literal and resolve to <cwd>/~/.agent-studio-shared. Codex P2 3251761227.
+case "$_AGENT_STUDIO_HOME" in
+  "~") _AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) _AGENT_STUDIO_HOME="${HOME}/${_AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME="$_CAT_CAFE_HOME"   # exported so child install scripts can reuse the same path
-_PROJECT_PYTHON_DIR="${_CAT_CAFE_HOME}/python"
+export AGENT_STUDIO_HOME="$_AGENT_STUDIO_HOME"   # exported so child install scripts can reuse the same path
+_PROJECT_PYTHON_DIR="${_AGENT_STUDIO_HOME}/python"
 
 # Pinned python-build-standalone release. Same kind of portable Python
 # tarball that uv / pyenv / rye fetch. The project moved from
@@ -179,18 +179,18 @@ _try_project_python() {
 }
 
 _try_legacy_project_python() {
-  # Pre-a34ab1f2 (the "move Python + venvs from $HOME/.cat-cafe to
-  # <ProjectRoot>/.cat-cafe" commit) installs lived at
-  # $HOME/.cat-cafe/python. Reuse them if they exist so existing
+  # Pre-a34ab1f2 (the "move Python + venvs from $HOME/.agent-studio to
+  # <ProjectRoot>/.agent-studio" commit) installs lived at
+  # $HOME/.agent-studio/python. Reuse them if they exist so existing
   # installs survive the path migration without re-downloading the
   # whole python-build-standalone tarball -- which on isolated VMs
   # (Linux/macOS without good GitHub reach) is the difference between
   # "one-click install works" and "fails at first network blip".
   # We don't auto-migrate the directory -- the user can clean install
   # later to switch to the repo-local path on their own schedule.
-  local legacy_dir="${HOME}/.cat-cafe/python"
+  local legacy_dir="${HOME}/.agent-studio/python"
   # Skip if legacy path IS the active path (caller explicitly set
-  # CAT_CAFE_HOME=$HOME/.cat-cafe, or HOME == repoRoot).
+  # AGENT_STUDIO_HOME=$HOME/.agent-studio, or HOME == repoRoot).
   [ "$legacy_dir" = "$_PROJECT_PYTHON_DIR" ] && return 1
   local py="${legacy_dir}/bin/python3"
   [ -x "$py" ] || return 1
@@ -198,7 +198,7 @@ _try_legacy_project_python() {
   RESOLVED_PYTHON="$py"
   RESOLVED_PYTHON_ARCH="$($py -c 'import platform; print(platform.machine().lower())' 2>/dev/null || echo unknown)"
   RESOLVED_PYTHON_SOURCE="project-legacy"
-  echo "  Reusing legacy project Python: $py (pre-CAT_CAFE_HOME-migration install - venv still created under $_CAT_CAFE_HOME)" >&2
+  echo "  Reusing legacy project Python: $py (pre-AGENT_STUDIO_HOME-migration install - venv still created under $_AGENT_STUDIO_HOME)" >&2
   return 0
 }
 
@@ -327,8 +327,8 @@ _install_project_python() {
   # don't all race to download and extract into the same target dir. Only
   # one process performs the download; the others wait and reuse the result
   # via _try_project_python in resolve_python_312.
-  mkdir -p "$_CAT_CAFE_HOME"
-  local lockfile="${_CAT_CAFE_HOME}/python-install.lock"
+  mkdir -p "$_AGENT_STUDIO_HOME"
+  local lockfile="${_AGENT_STUDIO_HOME}/python-install.lock"
   if command -v flock >/dev/null 2>&1; then
     # Open fd 200 to the lockfile, then flock it for the duration of the
     # subshell. The lock is released automatically when fd 200 closes.
@@ -340,7 +340,7 @@ _install_project_python() {
   fi
   # macOS / minimal containers lack flock(1). Fall back to a directory-based
   # lock that's race-safe for the rare contention window (mkdir is atomic).
-  local lockdir="${_CAT_CAFE_HOME}/python-install.lock.d"
+  local lockdir="${_AGENT_STUDIO_HOME}/python-install.lock.d"
   local waited=0
   while ! mkdir "$lockdir" 2>/dev/null; do
     if [ "$waited" -ge 600 ]; then
@@ -363,7 +363,7 @@ resolve_python_312() {
   _try_pyenv && return 0
   _try_brew && return 0
   _try_project_python && return 0
-  # Legacy path: reuse pre-a34ab1f2 install at $HOME/.cat-cafe/python
+  # Legacy path: reuse pre-a34ab1f2 install at $HOME/.agent-studio/python
   # before triggering a fresh download (saves users on isolated VMs
   # from re-downloading python-build-standalone over an unreliable
   # GitHub connection just because we moved the default path).
@@ -373,7 +373,7 @@ resolve_python_312() {
   # the install log jumps straight to "Downloading portable Python..." and
   # users worry we're touching their system interpreter.
   echo "  No Python 3.12+ found on this machine (checked: system PATH, uv, pyenv, brew, project-local cache)." >&2
-  echo "  Installing a project-local Python under \${CAT_CAFE_HOME}/python/ -- does not modify system PATH or affect any existing Python." >&2
+  echo "  Installing a project-local Python under \${AGENT_STUDIO_HOME}/python/ -- does not modify system PATH or affect any existing Python." >&2
   if _install_project_python && _try_project_python; then return 0; fi
   echo "ERROR: no Python 3.12+ interpreter found and the portable Python fallback also failed." >&2
   echo "  You can install one manually:" >&2

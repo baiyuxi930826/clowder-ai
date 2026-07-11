@@ -26,7 +26,7 @@ import {
 import { type BackgroundAgentMessage, handleBackgroundAgentMessage } from '../useAgentMessages';
 
 let testBgSeq = 0;
-const testBgStreamRefs = new Map<string, { id: string; threadId: string; catId: string }>();
+const testBgStreamRefs = new Map<string, { id: string; threadId: string; agentId: string }>();
 const testBgFinalizedRefs = new Map<string, string>();
 
 function dispatchBg(msg: BackgroundAgentMessage) {
@@ -50,9 +50,9 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       activeInvocations: {},
       currentGame: null,
       threadStates: {},
@@ -78,7 +78,7 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
       // Late stream chunk with matching invocationId → must drop
       dispatchBg({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'late stream chunk that should be dropped',
         invocationId: 'inv-1',
@@ -94,7 +94,7 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
 
   describe('Invariant 2: per-invocation suppression (cloud P2 PR#1352 — multi-value)', () => {
     it('marker for invocation X stays — chunk with different invocation Y is independently un-suppressed', () => {
-      // Cloud P2 update: storage is now Set<invocationId> per (thread, cat). Different
+      // Cloud P2 update: storage is now Set<invocationId> per (thread, agent). Different
       // invocations are independent entries. Marker for inv-1 is NOT auto-cleared just
       // because inv-2 arrived; inv-2 simply isn't in the set so it passes through.
       // This preserves suppression for any other late inv-1 chunks that may follow.
@@ -102,7 +102,7 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
 
       dispatchBg({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'new invocation legitimate output',
         invocationId: 'inv-2',
@@ -123,7 +123,7 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
 
       dispatchBg({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'legacy invocationless message — must pass',
         // no invocationId
@@ -144,7 +144,7 @@ describe('F173 A.12 — invocation-driven suppression cleanup', () => {
 
       dispatchBg({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-b',
         content: 'thread-b independent stream',
         invocationId: 'inv-1', // same invocationId but different thread

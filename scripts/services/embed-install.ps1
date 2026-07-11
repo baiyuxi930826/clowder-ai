@@ -3,7 +3,7 @@
   Install dependencies for Embedding service on Windows.
 
 .DESCRIPTION
-  Creates ~/.cat-cafe/embed-venv and installs embedding dependencies.
+  Creates ~/.agent-studio/embed-venv and installs embedding dependencies.
   ARM64: fastembed + ONNX Runtime (no Rust compilation needed).
   x86/x64: sentence-transformers + torch (full pipeline).
 
@@ -24,7 +24,7 @@ Assert-Python310 -Bootstrap $BootstrapPython
 Assert-DiskSpace -RequiredGB 2
 Assert-Network
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "embed-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "embed-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 if (-not (Test-Path $VenvPython)) {

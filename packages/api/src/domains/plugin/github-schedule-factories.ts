@@ -11,7 +11,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { CapabilitiesConfig } from '@cat-cafe/shared';
+import type { CapabilitiesConfig } from '@agent-studio/shared';
 import type { IConnectorThreadBindingStore } from '../../infrastructure/connectors/ConnectorThreadBindingStore.js';
 import type { ReconciliationDedup } from '../../infrastructure/connectors/github-repo-event/ReconciliationDedup.js';
 import type { RepoIssueComment } from '../../infrastructure/connectors/github-repo-event/RepoCommentPollTaskSpec.js';
@@ -39,8 +39,8 @@ import type {
 import type { ReviewFeedbackPrMetadata } from '../../infrastructure/email/ReviewFeedbackTaskSpec.js';
 import { createReviewFeedbackTaskSpec } from '../../infrastructure/email/ReviewFeedbackTaskSpec.js';
 import type { TaskSpec_P1 } from '../../infrastructure/scheduler/types.js';
-import type { ITaskStore } from '../cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore } from '../cats/services/stores/ports/ThreadStore.js';
+import type { ITaskStore } from '../agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore } from '../agents/services/stores/ports/ThreadStore.js';
 import type { ICommunityEventLog } from '../community/CommunityEventLog.js';
 import type { ScheduleFactory, ScheduleFactoryDeps, ScheduleFactoryRegistry } from './ScheduleFactoryRegistry.js';
 
@@ -74,7 +74,7 @@ export interface GitHubScheduleDeps extends ScheduleFactoryDeps {
   isNoiseComment: (c: PrFeedbackComment) => boolean;
   // repo-scan deps — optional, not available when redis is not configured
   repoAllowlist?: string[];
-  inboxCatId?: string;
+  inboxAgentId?: string;
   defaultUserId?: string;
   reconciliationDedup?: Pick<
     ReconciliationDedup,
@@ -180,10 +180,10 @@ const repoScanFactory: ScheduleFactory = {
   createTaskSpec(instanceId, deps) {
     const d = deps as GitHubScheduleDeps;
     // repo-scan needs redis-dependent deps — validate before construction
-    if (!d.repoAllowlist || !d.inboxCatId || !d.defaultUserId) {
+    if (!d.repoAllowlist || !d.inboxAgentId || !d.defaultUserId) {
       throw new Error(
-        '[F202-2] github.repo-scan requires repoAllowlist, inboxCatId, defaultUserId in deps. ' +
-          'Set GITHUB_REPO_ALLOWLIST and GITHUB_REPO_INBOX_CAT_ID environment variables.',
+        '[F202-2] github.repo-scan requires repoAllowlist, inboxAgentId, defaultUserId in deps. ' +
+          'Set GITHUB_REPO_ALLOWLIST and GITHUB_REPO_INBOX_AGENT_ID environment variables.',
       );
     }
     if (!d.reconciliationDedup || !d.bindingStore || !d.deliverFn || !d.deliveryDeps) {
@@ -197,7 +197,7 @@ const repoScanFactory: ScheduleFactory = {
     return createRepoScanTaskSpec({
       id: instanceId,
       repoAllowlist: d.repoAllowlist,
-      inboxCatId: d.inboxCatId,
+      inboxAgentId: d.inboxAgentId,
       defaultUserId: d.defaultUserId,
       reconciliationDedup: d.reconciliationDedup,
       bindingStore: d.bindingStore,
@@ -306,7 +306,7 @@ export const githubScheduleFactories = [
 
 // --- F202-2B Migration helpers (P2-1 fix) ---
 
-const MIGRATION_MARKER_PATH = '.cat-cafe/f202-phase2-github-schedule-migrated';
+const MIGRATION_MARKER_PATH = '.agent-studio/f202-phase2-github-schedule-migrated';
 
 /**
  * Determine if the one-time GitHub schedule migration should run.
@@ -341,7 +341,7 @@ export function markGitHubScheduleMigrationDone(projectRoot: string): void {
  * runs exactly once per install. After it has run, a TARGET resource the operator later
  * disables is not resurrected on the next startup.
  */
-const GITHUB_SCHEDULE_BACKFILL_MARKER_PATH = '.cat-cafe/f168-github-schedule-backfilled';
+const GITHUB_SCHEDULE_BACKFILL_MARKER_PATH = '.agent-studio/f168-github-schedule-backfilled';
 
 export function hasGitHubScheduleBackfillRun(projectRoot: string): boolean {
   return existsSync(join(projectRoot, GITHUB_SCHEDULE_BACKFILL_MARKER_PATH));
@@ -354,12 +354,12 @@ export function markGitHubScheduleBackfillDone(projectRoot: string): void {
 }
 
 /** Repo-scan env deps that must be present for the schedule to actually run. */
-const REPO_SCAN_REQUIRED_ENV = ['GITHUB_REPO_ALLOWLIST', 'GITHUB_REPO_INBOX_CAT_ID'] as const;
+const REPO_SCAN_REQUIRED_ENV = ['GITHUB_REPO_ALLOWLIST', 'GITHUB_REPO_INBOX_AGENT_ID'] as const;
 const REPO_SCAN_PENDING_REASON = 'deps-unavailable' as const;
 /**
  * F168 C0.3: schedule resources whose factory construction needs Redis (+ repo env).
  * repo-scan and repo-comment-poll are assembled together in index.ts behind the same
- * `ghRepoAllowlist && ghInboxCatId && redisClient` guard, so their migration-time
+ * `ghRepoAllowlist && ghInboxAgentId && redisClient` guard, so their migration-time
  * availability is identical. Gated as pending until deps exist to avoid a ghost
  * "enabled" capability with no running task (P2-1).
  */
@@ -384,7 +384,7 @@ export interface GitHubMigrationScheduleEntry {
   id: string;
   type: 'schedule';
   enabled: boolean;
-  source: 'cat-cafe';
+  source: 'agent-studio';
   pluginId: 'github';
   scheduleTaskId: string;
   migrationPendingReason?: typeof REPO_SCAN_PENDING_REASON;
@@ -410,7 +410,7 @@ export function buildGitHubMigrationEnv(
   return {
     ...pluginEnv,
     GITHUB_REPO_ALLOWLIST: pluginEnv.GITHUB_REPO_ALLOWLIST ?? env.GITHUB_REPO_ALLOWLIST,
-    GITHUB_REPO_INBOX_CAT_ID: pluginEnv.GITHUB_REPO_INBOX_CAT_ID ?? env.GITHUB_REPO_INBOX_CAT_ID,
+    GITHUB_REPO_INBOX_AGENT_ID: pluginEnv.GITHUB_REPO_INBOX_AGENT_ID ?? env.GITHUB_REPO_INBOX_AGENT_ID,
   };
 }
 
@@ -426,7 +426,7 @@ function buildGitHubMigrationEntry(
     id: `plugin:github:${resourceName}`,
     type: 'schedule',
     enabled: opts.enabled,
-    source: 'cat-cafe',
+    source: 'agent-studio',
     pluginId: 'github',
     scheduleTaskId: `schedule:github:${resourceName}`,
     ...(opts.migrationPendingReason ? { migrationPendingReason: opts.migrationPendingReason } : {}),
