@@ -11,6 +11,8 @@ const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetThreadLoading = vi.fn();
 const mockSetThreadHasActiveInvocation = vi.fn();
+const mockSetQueue = vi.fn();
+const mockSetQueuePaused = vi.fn();
 const mockReplaceMessageId = vi.fn();
 const mockReplaceThreadMessageId = vi.fn();
 const mockResetRefs = vi.fn();
@@ -40,12 +42,18 @@ vi.mock('@/stores/chatStore', () => ({
       setHasActiveInvocation: mockSetHasActiveInvocation,
       setThreadLoading: mockSetThreadLoading,
       setThreadHasActiveInvocation: mockSetThreadHasActiveInvocation,
+      setQueue: mockSetQueue,
+      setQueuePaused: mockSetQueuePaused,
       replaceMessageId: mockReplaceMessageId,
       replaceThreadMessageId: mockReplaceThreadMessageId,
       currentThreadId: storeCurrentThreadId,
     }),
     {
-      getState: () => ({ currentThreadId: storeCurrentThreadId }),
+      getState: () => ({
+        currentThreadId: storeCurrentThreadId,
+        setQueue: mockSetQueue,
+        setQueuePaused: mockSetQueuePaused,
+      }),
     },
   ),
 }));
@@ -55,10 +63,12 @@ import { useSendMessage } from '@/hooks/useSendMessage';
 function SendRunner({
   activeThreadId,
   overrideThreadId,
+  deliveryMode,
   onDone,
 }: {
   activeThreadId?: string;
   overrideThreadId?: string;
+  deliveryMode?: 'queue';
   onDone: () => void;
 }) {
   const { handleSend } = useSendMessage(activeThreadId);
@@ -67,8 +77,8 @@ function SendRunner({
   useEffect(() => {
     if (called.current) return;
     called.current = true;
-    handleSend('@Ethan @Owen 看图', undefined, overrideThreadId).then(onDone);
-  }, [handleSend, onDone, overrideThreadId]);
+    handleSend('@Ethan @Owen 看图', undefined, overrideThreadId, undefined, deliveryMode).then(onDone);
+  }, [deliveryMode, handleSend, onDone, overrideThreadId]);
 
   return null;
 }
@@ -97,6 +107,8 @@ describe('useSendMessage thread source', () => {
     mockSetHasActiveInvocation.mockReset();
     mockSetThreadLoading.mockReset();
     mockSetThreadHasActiveInvocation.mockReset();
+    mockSetQueue.mockReset();
+    mockSetQueuePaused.mockReset();
     mockReplaceMessageId.mockReset();
     mockReplaceThreadMessageId.mockReset();
     mockResetRefs.mockReset();
@@ -272,6 +284,43 @@ describe('useSendMessage thread source', () => {
     expect(optimisticMessage).toMatchObject({ type: 'user' });
     expect(mockRemoveMessage).toHaveBeenCalledWith(optimisticMessage.id);
     expect(mockReplaceThreadMessageId).not.toHaveBeenCalled();
+  });
+
+  it('hydrates queue state from server after an explicit queue send when the socket event is missed', async () => {
+    const queuedEntry = {
+      id: 'queue-entry-1',
+      threadId: 'thread-route',
+      content: 'queued follow-up',
+      targetAgents: ['opus'],
+      source: 'user',
+      createdAt: 1,
+      status: 'queued',
+    };
+    mockApiFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: 'queued', userMessageId: 'msg-server-queued', entryId: queuedEntry.id }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ queue: [queuedEntry], paused: false }),
+      });
+
+    await act(async () => {
+      root.render(
+        React.createElement(SendRunner, {
+          activeThreadId: 'thread-route',
+          overrideThreadId: undefined,
+          deliveryMode: 'queue',
+          onDone: () => {},
+        }),
+      );
+    });
+
+    expect(mockApiFetch).toHaveBeenNthCalledWith(2, '/api/threads/thread-route/queue');
+    expect(mockSetQueue).toHaveBeenCalledWith('thread-route', [queuedEntry]);
+    expect(mockSetQueuePaused).toHaveBeenCalledWith('thread-route', false, undefined);
+    expect(mockAddMessage).not.toHaveBeenCalled();
   });
 
   it('uses a valid UUIDv4-shaped idempotencyKey when crypto.randomUUID is unavailable', async () => {

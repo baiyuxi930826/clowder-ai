@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Baiyuxi Agent Studio - 记忆中心</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface": "#faf9fa",
+                        "secondary-fixed": "#cfe7eb",
+                        "secondary-fixed-dim": "#b3cbcf",
+                        "brand-emphasis": "#060708",
+                        "tertiary": "#686000",
+                        "on-surface-variant": "#3f484d",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#464100",
+                        "error": "#ba1a1a",
+                        "on-secondary-container": "#50666a",
+                        "canvas": "#B3CBCF",
+                        "status-success": "#A5BDB0",
+                        "tertiary-container": "#bbae24",
+                        "surface-container": "#efedef",
+                        "on-secondary-fixed-variant": "#344a4e",
+                        "on-secondary-fixed": "#071f22",
+                        "on-surface": "#1b1c1d",
+                        "on-tertiary": "#ffffff",
+                        "outline": "#6f787d",
+                        "background": "#faf9fa",
+                        "outline-variant": "#bfc8cd",
+                        "on-primary-fixed": "#001f29",
+                        "inverse-primary": "#84d1f1",
+                        "secondary-container": "#cce4e8",
+                        "on-primary-fixed-variant": "#004d63",
+                        "surface-bright": "#faf9fa",
+                        "inverse-on-surface": "#f2f0f2",
+                        "content-surface": "#FFFFFF",
+                        "primary-fixed": "#bbe9ff",
+                        "surface-container-highest": "#e3e2e3",
+                        "on-tertiary-fixed": "#1f1c00",
+                        "surface-container-lowest": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#f4f3f4",
+                        "secondary": "#4c6266",
+                        "surface-variant": "#e3e2e3",
+                        "surface-container-high": "#e9e8e9",
+                        "surface-tint": "#006782",
+                        "app-surface": "#EAF2ED",
+                        "surface-dim": "#dbdadb",
+                        "tertiary-fixed": "#f4e559",
+                        "primary-fixed-dim": "#84d1f1",
+                        "on-primary-container": "#fbfdff",
+                        "on-background": "#1b1c1d",
+                        "primary-container": "#287d9b",
+                        "primary": "#00647f",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#2f3032",
+                        "on-tertiary-fixed-variant": "#4e4800",
+                        "tertiary-fixed-dim": "#d7c93f",
+                        "muted-text": "#568C94"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sidebar-width": "280px",
+                        "margin-page": "32px",
+                        "detail-rail-width": "340px",
+                        "gutter": "24px",
+                        "activity-bar-width": "60px"
+                    },
+                    "fontFamily": {
+                        "body-default": ["Noto Sans"],
+                        "headline-lg": ["Noto Sans"],
+                        "section-title": ["Noto Sans"],
+                        "operational-mono": ["Noto Sans"],
+                        "card-title": ["Noto Sans"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #B3CBCF; /* Canvas color from guide */
+            font-family: 'Noto Sans', sans-serif;
+            overflow: hidden;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #bfc8cd;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="flex h-screen w-screen text-on-surface">
+<!-- Activity Bar (SideNavBar logic) -->
+<aside class="fixed left-0 top-0 h-full w-[60px] z-50 flex flex-col items-center py-4 bg-surface-container-low shadow-sm">
+<div class="mb-8">
+<span class="material-symbols-outlined text-primary text-3xl">token</span>
+</div>
+<nav class="flex flex-col gap-4 flex-1">
+<!-- Resources / Memory Hub is active here -->
+<button class="w-10 h-10 flex items-center justify-center transition-colors hover:bg-secondary-fixed-dim/50 rounded-xl text-secondary">
+<span class="material-symbols-outlined">assignment</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center transition-colors hover:bg-secondary-fixed-dim/50 rounded-xl text-secondary">
+<span class="material-symbols-outlined">smart_toy</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center transition-colors bg-secondary-fixed text-on-secondary-fixed rounded-xl">
+<span class="material-symbols-outlined">inventory_2</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center transition-colors hover:bg-secondary-fixed-dim/50 rounded-xl text-secondary">
+<span class="material-symbols-outlined">monitoring</span>
+</button>
+</nav>
+<div class="flex flex-col gap-4">
+<button class="w-10 h-10 flex items-center justify-center transition-colors hover:bg-secondary-fixed-dim/50 rounded-xl text-secondary">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center transition-colors hover:bg-secondary-fixed-dim/50 rounded-xl text-secondary">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant mt-2">
+<img class="w-full h-full object-cover" data-alt="A professional close-up studio portrait of a young tech professional with short dark hair, wearing a charcoal grey modern blazer. The background is a clean, neutral misty aqua tone consistent with a high-end corporate AI dashboard environment. Soft, even lighting highlights the composed and intelligent expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsEbTgWEXFuvw6_9qnWiNoHwtrqEYhvM_v9ZqHmaC27y2ReikeY6p1oZehYYyAY8g7ur4yW1pwfzeG_R3ZdEcaXbhmXZFfO2WKt9ZuqdhZ9aOk5w5IkQ0ZGaJwhXnC_7zGfYG71fnbVl2YIxKqwK2hWC5SDjoFnBoJfDCQMgT6DdNPmTqcMObi-897wZquXEtUzmtS8ex3b3P1IJld6sN227Ua8HOja4FHG9gZVcYeE-H05CM692jgLyrPhkVhUSZA3UNbx1RZ"/>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="ml-[60px] flex flex-col flex-1 relative h-full">
+<!-- TopAppBar -->
+<header class="flex items-center justify-between px-8 h-16 bg-surface/80 backdrop-blur-md border-b border-outline-variant z-40">
+<div class="flex items-center gap-6">
+<h1 class="font-section-title text-section-title font-bold text-on-surface">记忆中心</h1>
+<nav class="flex gap-4">
+<a class="text-on-surface-variant hover:text-primary transition-colors font-body-default text-body-default" href="#">知识库</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1 font-body-default text-body-default" href="#">证据</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-body-default text-body-default" href="#">会话记忆</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-body-default text-body-default" href="#">技能集</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-body-default text-body-default" href="#">存档</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">search</span>
+<input class="w-full bg-surface-container-low border-none rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-1 focus:ring-primary" placeholder="搜索证据..." type="text"/>
+</div>
+<button class="flex items-center gap-2 px-4 py-2 bg-brand-emphasis text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">rocket_launch</span>
+<span>部署</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined">notifications</span></button>
+</div>
+</header>
+<!-- Content Area -->
+<main class="flex flex-1 overflow-hidden p-6 gap-6 bg-app-surface">
+<!-- Left: Evidence Search Results -->
+<div class="flex-1 flex flex-col gap-6 min-w-0">
+<!-- Filters Bar -->
+<section class="bg-content-surface p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-4 items-center">
+<div class="flex flex-col">
+<label class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-1">来源类型</label>
+<select class="bg-surface-container-low border-none rounded-lg text-sm py-1.5 px-3 pr-8 focus:ring-1 focus:ring-primary">
+<option>全部来源</option>
+<option>文档文件</option>
+<option>网页链接</option>
+<option>对话记录</option>
+</select>
+</div>
+<div class="flex flex-col">
+<label class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-1">时间范围</label>
+<select class="bg-surface-container-low border-none rounded-lg text-sm py-1.5 px-3 pr-8 focus:ring-1 focus:ring-primary">
+<option>过去 24 小时</option>
+<option>过去 7 天</option>
+<option>过去 30 天</option>
+<option>自定义...</option>
+</select>
+</div>
+<div class="flex flex-col">
+<label class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-1">智能体</label>
+<select class="bg-surface-container-low border-none rounded-lg text-sm py-1.5 px-3 pr-8 focus:ring-1 focus:ring-primary">
+<option>所有智能体</option>
+<option>分析师-A1</option>
+<option>执行员-V2</option>
+</select>
+</div>
+<div class="flex flex-col">
+<label class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-1">排序依据</label>
+<select class="bg-surface-container-low border-none rounded-lg text-sm py-1.5 px-3 pr-8 focus:ring-1 focus:ring-primary">
+<option>相关性最高</option>
+<option>时间最新</option>
+<option>置信度</option>
+</select>
+</div>
+<div class="ml-auto flex items-center gap-2 self-end">
+<span class="text-xs text-on-surface-variant">找到 128 条记录</span>
+</div>
+</section>
+<!-- Evidence List -->
+<section class="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3">
+<!-- Evidence Card 1 (Selected) -->
+<div class="bg-content-surface p-4 rounded-xl shadow-sm border-2 border-primary cursor-pointer transition-all hover:shadow-md">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 text-primary">
+<span class="material-symbols-outlined">description</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-center mb-1">
+<h3 class="font-card-title text-card-title truncate">2023年度市场准入政策分析报告.pdf</h3>
+<span class="px-2 py-0.5 bg-status-success/20 text-on-secondary-fixed-variant text-[10px] font-bold rounded-full border border-status-success/40">98% 相关</span>
+</div>
+<p class="text-sm text-on-surface-variant line-clamp-2 mb-3">根据最新的行业准入规定，海外实体在能源领域的投资需经过三轮环境评估，本文件详细记录了针对亚太地区特定国家的免责条款...</p>
+<div class="flex items-center gap-4 text-xs text-muted-text">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>分析师-A1</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>2小时前</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Evidence Card 2 -->
+<div class="bg-content-surface p-4 rounded-xl shadow-sm border border-outline-variant/30 cursor-pointer transition-all hover:border-primary/50 hover:shadow-md">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined">link</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-center mb-1">
+<h3 class="font-card-title text-card-title truncate">Reuters: 全球供应链韧性评估报告 (Q3)</h3>
+<span class="px-2 py-0.5 bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold rounded-full">85% 相关</span>
+</div>
+<p class="text-sm text-on-surface-variant line-clamp-2 mb-3">报道指出，尽管地缘冲突频发，但数字化物流节点的普及使得跨国运输效率提升了12%。该链接包含了详细的图表数据...</p>
+<div class="flex items-center gap-4 text-xs text-muted-text">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>信息流监控</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>昨天 14:20</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Evidence Card 3 -->
+<div class="bg-content-surface p-4 rounded-xl shadow-sm border border-outline-variant/30 cursor-pointer transition-all hover:border-primary/50 hover:shadow-md">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center flex-shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined">image</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-center mb-1">
+<h3 class="font-card-title text-card-title truncate">上海港口自动化码头实地作业图.jpg</h3>
+<span class="px-2 py-0.5 bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold rounded-full">72% 相关</span>
+</div>
+<p class="text-sm text-on-surface-variant line-clamp-2 mb-3">图像展示了由华为技术支持的自动导引车 (AGV) 在夜间作业的情景。视觉分析显示集装箱处理效率处于峰值状态...</p>
+<div class="flex items-center gap-4 text-xs text-muted-text">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>视觉识别引擎</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>2023-10-24</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- More cards can be listed here -->
+<div class="bg-content-surface p-4 rounded-xl shadow-sm border border-outline-variant/30 cursor-pointer transition-all hover:border-primary/50 hover:shadow-md opacity-70">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center flex-shrink-0 text-primary/60">
+<span class="material-symbols-outlined">chat_bubble</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-center mb-1">
+<h3 class="font-card-title text-card-title truncate">关于“碳达峰”目标的内部分析谈话记录</h3>
+<span class="px-2 py-0.5 bg-surface-container text-on-surface-variant text-[10px] font-bold rounded-full">65% 相关</span>
+</div>
+<p class="text-sm text-on-surface-variant line-clamp-2 mb-3">会话 T-8942 中提到，客户对于 2030 年前实现净零排放的路线图表示高度关注，特别是在化工原材料采购环节的碳足迹追溯...</p>
+<div class="flex items-center gap-4 text-xs text-muted-text">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>分析师-A1</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>2023-10-22</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right: Detail Rail -->
+<aside class="w-[340px] bg-content-surface rounded-xl shadow-lg border border-outline-variant/20 flex flex-col h-full overflow-hidden">
+<div class="p-6 border-b border-outline-variant/30">
+<div class="flex items-center justify-between mb-4">
+<span class="text-[10px] font-bold text-primary uppercase tracking-tighter bg-primary/10 px-2 py-1 rounded">详情视图</span>
+<div class="flex gap-2">
+<button class="p-1 hover:bg-surface-container rounded transition-colors"><span class="material-symbols-outlined text-sm">ios_share</span></button>
+<button class="p-1 hover:bg-surface-container rounded transition-colors text-error"><span class="material-symbols-outlined text-sm">delete</span></button>
+</div>
+</div>
+<h2 class="font-section-title text-section-title font-bold leading-tight mb-2">2023年度市场准入政策分析报告.pdf</h2>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 bg-status-success/20 text-on-secondary-fixed-variant text-xs font-bold rounded-full border border-status-success/40">相关性 98%</span>
+<span class="text-xs text-muted-text">· 会话 T-8291 链接</span>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
+<div>
+<h4 class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-3">证据片段</h4>
+<div class="p-4 bg-surface-container-low rounded-xl border-l-4 border-primary italic text-sm text-on-surface leading-relaxed">
+                            “...在当前地缘经济框架下，亚太地区的能源合作协议（Energy Cooperation Framework）第 14 条明确指出，任何在 2022 年之前成立的联合实验室，在符合当地碳中和基准的前提下，可享有为期 5 年的跨境技术转让审批绿色通道。这一政策变动将直接影响我们与合作方在氢能技术上的知识产权交付计划...”
+                        </div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="p-3 bg-surface-container rounded-lg">
+<label class="text-[10px] font-bold text-muted-text uppercase mb-1 block">来源锚点</label>
+<a class="text-xs text-primary font-medium flex items-center gap-1 hover:underline" href="#">
+<span class="material-symbols-outlined text-xs">open_in_new</span>
+                                查看原始文件
+                            </a>
+</div>
+<div class="p-3 bg-surface-container rounded-lg">
+<label class="text-[10px] font-bold text-muted-text uppercase mb-1 block">存储日期</label>
+<span class="text-xs font-medium">2023-10-25 10:45</span>
+</div>
+</div>
+<div>
+<h4 class="text-[11px] font-bold text-muted-text uppercase tracking-wider mb-3">引用的智能体</h4>
+<div class="flex gap-2 flex-wrap">
+<span class="px-2 py-1 bg-white border border-outline-variant/40 rounded-full text-xs flex items-center gap-1.5">
+<div class="w-4 h-4 bg-primary rounded-full"></div>
+                                分析师-A1
+                            </span>
+<span class="px-2 py-1 bg-white border border-outline-variant/40 rounded-full text-xs flex items-center gap-1.5">
+<div class="w-4 h-4 bg-secondary rounded-full"></div>
+                                审核官-Q4
+                            </span>
+</div>
+</div>
+<div class="pt-4">
+<div class="bg-surface-variant/30 p-4 rounded-xl border border-dashed border-outline-variant">
+<p class="text-xs text-on-surface-variant leading-relaxed">
+<span class="font-bold text-primary">AI 见解:</span> 该文档中提到的“绿色通道”规则是近期客户咨询频率最高的技术点，建议将其作为“能源转型任务”的核心参考资料。
+                            </p>
+</div>
+</div>
+</div>
+<div class="p-6 bg-surface-container-low border-t border-outline-variant/30 flex flex-col gap-3">
+<button class="w-full py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-container transition-all flex items-center justify-center gap-2 active:scale-95">
+<span class="material-symbols-outlined text-sm">chat_bubble</span>
+                        在对话中引用
+                    </button>
+<button class="w-full py-2.5 bg-surface border border-outline text-on-surface rounded-xl text-sm font-semibold hover:bg-surface-container-highest transition-all flex items-center justify-center gap-2 active:scale-95">
+<span class="material-symbols-outlined text-sm">add_box</span>
+                        添加到任务知识库
+                    </button>
+<div class="flex gap-2">
+<button class="flex-1 py-2 bg-transparent text-on-surface-variant hover:text-primary transition-colors text-xs font-medium flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-sm">download</span>
+                            导出记录
+                        </button>
+</div>
+</div>
+</aside>
+</main>
+</div>
+<!-- Micro-interactions Script -->
+<script>
+        document.querySelectorAll('section button, aside button').forEach(button => {
+            button.addEventListener('click', function() {
+                // Subtle feedback placeholder
+                console.log('Action triggered:', this.innerText || 'Icon Button');
+            });
+        });
+    </script>
+</body></html>

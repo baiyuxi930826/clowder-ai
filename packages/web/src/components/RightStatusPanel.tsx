@@ -393,6 +393,7 @@ export function RightStatusPanel({
     <aside
       className="hidden lg:flex flex-col gap-3 overflow-y-auto px-4 py-[18px]"
       data-console-panel="status"
+      data-studio-inspector="stitch"
       style={{
         width: width ?? 304,
         flexShrink: 0,

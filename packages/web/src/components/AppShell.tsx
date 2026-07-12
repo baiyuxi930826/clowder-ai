@@ -44,15 +44,21 @@ function AppShellContent({ children }: AppShellProps) {
   const showSidebar = isOpen && isDesktop && !SIDEBAR_HIDDEN_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
-    <div className="console-shell flex h-screen h-dvh overflow-hidden">
-      <Suspense fallback={<div className="w-12 flex-shrink-0" aria-hidden="true" />}>
-        <ActivityBar />
-      </Suspense>
+    <div
+      className="console-shell studio-app-frame stitch-console-shell"
+      data-studio-layout="stitch"
+      data-design-generation="workbench-2026"
+      data-studio-sidebar-width="compact"
+      data-sidebar-visible={showSidebar ? 'true' : 'false'}
+    >
+      <div className="stitch-activity-rail" data-studio-region="activity-rail">
+        <Suspense fallback={<div className="h-full w-12" aria-hidden="true" />}>
+          <ActivityBar />
+        </Suspense>
+      </div>
       {showSidebar && (
-        <div className="flex items-stretch flex-shrink-0">
-          <div style={{ width }} className="flex-shrink-0">
-            <ThreadSidebar onClose={close} className="w-full" />
-          </div>
+        <section className="stitch-mission-sidebar" data-studio-region="mission-sidebar" style={{ width }}>
+            <ThreadSidebar onClose={close} className="h-full w-full" />
           <ResizeHandle
             direction="horizontal"
             label="左侧对话栏"
@@ -61,16 +67,16 @@ function AppShellContent({ children }: AppShellProps) {
             onDoubleClick={resetWidth}
             showLine={false}
           />
-        </div>
+        </section>
       )}
-      <div className="flex-1 min-w-0 overflow-y-auto">{children}</div>
+      <main className="studio-main-canvas stitch-workspace" data-studio-region="workspace">{children}</main>
       {/* F226: presentation surface floating window — mounted at AppShell root (outside route
           children) so the float survives both workspace mode-tab switches AND full-page route
           changes (/memory, /settings, /mission-hub). KD-1. */}
       <FloatingPresentationSurfaceHost />
       {/* F229: concierge ball + panel — root-level mount for INV-6 route survival.
           z-30 (ball) < z-[35] (presentation surface). */}
-      <ConciergeHost />
+      {!pathname.startsWith('/settings') && <ConciergeHost />}
     </div>
   );
 }

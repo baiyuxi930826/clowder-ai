@@ -264,3 +264,28 @@
   --text-primary: var(--studio-text);
   --text-secondary: var(--studio-text-secondary);
 }
+
+/* Workbench 2026 palette: cold GitHub-like neutrals and one blue action color. */
+:root {
+  --accent-hue: 255;
+  --accent-chroma: 0.18;
+  --surface-hue: 255;
+  --neutral-50: #f6f8fa;
+  --neutral-100: #f3f4f6;
+  --neutral-200: #eaeef2;
+  --neutral-300: #d0d7de;
+  --neutral-400: #8c959f;
+  --neutral-500: #636c76;
+  --neutral-600: #57606a;
+  --neutral-700: #424a53;
+  --neutral-800: #32383f;
+  --neutral-900: #1f2328;
+  --neutral-950: #161b22;
+  --studio-surface-sunken: #f3f4f6;
+  --studio-surface: #f6f8fa;
+  --studio-surface-elevated: #ffffff;
+  --studio-surface-canvas: #ffffff;
+  --studio-accent: #1f6feb;
+  --studio-accent-hover: #0969da;
+  --studio-crosspost: #1f6feb;
+}

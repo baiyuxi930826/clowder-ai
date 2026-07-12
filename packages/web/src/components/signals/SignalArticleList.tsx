@@ -1,4 +1,6 @@
 import type { SignalArticle, SignalArticleStatus } from '@agent-studio/shared';
+import { StudioEmptyState } from '../StudioEmptyState';
+import { StudioStateSurface } from '../StudioStateSurface';
 import { SignalTierBadge } from './SignalTierBadge';
 
 const statusLabelMap: Record<SignalArticleStatus, string> = {
@@ -22,6 +24,7 @@ interface SignalArticleListProps {
   readonly onStatusChange: (articleId: string, status: SignalArticleStatus) => Promise<void>;
   readonly selectedIds?: ReadonlySet<string>;
   readonly onToggleSelect?: (articleId: string) => void;
+  readonly loading?: boolean;
 }
 
 function formatDate(input: string): string {
@@ -44,28 +47,18 @@ export function SignalArticleList({
   onStatusChange,
   selectedIds,
   onToggleSelect,
+  loading = false,
 }: SignalArticleListProps) {
+  if (loading) {
+    return <StudioStateSurface state="loading" title="正在加载信号" description="正在同步最新文章与筛选状态。" />;
+  }
+
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl bg-[var(--console-card-bg)] px-8 py-16 text-center">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="mb-3 h-10 w-10 text-studio-muted opacity-40"
-        >
-          <path
-            d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <line x1="4" y1="22" x2="4" y2="15" strokeLinecap="round" />
-        </svg>
-        <p className="text-sm font-semibold text-studio">当前筛选条件下没有文章</p>
-        <p className="mt-1 text-xs text-studio-muted">尝试调整筛选条件或等待新信号</p>
-      </div>
+      <StudioEmptyState
+        title="当前筛选条件下没有文章"
+        description="尝试调整筛选条件，或等待采集器同步新的外部信号。"
+      />
     );
   }
 

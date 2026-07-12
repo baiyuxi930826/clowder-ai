@@ -112,17 +112,18 @@ function loginPage(req) {
   <style>
     :root {
       color-scheme: light;
-      --bg: #eef2f7;
+      --surface-mist: #edf7f5;
+      --bg: var(--surface-mist);
       --ink: #0f172a;
       --muted: #64748b;
       --line: #cbd5e1;
       --panel: #ffffff;
       --panel-2: #f8fafc;
-      --accent: #2563eb;
+      --accent: #256b65;
       --accent-2: #0f766e;
       --accent-3: #7c3aed;
       --danger: #b42318;
-      --shadow: 0 24px 70px rgba(15, 23, 42, 0.14);
+      --shadow: 0 28px 80px rgba(38, 82, 78, 0.14);
     }
 
     * { box-sizing: border-box; }
@@ -133,11 +134,9 @@ function loginPage(req) {
       display: grid;
       place-items: stretch;
       background:
-        linear-gradient(rgba(37, 99, 235, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
-        radial-gradient(circle at 20% 18%, rgba(15, 118, 110, 0.14), transparent 34%),
-        linear-gradient(135deg, #f8fafc 0%, #e2e8f0 58%, #dbeafe 100%);
-      background-size: 32px 32px, 32px 32px, auto, auto;
+        radial-gradient(circle at 18% 12%, rgba(89, 166, 156, 0.18), transparent 34%),
+        linear-gradient(135deg, #f8fbfa 0%, var(--surface-mist) 56%, #e6f0f6 100%);
+      background-size: auto, auto;
       color: var(--ink);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -151,6 +150,11 @@ function loginPage(req) {
       align-items: center;
       gap: 34px;
       padding: 36px 0;
+    }
+
+    .mission-gate {
+      position: relative;
+      isolation: isolate;
     }
 
     .studio-copy {
@@ -175,7 +179,7 @@ function loginPage(req) {
       height: 38px;
       display: grid;
       place-items: center;
-      border-radius: 8px;
+      border-radius: 12px;
       background: #0f172a;
       color: #e0f2fe;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
@@ -186,9 +190,9 @@ function loginPage(req) {
     h1 {
       max-width: 760px;
       margin: 0;
-      font-size: clamp(42px, 7vw, 82px);
-      line-height: 0.92;
-      letter-spacing: 0;
+      font-size: clamp(40px, 5.5vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
     }
 
     .lead {
@@ -209,12 +213,11 @@ function loginPage(req) {
 
     .role {
       min-height: 88px;
-      border: 1px solid rgba(148, 163, 184, 0.6);
-      border-left: 4px solid var(--tone);
-      border-radius: 8px;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.62);
-      backdrop-filter: blur(10px);
+      border: 1px solid rgba(91, 130, 126, 0.2);
+      border-top: 3px solid var(--tone);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.72);
     }
 
     .role strong {
@@ -234,10 +237,10 @@ function loginPage(req) {
 
     .panel {
       width: 100%;
-      border: 1px solid rgba(148, 163, 184, 0.7);
-      border-radius: 8px;
+      border: 1px solid rgba(91, 130, 126, 0.24);
+      border-radius: 22px;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.94);
       box-shadow: var(--shadow);
       backdrop-filter: blur(16px);
     }
@@ -248,8 +251,8 @@ function loginPage(req) {
       gap: 16px;
       padding: 18px 20px;
       border-bottom: 1px solid var(--line);
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      color: #e2e8f0;
+      background: #f3f8f7;
+      color: var(--ink);
     }
 
     .panel-head strong {
@@ -261,16 +264,16 @@ function loginPage(req) {
     .panel-head span {
       display: block;
       margin-top: 4px;
-      color: #94a3b8;
+      color: var(--muted);
       font-size: 12px;
     }
 
     .status {
       align-self: start;
-      border: 1px solid rgba(45, 212, 191, 0.42);
+      border: 1px solid rgba(37, 107, 101, 0.24);
       border-radius: 999px;
       padding: 5px 9px;
-      color: #99f6e4;
+      color: var(--accent);
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
@@ -302,7 +305,7 @@ function loginPage(req) {
       margin: 0 0 14px;
       padding: 11px 12px;
       border: 1px solid #bfdbfe;
-      border-radius: 7px;
+      border-radius: 10px;
       background: #eff6ff;
       color: #1e3a8a;
       font-size: 14px;
@@ -327,7 +330,7 @@ function loginPage(req) {
       width: 100%;
       height: 46px;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 10px;
       padding: 0 12px;
       background: var(--panel-2);
       color: var(--ink);
@@ -346,13 +349,13 @@ function loginPage(req) {
       height: 46px;
       margin-top: 22px;
       border: 0;
-      border-radius: 7px;
-      background: linear-gradient(135deg, var(--accent), #1d4ed8);
+      border-radius: 10px;
+      background: #111827;
       color: #ffffff;
       font-size: 15px;
       font-weight: 830;
       cursor: pointer;
-      box-shadow: 0 14px 28px rgba(37, 99, 235, 0.24);
+      box-shadow: 0 14px 28px rgba(17, 24, 39, 0.2);
     }
 
     button:hover { filter: brightness(0.98); }
@@ -386,11 +389,11 @@ function loginPage(req) {
   </style>
 </head>
 <body>
-  <main>
+  <main class="mission-gate">
     <section class="studio-copy" aria-label="Baiyuxi Agent Studio">
       <div class="brand"><span class="mark" aria-hidden="true">BX</span><span>Baiyuxi Agent Studio</span></div>
-      <h1>Agent Capability Console</h1>
-      <p class="lead">个人 Agent 工作台入口，面向任务主控与实现、验证与审查、界面与视觉、研究与上下文四个能力通道协同。</p>
+      <h1>把任务交给你的 Agent 团队</h1>
+      <p class="lead">在一个清晰的任务台中完成分配、执行、验证与知识沉淀，保持每条任务线都可追踪。</p>
       <div class="role-strip" aria-label="Agent 能力通道">
         <div class="role" style="--tone: #2563eb"><strong>Ethan</strong><span>任务主控与实现</span></div>
         <div class="role" style="--tone: #0f766e"><strong>Owen</strong><span>验证与审查</span></div>
