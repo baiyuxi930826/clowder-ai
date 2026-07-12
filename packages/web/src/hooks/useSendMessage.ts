@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 import { useChatCommands } from '@/hooks/useChatCommands';
-import type { DeliveryMode } from '@/stores/chat-types';
+import type { DeliveryMode, QueueEntry } from '@/stores/chat-types';
 import { type ChatMessage as ChatMessageData, useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 
@@ -30,6 +30,8 @@ export function useSendMessage(activeThreadId?: string) {
     setHasActiveInvocation,
     setThreadLoading,
     setThreadHasActiveInvocation,
+    setQueue,
+    setQueuePaused,
   } = useChatStore();
   const { resetRefs } = useAgentMessages();
   const { processCommand } = useChatCommands();
@@ -159,6 +161,25 @@ export function useSendMessage(activeThreadId?: string) {
         return true;
       };
 
+      const syncQueuedState = async (body: { status?: string } | null) => {
+        if (body?.status !== 'queued') return;
+        try {
+          const queueRes = await apiFetch(`/api/threads/${encodeURIComponent(threadId)}/queue`);
+          if (!queueRes.ok) return;
+          const queueBody = (await queueRes.json()) as {
+            queue?: QueueEntry[];
+            paused?: boolean;
+            pauseReason?: 'canceled' | 'failed';
+          };
+          if (!Array.isArray(queueBody.queue)) return;
+          setQueue(threadId, queueBody.queue);
+          setQueuePaused(threadId, queueBody.paused ?? false, queueBody.pauseReason);
+        } catch {
+          // Best-effort fallback for a missed queue_updated event. The send itself succeeded,
+          // so a transient queue refresh failure must not surface as a message-send failure.
+        }
+      };
+
       try {
         const deliveryModePayload = deliveryMode ? { deliveryMode } : {};
 
@@ -187,6 +208,7 @@ export function useSendMessage(activeThreadId?: string) {
             throw new Error(body?.detail ?? `Server error: ${res.status}`);
           }
           const body = await res.json().catch(() => null);
+          await syncQueuedState(body);
           if (!reconcileQueuedResponse(body) && body?.userMessageId) {
             replaceThreadMessageId(threadId, optimisticMessageId, body.userMessageId);
           }
@@ -208,6 +230,7 @@ export function useSendMessage(activeThreadId?: string) {
             throw new Error(body?.detail ?? `Server error: ${res.status}`);
           }
           const body = await res.json().catch(() => null);
+          await syncQueuedState(body);
           if (!reconcileQueuedResponse(body) && body?.userMessageId) {
             replaceThreadMessageId(threadId, optimisticMessageId, body.userMessageId);
           }
@@ -259,6 +282,8 @@ export function useSendMessage(activeThreadId?: string) {
       setHasActiveInvocation,
       setThreadLoading,
       setThreadHasActiveInvocation,
+      setQueue,
+      setQueuePaused,
       activeThreadId,
       createClientId,
     ],
