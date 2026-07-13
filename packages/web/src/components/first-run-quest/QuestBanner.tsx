@@ -23,7 +23,13 @@ interface QuestBannerProps {
   onComplete?: () => void;
 }
 
-export function QuestBanner({ phase, firstAgentName, onAddSecondAgent, onStartBootcamp, onComplete }: QuestBannerProps) {
+export function QuestBanner({
+  phase,
+  firstAgentName,
+  onAddSecondAgent,
+  onStartBootcamp,
+  onComplete,
+}: QuestBannerProps) {
   const stepIndex = parseInt(phase.split('-')[1] ?? '0', 10);
   const progress = Math.min(((stepIndex + 1) / TOTAL_STEPS) * 100, 100);
   const label = QUEST_STEP_LABELS[phase] ?? phase;

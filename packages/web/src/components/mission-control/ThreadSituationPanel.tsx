@@ -1,6 +1,6 @@
 'use client';
 
-import type { BacklogItem, AgentId } from '@agent-studio/shared';
+import type { AgentId, BacklogItem } from '@agent-studio/shared';
 import Link from 'next/link';
 import { extractFeatureId } from './FeatureBirdEyePanel';
 

@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import {
   type AgentConfig,
   type AgentId,
-  CORE_COMMANDS,
   agentRegistry as agentConfigRegistry,
+  CORE_COMMANDS,
   type EventMemoryRecord,
   type ILimbNode,
 } from '@agent-studio/shared';
@@ -19,7 +19,6 @@ import cors from '@fastify/cors';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply } from 'fastify';
 import { resolveAnthropicRuntimeProfile, resolveForClient } from './config/account-resolver.js';
-import { regenerateStartupCliConfigs } from './config/capabilities/startup-cli-config.js';
 import { resolveBoundAccountRefForAgent } from './config/agent-account-binding.js';
 import { getAgentContextBudget } from './config/agent-budgets.js';
 import {
@@ -30,6 +29,7 @@ import {
   isAgentAvailable,
   toAllAgentConfigs,
 } from './config/agent-config-loader.js';
+import { regenerateStartupCliConfigs } from './config/capabilities/startup-cli-config.js';
 import { configEventBus } from './config/config-event-bus.js';
 import { resolveFrontendBaseUrl, resolveFrontendCorsOrigins } from './config/frontend-origin.js';
 import { initRuntimeOverrides } from './config/session-strategy-overrides.js';
@@ -163,6 +163,7 @@ import { gameRoutes } from './routes/games.js';
 import {
   accountsRoutes,
   agentHooksRoutes,
+  agentsRoutes,
   audioProxyRoutes,
   auditRoutes,
   authorizationRoutes,
@@ -172,7 +173,6 @@ import {
   callbackAuthRoutes,
   callbacksRoutes,
   capabilitiesRoutes,
-  agentsRoutes,
   claudeRescueRoutes,
   commandsRoutes,
   communityIssueDraftRoutes,
@@ -237,8 +237,8 @@ import {
   sliceRoutes,
   summariesRoutes,
   tasksRoutes,
-  threadBranchRoutes,
   threadAgentsRoutes,
+  threadBranchRoutes,
   threadsRoutes,
   toolUsageRoutes,
   ttsRoutes,
@@ -2000,9 +2000,7 @@ async function main(): Promise<void> {
       );
       const parsed = JSON.parse(stdout.trim()) as Record<string, unknown>;
       const resolvedRepoFullName =
-        typeof parsed.nameWithOwner === 'string' && parsed.nameWithOwner.trim()
-          ? parsed.nameWithOwner
-          : repoFullName;
+        typeof parsed.nameWithOwner === 'string' && parsed.nameWithOwner.trim() ? parsed.nameWithOwner : repoFullName;
       return {
         repoFullName: resolvedRepoFullName,
         accessible: true,

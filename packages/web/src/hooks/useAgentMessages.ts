@@ -982,7 +982,8 @@ export function consumeBackgroundSystemInfo(
           ? options.store
               .getThreadState(msg.threadId)
               .messages.find(
-                (m) => m.id === finalizedId && m.type === 'assistant' && m.agentId === msg.agentId && m.origin === 'stream',
+                (m) =>
+                  m.id === finalizedId && m.type === 'assistant' && m.agentId === msg.agentId && m.origin === 'stream',
               )
           : undefined;
         if (finalized) targetId = finalized.id;
@@ -1867,7 +1868,11 @@ export function handleBackgroundAgentMessage(
         const cbBubbleSeed = msg.turnInvocationId ?? cbInvocationId;
         const cbId =
           msg.messageId ??
-          deriveBubbleId(cbBubbleSeed, msg.agentId, () => `bg-cb-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`);
+          deriveBubbleId(
+            cbBubbleSeed,
+            msg.agentId,
+            () => `bg-cb-${msg.timestamp}-${msg.agentId}-${options.nextBgSeq()}`,
+          );
 
         // F183 Phase B1.8 — bg callback (no replacementTarget) wire-up via reducer。
         // canonical invocationId 走 reducer 的 reduceCallbackFinal — 没 existing 时
@@ -2296,7 +2301,8 @@ export function handleBackgroundAgentMessage(
     const detail = msg.toolInput ? safeJsonPreview(msg.toolInput, 200) : undefined;
     const messageId = ensureBackgroundAssistantMessage(msg, streamKey, existing, options);
     const bgTurnInvocationId =
-      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
+      msg.turnInvocationId ??
+      options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
     const bgActiveRef = options.bgStreamRefs.get(streamKey);
     const useFreshParentSeedDirectly =
       !bgTurnInvocationId &&
@@ -2352,7 +2358,8 @@ export function handleBackgroundAgentMessage(
     const detail = compactToolResultDetail(msg.content ?? '');
     const messageId = ensureBackgroundAssistantMessage(msg, streamKey, existing, options);
     const bgTurnInvocationId =
-      msg.turnInvocationId ?? options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
+      msg.turnInvocationId ??
+      options.store.getThreadState(msg.threadId).agentInvocations[msg.agentId]?.turnInvocationId;
     const bgActiveRef = options.bgStreamRefs.get(streamKey);
     const useFreshParentSeedDirectly =
       !bgTurnInvocationId &&
@@ -2789,7 +2796,11 @@ export function useAgentMessages() {
   );
 
   const resolveEffectiveTurnInvocationIdForAgent = useCallback(
-    (agentId: string, parentInvocationId: string | undefined, explicitTurnInvocationId?: string): string | undefined => {
+    (
+      agentId: string,
+      parentInvocationId: string | undefined,
+      explicitTurnInvocationId?: string,
+    ): string | undefined => {
       if (explicitTurnInvocationId) return explicitTurnInvocationId;
       return resolveCurrentTurnInvocationIdForAgent(agentId, parentInvocationId);
     },
@@ -3236,7 +3247,8 @@ export function useAgentMessages() {
       // F194 Phase Z3 R3 P1-2: callback bubble id 用 turn-priority (turnInvocationId ?? invocationId)
       const bubbleIdSeed = msg.turnInvocationId ?? invocationId;
       const finalId =
-        msg.messageId ?? deriveBubbleId(bubbleIdSeed, msg.agentId, () => `msg-${Date.now()}-${msg.agentId}-cb-${++cbSeq}`);
+        msg.messageId ??
+        deriveBubbleId(bubbleIdSeed, msg.agentId, () => `msg-${Date.now()}-${msg.agentId}-cb-${++cbSeq}`);
       const threadIdForCallback = msg.threadId ?? useChatStore.getState().currentThreadId;
       const event = adaptIncomingToBubbleEvent({ ...msg, threadId: threadIdForCallback } as BackgroundAgentMessage, {
         sourcePath: 'callback',
@@ -3799,7 +3811,8 @@ export function useAgentMessages() {
       // this agent". Ledger ledger fallback only kicks in when agentInvocations is
       // genuinely empty (cold start / cleared after done).
       const fallbackInv =
-        getCurrentInvocationIdForAgent(agentId) ?? getLastObservedExplicitLedger(getThreadRuntimeLedger(), tid, agentId);
+        getCurrentInvocationIdForAgent(agentId) ??
+        getLastObservedExplicitLedger(getThreadRuntimeLedger(), tid, agentId);
       if (!fallbackInv) return false;
       if (!isInvocationReplaced(tid, agentId, fallbackInv)) return false;
 
@@ -3921,7 +3934,8 @@ export function useAgentMessages() {
           // - Drop the stream.invocationId write-back below and F5 hydration loses
           //   the identity binding, letting the ghost bubble come back after refresh.
           const replacementTarget = invocationId
-            ? (findCallbackReplacementTarget(msg.agentId, invocationId) ?? findInvocationlessRichPlaceholder(msg.agentId))
+            ? (findCallbackReplacementTarget(msg.agentId, invocationId) ??
+              findInvocationlessRichPlaceholder(msg.agentId))
             : findInvocationlessStreamPlaceholder(msg.agentId);
 
           // F183 Phase B1.2.4 — callback path wire-up to reducer (single-writer)。
@@ -4182,7 +4196,10 @@ export function useAgentMessages() {
             // by intent_mode UPSTREAM of invocation_created) when msg.invocationId is missing.
             let invocationId = msg.invocationId;
             if (!invocationId) {
-              const fallback = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
+              const fallback = findLatestActiveInvocationIdForAgent(
+                useChatStore.getState().activeInvocations,
+                msg.agentId,
+              );
               if (fallback) invocationId = fallback;
             }
             const activeTurnInvocationIdForNew = resolveEffectiveTurnInvocationIdForAgent(
@@ -4641,7 +4658,10 @@ export function useAgentMessages() {
             }
           }
         } else {
-          const agentSlot = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
+          const agentSlot = findLatestActiveInvocationIdForAgent(
+            useChatStore.getState().activeInvocations,
+            msg.agentId,
+          );
           if (agentSlot) {
             removeActiveInvocation(agentSlot);
           } else if (Object.keys(useChatStore.getState().activeInvocations ?? {}).length === 0) {
@@ -5433,7 +5453,10 @@ export function useAgentMessages() {
             // Skip under stale guard — without msg.invocationId we can't distinguish
             // stale from current, and this branch is the dangerous one (removes the
             // NEWER invocation's slot if it's the latest for this agent).
-            const agentSlot = findLatestActiveInvocationIdForAgent(useChatStore.getState().activeInvocations, msg.agentId);
+            const agentSlot = findLatestActiveInvocationIdForAgent(
+              useChatStore.getState().activeInvocations,
+              msg.agentId,
+            );
             if (agentSlot) {
               removeActiveInvocation(agentSlot);
             } else {

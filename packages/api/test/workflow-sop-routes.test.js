@@ -79,7 +79,9 @@ function createInMemoryWorkflowSopStore() {
 
       if (existing && input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
         // Import real error class so instanceof works in route handler
-        const { VersionConflictError } = await import('../dist/domains/agents/services/stores/ports/WorkflowSopStore.js');
+        const { VersionConflictError } = await import(
+          '../dist/domains/agents/services/stores/ports/WorkflowSopStore.js'
+        );
         throw new VersionConflictError(existing);
       }
 

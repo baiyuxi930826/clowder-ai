@@ -195,7 +195,9 @@ describe('useAgentMessages bubble merge prevention (Bug B)', () => {
     }
 
     // Find the synthesized system message
-    const sysMsg = storeState.messages.find((m) => m.type === 'system' && m.content === 'Ethan（任务主控与实现） → Owen（验证与审查）');
+    const sysMsg = storeState.messages.find(
+      (m) => m.type === 'system' && m.content === 'Ethan（任务主控与实现） → Owen（验证与审查）',
+    );
     expect(sysMsg, 'a2a_handoff must produce a system message via addMessage').toBeTruthy();
     expect(sysMsg!.timestamp, 'message timestamp must equal SERVER timestamp, not Date.now()').toBe(SERVER_TS);
     expect(sysMsg!.extra?.systemKind, 'systemKind=a2a_routing marker must be present').toBe('a2a_routing');
@@ -1407,13 +1409,19 @@ describe('useAgentMessages bubble merge prevention (Bug B)', () => {
       .map((c) => c[0])
       .find(
         (m) =>
-          m.type === 'assistant' && m.agentId === 'opus' && m.origin === 'callback' && m.content === 'Old inv-1 response',
+          m.type === 'assistant' &&
+          m.agentId === 'opus' &&
+          m.origin === 'callback' &&
+          m.content === 'Old inv-1 response',
       );
     const newReplacedCallback = mockReplaceMessages.mock.calls
       .flatMap((c) => c[0] as Array<{ type?: string; agentId?: string; origin?: string; content?: string }>)
       .find(
         (m) =>
-          m.type === 'assistant' && m.agentId === 'opus' && m.origin === 'callback' && m.content === 'Old inv-1 response',
+          m.type === 'assistant' &&
+          m.agentId === 'opus' &&
+          m.origin === 'callback' &&
+          m.content === 'Old inv-1 response',
       );
     expect(newAddCallback ?? newReplacedCallback, 'callback bubble must be created').toBeDefined();
 

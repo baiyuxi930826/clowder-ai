@@ -197,7 +197,11 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
       if (typeof url === 'string' && url.includes('/queue')) {
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({
+              queue: [],
+              paused: false,
+              activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }],
+            }),
             { status: 200 },
           ),
         );
@@ -236,7 +240,11 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
         // Server says only opus is active — codex should be gone
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({
+              queue: [],
+              paused: false,
+              activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }],
+            }),
             { status: 200 },
           ),
         );

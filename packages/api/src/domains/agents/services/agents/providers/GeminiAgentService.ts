@@ -22,7 +22,7 @@ import { randomUUID } from 'node:crypto';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { type AgyProfileConfig, type AgentId, type CliDiagnostics, createAgentId } from '@agent-studio/shared';
+import { type AgentId, type AgyProfileConfig, type CliDiagnostics, createAgentId } from '@agent-studio/shared';
 import { getAgentModel } from '../../../../../config/agent-models.js';
 import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 import { buildCliDiagnostics, buildSilentCompletionDiagnostic } from '../../../../../utils/cli-diagnostics.js';

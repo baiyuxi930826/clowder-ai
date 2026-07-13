@@ -60,7 +60,9 @@ function SectionHeader({
     >
       <span className={`text-sm ${style.text}`}>{section.icon}</span>
       <span className={`text-xs font-semibold ${style.text}`}>{section.label}</span>
-      <span className="text-micro text-studio-muted bg-studio-surface-elevated rounded-full px-1.5 py-0.5">{count}</span>
+      <span className="text-micro text-studio-muted bg-studio-surface-elevated rounded-full px-1.5 py-0.5">
+        {count}
+      </span>
       {collapsed && count > 0 && <span className="text-micro text-studio-muted">{count} 项已折叠</span>}
       <span className="ml-auto text-micro text-studio-muted">{collapsed ? '▸' : '▾'}</span>
     </button>

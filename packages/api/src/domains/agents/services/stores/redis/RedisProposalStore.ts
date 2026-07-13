@@ -273,7 +273,8 @@ export class RedisProposalStore implements IProposalStore {
     if (!overrides) return fields;
     if (overrides.title !== undefined) fields.push('title', overrides.title);
     if (overrides.parentThreadId !== undefined) fields.push('parentThreadId', overrides.parentThreadId);
-    if (overrides.preferredAgents !== undefined) fields.push('preferredAgents', JSON.stringify(overrides.preferredAgents));
+    if (overrides.preferredAgents !== undefined)
+      fields.push('preferredAgents', JSON.stringify(overrides.preferredAgents));
     if (overrides.projectPath !== undefined) fields.push('projectPath', overrides.projectPath);
     if (overrides.reportingMode !== undefined) fields.push('reportingMode', overrides.reportingMode);
     if (overrides.initialMessage === null) fields.push('initialMessage', '');

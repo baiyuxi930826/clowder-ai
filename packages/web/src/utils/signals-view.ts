@@ -1,4 +1,10 @@
-import type { SignalArticle, SignalArticleStatus, SignalCategory, SignalSource, SignalTier } from '@agent-studio/shared';
+import type {
+  SignalArticle,
+  SignalArticleStatus,
+  SignalCategory,
+  SignalSource,
+  SignalTier,
+} from '@agent-studio/shared';
 
 export type SignalArticleStatusFilter = SignalArticleStatus | 'all';
 export type SignalArticleTierFilter = `${SignalTier}` | 'all';

@@ -15,13 +15,17 @@ import { describe, mock, test } from 'node:test';
 
 describe('P1-1: duplicate request must not abort active invocation', () => {
   test('isDeleting() returns false for normal threads', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
     assert.equal(tracker.isDeleting('thread-1'), false);
   });
 
   test('isDeleting() returns true during delete guard', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
     const guard = tracker.guardDelete('thread-1');
     assert.equal(guard.acquired, true);
@@ -31,7 +35,9 @@ describe('P1-1: duplicate request must not abort active invocation', () => {
   });
 
   test('start() aborts existing invocation but isDeleting() does not', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
 
     // Start an active invocation
@@ -200,7 +206,9 @@ describe('Integration: dedup does not trigger tracker abort', () => {
     const { InvocationRecordStore } = await import(
       '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const store = new InvocationRecordStore();
     const tracker = new InvocationTracker();

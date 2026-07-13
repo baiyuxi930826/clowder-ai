@@ -27,7 +27,9 @@ ensureFakeCliOnPath('opencode');
 ensureFakeCliOnPath('kimi');
 
 const { ClaudeAgentService } = await import('../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
-const { OpenCodeAgentService } = await import('../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js');
+const { OpenCodeAgentService } = await import(
+  '../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js'
+);
 const { KimiAgentService } = await import('../dist/domains/agents/services/agents/providers/KimiAgentService.js');
 
 // ── Claude raw archive tests ──

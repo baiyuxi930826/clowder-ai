@@ -11,7 +11,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-const { AgentRunnerService } = await import('../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js');
+const { AgentRunnerService } = await import(
+  '../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js'
+);
 const { resetMigrationState } = await import('../dist/config/catalog-accounts.js');
 
 // ── Helpers ──
@@ -81,8 +83,14 @@ before(() => {
   mkdirSync(tmpDir, { recursive: true });
   writeFileSync(join(tmpDir, 'hello.txt'), 'line1\nline2\nline3\n');
   mkdirSync(join(tmpDir, '.agent-studio'), { recursive: true });
-  writeFileSync(join(tmpDir, '.agent-studio', 'accounts.json'), JSON.stringify({ 'test-ant': { authType: 'api_key' } }));
-  writeFileSync(join(tmpDir, '.agent-studio', 'credentials.json'), JSON.stringify({ 'test-ant': { apiKey: 'sk-test-e' } }));
+  writeFileSync(
+    join(tmpDir, '.agent-studio', 'accounts.json'),
+    JSON.stringify({ 'test-ant': { authType: 'api_key' } }),
+  );
+  writeFileSync(
+    join(tmpDir, '.agent-studio', 'credentials.json'),
+    JSON.stringify({ 'test-ant': { apiKey: 'sk-test-e' } }),
+  );
 });
 
 after(() => {
@@ -114,7 +122,11 @@ describe('E1: streaming text yield', () => {
 
   test('text deltas are yielded as type:text messages', async () => {
     globalThis.fetch = mockStreamingApi([textTurnEvents('Hello world')]);
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('hi'));
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
@@ -131,7 +143,11 @@ describe('E1: streaming text yield', () => {
 
   test('done event has accumulated usage', async () => {
     globalThis.fetch = mockStreamingApi([textTurnEvents('test', 'end_turn', 50, 25)]);
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test'));
 
     const done = msgs.find((m) => m.type === 'done');
@@ -165,7 +181,11 @@ describe('E2: tool_use collection and execution', () => {
       textTurnEvents('The file has 3 lines', 'end_turn', 50, 10),
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('read hello.txt', { workingDirectory: tmpDir }));
 
     const types = msgs.map((m) => m.type);
@@ -215,7 +235,11 @@ describe('E2: tool_use collection and execution', () => {
       };
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     await collect(svc.invoke('read', { workingDirectory: tmpDir }));
 
     // Second call should have assistant content with BOTH text and tool_use blocks
@@ -255,7 +279,11 @@ describe('E4: stream error handling', () => {
   test('HTTP error on first turn preserves zero usage', async () => {
     globalThis.fetch = async () => ({ ok: false, status: 503, text: async () => 'Overloaded' });
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test'));
 
     const done = msgs.find((m) => m.type === 'done');
@@ -279,7 +307,11 @@ describe('E4: stream error handling', () => {
       ]),
     });
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test'));
 
     const error = msgs.find((m) => m.type === 'error');
@@ -337,7 +369,11 @@ describe('E4: stream error handling', () => {
       };
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     await collect(svc.invoke('test'));
 
     assert.ok(capturedBody);

@@ -67,7 +67,11 @@ export class RuntimeSessionStore implements IRuntimeSessionStore {
     return sessionId ? this.getBySessionId(sessionId) : null;
   }
 
-  getActiveByThreadAgent(runtime: RuntimeSessionRuntime, threadId: string, agentId: AgentId): RuntimeSessionMetadata | null {
+  getActiveByThreadAgent(
+    runtime: RuntimeSessionRuntime,
+    threadId: string,
+    agentId: AgentId,
+  ): RuntimeSessionMetadata | null {
     const active = Array.from(this.records.values())
       .filter(
         (record) =>

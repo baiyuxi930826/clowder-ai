@@ -43,7 +43,11 @@ describe('anthropic protocol model override from account.models', () => {
     process.env.HOME = root;
 
     // Canonical stores: accounts.json + credentials.json (not legacy agent-catalog.json.accounts)
-    await writeFile(join(agentStudioDir, 'agent-catalog.json'), JSON.stringify({ version: 2, roles: [] }, null, 2), 'utf-8');
+    await writeFile(
+      join(agentStudioDir, 'agent-catalog.json'),
+      JSON.stringify({ version: 2, roles: [] }, null, 2),
+      'utf-8',
+    );
     await writeFile(
       join(agentStudioDir, 'accounts.json'),
       JSON.stringify(
@@ -139,7 +143,11 @@ describe('anthropic protocol model override from account.models', () => {
     process.env.HOME = root;
 
     // Canonical stores: accounts.json + credentials.json (no models array)
-    await writeFile(join(agentStudioDir, 'agent-catalog.json'), JSON.stringify({ version: 2, roles: [] }, null, 2), 'utf-8');
+    await writeFile(
+      join(agentStudioDir, 'agent-catalog.json'),
+      JSON.stringify({ version: 2, roles: [] }, null, 2),
+      'utf-8',
+    );
     await writeFile(
       join(agentStudioDir, 'accounts.json'),
       JSON.stringify(

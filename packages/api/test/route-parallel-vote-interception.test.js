@@ -26,7 +26,14 @@ function createDeps(services, threadStore) {
       apiUrl: 'http://127.0.0.1:3004',
     },
     messageStore: {
-      append: async () => ({ id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 }),
+      append: async () => ({
+        id: `msg-${counter}`,
+        userId: '',
+        agentId: null,
+        content: '',
+        mentions: [],
+        timestamp: 0,
+      }),
       getRecent: () => [],
       getMentionsFor: () => [],
       getBefore: () => [],

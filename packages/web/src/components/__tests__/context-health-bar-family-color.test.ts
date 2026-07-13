@@ -5,7 +5,10 @@ import { ContextHealthBar } from '../ContextHealthBar';
 
 Object.assign(globalThis as Record<string, unknown>, { React });
 
-function render(agentId: string, health: Partial<React.ComponentProps<typeof ContextHealthBar>['health']> = {}): string {
+function render(
+  agentId: string,
+  health: Partial<React.ComponentProps<typeof ContextHealthBar>['health']> = {},
+): string {
   return renderToStaticMarkup(
     React.createElement(ContextHealthBar, {
       agentId,

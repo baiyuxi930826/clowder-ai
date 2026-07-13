@@ -9,7 +9,7 @@
  * IMPORTANT: ioredis keyPrefix auto-prefixes ALL commands.
  */
 
-import type { AuthorizationAuditEntry, AgentId, RespondScope } from '@agent-studio/shared';
+import type { AgentId, AuthorizationAuditEntry, RespondScope } from '@agent-studio/shared';
 import type { RedisClient } from '@agent-studio/shared/utils';
 import type { CreateAuditInput, IAuthorizationAuditStore } from '../ports/AuthorizationAuditStore.js';
 import { generateSortableId } from '../ports/MessageStore.js';

@@ -400,7 +400,9 @@ describe('VG-3: buildThreadMemory with DecisionSignals', () => {
       summary: 'Session #1',
       sessionsIncorporated: 1,
       updatedAt: Date.now(),
-      recentArtifacts: [{ type: 'pr', ref: 'agent-studio#1293', label: 'PR #1293', updatedAt: 3000, updatedBy: 'codex' }],
+      recentArtifacts: [
+        { type: 'pr', ref: 'agent-studio#1293', label: 'PR #1293', updatedAt: 3000, updatedBy: 'codex' },
+      ],
     };
     const result = buildThreadMemory(existing, { ...baseDigest, seq: 1 }, 3000);
     assert.equal(result.recentArtifacts?.length, 1);

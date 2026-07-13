@@ -79,7 +79,9 @@ export function aggregateUsage(
   let costUsd = 0;
   let count = 0;
 
-  const entries = filterAgentIds ? filterAgentIds.map((id) => invocations[id]).filter(Boolean) : Object.values(invocations);
+  const entries = filterAgentIds
+    ? filterAgentIds.map((id) => invocations[id]).filter(Boolean)
+    : Object.values(invocations);
 
   for (const inv of entries) {
     const u = inv.usage;

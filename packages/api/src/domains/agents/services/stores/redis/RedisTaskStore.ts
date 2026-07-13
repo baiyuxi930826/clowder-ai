@@ -14,8 +14,8 @@
  */
 
 import type {
-  AutomationState,
   AgentId,
+  AutomationState,
   CreateTaskInput,
   IssueAutomationState,
   TaskItem,

@@ -57,7 +57,10 @@ export function SuggestionDrawer({
     () =>
       agents.map((agent) => ({
         id: agent.id,
-        label: !agent.variantLabel && agent.nickname ? `${formatAgentName(agent)}（${agent.nickname}）` : formatAgentName(agent),
+        label:
+          !agent.variantLabel && agent.nickname
+            ? `${formatAgentName(agent)}（${agent.nickname}）`
+            : formatAgentName(agent),
       })),
     [agents],
   );
@@ -154,7 +157,9 @@ export function SuggestionDrawer({
               <p className="mt-1 text-xs text-studio-secondary">once：每个角色只允许一次非幂等自领。</p>
             )}
             {currentSelfClaimScope === 'thread' && (
-              <p className="mt-1 text-xs text-studio-secondary">thread：同一个角色同一时间只允许一个 active lease 线程。</p>
+              <p className="mt-1 text-xs text-studio-secondary">
+                thread：同一个角色同一时间只允许一个 active lease 线程。
+              </p>
             )}
             {selfClaimPolicyBlocker === 'once' && (
               <p className="mt-1 text-xs text-[var(--mc-status-risk)]" data-testid="mc-self-claim-blocker-once">

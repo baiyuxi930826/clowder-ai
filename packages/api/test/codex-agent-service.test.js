@@ -438,7 +438,11 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
   test('Codex MCP config uses AGENT_STUDIO_WORKSPACE_ROOT when thread workingDirectory is absent', async () => {
     await withWorkspaceEnv({ AGENT_STUDIO_WORKSPACE_ROOT: '/workspace/root' }, async () => {
       const args = await collectCodexSpawnArgs();
-      assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, '/workspace/root', 'AGENT_STUDIO_WORKSPACE_ROOT fallback');
+      assertWorkspaceScopedServersUseAllowedWorkspaceDirs(
+        args,
+        '/workspace/root',
+        'AGENT_STUDIO_WORKSPACE_ROOT fallback',
+      );
     });
   });
 
@@ -1078,7 +1082,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
-    assert.deepEqual(textMsgs.map((m) => m.content), ['Direct ', 'transport.']);
+    assert.deepEqual(
+      textMsgs.map((m) => m.content),
+      ['Direct ', 'transport.'],
+    );
     assert.ok(textMsgs.every((m) => m.textMode === 'append'));
     assert.equal(textMsgs[0].metadata.diagnostics.directResponsesTransport, true);
     assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
@@ -1142,7 +1149,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
-    assert.deepEqual(textMsgs.map((m) => m.content), ['Default ', 'direct.']);
+    assert.deepEqual(
+      textMsgs.map((m) => m.content),
+      ['Default ', 'direct.'],
+    );
     assert.ok(textMsgs.every((m) => m.textMode === 'append'));
     assert.equal(textMsgs[0].metadata.diagnostics.directResponsesTransport, true);
     assert.equal(msgs.filter((m) => m.type === 'error').length, 0);

@@ -39,7 +39,9 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     const adapterModule = await import('../dist/domains/community/FrustrationIssueSourceAdapter.js');
     createDraftFromFrustrationIssue = adapterModule.createDraftFromFrustrationIssue;
 
-    const storeModule = await import('../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueDraftStore.js');
+    const storeModule = await import(
+      '../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueDraftStore.js'
+    );
     InMemoryCommunityIssueDraftStore = storeModule.InMemoryCommunityIssueDraftStore;
     store = new InMemoryCommunityIssueDraftStore();
   });
@@ -198,7 +200,8 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
       config: defaultConfig,
     });
     assert.ok(
-      draft.bodyMarkdown.includes('Reported via Baiyuxi Agent Studio') || draft.bodyMarkdown.includes('Baiyuxi Agent Studio'),
+      draft.bodyMarkdown.includes('Reported via Baiyuxi Agent Studio') ||
+        draft.bodyMarkdown.includes('Baiyuxi Agent Studio'),
       'body should have Baiyuxi Agent Studio footer',
     );
   });

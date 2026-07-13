@@ -102,14 +102,22 @@ describe('F209 entity seeds', () => {
       const opus = await services.store.getEntity('agent:opus');
       assert.ok(opus, 'default role agent should seed retrieval anchors');
       assert.equal(opus.canonicalName, 'opus', 'family-level display names should not become canonical names');
-      assert.equal(opus.aliases.includes('Lead Architect'), false, 'bare role display name should not become a agent alias');
+      assert.equal(
+        opus.aliases.includes('Lead Architect'),
+        false,
+        'bare role display name should not become a agent alias',
+      );
       assert.equal(opus.aliases.includes('宪宪'), false, 'shared role nicknames should not become agent aliases');
       assert.ok(opus.aliases.includes('@Lead Architect'), 'explicit raw role mention can remain a routed alias');
 
       const opus47 = await services.store.getEntity('agent:opus-47');
       assert.ok(opus47, 'variant agents should seed retrieval anchors');
       assert.equal(opus47.canonicalName, 'Lead Architect Opus 4.7', 'specific variant name can be canonical');
-      assert.equal(opus47.aliases.includes('Lead Architect'), false, 'role display name should not become a variant alias');
+      assert.equal(
+        opus47.aliases.includes('Lead Architect'),
+        false,
+        'role display name should not become a variant alias',
+      );
       assert.equal(opus47.aliases.includes('Opus 4.7'), false, 'variant label should not become a agent alias');
       assert.ok(opus47.aliases.includes('Lead Architect4.7'), 'explicit variant mention should remain searchable');
     } finally {

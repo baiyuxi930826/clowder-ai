@@ -2344,9 +2344,9 @@ describe('F078: Group mentions', () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Register sonnet as a second lead-architect variant
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
         displayName: 'Lead Architect',
@@ -2545,9 +2545,9 @@ describe('F078: Group mentions', () => {
   test('@all-lead-architectish does NOT trigger @all-lead-architect (token boundary)', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
         displayName: 'Lead Architect',
@@ -2811,9 +2811,9 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
     const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
 
     // Register sonnet as a second lead-architect variant (needed for role group mention)
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
         displayName: 'Lead Architect',

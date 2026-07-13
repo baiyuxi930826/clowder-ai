@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import Fastify from 'fastify';
 import { writeCapabilitiesConfig } from '../dist/config/capabilities/capability-orchestrator.js';
-import { fillDefaultMountPaths, readAgentStudioSkillMountPolicy, skillsDriftRoutes } from '../dist/routes/skills-drift.js';
+import {
+  fillDefaultMountPaths,
+  readAgentStudioSkillMountPolicy,
+  skillsDriftRoutes,
+} from '../dist/routes/skills-drift.js';
 
 const OWNER_ID = 'owner-user';
 const LOCAL_WRITE_HEADERS = {

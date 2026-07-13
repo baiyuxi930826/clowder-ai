@@ -20,7 +20,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_SPAWN_SRC = resolve(__dirname, '../../src/utils/cli-spawn.ts');
 const CLI_TYPES_SRC = resolve(__dirname, '../../src/utils/cli-types.ts');
 const TYPES_SRC = resolve(__dirname, '../../src/domains/agents/services/types.ts');
-const CLAUDE_SERVICE_SRC = resolve(__dirname, '../../src/domains/agents/services/agents/providers/ClaudeAgentService.ts');
+const CLAUDE_SERVICE_SRC = resolve(
+  __dirname,
+  '../../src/domains/agents/services/agents/providers/ClaudeAgentService.ts',
+);
 const INVOKE_SRC = resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts');
 const SPAN_HELPERS_SRC = resolve(__dirname, '../../src/infrastructure/telemetry/span-helpers.ts');
 

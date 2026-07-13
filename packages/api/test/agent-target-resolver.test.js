@@ -9,28 +9,36 @@ import './helpers/setup-agent-registry.js';
 
 describe('resolveAgentTarget', () => {
   it('returns ok for known available agent by agentId', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('opus');
     assert.ok('ok' in result, 'should return ok for available agent');
     assert.equal(result.ok, 'opus');
   });
 
   it('returns ok for known agent by @mention pattern', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('@codex');
     assert.ok('ok' in result, 'should resolve @codex mention to ok');
     assert.equal(result.ok, 'codex');
   });
 
   it('returns ok for agent by Chinese mention pattern', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('@Code Reviewer');
     assert.ok('ok' in result, 'should resolve Chinese mention to ok');
     assert.equal(result.ok, 'codex');
   });
 
   it('returns agent_not_found for unknown mention', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('@xyzunknowncat9999');
     assert.ok('error' in result, 'should return error for unknown mention');
     assert.equal(result.error.kind, 'agent_not_found');
@@ -38,14 +46,18 @@ describe('resolveAgentTarget', () => {
   });
 
   it('returns agent_not_found for unknown agentId', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('xyzunknown9999');
     assert.ok('error' in result, 'should return error for unknown agentId');
     assert.equal(result.error.kind, 'agent_not_found');
   });
 
   it('KD-9: disabled agent (in roster, available:false) → agent_disabled not agent_not_found', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     // antigravity is in roster with available:false in agent-template.json
     const result = resolveAgentTarget('antigravity');
     assert.ok('error' in result, 'should return error for disabled agent');
@@ -55,7 +67,9 @@ describe('resolveAgentTarget', () => {
   });
 
   it('alternatives exclude the disabled agent', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('antigravity');
     assert.ok('error' in result && result.error.kind === 'agent_disabled');
     assert.ok(
@@ -65,7 +79,9 @@ describe('resolveAgentTarget', () => {
   });
 
   it('alternatives exclude other disabled agents', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('antigravity');
     assert.ok('error' in result && result.error.kind === 'agent_disabled');
     for (const alt of result.error.alternatives) {
@@ -77,7 +93,9 @@ describe('resolveAgentTarget', () => {
   });
 
   it('alternatives have no duplicate agentIds (dedupe)', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     const result = resolveAgentTarget('antigravity');
     assert.ok('error' in result && result.error.kind === 'agent_disabled');
     const ids = result.error.alternatives.map((a) => a.agentId);
@@ -85,14 +103,16 @@ describe('resolveAgentTarget', () => {
   });
 
   it('alternatives: same family sorted before other families', async () => {
-    const { resolveAgentTarget } = await import('../dist/domains/agents/services/agents/routing/agent-target-resolver.js');
+    const { resolveAgentTarget } = await import(
+      '../dist/domains/agents/services/agents/routing/agent-target-resolver.js'
+    );
     // antigravity is visual-qa family; antig-opus is also visual-qa
     const result = resolveAgentTarget('antigravity');
     assert.ok('error' in result && result.error.kind === 'agent_disabled');
     const alts = result.error.alternatives;
-    const visual-qaAlts = alts.filter((a) => a.family === 'visual-qa');
+    const visualQaAlts = alts.filter((a) => a.family === 'visual-qa');
     const nonAndyAlts = alts.filter((a) => a.family !== 'visual-qa');
-    if (visual-qaAlts.length > 0 && nonAndyAlts.length > 0) {
+    if (visualQaAlts.length > 0 && nonAndyAlts.length > 0) {
       const lastAndyIdx = alts.findLastIndex((a) => a.family === 'visual-qa');
       const firstNonAndyIdx = alts.findIndex((a) => a.family !== 'visual-qa');
       assert.ok(lastAndyIdx < firstNonAndyIdx, 'same-family alts must precede other families');

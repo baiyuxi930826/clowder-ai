@@ -16,7 +16,11 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: (...args: unknown[]) => mocks.apiFetch(...args),
 }));
 vi.mock('../../runtime-sessions/ExternalRuntimeSessionsPanel', () => ({
-  ExternalRuntimeSessionsPanel: ({ onViewSession }: { onViewSession?: (sessionId: string, agentId?: string) => void }) =>
+  ExternalRuntimeSessionsPanel: ({
+    onViewSession,
+  }: {
+    onViewSession?: (sessionId: string, agentId?: string) => void;
+  }) =>
     React.createElement(
       'div',
       { 'data-testid': 'runtime-sessions-panel' },

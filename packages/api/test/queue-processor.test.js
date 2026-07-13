@@ -233,7 +233,11 @@ describe('QueueProcessor', () => {
   });
 
   it('failed + unrelated auto-continuation → pauses failed agent queued work', async () => {
-    const queuedWork = enqueueEntry(deps.queue, { targetAgents: ['opus'], source: 'user', content: 'opus queued work' });
+    const queuedWork = enqueueEntry(deps.queue, {
+      targetAgents: ['opus'],
+      source: 'user',
+      content: 'opus queued work',
+    });
     deps.queue.backfillMessageId('t1', 'u1', queuedWork.id, 'msg-opus-work');
     const codexCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({

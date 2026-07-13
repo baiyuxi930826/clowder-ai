@@ -37,7 +37,8 @@ interface CommunityPanelFiltersProps {
   onSync: () => void;
 }
 
-const selectClass = 'text-micro bg-studio-surface rounded px-1.5 py-0.5 border border-studio-subtle/30 text-studio-secondary';
+const selectClass =
+  'text-micro bg-studio-surface rounded px-1.5 py-0.5 border border-studio-subtle/30 text-studio-secondary';
 
 export function CommunityPanelFilters({
   repos,

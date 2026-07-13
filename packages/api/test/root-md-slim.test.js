@@ -52,7 +52,10 @@ test('GEMINI.md ≤ 65 lines (F203 Phase H)', () => {
 
 test('GEMINI.md is a provider-neutral pointer (no fossilized agent identity)', () => {
   const md = read('GEMINI.md');
-  assert.ok(!md.includes('你是 **Frontend Designer/烁烁'), 'GEMINI.md must not hardcode 烁烁 identity (provider-neutral)');
+  assert.ok(
+    !md.includes('你是 **Frontend Designer/烁烁'),
+    'GEMINI.md must not hardcode 烁烁 identity (provider-neutral)',
+  );
   assert.ok(!md.includes('gpt-5.3-codex'), 'GEMINI.md must not carry stale model label (gpt-5.3-codex)');
 });
 

@@ -202,7 +202,10 @@ export class RedisSessionHandoffProposalStore implements ISessionHandoffProposal
     pipeline.del(HandoffKeys.detail(proposalId));
     if (existing) {
       pipeline.zrem(HandoffKeys.session(existing.sourceSessionId), proposalId);
-      pipeline.zrem(HandoffKeys.agentThread(existing.userId, existing.sourceAgentId, existing.sourceThreadId), proposalId);
+      pipeline.zrem(
+        HandoffKeys.agentThread(existing.userId, existing.sourceAgentId, existing.sourceThreadId),
+        proposalId,
+      );
     }
     await pipeline.exec();
   }

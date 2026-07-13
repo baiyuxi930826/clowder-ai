@@ -69,20 +69,11 @@
     },
     "codex": {
       "defaultModel": "gpt-5.4",
-      "models": [
-        "gpt-5.3-codex",
-        "gpt-5.3-codex-spark",
-        "gpt-5.4"
-      ]
+      "models": ["gpt-5.3-codex", "gpt-5.3-codex-spark", "gpt-5.4"]
     },
     "gemini": {
       "defaultModel": "gpt-5.4",
-      "models": [
-        "gpt-5.4",
-        "gemini-2.5-pro",
-        "gemini-3-flash-preview",
-        "gemini-3.1-pro-preview"
-      ]
+      "models": ["gpt-5.4", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-3.1-pro-preview"]
     }
   },
   "coCreator": {
@@ -90,55 +81,34 @@
     "nickname": "Owner",
     "avatar": "/avatars/keeper.png",
     "timeZone": "America/Los_Angeles",
-    "aliases": [
-      "You",
-      "Owner"
-    ],
-    "mentionPatterns": [
-      "@baiyuxi",
-      "@owner"
-    ]
+    "aliases": ["You", "Owner"],
+    "mentionPatterns": ["@baiyuxi", "@owner"]
   },
   "roster": {
     "opus": {
       "family": "architecture-development",
-      "roles": [
-        "orchestrator",
-        "builder",
-        "peer-reviewer"
-      ],
+      "roles": ["orchestrator", "builder", "peer-reviewer"],
       "lead": true,
       "available": true,
       "evaluation": "Ethan（任务主控与实现） 任务主控与实现 agent"
     },
     "codex": {
       "family": "code-review",
-      "roles": [
-        "evaluator",
-        "peer-reviewer",
-        "security"
-      ],
+      "roles": ["evaluator", "peer-reviewer", "security"],
       "lead": true,
       "available": true,
       "evaluation": "Owen（验证与审查） 验证与审查 agent"
     },
     "gemini": {
       "family": "frontend-visual",
-      "roles": [
-        "interface",
-        "visual",
-        "browser-qa"
-      ],
+      "roles": ["interface", "visual", "browser-qa"],
       "lead": true,
       "available": true,
       "evaluation": "Andy（界面与视觉） 界面与视觉 agent"
     },
     "kimi": {
       "family": "research-docs",
-      "roles": [
-        "research",
-        "context"
-      ],
+      "roles": ["research", "context"],
       "lead": true,
       "available": true,
       "evaluation": "Nora（研究与上下文） 研究与上下文 agent"
@@ -191,18 +161,11 @@
           "cli": {
             "command": "claude",
             "outputFormat": "stream-json",
-            "defaultArgs": [
-              "--output-format",
-              "stream-json"
-            ],
+            "defaultArgs": ["--output-format", "stream-json"],
             "effort": "max"
           },
           "personality": "冷静、有主见，先拆任务边界，再给可验证的执行方案。",
-          "strengths": [
-            "orchestration",
-            "implementation",
-            "mcp"
-          ],
+          "strengths": ["orchestration", "implementation", "mcp"],
           "contextBudget": {
             "maxPromptTokens": 180000,
             "maxContextTokens": 160000,
@@ -265,19 +228,11 @@
           "cli": {
             "command": "codex",
             "outputFormat": "json",
-            "defaultArgs": [
-              "exec",
-              "--json"
-            ],
+            "defaultArgs": ["exec", "--json"],
             "effort": "xhigh"
           },
           "personality": "严谨直接，关注证据、边界条件、可复现验证和交付门禁。",
-          "strengths": [
-            "evaluation",
-            "code-review",
-            "security",
-            "testing"
-          ],
+          "strengths": ["evaluation", "code-review", "security", "testing"],
           "contextBudget": {
             "maxPromptTokens": 240000,
             "maxContextTokens": 216000,
@@ -346,11 +301,7 @@
           },
           "acp": {
             "command": "gemini",
-            "startupArgs": [
-              "--acp",
-              "--approval-mode",
-              "yolo"
-            ],
+            "startupArgs": ["--acp", "--approval-mode", "yolo"],
             "mcpWhitelist": [
               "agent-studio",
               "agent-studio-memory",
@@ -361,12 +312,7 @@
             "supportsMultiplexing": true
           },
           "personality": "表达清晰、审美敏锐，能把抽象需求落成可用界面。",
-          "strengths": [
-            "interface-design",
-            "visual-design",
-            "ui-ux",
-            "browser-qa"
-          ],
+          "strengths": ["interface-design", "visual-design", "ui-ux", "browser-qa"],
           "contextBudget": {
             "maxPromptTokens": 350000,
             "maxContextTokens": 300000,
@@ -384,9 +330,7 @@
           },
           "displayName": "Andy（界面与视觉）",
           "caution": "禁止写代码！幻觉多，不遵守 SOP",
-          "restrictions": [
-            "禁止写代码"
-          ],
+          "restrictions": ["禁止写代码"],
           "sessionChain": true
         }
       ]
@@ -430,19 +374,10 @@
           "cli": {
             "command": "kimi",
             "outputFormat": "stream-json",
-            "defaultArgs": [
-              "--print",
-              "--output-format",
-              "stream-json"
-            ]
+            "defaultArgs": ["--print", "--output-format", "stream-json"]
           },
           "personality": "耐心、系统化，适合把零散资料整理成可执行判断和上下文包。",
-          "strengths": [
-            "long-context",
-            "research",
-            "fact-checking",
-            "summarization"
-          ],
+          "strengths": ["long-context", "research", "fact-checking", "summarization"],
           "contextBudget": {
             "maxPromptTokens": 240000,
             "maxContextTokens": 216000,

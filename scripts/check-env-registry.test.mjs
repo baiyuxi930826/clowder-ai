@@ -22,6 +22,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const ALLOWLIST = new Map([
   ['HOME', 'OS-provided home directory'],
   ['SHELL', 'OS-provided shell path'],
+  ['BASH', 'OS-provided or Git-for-Windows bash path'],
   ['PATH', 'OS-provided executable search path'],
   ['USER', 'OS-provided username'],
   ['USERNAME', 'Windows OS-provided username'],
@@ -32,6 +33,8 @@ const ALLOWLIST = new Map([
   ['LOCALAPPDATA', 'Windows OS variable (cli-resolve.ts)'],
   ['SYSTEMROOT', 'Windows OS variable (project-path.ts)'],
   ['PROGRAMFILES', 'Windows OS variable (ImageExporter.ts Chrome detection)'],
+  ['ProgramFiles', 'Windows OS variable (service-lifecycle.ts Git Bash detection)'],
+  ['LocalAppData', 'Windows OS variable (service-lifecycle.ts Git Bash detection)'],
   ['PATHEXT', 'Windows OS variable (capability-orchestrator.ts executable extension lookup)'],
   ['NODE_ENV', 'Node.js standard'],
   ['https_proxy', 'Standard proxy convention (lowercase variant of HTTPS_PROXY)'],

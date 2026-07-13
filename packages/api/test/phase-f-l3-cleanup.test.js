@@ -15,7 +15,10 @@ import { beforeEach, describe, test } from 'node:test';
 describe('F174 Phase F: L3 Authority cleanup (AC-F1)', () => {
   test('AC-F1: deriveScheduleActor ignores body.createdBy when no callbackAuth', async () => {
     const { deriveScheduleActorForTest } = await import('../dist/routes/schedule.js');
-    const actor = deriveScheduleActorForTest({ headers: {}, callbackAuth: undefined }, { createdBy: 'spoofed-agent-id' });
+    const actor = deriveScheduleActorForTest(
+      { headers: {}, callbackAuth: undefined },
+      { createdBy: 'spoofed-agent-id' },
+    );
     assert.notEqual(actor.createdBy, 'spoofed-agent-id', 'body.createdBy must be ignored');
     assert.equal(actor.createdBy, 'user', 'browser-initiated schedules use literal user');
   });

@@ -1723,7 +1723,9 @@ describe('Callback Routes', () => {
   });
 
   test('GET feat-index keeps owner-derived suggested action metadata when no feature thread is known', async () => {
-    featIndexProvider = async () => [{ featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: 'Lead Architect' }];
+    featIndexProvider = async () => [
+      { featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: 'Lead Architect' },
+    ];
 
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex');

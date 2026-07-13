@@ -1003,7 +1003,9 @@ describe('Skills Route', () => {
     const globalConfig = await readCapabilitiesConfig(dirname(sourceSkillsDir));
     const globallyDisabled = new Set(
       globalConfig?.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false)
+        .filter(
+          (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false,
+        )
         .map((cap) => cap.id) ?? [],
     );
     const skillName = sourceSkillNames.find((name) => !globallyDisabled.has(name));
@@ -1056,7 +1058,9 @@ describe('Skills Route', () => {
     const globalConfig = await readCapabilitiesConfig(dirname(sourceSkillsDir));
     const globallyDisabled = new Set(
       globalConfig?.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false)
+        .filter(
+          (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false,
+        )
         .map((cap) => cap.id) ?? [],
     );
     const skillName = sourceSkillNames.find((name) => !globallyDisabled.has(name));
@@ -1096,7 +1100,8 @@ describe('Skills Route', () => {
       }
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
+        (entry) =>
+          entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude']);
       assert.equal(cap?.enabled, true);
@@ -1159,7 +1164,8 @@ describe('Skills Route', () => {
       );
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
+        (entry) =>
+          entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude']);
       assert.equal(cap?.enabled, true);
@@ -1230,7 +1236,8 @@ describe('Skills Route', () => {
       assert.ok(body.conflicts?.length > 0, 'conflicts should be reported');
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
+        (entry) =>
+          entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude', 'codex']);
       assert.equal(cap?.enabled, true);
@@ -1524,7 +1531,11 @@ describe('Skills Route', () => {
       assert.equal(rootStat.isSymbolicLink(), false, 'legacy Agent Studio directory symlink should be converted');
 
       const agentStudioSkillLink = join(providerRoot, 'debugging');
-      assert.equal((await lstat(agentStudioSkillLink)).isSymbolicLink(), true, 'Agent Studio skills should remain mounted');
+      assert.equal(
+        (await lstat(agentStudioSkillLink)).isSymbolicLink(),
+        true,
+        'Agent Studio skills should remain mounted',
+      );
       assert.equal(
         resolve(dirname(agentStudioSkillLink), await readlink(agentStudioSkillLink)),
         resolve(sourceSkillsDir, 'debugging'),

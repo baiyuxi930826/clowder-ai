@@ -587,7 +587,11 @@ export class QueueProcessor {
     } else {
       if (this.hasQueuedAutoContinuationForThreadAgent(threadId, agentId)) {
         this.pausedSlots.delete(sk);
-        await this.tryAutoExecute(threadId, { onlyContinuation: true, bypassNonAgentGate: true, onlyTargetAgent: agentId });
+        await this.tryAutoExecute(threadId, {
+          onlyContinuation: true,
+          bypassNonAgentGate: true,
+          onlyTargetAgent: agentId,
+        });
         return;
       }
       // canceled or failed → pause ONLY if there are queued entries to manage.
@@ -757,7 +761,8 @@ export class QueueProcessor {
 
   private hasQueuedAutoContinuationForThreadAgent(threadId: string, agentId: string): boolean {
     return (this.deps.queue.listAutoExecute?.(threadId) ?? []).some(
-      (entry) => entry.source === 'agent' && entry.sourceCategory === 'continuation' && entry.targetAgents[0] === agentId,
+      (entry) =>
+        entry.source === 'agent' && entry.sourceCategory === 'continuation' && entry.targetAgents[0] === agentId,
     );
   }
 
@@ -1315,7 +1320,11 @@ export class QueueProcessor {
             if (turn && turn.agentId === msg.agentId && currentTurnAgentId === msg.agentId) {
               turn.richBlocks = [...persistenceContext.richBlocks];
             } else {
-              outboundTurns.push({ agentId: msg.agentId, textParts: [], richBlocks: [...persistenceContext.richBlocks] });
+              outboundTurns.push({
+                agentId: msg.agentId,
+                textParts: [],
+                richBlocks: [...persistenceContext.richBlocks],
+              });
             }
             persistenceContext.richBlocks = undefined;
           }
@@ -1625,8 +1634,11 @@ export class QueueProcessor {
     if (!this.sessionContinuationCoordinator?.resolveSessionStrategy) return true;
     try {
       return (
-        (await this.sessionContinuationCoordinator.resolveSessionStrategy(capsule.threadId, capsule.agentId, userId)) !==
-        'reborn'
+        (await this.sessionContinuationCoordinator.resolveSessionStrategy(
+          capsule.threadId,
+          capsule.agentId,
+          userId,
+        )) !== 'reborn'
       );
     } catch (err) {
       this.deps.log.warn(

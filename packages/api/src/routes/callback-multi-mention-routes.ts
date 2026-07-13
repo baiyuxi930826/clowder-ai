@@ -199,7 +199,8 @@ async function dispatchToTarget(
   // F122 AC-A9: Occupy tracker slot BEFORE create to close TOCTOU window.
   // Entire create/execute lifecycle wrapped in outer try/finally for guaranteed release.
   // F108 slot-aware: multi-mention dispatches register per (threadId, agentId) slot.
-  const controller = invocationTracker?.start(threadId, targetAgentId, userId, [targetAgentId]) ?? new AbortController();
+  const controller =
+    invocationTracker?.start(threadId, targetAgentId, userId, [targetAgentId]) ?? new AbortController();
   try {
     if (controller.signal.aborted) {
       log.info({ requestId, targetAgentId }, '[F086] Multi-mention dispatch canceled before start (deleting)');

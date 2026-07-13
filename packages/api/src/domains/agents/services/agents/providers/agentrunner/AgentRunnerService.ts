@@ -178,7 +178,12 @@ export class AgentRunnerService implements AgentService {
 
       const isTerminal = result.stopReason != null && TERMINAL_STOP_REASONS.has(result.stopReason);
       if (isTerminal) {
-        yield { type: 'done', agentId: this.agentId, metadata: { ...metadata, usage: totalUsage }, timestamp: Date.now() };
+        yield {
+          type: 'done',
+          agentId: this.agentId,
+          metadata: { ...metadata, usage: totalUsage },
+          timestamp: Date.now(),
+        };
         return;
       }
 

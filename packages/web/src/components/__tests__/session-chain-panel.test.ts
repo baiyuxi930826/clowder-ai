@@ -38,8 +38,16 @@ const MOCK_CATS: Record<string, { id: string; displayName: string; color: { prim
   kimi: { id: 'kimi', displayName: 'Nora（研究与上下文）', color: { primary: '#4B5563', secondary: '#E5E7EB' } },
   dare: { id: 'dare', displayName: 'Ethan（任务主控与实现）', color: { primary: '#FFB300', secondary: '#FFE082' } },
   gpt52: { id: 'gpt52', displayName: 'Owen（验证与审查）', color: { primary: '#66BB6A', secondary: '#C8E6C9' } },
-  'opus-45': { id: 'opus-45', displayName: 'Ethan（任务主控与实现）', color: { primary: '#7E57C2', secondary: '#E1D5F0' } },
-  'opus-47': { id: 'opus-47', displayName: 'Ethan（任务主控与实现）', color: { primary: '#7B1FA2', secondary: '#E1BEE7' } },
+  'opus-45': {
+    id: 'opus-45',
+    displayName: 'Ethan（任务主控与实现）',
+    color: { primary: '#7E57C2', secondary: '#E1D5F0' },
+  },
+  'opus-47': {
+    id: 'opus-47',
+    displayName: 'Ethan（任务主控与实现）',
+    color: { primary: '#7B1FA2', secondary: '#E1BEE7' },
+  },
   sonnet: { id: 'sonnet', displayName: 'Ethan（任务主控与实现）', color: { primary: '#B39DDB', secondary: '#EDE7F6' } },
 };
 
@@ -267,7 +275,14 @@ describe('F24: SessionChainPanel', () => {
 
   it('renders active session with seq number, agent badge, and clickable session ID', async () => {
     mockSessionsResponse([
-      { id: 'ses_abc12345xyz', agentId: 'opus', seq: 2, status: 'active', messageCount: 8, createdAt: Date.now() - 5000 },
+      {
+        id: 'ses_abc12345xyz',
+        agentId: 'opus',
+        seq: 2,
+        status: 'active',
+        messageCount: 8,
+        createdAt: Date.now() - 5000,
+      },
     ]);
     renderPanel('thread-1');
     await flushFetch();

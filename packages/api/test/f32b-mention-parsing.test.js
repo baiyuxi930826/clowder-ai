@@ -197,7 +197,10 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
     // @Ethan (short alias, early) → opus, @codex (mid), @Lead Architect (long alias, late) → opus
     // Longest-first processing sees @Lead Architect first (later position), but opus should
     // resolve to the earliest occurrence (@Ethan at position 0), not the longest match.
-    const { targetAgents } = await router.resolveTargetsAndIntent('@Ethan\n@codex\n@Lead Architect 的方案', 'test-thread');
+    const { targetAgents } = await router.resolveTargetsAndIntent(
+      '@Ethan\n@codex\n@Lead Architect 的方案',
+      'test-thread',
+    );
     // opus should come first (earliest mention), codex second
     assert.deepEqual(targetAgents.map(String), ['opus', 'codex']);
   });
@@ -241,7 +244,10 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
     const content =
       '我花了一下午手动复制粘贴："@Lead Architect，你的设计稿好了，传给Code Reviewer review 一下。""@Code Reviewer，上面那个设计你看一下。""@Frontend Designer，交互部分你也出个方案？"';
 
-    const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(content, 'test-thread');
+    const { targetAgents, hasMentions, routing_warnings } = await router.resolveTargetsAndIntent(
+      content,
+      'test-thread',
+    );
 
     assert.equal(hasMentions, false);
     assert.deepEqual(targetAgents.map(String), ['opus']);

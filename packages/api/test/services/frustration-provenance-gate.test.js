@@ -15,7 +15,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
 // Import the evaluate function + shouldTrigger
-const { evaluate, shouldTrigger } = await import('../../dist/domains/agents/services/frustration/FrustrationDetector.js');
+const { evaluate, shouldTrigger } = await import(
+  '../../dist/domains/agents/services/frustration/FrustrationDetector.js'
+);
 
 // Import InMemory store for test isolation
 const { InMemoryFrustrationIssueStore } = await import(

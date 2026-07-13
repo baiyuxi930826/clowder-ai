@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { AuthorizationRuleStore } = await import('../dist/domains/agents/services/stores/ports/AuthorizationRuleStore.js');
+const { AuthorizationRuleStore } = await import(
+  '../dist/domains/agents/services/stores/ports/AuthorizationRuleStore.js'
+);
 const { PendingRequestStore } = await import('../dist/domains/agents/services/stores/ports/PendingRequestStore.js');
 const { AuthorizationAuditStore } = await import(
   '../dist/domains/agents/services/stores/ports/AuthorizationAuditStore.js'

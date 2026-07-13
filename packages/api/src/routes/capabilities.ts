@@ -20,11 +20,11 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
+  AgentFamily,
   CapabilityBoardItem,
   CapabilityBoardResponse,
   CapabilityEntry,
   CapabilityPatchRequest,
-  AgentFamily,
   McpToolInfo,
   MountRules,
   SkillHealthSummary,
@@ -614,7 +614,8 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
     for (const skillName of allSkillNames) {
       const isAgentStudio = agentStudioOwnSkills !== null && agentStudioOwnSkills.includes(skillName);
       const exists = config.capabilities.some(
-        (c) => c.type === 'skill' && c.id === skillName && (!isAgentStudio || (c.source === 'agent-studio' && !c.pluginId)),
+        (c) =>
+          c.type === 'skill' && c.id === skillName && (!isAgentStudio || (c.source === 'agent-studio' && !c.pluginId)),
       );
       if (!exists) {
         config.capabilities.push(
@@ -710,7 +711,8 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
     // Categories + registration must be parsed from the SAME root used for mount checks.
     const mainSkillsSrc = await resolveAgentStudioSkillsSource();
     // Use dir existence (not skill count) to avoid treating existing-but-empty as "missing".
-    const mountSkillsSrc = agentStudioOwnSkills !== null && hasProjectAgentStudioSkillsDir ? agentStudioSkillsDir : mainSkillsSrc;
+    const mountSkillsSrc =
+      agentStudioOwnSkills !== null && hasProjectAgentStudioSkillsDir ? agentStudioSkillsDir : mainSkillsSrc;
 
     const manifestMetaMap = await parseManifestSkillMeta(mountSkillsSrc);
     const skillMetaMap = new Map<string, SkillMeta>();
@@ -849,7 +851,9 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
     // if it exists; otherwise fall back to host repo's agent-studio-skills.
 
     const mountSourceNames = new Set(
-      mountSkillsSrc === agentStudioSkillsDir ? (agentStudioOwnSkills ?? []) : ((await listSkillSubdirs(mountSkillsSrc)) ?? []),
+      mountSkillsSrc === agentStudioSkillsDir
+        ? (agentStudioOwnSkills ?? [])
+        : ((await listSkillSubdirs(mountSkillsSrc)) ?? []),
     );
     const agentStudioSkillItems = items.filter((i) => i.type === 'skill' && i.source === 'agent-studio' && !i.pluginId);
     const customMountsBySkill = new Map<string, boolean[]>();
@@ -875,7 +879,9 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
     // Source directory = truth for "which skills exist"
     // capabilities.json = truth for "which skills are configured"
     const capSkillNames = new Set(
-      config.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId).map((c) => c.id),
+      config.capabilities
+        .filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId)
+        .map((c) => c.id),
     );
     const unregistered = [...mountSourceNames].filter((n) => !capSkillNames.has(n));
     const phantom = [...capSkillNames].filter((n) => !mountSourceNames.has(n));
@@ -1146,8 +1152,9 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
         if (body.scope === 'global' && !pathsEqual(projectRoot, getProjectRoot())) {
           const globalConfig = await readCapabilitiesConfig(getProjectRoot());
           const globalManagedCaps =
-            globalConfig?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId) ??
-            [];
+            globalConfig?.capabilities.filter(
+              (c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId,
+            ) ?? [];
           const disabled = new Set<string>();
           const mountMap = new Map<string, readonly string[]>();
           for (const gc of globalManagedCaps) {

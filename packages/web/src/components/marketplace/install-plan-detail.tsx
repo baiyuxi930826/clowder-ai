@@ -71,7 +71,10 @@ export function InstallPlanDetail({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <button onClick={onBack} className="flex items-center gap-1 text-xs text-studio-muted hover:text-studio-secondary">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1 text-xs text-studio-muted hover:text-studio-secondary"
+        >
           <HubIcon name="arrow-left" className="h-3.5 w-3.5" />
           返回
         </button>

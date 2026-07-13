@@ -56,7 +56,9 @@ export async function externalRuntimeSessionsRoutes(
       const callerAgentId = request.headers['x-agent-id'] as string | undefined;
       if (callerAgentId && parsed.data.agentId && parsed.data.agentId !== callerAgentId) {
         reply.status(403);
-        return { error: `Cannot query runtime sessions for agent '${parsed.data.agentId}' — you are '${callerAgentId}'` };
+        return {
+          error: `Cannot query runtime sessions for agent '${parsed.data.agentId}' — you are '${callerAgentId}'`,
+        };
       }
 
       const limit = parsed.data.limit ?? 50;
@@ -186,7 +188,13 @@ async function scanReadableRuntimeSessionsForSurface({
       offset,
     });
     for (const record of records) {
-      const readable = await resolveReadableRuntimeSession(record, userId, callerAgentId, sessionChainStore, threadStore);
+      const readable = await resolveReadableRuntimeSession(
+        record,
+        userId,
+        callerAgentId,
+        sessionChainStore,
+        threadStore,
+      );
       if (!readable) continue;
       sessions.push(formatExternalRuntimeSession(record, readable.thread));
       if (sessions.length >= limit) break;

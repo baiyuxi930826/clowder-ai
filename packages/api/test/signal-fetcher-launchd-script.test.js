@@ -27,8 +27,14 @@ describe('signal fetcher launchd scripts', () => {
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /<string>com.agent-studio.signal-fetcher<\/string>/);
-    assert.match(result.stdout, /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch\.log<\/string>/);
-    assert.match(result.stdout, /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch-error\.log<\/string>/);
+    assert.match(
+      result.stdout,
+      /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch\.log<\/string>/,
+    );
+    assert.match(
+      result.stdout,
+      /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch-error\.log<\/string>/,
+    );
     assert.match(result.stdout, /<integer>7<\/integer>/);
     assert.match(result.stdout, /<integer>30<\/integer>/);
   });

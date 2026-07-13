@@ -1210,7 +1210,10 @@ excluded:
         'public export may omit raw L0 staging content, so API must tolerate ENOENT with an empty staging manifest',
       );
 
-      const invokeSingleAgentTest = readFileSync(resolve(ROOT, 'packages/api/test/invoke-single-agent.test.js'), 'utf-8');
+      const invokeSingleAgentTest = readFileSync(
+        resolve(ROOT, 'packages/api/test/invoke-single-agent.test.js'),
+        'utf-8',
+      );
       assert.match(
         invokeSingleAgentTest,
         /hasSourceStagingContent/,

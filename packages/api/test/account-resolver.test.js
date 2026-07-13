@@ -51,7 +51,11 @@ describe('account-resolver (4b unified runtime resolution)', () => {
       },
       accounts,
     };
-    return writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    return writeFile(
+      join(projectRoot, '.agent-studio', 'agent-catalog.json'),
+      JSON.stringify(catalog, null, 2),
+      'utf-8',
+    );
   }
 
   function writeCredentials(creds) {

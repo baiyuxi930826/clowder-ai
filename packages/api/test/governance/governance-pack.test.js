@@ -38,7 +38,10 @@ describe('governance-pack', () => {
 
   it('self context keeps Baiyuxi Agent Studio runtime defaults wording', () => {
     const block = getGovernanceManagedBlock('claude', 'self');
-    assert.ok(block.includes('Public local defaults'), 'self context should describe Baiyuxi Agent Studio local defaults');
+    assert.ok(
+      block.includes('Public local defaults'),
+      'self context should describe Baiyuxi Agent Studio local defaults',
+    );
     assert.ok(block.includes(`use ${expectedRuntimePortsText}`), 'self context should keep runtime usage wording');
     assert.ok(
       !block.includes('Avoid using these ports for this project'),
@@ -48,7 +51,10 @@ describe('governance-pack', () => {
 
   it('external context reserves Baiyuxi Agent Studio runtime ports instead of telling projects to use them', () => {
     const block = getGovernanceManagedBlock('claude', 'external');
-    assert.ok(block.includes('Baiyuxi Agent Studio runtime ports'), 'external context should name Baiyuxi Agent Studio runtime ports');
+    assert.ok(
+      block.includes('Baiyuxi Agent Studio runtime ports'),
+      'external context should name Baiyuxi Agent Studio runtime ports',
+    );
     assert.ok(block.includes(`${expectedRuntimePortsText} are reserved by Baiyuxi Agent Studio`));
     assert.ok(block.includes("Avoid using these ports for this project's dev servers."));
     assert.ok(

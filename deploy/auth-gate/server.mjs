@@ -1,6 +1,6 @@
-import http from 'node:http';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
 import { URLSearchParams } from 'node:url';
 
 const HOST = '127.0.0.1';

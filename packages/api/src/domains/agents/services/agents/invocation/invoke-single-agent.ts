@@ -15,8 +15,8 @@ import { rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import {
   type AgentId,
-  type ContextHealth,
   agentRegistry,
+  type ContextHealth,
   type MessageContent,
   type SealReason,
   type SessionRecord,

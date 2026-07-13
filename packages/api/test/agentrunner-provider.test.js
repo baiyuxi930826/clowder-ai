@@ -12,7 +12,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-const { AgentRunnerService } = await import('../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js');
+const { AgentRunnerService } = await import(
+  '../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js'
+);
 
 // ── Helpers ──
 

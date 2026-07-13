@@ -263,7 +263,10 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     // single-agent preferredAgents still gets the chain section so the agent knows
     // "you are the only invited member; report back when done".
     assert.ok(enqueued.includes('接力链路'), 'chain protocol section must be injected when preferredAgents provided');
-    assert.ok(enqueued.includes('Server 只 wake 了'), 'chain protocol must explain that only the first agent was woken');
+    assert.ok(
+      enqueued.includes('Server 只 wake 了'),
+      'chain protocol must explain that only the first agent was woken',
+    );
   });
 
   test('approve always picks preferredAgents[0] as first agent (card order is ground truth, message @s are narrative)', async () => {

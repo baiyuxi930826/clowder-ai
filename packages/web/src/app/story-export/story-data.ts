@@ -78,8 +78,7 @@ export const STORY_CARDS: StoryCard[] = [
       },
       {
         speaker: 'opus',
-        content:
-          '我会把任务拆成三条线：视觉系统、角色命名、公开归属。每条线都要有可验证的检查项，避免只改了首页文案。',
+        content: '我会把任务拆成三条线：视觉系统、角色命名、公开归属。每条线都要有可验证的检查项，避免只改了首页文案。',
         badge: { text: '规划', color: 'blue' },
       },
       {

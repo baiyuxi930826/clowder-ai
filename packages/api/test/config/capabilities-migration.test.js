@@ -42,7 +42,9 @@ describe('capabilities-migration (F228 Task 0B)', () => {
     await mkdir(agentStudio, { recursive: true });
     const config = {
       version: 2,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
+      capabilities: [
+        { id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] },
+      ],
       skillsSync: {
         sourceRoot: 'agent-studio-skills',
         sourceManifestHash: 'sha256:abc123',
@@ -115,7 +117,9 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('already v2 → no-op (returned as-is)', async () => {
     const v2 = {
       version: 2,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
+      capabilities: [
+        { id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] },
+      ],
       skillsSync: {
         sourceRoot: 'agent-studio-skills',
         sourceManifestHash: 'sha256:abc',
@@ -238,7 +242,9 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('skill with mountPaths already set → not overwritten', async () => {
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['gemini'] }],
+      capabilities: [
+        { id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['gemini'] },
+      ],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
     const tw = result.capabilities.find((c) => c.id === 'tech-writing');

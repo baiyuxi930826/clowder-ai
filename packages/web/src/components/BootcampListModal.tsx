@@ -199,7 +199,9 @@ export function BootcampListModal({ open, onClose, currentThreadId }: BootcampLi
                 >
                   {/* Top row: title + badge */}
                   <div className="flex items-center justify-between mb-2">
-                    <span className={`text-base font-semibold ${isCompleted ? 'text-studio-secondary' : 'text-studio'}`}>
+                    <span
+                      className={`text-base font-semibold ${isCompleted ? 'text-studio-secondary' : 'text-studio'}`}
+                    >
                       {t.title ?? 'Agent 新手工作流'}
                     </span>
                     <span

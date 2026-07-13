@@ -527,7 +527,10 @@ function shouldInjectCustomModelCatalog(model: string): boolean {
   return /^grok-/i.test(model);
 }
 
-function resolveCodexContextWindowConfig(agentId: string, model: string): { contextWindow: number; autoCompactTokenLimit: number } | undefined {
+function resolveCodexContextWindowConfig(
+  agentId: string,
+  model: string,
+): { contextWindow: number; autoCompactTokenLimit: number } | undefined {
   const configured = getAgentContextWindowConfig(agentId);
   if (configured) return configured;
 
@@ -592,7 +595,10 @@ function buildCustomCodexModelCatalogJson(model: string, contextWindow: number):
   });
 }
 
-function writeCustomCodexModelCatalogFile(model: string, contextWindow: number): {
+function writeCustomCodexModelCatalogFile(
+  model: string,
+  contextWindow: number,
+): {
   args: string[];
   tempDir: string;
 } {
@@ -678,7 +684,9 @@ export class CodexAgentService implements AgentService {
     });
 
     if (!response.ok) {
-      throw new Error(`Responses fallback failed with HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`);
+      throw new Error(
+        `Responses fallback failed with HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`,
+      );
     }
 
     if (!response.body) {

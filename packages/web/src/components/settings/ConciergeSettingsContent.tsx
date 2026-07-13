@@ -148,7 +148,8 @@ export function ConciergeSettingsContent() {
   // include it as a disabled "(不可用)" option so the mismatch is visible
   // and the controlled <select> doesn't silently fall back to the first item.
   const availableAgents = agents.filter((c) => c.roster?.available !== false);
-  const currentDutyAgentMissing = state?.dutyAgentProfileId && !availableAgents.some((c) => c.id === state.dutyAgentProfileId);
+  const currentDutyAgentMissing =
+    state?.dutyAgentProfileId && !availableAgents.some((c) => c.id === state.dutyAgentProfileId);
   const staleDutyAgent = currentDutyAgentMissing ? agents.find((c) => c.id === state.dutyAgentProfileId) : null;
 
   if (!state) {
@@ -229,7 +230,10 @@ export function ConciergeSettingsContent() {
       </SettingsSection>
 
       {/* Section 4: 值班 Agent (KD-7) */}
-      <SettingsSection title="值班 Agent" description="选择哪个 Agent 负责前台应答。Provider-agnostic，可配置任意已注册的角色。">
+      <SettingsSection
+        title="值班 Agent"
+        description="选择哪个 Agent 负责前台应答。Provider-agnostic，可配置任意已注册的角色。"
+      >
         <div className="space-y-4">
           <SettingsField label="值班 Agent" hint="前台对话由这个角色处理。">
             <select

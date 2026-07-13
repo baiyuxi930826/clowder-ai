@@ -6,8 +6,8 @@ import { agentColorVar } from '@/lib/agent-slug';
 import type { AgentInvocationInfo } from '@/stores/chatStore';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import { AuditExplorerPanel } from './audit/AuditExplorerPanel';
 import { AgentTokenUsage } from './AgentTokenUsage';
+import { AuditExplorerPanel } from './audit/AuditExplorerPanel';
 import { PlanBoardPanel } from './PlanBoardPanel';
 import { SessionChainPanel } from './SessionChainPanel';
 import { settingsResourceCardClass } from './SettingsResourceCard';
@@ -65,7 +65,9 @@ function AgentInvocationCard({
           className={`shrink-0 inline-block h-2.5 w-2.5 rounded-full ${isActive ? 'animate-pulse' : ''}`}
           style={{ backgroundColor: dotColor }}
         />
-        <span className="truncate min-w-0 font-medium text-studio-secondary">{agent ? formatAgentName(agent) : agentId}</span>
+        <span className="truncate min-w-0 font-medium text-studio-secondary">
+          {agent ? formatAgentName(agent) : agentId}
+        </span>
         {inv.sessionSeq !== undefined && (
           <span
             className={`shrink-0 text-micro px-1 py-0.5 rounded ${
@@ -369,7 +371,13 @@ export function RightStatusPanel({
   // to history while the round is still running).
   const { activeAgents, historyAgents } = useMemo(() => {
     const snapshotAgents = collectSnapshotActiveAgents(agentInvocations);
-    const active = deriveActiveAgents({ targetAgents, snapshotAgents, activeInvocations, hasActiveInvocation, intentMode });
+    const active = deriveActiveAgents({
+      targetAgents,
+      snapshotAgents,
+      activeInvocations,
+      hasActiveInvocation,
+      intentMode,
+    });
     const allParticipants = new Set([...active, ...Object.keys(agentInvocations)]);
     const history = [...allParticipants].filter((c) => !active.includes(c));
     return { activeAgents: active, historyAgents: history };
@@ -465,7 +473,9 @@ export function RightStatusPanel({
                     </div>
                   );
                 }
-                return <AgentInvocationCard key={agentId} agentId={agentId} inv={inv} onCopy={copyText} isActive={false} />;
+                return (
+                  <AgentInvocationCard key={agentId} agentId={agentId} inv={inv} onCopy={copyText} isActive={false} />
+                );
               })}
             </div>
           )}

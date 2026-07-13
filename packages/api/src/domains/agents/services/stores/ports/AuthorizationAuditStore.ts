@@ -3,7 +3,7 @@
  * 审计日志持久化 — 所有授权事件必须有记录
  */
 
-import type { AuthorizationAuditEntry, AgentId, RespondScope } from '@agent-studio/shared';
+import type { AgentId, AuthorizationAuditEntry, RespondScope } from '@agent-studio/shared';
 import { generateSortableId } from './MessageStore.js';
 
 export interface CreateAuditInput {

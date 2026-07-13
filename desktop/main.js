@@ -23,7 +23,10 @@ const APP_URL = `http://localhost:${FRONTEND_PORT}`;
 const IS_MAC_MAIN = process.platform === 'darwin';
 const userDataRoot = IS_MAC_MAIN
   ? path.join(process.env.HOME || os.homedir(), 'Library', 'Application Support', 'Baiyuxi Agent Studio')
-  : path.join(process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'), 'Baiyuxi Agent Studio');
+  : path.join(
+      process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'),
+      'Baiyuxi Agent Studio',
+    );
 const mainLogDir = path.join(userDataRoot, 'data', 'logs');
 try {
   fs.mkdirSync(mainLogDir, { recursive: true });

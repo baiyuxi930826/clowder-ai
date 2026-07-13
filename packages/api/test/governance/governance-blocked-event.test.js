@@ -76,7 +76,13 @@ describe('F070: governance_blocked event contract', () => {
     let governanceErrorCode;
     const messages = [
       { type: 'system_info', agentId: 'opus', content: '{}', timestamp: Date.now() },
-      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      {
+        type: 'done',
+        agentId: 'opus',
+        isFinal: true,
+        errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED',
+        timestamp: Date.now(),
+      },
     ];
 
     for (const msg of messages) {
@@ -140,7 +146,13 @@ describe('F070: governance_blocked event contract', () => {
   it('errorCode on done signals both messages.ts and invocations.ts to mark failed', () => {
     const messages = [
       { type: 'system_info', agentId: 'opus', content: '{}', timestamp: Date.now() },
-      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      {
+        type: 'done',
+        agentId: 'opus',
+        isFinal: true,
+        errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED',
+        timestamp: Date.now(),
+      },
     ];
 
     let messagesPathErrorCode;
@@ -163,7 +175,13 @@ describe('F070: governance_blocked event contract', () => {
   it('errorCode capture works for all 4 routeExecution consumers', () => {
     const messages = [
       { type: 'text', agentId: 'opus', content: 'hello', timestamp: Date.now() },
-      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      {
+        type: 'done',
+        agentId: 'opus',
+        isFinal: true,
+        errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED',
+        timestamp: Date.now(),
+      },
     ];
 
     const consumers = ['messages.ts', 'invocations.ts', 'callback-a2a-trigger.ts', 'callback-multi-mention-routes.ts'];

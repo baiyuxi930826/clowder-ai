@@ -674,7 +674,10 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       );
     })();
     const mode = deliveryMode ?? (hasActive ? 'queue' : 'immediate');
-    log.debug({ threadId: resolvedThreadId, targetAgents, intent: intent.intent, mode, hasActive }, 'Dispatch decision');
+    log.debug(
+      { threadId: resolvedThreadId, targetAgents, intent: intent.intent, mode, hasActive },
+      'Dispatch decision',
+    );
 
     if (mode === 'queue' && hasActive && opts.invocationQueue) {
       // ① Enqueue first (sync, capacity gatekeeper) — messageId is null at this point
@@ -1199,7 +1202,8 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               // F-parallel-cancel: per-agent signal so a single-agent cancel on this direct execution
               // path aborts only that agent — not the shared batch gate. Without this, route layer
               // falls back to the batch controller and single-agent cancel never reaches the agent.
-              signalForAgent: (agentId: string) => opts.invocationTracker?.getController?.(resolvedThreadId, agentId)?.signal,
+              signalForAgent: (agentId: string) =>
+                opts.invocationTracker?.getController?.(resolvedThreadId, agentId)?.signal,
               ...(opts.invocationQueue
                 ? {
                     queueHasQueuedMessages: (tid: string) =>
@@ -2113,7 +2117,13 @@ export async function deliverOutboundFromWeb(
   if (nonEmptyTurns.length > 1) {
     for (const turn of nonEmptyTurns) {
       const turnContent = turn.textParts.join('');
-      const deliverPromise = opts.outboundHook.deliver(threadId, turnContent, turn.agentId, turn.richBlocks, threadMeta);
+      const deliverPromise = opts.outboundHook.deliver(
+        threadId,
+        turnContent,
+        turn.agentId,
+        turn.richBlocks,
+        threadMeta,
+      );
       inflightDeliverPromises.push(deliverPromise);
       try {
         await Promise.race([

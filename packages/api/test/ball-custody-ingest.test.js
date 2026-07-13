@@ -52,7 +52,13 @@ function setup() {
 
 describe('ball-custody-events — buildHandedEvent', () => {
   it('构造 ball.handed（§F sourceEventId + KD-1 subjectKey + payload）', () => {
-    const e = buildHandedEvent({ fromAgentId: 'opus', toAgentId: 'codex', threadId: 'thr1', messageId: 'msg1', at: 1000 });
+    const e = buildHandedEvent({
+      fromAgentId: 'opus',
+      toAgentId: 'codex',
+      threadId: 'thr1',
+      messageId: 'msg1',
+      at: 1000,
+    });
     assert.strictEqual(e.kind, 'ball.handed');
     assert.strictEqual(e.subjectKey, 'ball:thread:thr1');
     assert.strictEqual(e.classification, 'state-changing');

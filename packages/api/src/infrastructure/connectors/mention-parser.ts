@@ -18,7 +18,11 @@ const MENTION_BOUNDARY_LEFT = '(?<!\\w)';
  * @param allPatterns — Map<AgentId, mentionPatterns[]> from agentRegistry
  * @param defaultAgentId — fallback when no mention found
  */
-export function parseMentions(text: string, allPatterns: Map<string, string[]>, defaultAgentId: AgentId): ParsedMention {
+export function parseMentions(
+  text: string,
+  allPatterns: Map<string, string[]>,
+  defaultAgentId: AgentId,
+): ParsedMention {
   let bestIndex = Infinity;
   let bestAgentId: string | undefined;
 

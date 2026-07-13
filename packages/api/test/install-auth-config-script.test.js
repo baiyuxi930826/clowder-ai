@@ -889,9 +889,13 @@ test('env-apply escapes shell substitutions when apostrophe requires double quot
       /^OPENAI_BASE_URL="https:\/\/proxy\.example\/o'hara\/\\\$HOME\/\\\$\(whoami\)\/\\`whoami\\`"$/m,
     );
 
-    const sourced = execFileSync(resolvePosixShell(), ['-lc', `set -a; . "${envFile}"; printf '%s' "$OPENAI_BASE_URL"`], {
-      encoding: 'utf8',
-    }).trim();
+    const sourced = execFileSync(
+      resolvePosixShell(),
+      ['-lc', `set -a; . "${envFile}"; printf '%s' "$OPENAI_BASE_URL"`],
+      {
+        encoding: 'utf8',
+      },
+    ).trim();
     assert.equal(sourced, literal);
   } finally {
     rmSync(envRoot, { recursive: true, force: true });

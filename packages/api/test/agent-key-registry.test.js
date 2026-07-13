@@ -141,9 +141,9 @@ describe('AgentKeyRegistry', () => {
     await registry.issue('visual-qa', 'user-1');
     await registry.issue('visual-qa', 'user-2');
     await registry.issue('opus', 'user-1');
-    const visual-qaUser1 = await registry.list({ agentId: 'visual-qa', userId: 'user-1' });
-    assert.equal(visual-qaUser1.length, 1);
-    assert.equal(visual-qaUser1[0].agentId, 'visual-qa');
+    const visualQaUser1 = await registry.list({ agentId: 'visual-qa', userId: 'user-1' });
+    assert.equal(visualQaUser1.length, 1);
+    assert.equal(visualQaUser1[0].agentId, 'visual-qa');
     const allAndy = await registry.list({ agentId: 'visual-qa' });
     assert.equal(allAndy.length, 2);
   });
