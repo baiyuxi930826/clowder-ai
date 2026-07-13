@@ -99,7 +99,7 @@ test('registry preserves metadata for active legacy exclusions and drops stale o
       category: 'source_only',
       owner: '@baiyuxi930826',
       introducedBy: '069d0f0fb',
-      expiresOn: '2026-06-30',
+      expiresOn: '2026-08-31',
     },
   );
 });
