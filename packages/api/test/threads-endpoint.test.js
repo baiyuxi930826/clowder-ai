@@ -519,6 +519,220 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title generates and persists a title from thread messages', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const calls = [];
+    const indexBuilder = {
+      markThreadDirty(threadId) {
+        calls.push(['mark', threadId]);
+      },
+      async flushDirtyThreads() {
+        calls.push(['flush']);
+        return 1;
+      },
+    };
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore, indexBuilder });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '我需要在更多菜单里面新增一个根据会话内容自动重新命名的按钮。',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content: '实现一个自动重命名入口，读取整个会话任务内容后更新 thread title。',
+      mentions: [],
+      timestamp: Date.now() + 1,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '命名要突出按钮和会话内容' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.ok(body.title.includes('自动重命名') || body.title.includes('重新命名'));
+    assert.equal((await threadStore.get(thread.id)).title, body.title);
+    assert.deepEqual(calls, [['mark', thread.id], ['flush']]);
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title uses prompt terms to choose the title source', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '新增一个自动重命名按钮。整理 API 文档和接口说明。',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '突出 API 文档，不要突出按钮' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.ok(body.title.includes('API文档') || body.title.includes('接口说明'));
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title uses agent context when the latest user message is only continue', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '继续',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content: '会话命名功能：实现自动标题生成并刷新 thread evidence 索引。',
+      mentions: [],
+      timestamp: Date.now() + 1,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '根据整个任务内容生成一个简洁标题' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.match(body.title, /会话命名|自动标题|evidence索引/);
+    assert.notEqual(body.title, '继续');
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title can use an injected generator and sanitizes the result', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let receivedPrompt = null;
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator(input) {
+        receivedPrompt = input.prompt;
+        return '## 会话命名功能落地\n\n多余说明';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '实现会话命名功能。',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '保留功能关键词' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(receivedPrompt, '保留功能关键词');
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, '会话命名功能落地');
+    assert.equal((await threadStore.get(thread.id)).title, body.title);
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title returns 501 when message store is unavailable', async () => {
+    const thread = threadStore.create('alice', 'No Message Store');
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '生成标题' },
+    });
+
+    assert.equal(res.statusCode, 501);
+  });
+
+  it('POST /api/threads/:id/auto-title rejects threads without usable delivered content', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Keep Original Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '   ',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '这个已删除内容不应该参与命名',
+      mentions: [],
+      timestamp: Date.now() + 1,
+      deletedAt: Date.now() + 2,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      payload: { prompt: '生成标题' },
+    });
+
+    assert.equal(res.statusCode, 400);
+    assert.equal((await threadStore.get(thread.id)).title, 'Keep Original Title');
+
+    await isolated.close();
+  });
+
   it('PATCH /api/threads/:id persists bubble display overrides via detail and list reads', async () => {
     const thread = threadStore.create('default-user', 'Bubble Override Test');
 

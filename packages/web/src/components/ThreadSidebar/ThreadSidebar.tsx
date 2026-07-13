@@ -322,6 +322,36 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
     [updateThreadTitle],
   );
 
+  const handleAutoRename = useCallback(
+    async (threadId: string, prompt: string) => {
+      try {
+        const res = await apiFetch(`/api/threads/${threadId}/auto-title`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt }),
+        });
+        if (!res.ok) {
+          useToastStore
+            .getState()
+            .addToast({ type: 'error', title: '自动重命名失败', message: '没有生成新的会话命名。', duration: 5000 });
+          return;
+        }
+        const updated = await res.json();
+        if (typeof updated.title === 'string' && updated.title.trim()) {
+          updateThreadTitle(threadId, updated.title);
+          useToastStore
+            .getState()
+            .addToast({ type: 'success', title: '已更新会话名称', message: updated.title, duration: 4000 });
+        }
+      } catch {
+        useToastStore
+          .getState()
+          .addToast({ type: 'error', title: '自动重命名失败', message: '请求没有完成，请稍后重试。', duration: 5000 });
+      }
+    },
+    [updateThreadTitle],
+  );
+
   const handleTogglePin = useCallback(
     (threadId: string, pinned: boolean) => void pinToggle.current?.toggle(threadId, pinned),
     [],
@@ -881,6 +911,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                             onSelect={handleSelect}
                             onDelete={handleDeleteRequest}
                             onRename={handleRename}
+                            onAutoRename={handleAutoRename}
                             onTogglePin={handleTogglePin}
                             onToggleFavorite={handleToggleFavorite}
                             onUpdatePreferredAgents={handleUpdatePreferredAgents}
@@ -953,6 +984,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                     onSelect={handleSelect}
                     onDelete={handleDeleteRequest}
                     onRename={handleRename}
+                    onAutoRename={handleAutoRename}
                     onTogglePin={handleTogglePin}
                     onToggleFavorite={handleToggleFavorite}
                     onUpdatePreferredAgents={handleUpdatePreferredAgents}
