@@ -532,7 +532,7 @@ describe('AgentRouter', () => {
     assert.equal(mockGeminiService.invoke.mock.callCount(), 0);
   });
 
-  test('routes to opus when Chinese mention @Lead Architect is used', async () => {
+  test('routes to opus when role alias @lead-architect is used', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
@@ -550,7 +550,7 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@Lead Architect 请帮我')) {
+    for await (const msg of router.route('user-1', '@lead-architect 请帮我')) {
       messages.push(msg);
     }
 
@@ -587,7 +587,7 @@ describe('AgentRouter', () => {
     assert.ok(messages.every((m) => m.agentId === 'codex'));
   });
 
-  test('routes to codex when Chinese mention @Code Reviewer is used', async () => {
+  test('routes to codex when role alias @code-reviewer is used', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
@@ -605,7 +605,7 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@Code Reviewer 检查代码')) {
+    for await (const msg of router.route('user-1', '@code-reviewer 检查代码')) {
       messages.push(msg);
     }
 
@@ -641,7 +641,7 @@ describe('AgentRouter', () => {
     assert.ok(messages.every((m) => m.agentId === 'gemini'));
   });
 
-  test('routes to gemini when Chinese mention @Frontend Designer is used', async () => {
+  test('routes to gemini when role alias @frontend-designer is used', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const mockClaudeService = createMockAgentService('opus');
@@ -659,7 +659,7 @@ describe('AgentRouter', () => {
     );
 
     const messages = [];
-    for await (const msg of router.route('user-1', '@Frontend Designer 设计表情')) {
+    for await (const msg of router.route('user-1', '@frontend-designer 设计表情')) {
       messages.push(msg);
     }
 
@@ -862,7 +862,7 @@ describe('AgentRouter', () => {
 
     const testCases = [
       { mention: '@lead-architect', expectedCat: 'opus' },
-      { mention: '@maine', expectedCat: 'codex' },
+      { mention: '@code-reviewer', expectedCat: 'codex' },
       { mention: '@frontend-designer', expectedCat: 'gemini' },
     ];
 
@@ -2340,23 +2340,23 @@ describe('F078: Group mentions', () => {
     assert.ok(targetAgents.includes('opus'));
   });
 
-  test('@全体Lead Architect routes to all lead-architect variants', async () => {
+  test('@all-architecture-development routes to all architecture-development variants', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    // Register sonnet as a second lead-architect variant
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    // Register sonnet as a second architecture-development variant.
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: 'Lead Architect',
+        displayName: 'Sonnet',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
         mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        roleId: 'lead-architect',
+        roleId: 'architecture-development',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
@@ -2376,14 +2376,14 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect 你们好');
-    assert.ok(targetAgents.includes('opus'), 'should include opus (lead-architect)');
-    assert.ok(targetAgents.includes('sonnet'), 'should include sonnet (lead-architect)');
-    assert.ok(!targetAgents.includes('codex'), 'should NOT include codex (code-reviewer)');
-    assert.ok(!targetAgents.includes('gemini'), 'should NOT include gemini (frontend-designer)');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-architecture-development 你们好');
+    assert.ok(targetAgents.includes('opus'), 'should include opus (architecture-development)');
+    assert.ok(targetAgents.includes('sonnet'), 'should include sonnet (architecture-development)');
+    assert.ok(!targetAgents.includes('codex'), 'should NOT include codex (code-review)');
+    assert.ok(!targetAgents.includes('gemini'), 'should NOT include gemini (frontend-visual)');
   });
 
-  test('@all-lead-architect routes to lead-architect variants', async () => {
+  test('@all-architecture-development routes to architecture-development variants', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // sonnet already registered from previous test
@@ -2399,7 +2399,7 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetAgents } = await router.resolveTargetsAndIntent('@all-lead-architect hello');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-architecture-development hello');
     assert.ok(targetAgents.includes('opus'));
     assert.ok(targetAgents.includes('sonnet'));
     assert.ok(!targetAgents.includes('codex'));
@@ -2542,22 +2542,22 @@ describe('F078: Group mentions', () => {
     assert.equal(targetAgents.length, 1, '@threadsafe should not trigger group mention');
   });
 
-  test('@all-lead-architectish does NOT trigger @all-lead-architect (token boundary)', async () => {
+  test('@all-architecture-developmentish does NOT trigger @all-architecture-development (token boundary)', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: 'Lead Architect',
+        displayName: 'Sonnet',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
         mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        roleId: 'lead-architect',
+        roleId: 'architecture-development',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
@@ -2575,12 +2575,15 @@ describe('F078: Group mentions', () => {
       messageStore: createMockMessageStore(),
     });
 
-    const { targetAgents } = await router.resolveTargetsAndIntent('@all-lead-architectish hi');
-    // Should NOT trigger @all-lead-architect role group
-    assert.ok(!targetAgents.includes('sonnet'), '@all-lead-architectish should not match @all-lead-architect');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-architecture-developmentish hi');
+    // Should NOT trigger @all-architecture-development role group
+    assert.ok(
+      !targetAgents.includes('sonnet'),
+      '@all-architecture-developmentish should not match @all-architecture-development',
+    );
   });
 
-  test('@全体Lead Architect咪 does NOT trigger @全体Lead Architect (token boundary)', async () => {
+  test('@全体Ethan（任务主控与实现）咪 does NOT trigger @全体Ethan（任务主控与实现） (token boundary)', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const router = new AgentRouter(
@@ -2593,9 +2596,9 @@ describe('F078: Group mentions', () => {
       }),
     );
 
-    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect咪 hi');
-    // 咪 is not a boundary char — should NOT match @全体Lead Architect
-    assert.equal(targetAgents.length, 1, '@全体Lead Architect咪 should not trigger role group');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Ethan（任务主控与实现）咪 hi');
+    // 咪 is not a boundary char — should NOT match @全体Ethan（任务主控与实现）
+    assert.equal(targetAgents.length, 1, '@全体Ethan（任务主控与实现）咪 should not trigger role group');
   });
 
   test('@thread + explicit @gemini unions both (group mention does not short-circuit)', async () => {
@@ -2806,24 +2809,24 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
     assert.deepStrictEqual(targetAgents, ['gemini'], 'without preferredAgents, last replier should still work');
   });
 
-  test('@全体Lead Architect still triggers parallel dispatch even with preferredAgents', async () => {
+  test('@all-architecture-development still triggers parallel dispatch even with preferredAgents', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
     const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
 
-    // Register sonnet as a second lead-architect variant (needed for role group mention)
-    const { agentRegistry, createAgentId } = await import('@agent-studio/shared');
-    if (!agentRegistry.has('sonnet')) {
-      agentRegistry.register('sonnet', {
+    // Register sonnet as a second architecture-development variant (needed for role group mention)
+    const { agentRegistry: sharedAgentRegistry, createAgentId } = await import('@agent-studio/shared');
+    if (!sharedAgentRegistry.has('sonnet')) {
+      sharedAgentRegistry.register('sonnet', {
         id: createAgentId('sonnet'),
         name: 'sonnet',
-        displayName: 'Lead Architect',
+        displayName: 'Sonnet',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
         mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
-        roleId: 'lead-architect',
+        roleId: 'architecture-development',
         roleDescription: 'Fast variant',
         personality: 'Quick and flexible',
       });
@@ -2850,9 +2853,9 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
       threadStore,
     });
 
-    const { targetAgents } = await router.resolveTargetsAndIntent('@全体Lead Architect discuss this', 't1');
-    // @全体Lead Architect is a role group mention — should override preferredAgents and route to all lead-architects
-    assert.ok(targetAgents.length > 1, '@全体Lead Architect should still trigger multi-agent dispatch');
+    const { targetAgents } = await router.resolveTargetsAndIntent('@all-architecture-development discuss this', 't1');
+    // @all-architecture-development is a role group mention — should override preferredAgents and route to all architecture-development agents
+    assert.ok(targetAgents.length > 1, '@all-architecture-development should still trigger multi-agent dispatch');
     assert.ok(targetAgents.includes('opus'), 'should include opus');
   });
 
@@ -2905,7 +2908,7 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
   test('refreshFromRegistry updates routable service set after runtime catalog changes', async () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
     const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
-    const { agentRegistry } = await import('@agent-studio/shared');
+    const { agentRegistry: sharedAgentRegistry } = await import('@agent-studio/shared');
 
     const threadStore = createMockThreadStore();
     const agentRegistry = new AgentRegistry();
@@ -2922,7 +2925,7 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
     const before = await router.resolveTargetsAndIntent('@codex review this', 't1');
     assert.deepEqual(before.targetAgents, ['codex'], 'codex mention should be parsed from agentRegistry');
 
-    const codexConfig = agentRegistry.tryGet('codex')?.config;
+    const codexConfig = sharedAgentRegistry.tryGet('codex')?.config;
     assert.ok(codexConfig, 'codex config should exist');
     agentRegistry.register('codex', createMockAgentService('codex'));
     router.refreshFromRegistry(agentRegistry);

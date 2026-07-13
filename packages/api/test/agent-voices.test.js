@@ -5,20 +5,20 @@
 
 import assert from 'node:assert';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { clearVoiceCache, getAllAgentVoices, getAgentVoice } from '../dist/config/agent-voices.js';
+import { clearVoiceCache, getAgentVoice, getAllAgentVoices } from '../dist/config/agent-voices.js';
 
 describe('getAgentVoice', () => {
   beforeEach(() => {
     clearVoiceCache();
-    delete process.env.CAT_OPUS_TTS_VOICE;
-    delete process.env.CAT_CODEX_TTS_VOICE;
-    delete process.env.CAT_GEMINI_TTS_VOICE;
+    delete process.env.AGENT_OPUS_TTS_VOICE;
+    delete process.env.AGENT_CODEX_TTS_VOICE;
+    delete process.env.AGENT_GEMINI_TTS_VOICE;
   });
 
   afterEach(() => {
-    delete process.env.CAT_OPUS_TTS_VOICE;
-    delete process.env.CAT_CODEX_TTS_VOICE;
-    delete process.env.CAT_GEMINI_TTS_VOICE;
+    delete process.env.AGENT_OPUS_TTS_VOICE;
+    delete process.env.AGENT_CODEX_TTS_VOICE;
+    delete process.env.AGENT_GEMINI_TTS_VOICE;
     clearVoiceCache();
   });
 
@@ -44,7 +44,7 @@ describe('getAgentVoice', () => {
   });
 
   it('per-agent env var overrides voice ID', () => {
-    process.env.CAT_OPUS_TTS_VOICE = 'custom_voice_id';
+    process.env.AGENT_OPUS_TTS_VOICE = 'custom_voice_id';
     clearVoiceCache();
     const voice = getAgentVoice('opus');
     assert.strictEqual(voice.voice, 'custom_voice_id');
@@ -54,14 +54,14 @@ describe('getAgentVoice', () => {
   });
 
   it('env var with whitespace is trimmed', () => {
-    process.env.CAT_CODEX_TTS_VOICE = '  trimmed_voice  ';
+    process.env.AGENT_CODEX_TTS_VOICE = '  trimmed_voice  ';
     clearVoiceCache();
     const voice = getAgentVoice('codex');
     assert.strictEqual(voice.voice, 'trimmed_voice');
   });
 
   it('empty env var is ignored', () => {
-    process.env.CAT_OPUS_TTS_VOICE = '';
+    process.env.AGENT_OPUS_TTS_VOICE = '';
     clearVoiceCache();
     const voice = getAgentVoice('opus');
     assert.strictEqual(voice.voice, 'zm_yunjian');
@@ -88,9 +88,9 @@ describe('getAgentVoice', () => {
 describe('getAllAgentVoices', () => {
   beforeEach(() => {
     clearVoiceCache();
-    delete process.env.CAT_OPUS_TTS_VOICE;
-    delete process.env.CAT_CODEX_TTS_VOICE;
-    delete process.env.CAT_GEMINI_TTS_VOICE;
+    delete process.env.AGENT_OPUS_TTS_VOICE;
+    delete process.env.AGENT_CODEX_TTS_VOICE;
+    delete process.env.AGENT_GEMINI_TTS_VOICE;
   });
 
   it('returns voices for all three agents', () => {
@@ -105,9 +105,9 @@ describe('getAllAgentVoices', () => {
 describe('VoiceConfig clone fields', () => {
   beforeEach(() => {
     clearVoiceCache();
-    delete process.env.CAT_OPUS_TTS_VOICE;
-    delete process.env.CAT_CODEX_TTS_VOICE;
-    delete process.env.CAT_GEMINI_TTS_VOICE;
+    delete process.env.AGENT_OPUS_TTS_VOICE;
+    delete process.env.AGENT_CODEX_TTS_VOICE;
+    delete process.env.AGENT_GEMINI_TTS_VOICE;
   });
 
   afterEach(() => {
@@ -140,7 +140,7 @@ describe('VoiceConfig clone fields', () => {
   });
 
   it('env var override preserves clone fields', () => {
-    process.env.CAT_OPUS_TTS_VOICE = 'custom_voice';
+    process.env.AGENT_OPUS_TTS_VOICE = 'custom_voice';
     clearVoiceCache();
     const voice = getAgentVoice('opus');
     assert.strictEqual(voice.voice, 'custom_voice');
