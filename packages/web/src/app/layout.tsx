@@ -22,8 +22,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Baiyuxi Agent Studio',
-  description: 'Baiyuxi personal development-team agent workspace',
+  title: 'BaiYuxi Agent Studio',
+  description: 'BaiYuxi personal development-team agent workspace',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Baiyuxi Agent Studio',
+    title: 'BaiYuxi Agent Studio',
   },
 };
 

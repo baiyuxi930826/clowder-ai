@@ -91,7 +91,7 @@ export function SplitPaneView({ onSend, onStop, uploadStatus, uploadError, onZoo
       <header className="border-b border-studio-subtle px-5 py-3 bg-studio-surface flex items-center gap-2 flex-shrink-0">
         <AgentStudioLogo className="h-8 w-8" />
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-studio-black">Baiyuxi Agent Studio</h1>
+          <h1 className="text-lg font-bold text-studio-black">BaiYuxi Agent Studio</h1>
           <p className="text-xs text-studio-secondary">分屏模式</p>
         </div>
         <span className="text-micro text-studio-muted hidden sm:inline mr-1">⌘\ 切换</span>

@@ -97,7 +97,7 @@ export function TaskCard({
         <div className="mt-2 pt-2 border-t border-studio">
           {task.why && <p className="text-xs text-studio-muted leading-relaxed">{task.why}</p>}
           <p className="text-micro text-studio-muted mt-1">
-            {formatRelativeTime(task.createdAt)} · {task.createdBy === 'user' ? 'Baiyuxi' : task.createdBy}
+            {formatRelativeTime(task.createdAt)} · {task.createdBy === 'user' ? 'BaiYuxi' : task.createdBy}
           </p>
         </div>
       )}

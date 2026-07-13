@@ -82,6 +82,10 @@ describe('applyTermDictionary', () => {
     expect(applyTermDictionary('安索皮克')).toBe('Anthropic');
   });
 
+  it('corrects BaiYuxi brand name misrecognitions', () => {
+    expect(applyTermDictionary('白玉犀 Agent Studio')).toBe('BaiYuxi Agent Studio');
+  });
+
   it('corrects framework and tool names', () => {
     expect(applyTermDictionary('泰尔温样式')).toBe('Tailwind样式');
     expect(applyTermDictionary('优维康服务')).toBe('uvicorn服务');

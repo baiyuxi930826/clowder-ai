@@ -56,7 +56,7 @@ export const GREP_STORY_CARDS: StoryCard[] = [
       {
         speaker: 'codex',
         content:
-          '这也是 Baiyuxi Agent Studio 的价值：把含糊经验转成可复用的工作流，再让不同角色继续补证据和验证。',
+          '这也是 BaiYuxi Agent Studio 的价值：把含糊经验转成可复用的工作流，再让不同角色继续补证据和验证。',
         badge: { text: '复用', color: 'green' },
       },
     ],

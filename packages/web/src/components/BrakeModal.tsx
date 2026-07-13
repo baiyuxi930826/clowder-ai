@@ -9,7 +9,7 @@ import { AgentAvatar } from './AgentAvatar';
 /** Capability-channel wellness messages by level */
 const MESSAGES: Record<1 | 2 | 3, { agentId: string; nickname: string; text: string }[]> = {
   1: [
-    { agentId: 'opus', nickname: 'Ethan（任务主控与实现）', text: 'Baiyuxi，你已经连续工作很久了。先喝口水，再继续会更稳。' },
+    { agentId: 'opus', nickname: 'Ethan（任务主控与实现）', text: 'BaiYuxi，你已经连续工作很久了。先喝口水，再继续会更稳。' },
     { agentId: 'codex', nickname: 'Owen（验证与审查）', text: '监测到当前任务已持续较久。建议进行 5 分钟视觉疲劳缓解。' },
     { agentId: 'gemini', nickname: 'Andy（界面与视觉）', text: '先站起来活动一下肩颈。回来以后界面和思路都会更清楚。' },
   ],

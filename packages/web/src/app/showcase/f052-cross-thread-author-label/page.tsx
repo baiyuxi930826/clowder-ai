@@ -12,7 +12,7 @@ const messages: ChatMessageType[] = [
   {
     id: 'u-1',
     type: 'user',
-    content: '跨线程那条消息怎么把作者标错了？这是 Baiyuxi 的普通用户消息。',
+    content: '跨线程那条消息怎么把作者标错了？这是 BaiYuxi 的普通用户消息。',
     timestamp: now - 1000 * 60 * 5,
   },
   {
@@ -50,7 +50,7 @@ export default function ShowcaseF052CrossThreadAuthorLabel() {
       <p className="mt-2 text-sm text-studio-secondary">
         Fixture: one message is <code className="font-mono">type=&quot;user&quot;</code> but still has a{' '}
         <code className="font-mono">agentId</code>. UI should render it as an agent message (avatar/name/color), not as
-        &quot;Baiyuxi&quot;.
+        &quot;BaiYuxi&quot;.
       </p>
 
       <div className="relative mt-4 overflow-hidden rounded-xl border border-studio bg-studio-surface">

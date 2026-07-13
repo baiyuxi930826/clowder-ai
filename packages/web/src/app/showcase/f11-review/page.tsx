@@ -146,7 +146,7 @@ export default function F11ReviewShowcase() {
       <div className="border-t border-studio-subtle bg-studio-surface-elevated px-6 py-8">
         <div className="mx-auto max-w-3xl text-center text-sm text-studio-secondary">
           <p className="mb-2 font-medium text-studio-secondary">Review principle</p>
-          <p>作者负责修复，Reviewer 负责确认，Baiyuxi 保留最终取舍权。</p>
+          <p>作者负责修复，Reviewer 负责确认，BaiYuxi 保留最终取舍权。</p>
         </div>
       </div>
     </div>

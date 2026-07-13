@@ -45,7 +45,7 @@ describe('CapabilitySection description expansion', () => {
         React.createElement(CapabilitySection, {
           icon: null,
           title: '协作',
-          subtitle: 'Baiyuxi Agent Studio Skills',
+          subtitle: 'BaiYuxi Agent Studio Skills',
           items: [item],
           agentFamilies: [],
           toggling: null,

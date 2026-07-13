@@ -59,7 +59,7 @@ export const AGENT_STYLES: Record<
     bubbleRadius: 'rounded-2xl rounded-tr-sm',
   },
   user: {
-    displayName: 'Baiyuxi',
+    displayName: 'BaiYuxi',
     avatar: '/avatars/owner.jpg',
     ...STORY_USER_COLOR,
     bubbleRadius: 'rounded-2xl rounded-br-sm',
@@ -69,7 +69,7 @@ export const AGENT_STYLES: Record<
 export const STORY_CARDS: StoryCard[] = [
   {
     title: '从想法到可执行计划',
-    subtitle: 'Baiyuxi Agent Studio 的能力通道协作样例',
+    subtitle: 'BaiYuxi Agent Studio 的能力通道协作样例',
     messages: [
       {
         speaker: 'user',
@@ -85,7 +85,7 @@ export const STORY_CARDS: StoryCard[] = [
       {
         speaker: 'codex',
         content:
-          '验收建议：主界面不再出现旧品牌和宠物化称呼，运行时 catalog 使用能力通道，README 和贡献说明指向 Baiyuxi。',
+          '验收建议：主界面不再出现旧品牌和宠物化称呼，运行时 catalog 使用能力通道，README 和贡献说明指向 BaiYuxi。',
         badge: { text: '验收', color: 'green' },
       },
     ],
@@ -132,7 +132,7 @@ export const STORY_CARDS: StoryCard[] = [
       {
         speaker: 'opus',
         content:
-          '最终交付要通过 TypeScript、harness smoke 和浏览器检查。只要用户能打开应用，第一眼就应该看到 Baiyuxi 的 Agent 能力工作台。',
+          '最终交付要通过 TypeScript、harness smoke 和浏览器检查。只要用户能打开应用，第一眼就应该看到 BaiYuxi 的 Agent 能力工作台。',
         badge: { text: '交付', color: 'green' },
       },
     ],

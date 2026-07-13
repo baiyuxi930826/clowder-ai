@@ -268,7 +268,7 @@ export function ActivityBar({ className }: ActivityBarProps) {
         type="button"
         onClick={() => handleNav('/')}
         className="studio-activity-brand mb-2 grid h-10 w-10 place-items-center rounded-xl"
-        title="Baiyuxi Agent Studio"
+        title="BaiYuxi Agent Studio"
         aria-label="返回聊天工作台"
       >
         BX

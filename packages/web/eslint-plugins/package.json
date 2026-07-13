@@ -2,6 +2,6 @@
   "name": "eslint-plugin-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "Baiyuxi Agent Studio design system governance rules (F056)",
+  "description": "BaiYuxi Agent Studio design system governance rules (F056)",
   "main": "index.js"
 }

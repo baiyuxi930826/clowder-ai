@@ -94,7 +94,7 @@ export function WeComBotSetupPanel({ configured, onConnected, onDisconnected }: 
           </button>
         </div>
         <p className="text-xs leading-relaxed text-studio-tertiary">
-          WebSocket long-connection active. Messages from WeCom will be routed to Baiyuxi Agent Studio.
+          WebSocket long-connection active. Messages from WeCom will be routed to BaiYuxi Agent Studio.
         </p>
       </div>
     );

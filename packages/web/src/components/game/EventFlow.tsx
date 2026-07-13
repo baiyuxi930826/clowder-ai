@@ -110,10 +110,10 @@ export function EventFlow({ events, agentDisplayNames, seatToActor }: EventFlowP
         const seatId = String(event.payload.seatId ?? '');
         // Resolve actorId: payload may have it directly, or map from seatId
         const rawActorId = String(event.payload.actorId ?? event.payload.senderName ?? seatToActor?.[seatId] ?? seatId);
-        // Human players have userId as actorId. Show Baiyuxi instead of raw userId.
+        // Human players have userId as actorId. Show BaiYuxi instead of raw userId.
         const isHuman = !agentDisplayNames?.[rawActorId] && rawActorId !== seatId && rawActorId !== 'system';
         const actorId = isHuman ? 'owner' : rawActorId;
-        const displayName = isHuman ? 'Baiyuxi' : (agentDisplayNames?.[rawActorId] ?? rawActorId) || seatId || '???';
+        const displayName = isHuman ? 'BaiYuxi' : (agentDisplayNames?.[rawActorId] ?? rawActorId) || seatId || '???';
         const content = String(event.payload.content ?? event.payload.message ?? event.payload.text ?? '');
         const isLastWords = event.type === 'last_words';
         const isNightThought = event.type === 'night_thought';
