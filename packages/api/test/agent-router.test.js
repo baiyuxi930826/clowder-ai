@@ -311,14 +311,14 @@ function createAvailabilityConfigProject(availabilityOverrides = {}) {
 async function withAvailabilityConfig(availabilityOverrides, fn) {
   const templatePath = createAvailabilityConfigProject(availabilityOverrides);
   const { _resetCachedConfig } = await import('../dist/config/agent-config-loader.js');
-  const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
-  process.env.CAT_TEMPLATE_PATH = templatePath;
+  const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
+  process.env.AGENT_TEMPLATE_PATH = templatePath;
   _resetCachedConfig();
   try {
     return await fn();
   } finally {
-    if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-    else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+    if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+    else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
     _resetCachedConfig();
   }
 }
@@ -1611,10 +1611,12 @@ describe('AgentRouter', () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusReceivedPrompt = '';
+    let opusReceivedOptions;
     const mockClaudeService = {
       // Intentionally NO injectsL0Natively — represents a non-native provider.
-      invoke: mock.fn(async function* (prompt) {
+      invoke: mock.fn(async function* (prompt, options) {
         opusReceivedPrompt = prompt;
+        opusReceivedOptions = options;
         yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
         yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
@@ -1637,13 +1639,14 @@ describe('AgentRouter', () => {
     // Provider has no native L0 path → static identity MUST ride user message.
     assert.ok(
       opusReceivedPrompt.includes('由 Anthropic 提供'),
-      'static provider/identity line MUST be in user-message prompt for non-native-L0 provider',
+      'static provider/identity line MUST be in prompt for non-native-L0 provider',
     );
     assert.ok(
       opusReceivedPrompt.includes('## 协作'),
-      'static A2A collaboration section MUST be present for non-native-L0 provider',
+      'static A2A collaboration section MUST be present in prompt for non-native-L0 provider',
     );
-    assert.ok(opusReceivedPrompt.includes('Identity: Lead Architect'), 'dynamic invocation identity pin');
+    assert.equal(opusReceivedOptions?.systemPrompt, undefined, 'systemPrompt is already folded into effective prompt');
+    assert.ok(opusReceivedPrompt.includes('Identity: Ethan（任务主控与实现）/Ethan'), 'dynamic invocation identity pin');
     assert.ok(opusReceivedPrompt.includes('hello'), 'original message');
   });
 
@@ -1655,10 +1658,12 @@ describe('AgentRouter', () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let opusReceivedPrompt = '';
+    let opusReceivedOptions;
     const mockNativeL0Service = {
       injectsL0Natively: () => true,
-      invoke: mock.fn(async function* (prompt) {
+      invoke: mock.fn(async function* (prompt, options) {
         opusReceivedPrompt = prompt;
+        opusReceivedOptions = options;
         yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
         yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
@@ -1678,7 +1683,7 @@ describe('AgentRouter', () => {
       // consume
     }
 
-    // Provider injects L0 natively → user message must NOT carry static identity.
+    // Native providers receive the pack-only slice in the prompt; the full static identity must not duplicate there.
     assert.ok(
       !opusReceivedPrompt.includes('由 Anthropic 提供'),
       'static provider/identity line must NOT duplicate in user message when provider injects natively',
@@ -1687,8 +1692,9 @@ describe('AgentRouter', () => {
       !opusReceivedPrompt.includes('## 协作'),
       'static A2A section must NOT duplicate when provider injects natively',
     );
+    assert.equal(opusReceivedOptions?.systemPrompt, undefined, 'systemPrompt is already folded into effective prompt');
     // Dynamic pin + message still flow.
-    assert.ok(opusReceivedPrompt.includes('Identity: Lead Architect'));
+    assert.ok(opusReceivedPrompt.includes('Identity: Ethan（任务主控与实现）/Ethan'));
     assert.ok(opusReceivedPrompt.includes('hello'));
   });
 
@@ -1696,12 +1702,12 @@ describe('AgentRouter', () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     let codexReceivedPrompt = '';
-    let _codexReceivedOptions;
+    let codexReceivedOptions;
     const mockClaudeService = createMockAgentService('opus', 'opus says hi');
     const mockCodexService = {
       invoke: mock.fn(async function* (prompt, options) {
         codexReceivedPrompt = prompt;
-        _codexReceivedOptions = options;
+        codexReceivedOptions = options;
         yield { type: 'text', agentId: 'codex', content: 'codex says hi', timestamp: Date.now() };
         yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       }),
@@ -1721,8 +1727,10 @@ describe('AgentRouter', () => {
       // consume
     }
 
-    // Static identity (Code Reviewer) prepended to prompt by invoke-single-agent (new session)
-    assert.ok(codexReceivedPrompt.includes('Code Reviewer'), 'Codex prompt should contain Code Reviewer');
+    // invoke-single-agent folds static identity into the effective prompt before calling the provider.
+    assert.ok(codexReceivedPrompt.includes('Owen（验证与审查）'), 'Codex prompt should contain Owen static identity');
+    assert.ok(codexReceivedPrompt.includes('Identity: Owen（验证与审查）/Owen'), 'Codex prompt should contain dynamic identity');
+    assert.equal(codexReceivedOptions?.systemPrompt, undefined, 'systemPrompt is already folded into effective prompt');
     // Dynamic chain position still in -p prompt
     assert.ok(codexReceivedPrompt.includes('2/2'), 'Codex prompt should show chain position 2/2');
   });

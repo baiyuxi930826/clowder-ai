@@ -5,7 +5,7 @@
  * registry is deterministic regardless of stale .agent-studio/agent-catalog.json
  * files that other tests may create during their run.
  *
- * Also redirects CAT_TEMPLATE_PATH to an isolated temp copy so that
+ * Also redirects AGENT_TEMPLATE_PATH to an isolated temp copy so that
  * getCachedConfig() → loadAgentConfig() (used by getRoster(), getReviewPolicy(),
  * etc.) never picks up catalog artifacts from other test files.
  *
@@ -22,7 +22,7 @@ import { createIsolatedTemplateRoot } from './isolated-template-root.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_PATH = resolve(__dirname, '../../../../agent-template.json');
 
-// Redirect CAT_TEMPLATE_PATH to a UNIQUE, collision-free temp root (mkdtemp) with no
+// Redirect AGENT_TEMPLATE_PATH to a UNIQUE, collision-free temp root (mkdtemp) with no
 // .agent-studio/ overlay, so loadAgentConfig() (called by getCachedConfig → getRoster, etc.)
 // never inherits a stale roles:[] agent-catalog.json that a pid-reused prior process left
 // behind (its app boot wrote one via bootstrapDefaultAgentCatalog). The previous
@@ -31,7 +31,7 @@ const TEMPLATE_PATH = resolve(__dirname, '../../../../agent-template.json');
 // full F211 #2013 follow-up rationale.
 const { templatePath, cleanup } = createIsolatedTemplateRoot(process.env.TMPDIR ?? '/tmp', TEMPLATE_PATH);
 process.on('exit', cleanup);
-process.env.CAT_TEMPLATE_PATH = templatePath;
+process.env.AGENT_TEMPLATE_PATH = templatePath;
 
 async function registerAllAgents() {
   const { loadAgentConfig, toAllAgentConfigs } = await import('../../dist/config/agent-config-loader.js');
