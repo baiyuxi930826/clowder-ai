@@ -104,7 +104,9 @@ function SectionHeader({
       className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-studio-surface-elevated/50 transition-colors"
     >
       <span className={`text-xs font-semibold ${color}`}>{label}</span>
-      <span className="text-micro text-studio-muted bg-studio-surface-elevated rounded-full px-1.5 py-0.5">{count}</span>
+      <span className="text-micro text-studio-muted bg-studio-surface-elevated rounded-full px-1.5 py-0.5">
+        {count}
+      </span>
       <span className="ml-auto text-micro text-studio-muted">{collapsed ? '▸' : '▾'}</span>
     </button>
   );

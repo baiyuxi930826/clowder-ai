@@ -59,7 +59,8 @@ async function syncAllUnlocked(
   // Read main project config for global state
   const mainConfig = await readCapabilitiesConfig(agentStudioRoot);
   const mainManagedCaps =
-    mainConfig?.capabilities.filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId) ?? [];
+    mainConfig?.capabilities.filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId) ??
+    [];
 
   const globalDisabledSkills = new Set(
     mainManagedCaps.filter((cap) => !(cap.globalEnabled ?? cap.enabled)).map((cap) => cap.id),

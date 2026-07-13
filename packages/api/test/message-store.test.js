@@ -494,7 +494,14 @@ describe('MessageStore', () => {
       timestamp: 2,
       threadId: 'th',
     });
-    store.append({ userId: 'user-2', agentId: null, content: 'other user', mentions: [], timestamp: 3, threadId: 'th' });
+    store.append({
+      userId: 'user-2',
+      agentId: null,
+      content: 'other user',
+      mentions: [],
+      timestamp: 3,
+      threadId: 'th',
+    });
 
     const msgs = store.getByThread('th', 50, 'user-1');
     assert.equal(msgs.length, 2, 'should include own message + scheduler message');
@@ -515,7 +522,14 @@ describe('MessageStore', () => {
       timestamp: 200,
       threadId: 'th',
     });
-    store.append({ userId: 'user-1', agentId: null, content: 'follow-up', mentions: [], timestamp: 300, threadId: 'th' });
+    store.append({
+      userId: 'user-1',
+      agentId: null,
+      content: 'follow-up',
+      mentions: [],
+      timestamp: 300,
+      threadId: 'th',
+    });
 
     const msgs = store.getByThreadBefore('th', 350, 50, undefined, 'user-1');
     assert.equal(msgs.length, 3, 'should include all own messages + scheduler');

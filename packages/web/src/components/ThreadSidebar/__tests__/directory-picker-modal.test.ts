@@ -382,7 +382,9 @@ describe('DirectoryPickerModal', () => {
       expandBtn?.click();
     });
     await flush();
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ethan（任务主控与实现）'),
+    );
     expect(agentChip).toBeTruthy();
     act(() => {
       agentChip?.click();

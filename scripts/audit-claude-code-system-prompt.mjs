@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, resolve, posix as pathPosix } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, posix as pathPosix, resolve } from 'node:path';
 
 export const ANCHORS_CLAUDE = [
   { id: 'doing-tasks', label: 'Doing tasks', pattern: /#\s*Doing tasks/i, functional: false },
@@ -28,7 +28,12 @@ export const ANCHORS_CLAUDE = [
 ];
 
 export const ANCHORS_CODEX = [
-  { id: 'developer-instructions', label: 'Developer instructions', pattern: /developer_instructions/i, functional: true },
+  {
+    id: 'developer-instructions',
+    label: 'Developer instructions',
+    pattern: /developer_instructions/i,
+    functional: true,
+  },
   { id: 'base-instructions', label: 'Base instructions', pattern: /base_instructions/i, functional: true },
   { id: 'sandbox-mode', label: 'Sandbox mode', pattern: /sandbox_mode/i, functional: true },
   { id: 'approval-policy', label: 'Approval policy', pattern: /approval_policy/i, functional: true },
@@ -39,10 +44,7 @@ const IDENTITY_PATTERNS_CLAUDE = [
   /You are a Claude agent,\s*built on Anthropic's Claude Agent SDK\./g,
 ];
 
-export const IDENTITY_PATTERNS_CODEX = [
-  /You are Codex,[^.]*\./g,
-  /You are a coding agent running in the Codex CLI\./g,
-];
+export const IDENTITY_PATTERNS_CODEX = [/You are Codex,[^.]*\./g, /You are a coding agent running in the Codex CLI\./g];
 
 function unique(values) {
   return [...new Set(values)];
@@ -119,7 +121,9 @@ export function latestArchivedVersion(cli, files) {
   const prefix = cli === 'codex' ? 'codex-system-prompt-v' : 'cc-system-prompt-v';
   const versions = files
     .map((file) => basename(file))
-    .map((file) => file.match(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+\\.\\d+\\.\\d+)\\.md$`)))
+    .map((file) =>
+      file.match(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+\\.\\d+\\.\\d+)\\.md$`)),
+    )
     .filter(Boolean)
     .map((match) => match[1]);
   if (versions.length === 0) return null;

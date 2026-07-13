@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { AgentKeyRecord, AgentKeyVerifyResult, AgentId } from '@agent-studio/shared';
+import type { AgentId, AgentKeyRecord, AgentKeyVerifyResult } from '@agent-studio/shared';
 import type { IAgentKeyBackend } from './IAgentKeyBackend.js';
 import { MemoryAgentKeyBackend } from './MemoryAgentKeyBackend.js';
 

@@ -10,8 +10,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RichCardBlock } from '@/stores/chat-types';
 import { apiFetch } from '@/utils/api-client';
-import { StudioIcon } from './StudioIcons';
 import { CommunityPublishFlow } from './CommunityPublishFlow';
+import { StudioIcon } from './StudioIcons';
 
 interface FrustrationIssueCardProps {
   block: RichCardBlock;

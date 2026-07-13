@@ -16,7 +16,12 @@ vi.mock('@/utils/api-client', () => ({
 
 // ── Stub hooks used by ChatMessage ──
 vi.mock('@/hooks/useAgentData', () => ({
-  useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
+  useAgentData: () => ({
+    agents: [],
+    isLoading: false,
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
+  }),
   formatAgentName: () => 'Ethan（任务主控与实现）',
 }));
 vi.mock('@/hooks/useTts', () => ({

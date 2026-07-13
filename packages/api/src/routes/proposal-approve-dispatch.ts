@@ -105,7 +105,9 @@ export async function appendApprovedInitialMessage({
     },
   };
   // Phase AA (AC-AA6): resolve source agent handle for routing credentials
-  const sourceAgentHandle = sourceAgentId ? (primaryMentionHandleForAgentId(sourceAgentId) ?? `@${sourceAgentId}`) : null;
+  const sourceAgentHandle = sourceAgentId
+    ? (primaryMentionHandleForAgentId(sourceAgentId) ?? `@${sourceAgentId}`)
+    : null;
   if (!router || !invocationQueue || !queueProcessor) {
     const enrichedFallback = enrichWithParentThreadHeader(
       rawInitialMessage,

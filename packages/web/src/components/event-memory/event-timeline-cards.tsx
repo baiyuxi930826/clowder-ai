@@ -1,7 +1,7 @@
 import type { StoredEventMemory } from '@agent-studio/shared';
 // biome-ignore lint/correctness/noUnusedImports: React needed for JSX in vitest env
 import React from 'react';
-import { CONF, agentHue, TRIGGER_LABEL, timeAgo } from './event-timeline-format';
+import { agentHue, CONF, TRIGGER_LABEL, timeAgo } from './event-timeline-format';
 
 /**
  * F227 PR-2 — EventTimeline presentational pieces (card, spine row, filter chip).

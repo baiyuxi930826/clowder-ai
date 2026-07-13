@@ -7,7 +7,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { aggregateDutyBriefing } = await import('../dist/domains/agents/services/duty-briefing/BallCustodyAggregator.js');
+const { aggregateDutyBriefing } = await import(
+  '../dist/domains/agents/services/duty-briefing/BallCustodyAggregator.js'
+);
 
 const NOW = 1_700_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -189,7 +191,13 @@ test('threadTitles 传入时 zombie/hold 标题用 thread 名而非纯 agentId',
   const b = aggregateDutyBriefing(
     baseInput({
       zombies: [
-        { invocationId: 'inv-z1', threadId: 'thr-f', agentId: 'gpt52', recordUpdatedAt: NOW - DAY, detail: 'no_tracker' },
+        {
+          invocationId: 'inv-z1',
+          threadId: 'thr-f',
+          agentId: 'gpt52',
+          recordUpdatedAt: NOW - DAY,
+          detail: 'no_tracker',
+        },
       ],
       expiredHolds: [{ threadId: 'thr-g', agentId: 'opus-48', fireAt: NOW - 3 * HOUR, message: '等 CI' }],
       threadTitles: {
@@ -210,7 +218,9 @@ test('threadTitles 传入时 zombie/hold 标题用 thread 名而非纯 agentId',
 test('threadTitles 缺失时 zombie/hold 退化到 agentId 标题', () => {
   const b = aggregateDutyBriefing(
     baseInput({
-      zombies: [{ invocationId: 'inv-z2', threadId: 'thr-unknown', agentId: 'fable-5', recordUpdatedAt: NOW - 2 * DAY }],
+      zombies: [
+        { invocationId: 'inv-z2', threadId: 'thr-unknown', agentId: 'fable-5', recordUpdatedAt: NOW - 2 * DAY },
+      ],
       // threadTitles 空 = 无匹配
     }),
   );

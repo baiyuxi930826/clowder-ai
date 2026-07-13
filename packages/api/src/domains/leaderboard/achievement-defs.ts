@@ -26,12 +26,24 @@ const CVO_ACHIEVEMENTS: AchievementDef[] = [
     description: '主导一个 feature 从立项到合入',
     category: 'cvo',
   },
-  { id: 'cvo-mentor', icon: 'graduation', label: '带教官', description: '帮助其他 Agent 完成第一个 PR', category: 'cvo' },
+  {
+    id: 'cvo-mentor',
+    icon: 'graduation',
+    label: '带教官',
+    description: '帮助其他 Agent 完成第一个 PR',
+    category: 'cvo',
+  },
 ];
 
 /** Bootcamp operator progression badges (F087 Phase D) */
 const BOOTCAMP_ACHIEVEMENTS: AchievementDef[] = [
-  { id: 'bootcamp-enrolled', icon: 'backpack', label: '入营新兵', description: '开始 Agent 新手工作流', category: 'cvo' },
+  {
+    id: 'bootcamp-enrolled',
+    icon: 'backpack',
+    label: '入营新兵',
+    description: '开始 Agent 新手工作流',
+    category: 'cvo',
+  },
   { id: 'bootcamp-env-ready', icon: 'tool', label: '装备齐全', description: '通过环境检测', category: 'cvo' },
   {
     id: 'bootcamp-first-decision',

@@ -56,7 +56,9 @@ function portablePath(value) {
 
 function serializedTextIncludesPath(text, value) {
   const raw = String(value);
-  return text.includes(raw) || text.includes(raw.replace(/\\/g, '\\\\')) || portablePath(text).includes(portablePath(raw));
+  return (
+    text.includes(raw) || text.includes(raw.replace(/\\/g, '\\\\')) || portablePath(text).includes(portablePath(raw))
+  );
 }
 
 function assertModePreserved(actualMode, expectedMode, message) {
@@ -865,7 +867,13 @@ describe('bootstrapCapabilities', () => {
       );
 
       // F193 Phase C: split-only — no legacy 'agent-studio' all-in-one
-      const allIds = ['agent-studio-collab', 'agent-studio-memory', 'agent-studio-signals', 'agent-studio-limb', 'agent-studio-finance'];
+      const allIds = [
+        'agent-studio-collab',
+        'agent-studio-memory',
+        'agent-studio-signals',
+        'agent-studio-limb',
+        'agent-studio-finance',
+      ];
       for (const id of allIds) {
         const cap = config.capabilities.find((c) => c.id === id);
         assert.ok(cap, `${id} should exist after bootstrap`);
@@ -2105,7 +2113,13 @@ describe('resolveServersForAgent', () => {
 
   it('skips skill entries', () => {
     const config = makeConfig([
-      { id: 'agent-studio', type: 'mcp', enabled: true, source: 'agent-studio', mcpServer: { command: 'node', args: [] } },
+      {
+        id: 'agent-studio',
+        type: 'mcp',
+        enabled: true,
+        source: 'agent-studio',
+        mcpServer: { command: 'node', args: [] },
+      },
       { id: 'some-skill', type: 'skill', enabled: true, source: 'external' },
     ]);
 
@@ -2749,7 +2763,9 @@ describe('healAgentStudioMcpTopology (F193 Phase C shared migration chain)', () 
     assert.equal(limb.mcpServer.args[0], '/repo/packages/mcp-server/dist/limb.js');
     // Three managed splits remain
     const managedSplits = result.config.capabilities.filter(
-      (c) => c.source === 'agent-studio' && ['agent-studio-collab', 'agent-studio-memory', 'agent-studio-signals'].includes(c.id),
+      (c) =>
+        c.source === 'agent-studio' &&
+        ['agent-studio-collab', 'agent-studio-memory', 'agent-studio-signals'].includes(c.id),
     );
     assert.equal(managedSplits.length, 3, 'all three managed splits remain');
   });

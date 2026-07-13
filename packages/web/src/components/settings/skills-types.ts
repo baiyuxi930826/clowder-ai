@@ -152,7 +152,8 @@ export function composeSkillItems(governance: SkillsData, capabilityItems: Capab
 
   return governance.skills.map((skill) => {
     const isAgentStudioSourceSkill = (skill.source ?? 'agent-studio') === 'agent-studio';
-    const cap = (isAgentStudioSourceSkill ? firstPartyAgentStudioCapMap.get(skill.name) : undefined) ?? capMap.get(skill.name);
+    const cap =
+      (isAgentStudioSourceSkill ? firstPartyAgentStudioCapMap.get(skill.name) : undefined) ?? capMap.get(skill.name);
     const legacyMountedCount = getMountedCount(skill.mounts);
     const mountHealth =
       skill.mountHealth ??

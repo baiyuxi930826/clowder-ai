@@ -517,7 +517,9 @@ describe('Mount Rules Route (F228)', () => {
         resolve(join(skillsSource, skillName)),
         'remaining provider should stay mounted',
       );
-      const persisted = JSON.parse(await readFile(join(canonicalProjectDir, '.agent-studio/capabilities.json'), 'utf-8'));
+      const persisted = JSON.parse(
+        await readFile(join(canonicalProjectDir, '.agent-studio/capabilities.json'), 'utf-8'),
+      );
       const cap = persisted.capabilities.find((entry) => entry.id === skillName);
       assert.deepEqual(cap.mountPaths, ['claude']);
       assert.equal(cap.enabled, true);

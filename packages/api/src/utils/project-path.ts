@@ -47,9 +47,7 @@ function splitPathList(value: string): string[] {
   for (let i = 0; i < value.length; i += 1) {
     if (value[i] !== ':') continue;
     const isDriveColon =
-      i === start + 1 &&
-      /^[A-Za-z]$/.test(value[i - 1] ?? '') &&
-      (value[i + 1] === '\\' || value[i + 1] === '/');
+      i === start + 1 && /^[A-Za-z]$/.test(value[i - 1] ?? '') && (value[i + 1] === '\\' || value[i + 1] === '/');
     if (isDriveColon) continue;
     parts.push(value.slice(start, i));
     start = i + 1;

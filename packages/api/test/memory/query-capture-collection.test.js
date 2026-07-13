@@ -127,7 +127,11 @@ describe('Query Capture — collection routing metadata (AC-E1)', () => {
 
     assert.equal(payload.scope, 'docs', 'payload must include scope');
     assert.equal(payload.dimension, 'library', 'payload must include dimension');
-    assert.deepEqual(payload.collections, ['world:lexander', 'project:agent-studio'], 'payload must include collections');
+    assert.deepEqual(
+      payload.collections,
+      ['world:lexander', 'project:agent-studio'],
+      'payload must include collections',
+    );
     assert.ok(payload.topKPerCollection, 'payload must include topKPerCollection');
     assert.deepEqual(payload.topKPerCollection['world:lexander'], { count: 1, anchors: ['world:lexander:doc/lore'] });
     assert.deepEqual(payload.topKPerCollection['project:agent-studio'], {

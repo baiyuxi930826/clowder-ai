@@ -831,7 +831,10 @@ describe('ConnectorRouter', () => {
       );
       const hubThread = threadStore.threads.get(result.threadId);
       assert.ok(hubThread);
-      assert.ok(hubThread.title.includes('Agent Studio测试群'), `expected chatName in Hub title, got: ${hubThread.title}`);
+      assert.ok(
+        hubThread.title.includes('Agent Studio测试群'),
+        `expected chatName in Hub title, got: ${hubThread.title}`,
+      );
       assert.ok(hubThread.title.includes('IM Hub'));
     });
 

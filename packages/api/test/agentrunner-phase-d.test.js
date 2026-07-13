@@ -16,7 +16,9 @@ import { after, before, describe, test } from 'node:test';
 const { buildToolRegistry, findTool, getToolSchemas, resetRgCache } = await import(
   '../dist/domains/agents/services/agents/providers/agentrunner/agentrunner-read-tools.js'
 );
-const { AgentRunnerService } = await import('../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js');
+const { AgentRunnerService } = await import(
+  '../dist/domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js'
+);
 const { resetMigrationState } = await import('../dist/config/catalog-accounts.js');
 
 // ── Helpers ──
@@ -334,7 +336,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('hi'));
     assert.equal(msgs[0].type, 'session_init');
     assert.equal(msgs[1].type, 'text');
@@ -363,7 +369,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('read hello.txt', { workingDirectory: tmpDir }));
 
     // Should have: session_init, tool_use, tool_result, text, done
@@ -403,7 +413,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('list files', { workingDirectory: tmpDir }));
 
     const toolUse = msgs.find((m) => m.type === 'tool_use');
@@ -430,7 +444,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('write', { workingDirectory: tmpDir }));
 
     const toolResult = msgs.find((m) => m.type === 'tool_result');
@@ -450,7 +468,11 @@ describe('D2: agentic loop', () => {
       });
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     await collect(svc.invoke('test'));
 
     assert.ok(capturedBody, 'request was made');
@@ -469,7 +491,11 @@ describe('D2: agentic loop', () => {
       });
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     await collect(svc.invoke('test', { workingDirectory: tmpDir }));
 
     assert.ok(capturedBody, 'request was made');
@@ -499,7 +525,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test', { workingDirectory: tmpDir }));
 
     const doneCount = msgs.filter((m) => m.type === 'done').length;
@@ -517,7 +547,11 @@ describe('D2: agentic loop', () => {
       },
     ]);
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test', { workingDirectory: tmpDir }));
 
     const error = msgs.find((m) => m.type === 'error');
@@ -546,7 +580,11 @@ describe('D2: agentic loop', () => {
       return { ok: false, status: 500, text: async () => 'Internal server error' };
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test', { workingDirectory: tmpDir }));
 
     const error = msgs.find((m) => m.type === 'error');
@@ -568,7 +606,11 @@ describe('D2: agentic loop', () => {
       });
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test', { workingDirectory: tmpDir }));
 
     const error = msgs.find((m) => m.type === 'error' && m.error.includes('loop exceeded'));
@@ -582,7 +624,11 @@ describe('D2: agentic loop', () => {
       return { ok: false, status: 503, text: async () => 'Service unavailable' };
     };
 
-    const svc = new AgentRunnerService({ agentId: 'opus', projectRoot: tmpDir, agentConfig: { accountRef: 'test-ant' } });
+    const svc = new AgentRunnerService({
+      agentId: 'opus',
+      projectRoot: tmpDir,
+      agentConfig: { accountRef: 'test-ant' },
+    });
     const msgs = await collect(svc.invoke('test'));
 
     const done = msgs.find((m) => m.type === 'done');

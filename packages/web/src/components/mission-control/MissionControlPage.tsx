@@ -1,6 +1,12 @@
 'use client';
 
-import type { BacklogItem, AgentId, ExternalProject, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
+import type {
+  AgentId,
+  BacklogItem,
+  ExternalProject,
+  MissionHubSelfClaimScope,
+  ThreadPhase,
+} from '@agent-studio/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExternalProjectStore } from '@/stores/externalProjectStore';
 import { useMissionControlStore } from '@/stores/missionControlStore';

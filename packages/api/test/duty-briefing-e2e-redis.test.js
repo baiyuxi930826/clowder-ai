@@ -36,7 +36,9 @@ describe(
       ({ deliverBriefingCard, hasBriefingToday } = await import(
         '../dist/domains/agents/services/duty-briefing/briefing-delivery.js'
       ));
-      ({ createMessageStore } = await import('../dist/domains/agents/services/stores/factories/MessageStoreFactory.js'));
+      ({ createMessageStore } = await import(
+        '../dist/domains/agents/services/stores/factories/MessageStoreFactory.js'
+      ));
       ({ createRedisClient } = await import('@agent-studio/shared/utils'));
       redis = createRedisClient({ url: REDIS_URL });
       try {

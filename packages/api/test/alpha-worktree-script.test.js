@@ -28,7 +28,9 @@ function resolveBash() {
     'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
     ...pathEntries().map((entry) => `${entry.replace(/[\\/]$/, '')}\\bash.exe`),
   ].filter(Boolean);
-  const bash = candidates.find((candidate) => existsSync(candidate) && !/\\(System32|WindowsApps)\\bash\.exe$/i.test(candidate));
+  const bash = candidates.find(
+    (candidate) => existsSync(candidate) && !/\\(System32|WindowsApps)\\bash\.exe$/i.test(candidate),
+  );
   if (!bash) throw new Error('usable bash not found');
   return bash;
 }
@@ -50,9 +52,7 @@ function bashPathForTestBin(binDir) {
   const bash = resolveBash();
   const bashDir = dirname(bash);
   const gitUsrBin = /[\\/]usr[\\/]bin$/i.test(bashDir) ? bashDir : join(dirname(bashDir), 'usr', 'bin');
-  const entries = [binDir, gitUsrBin, bashDir, ...pathEntries()]
-    .filter(Boolean)
-    .map(toBashPath);
+  const entries = [binDir, gitUsrBin, bashDir, ...pathEntries()].filter(Boolean).map(toBashPath);
   return Array.from(new Set(entries)).join(':');
 }
 

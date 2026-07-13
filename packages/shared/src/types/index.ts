@@ -43,6 +43,17 @@ export type {
   A2ATask,
   A2ATaskStatus,
 } from './a2a.js';
+// Agent types
+export type {
+  AgentColor,
+  AgentConfig,
+  /** @deprecated baiyuxi-agent-studio#340: Use ClientId instead. */
+  AgentProvider,
+  AgentState,
+  AgentStatus,
+  AgyProfileConfig,
+  ClientId,
+} from './agent.js';
 // F178 Phase B: agent-key record + verify result
 export type { AgentKeyRecord, AgentKeyVerifyResult } from './agent-key.js';
 // F178 Phase B: agent-key reason taxonomy
@@ -51,6 +62,30 @@ export {
   type AgentKeyFailureReason,
   isAgentKeyFailureReason,
 } from './agent-key-reasons.js';
+// Agent role/variant types (Role+Variant two-layer schema)
+export type {
+  // F136 Phase 4: Account config types
+  AccountConfig,
+  AccountProtocol,
+  AgentFeatures,
+  AgentRole,
+  AgentStudioConfig,
+  AgentStudioConfigV1,
+  AgentStudioConfigV2,
+  AgentVariant,
+  CliConfig,
+  // F067: Co-Creator config for @ mention routing
+  CoCreatorConfig,
+  ContextBudget,
+  CredentialEntry,
+  MissionHubSelfClaimScope,
+  // F032: Roster types for collaboration rules
+  ReviewPolicy,
+  Roster,
+  RosterEntry,
+} from './agent-role.js';
+// F182: Agent routing error types
+export type { AgentAlternative, AgentRoutingError } from './agent-routing.js';
 // Authorization types (智能体授权系统)
 export type {
   AuthorizationAuditEntry,
@@ -137,6 +172,8 @@ export {
 export type { CallbackPrincipal } from './callback-principal.js';
 // Capability types (F041 统一能力模型)
 export type {
+  AgentCapabilityOverride,
+  AgentFamily,
   BootstrapAction,
   BootstrapReport,
   CapabilitiesConfig,
@@ -145,8 +182,6 @@ export type {
   CapabilityBoardResponse,
   CapabilityEntry,
   CapabilityPatchRequest,
-  AgentCapabilityOverride,
-  AgentFamily,
   DispatchExecutionDigest,
   DispatchMissionPack,
   DoneWhenResult,
@@ -165,41 +200,6 @@ export type {
   ProbeState,
   SkillHealthSummary,
 } from './capability.js';
-// Agent types
-export type {
-  AgyProfileConfig,
-  AgentColor,
-  AgentConfig,
-  /** @deprecated baiyuxi-agent-studio#340: Use ClientId instead. */
-  AgentProvider,
-  AgentState,
-  AgentStatus,
-  ClientId,
-} from './agent.js';
-// Agent role/variant types (Role+Variant two-layer schema)
-export type {
-  // F136 Phase 4: Account config types
-  AccountConfig,
-  AccountProtocol,
-  AgentRole,
-  AgentStudioConfig,
-  AgentStudioConfigV1,
-  AgentStudioConfigV2,
-  AgentFeatures,
-  AgentVariant,
-  CliConfig,
-  // F067: Co-Creator config for @ mention routing
-  CoCreatorConfig,
-  ContextBudget,
-  CredentialEntry,
-  MissionHubSelfClaimScope,
-  // F032: Roster types for collaboration rules
-  ReviewPolicy,
-  Roster,
-  RosterEntry,
-} from './agent-role.js';
-// F182: Agent routing error types
-export type { AgentAlternative, AgentRoutingError } from './agent-routing.js';
 // F212: CLI error diagnostics (cross-package data contract; classifier/sanitizer impl stays in api)
 export type { CliDiagnostics, CliErrorReasonCode } from './cli-diagnostics.js';
 export type { BuiltinAccountClient } from './client-routing.js';

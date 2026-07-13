@@ -223,7 +223,13 @@ describe('MCP List Recent Tool (AC-F2)', () => {
       ok: true,
       json: async () => ({
         items: [
-          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:studio' },
+          {
+            anchor: 'F001',
+            title: 'Doc1',
+            kind: 'feature',
+            updatedAt: '2026-05-19T12:00:00Z',
+            source: 'project:studio',
+          },
           {
             anchor: 'F002',
             title: 'Doc2',
@@ -253,7 +259,13 @@ describe('MCP List Recent Tool (AC-F2)', () => {
       ok: true,
       json: async () => ({
         items: [
-          { anchor: 'F001', title: 'Doc1', kind: 'feature', updatedAt: '2026-05-19T12:00:00Z', source: 'project:studio' },
+          {
+            anchor: 'F001',
+            title: 'Doc1',
+            kind: 'feature',
+            updatedAt: '2026-05-19T12:00:00Z',
+            source: 'project:studio',
+          },
         ],
       }),
     });

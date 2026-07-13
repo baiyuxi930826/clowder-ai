@@ -977,7 +977,9 @@ describe('Thread delete invocation protection (#35)', () => {
   });
 
   it('guardDelete blocks start() during async delete window', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const tracker = new InvocationTracker();
     const threadId = 'race-test-thread';

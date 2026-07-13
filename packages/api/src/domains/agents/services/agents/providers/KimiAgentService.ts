@@ -229,7 +229,12 @@ export class KimiAgentService implements AgentService {
         if (isLivenessWarning(event)) {
           const w = event as { level?: string; silenceDurationMs?: number };
           log.warn(
-            { agentId: this.agentId, invocationId: options?.invocationId, level: w.level, silenceMs: w.silenceDurationMs },
+            {
+              agentId: this.agentId,
+              invocationId: options?.invocationId,
+              level: w.level,
+              silenceMs: w.silenceDurationMs,
+            },
             '[KimiAgent] liveness warning — CLI may be stuck',
           );
           yield {

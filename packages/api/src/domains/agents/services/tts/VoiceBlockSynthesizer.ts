@@ -157,7 +157,10 @@ export class VoiceBlockSynthesizer {
   /**
    * F066 Phase 4: Synthesize with 1 automatic retry for transient errors.
    */
-  private async synthesizeWithRetry(text: string, agentId: string): Promise<{ audioUrl: string; durationSec?: number }> {
+  private async synthesizeWithRetry(
+    text: string,
+    agentId: string,
+  ): Promise<{ audioUrl: string; durationSec?: number }> {
     try {
       return await this.synthesizeToFile(text, agentId);
     } catch (err) {

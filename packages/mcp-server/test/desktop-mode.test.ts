@@ -104,9 +104,17 @@ describe('applyReadonlyFilter — env modes', () => {
     assert.equal(outNames.has('agent_studio_read_file_slice'), false, 'read_file_slice must not leak via READONLY');
     assert.equal(outNames.has('agent_studio_publish_verdict'), false, 'publish_verdict must not leak via AGENT_KEY');
     assert.equal(outNames.has('agent_studio_backfill_events'), false, 'backfill must not leak via AGENT_KEY');
-    assert.equal(outNames.has('agent_studio_workspace_navigate'), false, 'workspace_navigate must not leak via AGENT_KEY');
+    assert.equal(
+      outNames.has('agent_studio_workspace_navigate'),
+      false,
+      'workspace_navigate must not leak via AGENT_KEY',
+    );
     assert.equal(outNames.has('agent_studio_teleport'), false, 'teleport must not leak via AGENT_KEY');
-    assert.equal(outNames.has('agent_studio_create_rich_block'), false, 'create_rich_block must not leak via AGENT_KEY');
+    assert.equal(
+      outNames.has('agent_studio_create_rich_block'),
+      false,
+      'create_rich_block must not leak via AGENT_KEY',
+    );
     // 10 项白名单全在
     assert.equal(outNames.has('agent_studio_post_message'), true);
     assert.equal(outNames.has('agent_studio_search_evidence'), true);
@@ -117,7 +125,10 @@ describe('applyReadonlyFilter — env modes', () => {
 
   it('unknown desktopMode → fail-fast throw (codex adjustment §3)', () => {
     const env: ToolsetEnv = { desktopMode: 'unknown-profile' };
-    assert.throws(() => applyReadonlyFilter(ALL_FAKE_TOOLS, env), /Unknown AGENT_STUDIO_DESKTOP_MODE: "unknown-profile"/);
+    assert.throws(
+      () => applyReadonlyFilter(ALL_FAKE_TOOLS, env),
+      /Unknown AGENT_STUDIO_DESKTOP_MODE: "unknown-profile"/,
+    );
   });
 
   it('unknown desktopMode throws even with readonly/agent-key set', () => {

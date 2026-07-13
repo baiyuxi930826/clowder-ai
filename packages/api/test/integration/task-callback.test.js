@@ -10,7 +10,9 @@ import { before, beforeEach, describe, test } from 'node:test';
 import '../helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
-const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { InvocationRegistry } = await import(
+  '../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
+);
 const { TaskStore } = await import('../../dist/domains/agents/services/stores/ports/TaskStore.js');
 const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
 const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');

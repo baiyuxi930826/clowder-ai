@@ -1122,7 +1122,10 @@ describe('SystemPromptBuilder', () => {
     assert.ok(!ctx.includes('Anthropic'), 'Should not contain provider');
     assert.ok(!ctx.includes('## 协作'), 'Should not contain collaboration guide');
     // MCP tools moved to static identity (session-level, not per-message)
-    assert.ok(!ctx.includes('agent_studio_post_message'), 'MCP tools should be in static identity, not invocation context');
+    assert.ok(
+      !ctx.includes('agent_studio_post_message'),
+      'MCP tools should be in static identity, not invocation context',
+    );
     // co-creator reference also moved to static identity
     assert.ok(!ctx.includes('co-creator是真人用户'), 'co-creator reference should be in static identity');
   });
@@ -1230,8 +1233,15 @@ describe('SystemPromptBuilder', () => {
         { agentId: 'codex', lastMessageAt: 1000, messageCount: 3 },
       ],
     });
-    assert.match(ctx, /最近活跃：Lead Architect\(opus\)\n|最近活跃：Lead Architect\(opus\)$/, 'Should inject displayName(id) format');
-    assert.ok(!ctx.includes('最近活跃：Code Reviewer(codex)'), 'Self (codex) should not appear as most recently active');
+    assert.match(
+      ctx,
+      /最近活跃：Lead Architect\(opus\)\n|最近活跃：Lead Architect\(opus\)$/,
+      'Should inject displayName(id) format',
+    );
+    assert.ok(
+      !ctx.includes('最近活跃：Code Reviewer(codex)'),
+      'Self (codex) should not appear as most recently active',
+    );
   });
 
   test('buildInvocationContext skips self in activity list', async () => {
@@ -1249,7 +1259,11 @@ describe('SystemPromptBuilder', () => {
       ],
     });
     // opus is self and most-recent, should be skipped; codex is next
-    assert.match(ctx, /最近活跃：Code Reviewer\(codex\)\n|最近活跃：Code Reviewer\(codex\)$/, 'Should inject displayName(id) format');
+    assert.match(
+      ctx,
+      /最近活跃：Code Reviewer\(codex\)\n|最近活跃：Code Reviewer\(codex\)$/,
+      'Should inject displayName(id) format',
+    );
   });
 
   test('buildInvocationContext omits hint when activeParticipants absent', async () => {
@@ -2022,7 +2036,10 @@ describe('SystemPromptBuilder', () => {
     // antigravity should not appear in the roster table (| ... | ... |)
     // The roster table rows contain agentId or mentionPatterns
     // Whether or not roster section exists, antigravity must not appear
-    assert.ok(!prompt.includes('antigravity'), 'disabled agent "antigravity" must not appear in static identity prompt');
+    assert.ok(
+      !prompt.includes('antigravity'),
+      'disabled agent "antigravity" must not appear in static identity prompt',
+    );
   });
 
   test('F182 B2: disabled agent mention patterns do not appear in any prompt section', async () => {

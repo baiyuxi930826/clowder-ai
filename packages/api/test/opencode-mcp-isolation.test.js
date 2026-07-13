@@ -177,7 +177,10 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
 
     // Also verify by prefix convention: Baiyuxi Agent Studio uses agent_studio_ prefix
     for (const tool of opencodeTools) {
-      assert.ok(!tool.startsWith('agent_studio_'), `opencode tool "${tool}" collides with Baiyuxi Agent Studio MCP namespace`);
+      assert.ok(
+        !tool.startsWith('agent_studio_'),
+        `opencode tool "${tool}" collides with Baiyuxi Agent Studio MCP namespace`,
+      );
     }
   });
 });

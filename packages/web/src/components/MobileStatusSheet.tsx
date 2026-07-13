@@ -109,7 +109,9 @@ export function MobileStatusSheet({
                             className="inline-block h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: dotColor }}
                           />
-                          <span className="text-xs text-studio-secondary">{agent ? formatAgentName(agent) : agentId}</span>
+                          <span className="text-xs text-studio-secondary">
+                            {agent ? formatAgentName(agent) : agentId}
+                          </span>
                         </div>
                         <span className={`text-xs font-medium ${statusTone(status)}`}>{statusLabel(status)}</span>
                       </div>

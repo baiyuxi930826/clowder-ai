@@ -7,11 +7,11 @@
 import { resolve } from 'node:path';
 import {
   type AgentConfig,
+  agentRegistry,
   CLI_EFFORT_VALUES,
   type CliConfig,
   type ClientId,
   type ContextBudget,
-  agentRegistry,
   getCliEffortOptionsForProvider,
   getDefaultCliEffortForProvider,
   isValidCliEffortForProvider,
@@ -57,7 +57,16 @@ const cliSchema = z.object({
   effort: cliEffortSchema.nullable().optional(),
 });
 
-const clientSchema = z.enum(['anthropic', 'openai', 'google', 'kimi', 'dare', 'antigravity', 'opencode', 'agentrunner']);
+const clientSchema = z.enum([
+  'anthropic',
+  'openai',
+  'google',
+  'kimi',
+  'dare',
+  'antigravity',
+  'opencode',
+  'agentrunner',
+]);
 const agentIdSchema = z
   .string()
   .min(1)
@@ -407,7 +416,9 @@ async function reconcileAgentRegistry(projectRoot: string, managedIdsBefore: Rea
 
 function getManagedCatalogIds(projectRoot: string): Set<string> {
   try {
-    return new Set(Object.keys(toAllAgentConfigs(loadAgentConfig(resolve(projectRoot, '.agent-studio', 'agent-catalog.json')))));
+    return new Set(
+      Object.keys(toAllAgentConfigs(loadAgentConfig(resolve(projectRoot, '.agent-studio', 'agent-catalog.json')))),
+    );
   } catch {
     return new Set();
   }
@@ -643,7 +654,8 @@ export const agentsRoutes: FastifyPluginAsync<AgentsRoutesOptions> = async (app,
     }
 
     const resolveEffectiveAccountRef = buildEffectiveAccountRefResolver();
-    const currentAgent = getResolvedAgents(projectRoot)[request.params.id] ?? agentRegistry.tryGet(request.params.id)?.config;
+    const currentAgent =
+      getResolvedAgents(projectRoot)[request.params.id] ?? agentRegistry.tryGet(request.params.id)?.config;
     if (!currentAgent) {
       reply.status(404);
       return { error: `Agent "${request.params.id}" not found` };
@@ -767,7 +779,10 @@ export const agentsRoutes: FastifyPluginAsync<AgentsRoutesOptions> = async (app,
       });
       const agent = resolved[request.params.id];
       const metadata = buildAgentResponseMetadataResolver(projectRoot);
-      return { agent: await toAgentResponse(agent, metadata(agent.id), resolveEffectiveAccountRef), updatedBy: operator };
+      return {
+        agent: await toAgentResponse(agent, metadata(agent.id), resolveEffectiveAccountRef),
+        updatedBy: operator,
+      };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/not found/i.test(message)) {
@@ -787,7 +802,8 @@ export const agentsRoutes: FastifyPluginAsync<AgentsRoutesOptions> = async (app,
     }
 
     const projectRoot = resolveProjectRoot();
-    const currentAgent = getResolvedAgents(projectRoot)[request.params.id] ?? agentRegistry.tryGet(request.params.id)?.config;
+    const currentAgent =
+      getResolvedAgents(projectRoot)[request.params.id] ?? agentRegistry.tryGet(request.params.id)?.config;
     if (!currentAgent) {
       reply.status(404);
       return { error: `Agent "${request.params.id}" not found` };

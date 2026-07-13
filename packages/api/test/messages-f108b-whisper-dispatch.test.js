@@ -197,7 +197,11 @@ describe('F108B: whisper slot-aware delivery mode', () => {
     assert.equal(res.statusCode, 200, `Expected 200 (immediate), got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
     assert.equal(body.status, 'processing', '@mention to idle agent should dispatch immediately');
-    assert.equal(deps.invocationQueue.list('thread-1', 'user-1').length, 0, '@mention to idle agent should not enqueue');
+    assert.equal(
+      deps.invocationQueue.list('thread-1', 'user-1').length,
+      0,
+      '@mention to idle agent should not enqueue',
+    );
   });
 
   it('AC-B4: broadcast @mention to busy agent → queued', async () => {

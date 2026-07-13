@@ -7,7 +7,8 @@ const mockCancelInvocation = vi.fn();
 // Mock useAgentData
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
-    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Owen（验证与审查） (Codex)', agentId: 'codex' } : null),
+    getAgentById: (id: string) =>
+      id === 'codex' ? { displayName: 'Owen（验证与审查） (Codex)', agentId: 'codex' } : null,
   }),
 }));
 
@@ -104,9 +105,12 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
-          onCancel: mockCancelInvocation,
-        }),
+        React.createElement(
+          ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>,
+          {
+            onCancel: mockCancelInvocation,
+          },
+        ),
       );
     });
 
@@ -136,9 +140,12 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
-          onCancel: mockCancelInvocation,
-        }),
+        React.createElement(
+          ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>,
+          {
+            onCancel: mockCancelInvocation,
+          },
+        ),
       );
     });
 
@@ -187,9 +194,12 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
-          onCancel: mockCancelInvocation,
-        }),
+        React.createElement(
+          ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>,
+          {
+            onCancel: mockCancelInvocation,
+          },
+        ),
       );
     });
 

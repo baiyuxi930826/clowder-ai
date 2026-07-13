@@ -51,7 +51,9 @@ async function createRealRouter() {
   const { ClaudeAgentService } = await import(
     '../../dist/domains/agents/services/agents/providers/ClaudeAgentService.js'
   );
-  const { CodexAgentService } = await import('../../dist/domains/agents/services/agents/providers/CodexAgentService.js');
+  const { CodexAgentService } = await import(
+    '../../dist/domains/agents/services/agents/providers/CodexAgentService.js'
+  );
   const { GeminiAgentService } = await import(
     '../../dist/domains/agents/services/agents/providers/GeminiAgentService.js'
   );

@@ -376,7 +376,12 @@ function isUnclaimedTerminalToolOnlyStreamResidue(
   if (!msg.id.startsWith('msg-')) return false;
   if (!hasOnlyToolResiduePayload(msg)) return false;
   if (!hasPersistedToolResidueSiblingEvidence(historyMsgs, msg, turnBoundaryMessages)) return false;
-  return !isClaimedByLiveInvocation(invocationId, getStreamParentInvocationId(msg), msg.agentId, currentAgentInvocations);
+  return !isClaimedByLiveInvocation(
+    invocationId,
+    getStreamParentInvocationId(msg),
+    msg.agentId,
+    currentAgentInvocations,
+  );
 }
 
 function shouldPreferCurrentMessage(current: ChatMessageData, history: ChatMessageData): boolean {

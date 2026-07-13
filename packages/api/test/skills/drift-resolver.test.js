@@ -922,7 +922,9 @@ describe('DriftResolver (F228 Phase 2B)', () => {
 
     // Step 4: Verify tdd is gone from capabilities.json
     config = await readCapabilitiesConfig(projectRoot);
-    const tddEntry = config?.capabilities.find((c) => c.type === 'skill' && c.source === 'agent-studio' && c.id === 'tdd');
+    const tddEntry = config?.capabilities.find(
+      (c) => c.type === 'skill' && c.source === 'agent-studio' && c.id === 'tdd',
+    );
     assert.ok(
       !tddEntry || tddEntry.enabled === false,
       'config orphan tdd should be removed or disabled after drift-resolve',

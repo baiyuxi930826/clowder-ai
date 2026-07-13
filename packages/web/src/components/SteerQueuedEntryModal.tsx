@@ -34,7 +34,10 @@ export function SteerQueuedEntryModal({
         if (modalRef.current && !modalRef.current.contains(e.target as Node)) onCancel();
       }}
     >
-      <div ref={modalRef} className="bg-studio-surface rounded-2xl shadow-2xl w-full max-w-[520px] mx-4 overflow-hidden">
+      <div
+        ref={modalRef}
+        className="bg-studio-surface rounded-2xl shadow-2xl w-full max-w-[520px] mx-4 overflow-hidden"
+      >
         <div className="px-6 pt-6 pb-4">
           <h2 className="text-lg font-semibold text-studio-black">Steer 这条排队消息</h2>
           <p className="text-sm text-studio-secondary mt-1">选择你希望如何处理这条 queued 消息：</p>
@@ -67,7 +70,9 @@ export function SteerQueuedEntryModal({
             data-testid="steer-mode-immediate"
             onClick={() => onModeChange('immediate')}
             className={`w-full text-left p-4 rounded-xl border transition-colors ${
-              mode === 'immediate' ? 'border-[var(--conn-amber-ring)]' : 'border-studio hover:border-studio bg-studio-surface'
+              mode === 'immediate'
+                ? 'border-[var(--conn-amber-ring)]'
+                : 'border-studio hover:border-studio bg-studio-surface'
             }`}
             style={mode === 'immediate' ? { backgroundColor: 'var(--conn-amber-bg)' } : undefined}
           >

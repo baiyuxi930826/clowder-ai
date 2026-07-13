@@ -838,15 +838,15 @@ describe('agent-catalog-store', () => {
     bootstrapAgentCatalog(projectRoot, templatePath);
     const hydrated = JSON.parse(readFileSync(resolveAgentCatalogPath(projectRoot), 'utf-8'));
 
-    const lead-architect = hydrated.roles.find((b) => b.id === 'lead-architect');
+    const leadArchitect = hydrated.roles.find((b) => b.id === 'lead-architect');
     assert.equal(
-      lead-architect.variants.find((v) => v.agentId === 'opus-47'),
+      leadArchitect.variants.find((v) => v.agentId === 'opus-47'),
       undefined,
       'legacy lead-architect/variants[opus-47] should be removed because template promoted opus-47 to its own role',
     );
     // Default variant whose agentId matches its own role must NOT be dropped
     assert.ok(
-      lead-architect.variants.find((v) => v.id === 'opus-default'),
+      leadArchitect.variants.find((v) => v.id === 'opus-default'),
       'opus-default (agentId matches own role) should be preserved',
     );
     // Catalog itself does NOT need to grow the standalone role — deep merge with

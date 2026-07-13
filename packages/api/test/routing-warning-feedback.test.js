@@ -141,11 +141,11 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ag
     // @all-visual-qa should NOT be suppressed — user should know the role didn't route.
     const result = await router.resolveTargetsAndIntent('@thread\n@all-visual-qa hi', 'thread-1');
 
-    const visual-qaWarning = result.routing_warnings.find(
+    const visualQaWarning = result.routing_warnings.find(
       (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('visual-qa'),
     );
     assert.ok(
-      visual-qaWarning,
+      visualQaWarning,
       `expected agent_not_found warning for unavailable @all-visual-qa role, got warnings: ${JSON.stringify(result.routing_warnings)}`,
     );
   });

@@ -235,7 +235,9 @@ describe('ChatInput history completion', () => {
     // Mention menu should be gone
     const mentionMenuAfter = container.querySelectorAll('[class*="absolute bottom-full"]');
     // Only the search modal should be positioned absolute, not the mention menu
-    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) => el.textContent?.includes('Ethan（任务主控与实现）'));
+    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) =>
+      el.textContent?.includes('Ethan（任务主控与实现）'),
+    );
     expect(hasMentionMenu).toBe(false);
   });
 

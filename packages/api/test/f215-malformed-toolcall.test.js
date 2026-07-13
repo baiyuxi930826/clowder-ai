@@ -698,7 +698,14 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
     });
 
     const allMsgs = [];
-    for await (const msg of routeSerial(deps, [opus48AgentId], 'complete my task', 'user-test', 'thread-no-relay', {})) {
+    for await (const msg of routeSerial(
+      deps,
+      [opus48AgentId],
+      'complete my task',
+      'user-test',
+      'thread-no-relay',
+      {},
+    )) {
       allMsgs.push(msg);
     }
 
@@ -721,7 +728,9 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
 
 describe('F215 BLOCKING-3: invokeSingleAgent E2E — malformed service → suppress → retry → relay signal', () => {
   test('malformed service x2 → relay signal emitted, malformed_toolcall_detected NOT leaked', async () => {
-    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    const { invokeSingleAgent } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-single-agent.js'
+    );
 
     // Mock service that produces what ClaudeAgentService emits on a form-A malformed invocation:
     // 1. system_info (malformed_toolcall_detected) — emitted by ClaudeAgentService on detection
@@ -822,7 +831,9 @@ describe('F215 BLOCKING-3: invokeSingleAgent E2E — malformed service → suppr
     // P1 #2 fix: provider done is consumed by the suppression path (continue); the final fallback
     // emits card/signal/error then breaks. Without an explicit done, route-serial's doneMsg stays
     // null and direct invokeSingleAgent consumers never receive the terminal done/isFinal signal.
-    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    const { invokeSingleAgent } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-single-agent.js'
+    );
     const malformedService = {
       async *invoke(_prompt, _opts) {
         yield {
@@ -896,7 +907,9 @@ describe('F215 AC-B6 (P1 7th): malformed after content output → honest notice,
     // Mock service: emits text (content output), then malformed detected + error + done.
     // Expected: raw "malformed_toolcall:" error is suppressed + replaced with honest text notice.
     // No retry fires (would duplicate tool actions).
-    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    const { invokeSingleAgent } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-single-agent.js'
+    );
 
     const contentThenMalformedService = {
       async *invoke(_prompt, _opts) {
@@ -1012,7 +1025,9 @@ describe('F215 AC-B7 (hotfix): system_info/rate_limit before malformed must NOT 
     // Regression test for production bug: service emits system_info THEN malformed.
     // With the bug: attemptHasContentOutput=true → suppress guard fails → no retry.
     // After fix: system_info does NOT set attemptHasContentOutput → retry fires.
-    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    const { invokeSingleAgent } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-single-agent.js'
+    );
 
     let invokeCount = 0;
     const rateLimitThenMalformedService = {

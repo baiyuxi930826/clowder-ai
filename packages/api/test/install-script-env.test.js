@@ -15,8 +15,8 @@ import {
   rmSync,
   runSourceOnlySnippet,
   spawnSync,
-  toBashPath,
   tmpdir,
+  toBashPath,
   writeFileSync,
 } from './install-script-test-helpers.js';
 

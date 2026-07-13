@@ -154,7 +154,9 @@ export function InteractiveBlockGroup({
           全部提交
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-              allSelected ? 'bg-studio-surface/20 text-[var(--studio-surface)]' : 'bg-conn-amber-bg text-conn-amber-text '
+              allSelected
+                ? 'bg-studio-surface/20 text-[var(--studio-surface)]'
+                : 'bg-conn-amber-bg text-conn-amber-text '
             }`}
           >
             {selections.size}/{blocks.length}

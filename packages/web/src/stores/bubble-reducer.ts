@@ -395,7 +395,9 @@ function hasCanonicalSibling(messages: ChatMessage[], event: BubbleEvent): boole
   if (!event.canonicalInvocationId) return false;
   return messages.some(
     (m) =>
-      m.type === 'assistant' && m.agentId === event.actorId && getStableInvocationKey(m) === event.canonicalInvocationId,
+      m.type === 'assistant' &&
+      m.agentId === event.actorId &&
+      getStableInvocationKey(m) === event.canonicalInvocationId,
   );
 }
 

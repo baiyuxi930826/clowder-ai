@@ -18,7 +18,10 @@
 
 import type { RedisClient } from '@agent-studio/shared/utils';
 import type { StoredToolEvent } from '../../domains/agents/services/stores/ports/MessageStore.js';
-import { safeParseExtra, safeParseToolEvents } from '../../domains/agents/services/stores/redis/redis-message-parsers.js';
+import {
+  safeParseExtra,
+  safeParseToolEvents,
+} from '../../domains/agents/services/stores/redis/redis-message-parsers.js';
 import { MessageKeys } from '../../domains/agents/services/stores/redis-keys/message-keys.js';
 import { createModuleLogger } from '../logger.js';
 import { LOCAL_TRACE_STORE_DEFAULT_MAX_AGE_MS, type LocalTraceStore, type TraceSpanDTO } from './local-trace-store.js';

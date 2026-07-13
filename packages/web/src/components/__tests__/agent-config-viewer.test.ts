@@ -19,9 +19,19 @@ const CONFIG: ConfigData & {
     color: { primary: '#E29578', secondary: '#FFE4D6' },
   },
   agents: {
-    opus: { displayName: 'Ethan（任务主控与实现）', clientId: 'anthropic', model: 'claude-opus-4-5-20250214', mcpSupport: true },
+    opus: {
+      displayName: 'Ethan（任务主控与实现）',
+      clientId: 'anthropic',
+      model: 'claude-opus-4-5-20250214',
+      mcpSupport: true,
+    },
     codex: { displayName: 'Owen（验证与审查）', clientId: 'openai', model: 'codex-2025-03', mcpSupport: false },
-    antigravity: { displayName: 'Andy（界面与视觉）', clientId: 'antigravity', model: 'gemini-bridge', mcpSupport: true },
+    antigravity: {
+      displayName: 'Andy（界面与视觉）',
+      clientId: 'antigravity',
+      model: 'gemini-bridge',
+      mcpSupport: true,
+    },
   },
   perAgentBudgets: {
     opus: { maxPromptTokens: 150000, maxContextTokens: 200000, maxMessages: 50, maxContentLengthPerMsg: 64000 },

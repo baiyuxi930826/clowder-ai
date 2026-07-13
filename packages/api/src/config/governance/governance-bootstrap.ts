@@ -6,7 +6,18 @@
  * and bootstrap reporting.
  */
 
-import { lstat, mkdir, readdir, readFile, readlink, realpath, stat, symlink, unlink, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  readlink,
+  realpath,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import {
   type BootstrapAction,
@@ -466,7 +477,11 @@ export class GovernanceBootstrapService {
       } else if (await pathResolvesTo(targetPath, sourceHooksPath)) {
         return { file: hooksDir, action: 'skipped', reason: 'hooks symlink already correct' };
       } else {
-        return { file: hooksDir, action: 'skipped', reason: 'hooks path exists but is not a symlink to agent-studio hooks' };
+        return {
+          file: hooksDir,
+          action: 'skipped',
+          reason: 'hooks path exists but is not a symlink to agent-studio hooks',
+        };
       }
     } catch {
       // Doesn't exist — create

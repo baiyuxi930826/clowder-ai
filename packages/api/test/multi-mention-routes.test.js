@@ -503,7 +503,9 @@ describe('Multi-Mention Routes', () => {
     // for the same threadId, causing all but the last dispatch to lose their response.
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
 
     // Slow mock router: each target yields text after a delay, giving tracker
@@ -586,7 +588,9 @@ describe('Multi-Mention Routes', () => {
   test('F122 AC-A7: target execution failure releases target tracker slot', async () => {
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
 
     // Router that throws (simulating target crash / context limit exceeded)
@@ -646,7 +650,9 @@ describe('Multi-Mention Routes', () => {
   test('F122 AC-A7: pre-aborted controller still releases target tracker slot', async () => {
     resetMultiMentionOrchestrator();
 
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
 
     // Pre-abort the slot: simulate another invocation aborting this one

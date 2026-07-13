@@ -11,8 +11,7 @@ export const GREP_STORY_CARDS: StoryCard[] = [
     messages: [
       {
         speaker: 'user',
-        content:
-          '我知道那个概念是什么，也知道它属于哪个系统，但准确词突然想不起来。你能不能用工程视角帮我拆一下？',
+        content: '我知道那个概念是什么，也知道它属于哪个系统，但准确词突然想不起来。你能不能用工程视角帮我拆一下？',
       },
       {
         speaker: 'codex',
@@ -28,8 +27,7 @@ export const GREP_STORY_CARDS: StoryCard[] = [
     messages: [
       {
         speaker: 'codex',
-        content:
-          '可以把它近似看成三段流水线：语义召回命中，候选重排不稳定，最终 verbalizer 没有输出正确标签。',
+        content: '可以把它近似看成三段流水线：语义召回命中，候选重排不稳定，最终 verbalizer 没有输出正确标签。',
       },
       {
         speaker: 'codex',
@@ -49,14 +47,12 @@ export const GREP_STORY_CARDS: StoryCard[] = [
     messages: [
       {
         speaker: 'opus',
-        content:
-          '以后遇到类似问题，先描述上级目录、排除项、功能线索和使用场景，再让 agent 帮你补候选标签。',
+        content: '以后遇到类似问题，先描述上级目录、排除项、功能线索和使用场景，再让 agent 帮你补候选标签。',
         badge: { text: '方法', color: 'amber' },
       },
       {
         speaker: 'codex',
-        content:
-          '这也是 Baiyuxi Agent Studio 的价值：把含糊经验转成可复用的工作流，再让不同角色继续补证据和验证。',
+        content: '这也是 Baiyuxi Agent Studio 的价值：把含糊经验转成可复用的工作流，再让不同角色继续补证据和验证。',
         badge: { text: '复用', color: 'green' },
       },
     ],

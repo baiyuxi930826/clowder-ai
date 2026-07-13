@@ -116,7 +116,11 @@ describe('F128 parallel reporter handle resolution', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: '#ideate @砚砚 @宪宪 大家并行想想', preferredAgents: [], reportingMode: 'final-only' },
+          body: {
+            initialMessage: '#ideate @砚砚 @宪宪 大家并行想想',
+            preferredAgents: [],
+            reportingMode: 'final-only',
+          },
         })
       ).body,
     );

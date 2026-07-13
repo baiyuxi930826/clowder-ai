@@ -402,7 +402,10 @@ describe('writeClaudeMcpConfig', () => {
 
   it('F213: removes echoLegacyShim agent-studio entry from .mcp.json', async () => {
     const file = join(dir, '.mcp.json');
-    await writeFile(file, JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }));
+    await writeFile(
+      file,
+      JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }),
+    );
     await writeClaudeMcpConfig(file, []);
     const data = JSON.parse(await readFile(file, 'utf-8'));
     assert.equal(data.mcpServers['agent-studio'], undefined, 'echoLegacyShim entry must be removed');
@@ -718,7 +721,10 @@ describe('writeGeminiMcpConfig', () => {
 
   it('F213: removes echoLegacyShim agent-studio entry from .gemini/settings.json', async () => {
     const file = join(dir, 'settings.json');
-    await writeFile(file, JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }));
+    await writeFile(
+      file,
+      JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }),
+    );
     await writeGeminiMcpConfig(file, []);
     const data = JSON.parse(await readFile(file, 'utf-8'));
     assert.equal(data.mcpServers['agent-studio'], undefined);
@@ -832,7 +838,10 @@ describe('writeKimiMcpConfig', () => {
 
   it('F213: removes echoLegacyShim agent-studio entry from kimi config', async () => {
     const file = join(dir, 'mcp.json');
-    await writeFile(file, JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }));
+    await writeFile(
+      file,
+      JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }),
+    );
     await writeKimiMcpConfig(file, []);
     const data = JSON.parse(await readFile(file, 'utf-8'));
     assert.equal(data.mcpServers['agent-studio'], undefined);
@@ -1065,7 +1074,13 @@ describe('writeAntigravityMcpConfig', () => {
       delete process.env.ALLOWED_WORKSPACE_DIRS;
       process.env.AGENT_STUDIO_WORKSPACE_ROOT = '/home/user/agent-studio';
       await writeAntigravityMcpConfig(file, [
-        { name: 'agent-studio', command: 'node', args: ['/runtime/dist/collab.js'], enabled: true, source: 'agent-studio' },
+        {
+          name: 'agent-studio',
+          command: 'node',
+          args: ['/runtime/dist/collab.js'],
+          enabled: true,
+          source: 'agent-studio',
+        },
       ]);
       const raw = JSON.parse(await readFile(file, 'utf-8'));
       // Workspace env reflects AGENT_STUDIO_WORKSPACE_ROOT (where Andy operates)
@@ -1255,7 +1270,10 @@ describe('writeAntigravityMcpConfig', () => {
 
   it('F213: removes echoLegacyShim agent-studio entry from antigravity config', async () => {
     const file = join(dir, 'mcp_config.json');
-    await writeFile(file, JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }));
+    await writeFile(
+      file,
+      JSON.stringify({ mcpServers: { 'agent-studio': { command: 'echo', args: ['legacy-shim'] } } }),
+    );
     await writeAntigravityMcpConfig(file, []);
     const data = JSON.parse(await readFile(file, 'utf-8'));
     assert.equal(data.mcpServers['agent-studio'], undefined);

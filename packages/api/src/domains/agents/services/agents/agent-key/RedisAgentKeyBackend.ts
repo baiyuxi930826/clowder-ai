@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AgentKeyRecord, AgentKeyVerifyResult, AgentId } from '@agent-studio/shared';
+import type { AgentId, AgentKeyRecord, AgentKeyVerifyResult } from '@agent-studio/shared';
 import type { RedisClient } from '@agent-studio/shared/utils';
 import type { AgentKeyInput, IAgentKeyBackend } from './IAgentKeyBackend.js';
 

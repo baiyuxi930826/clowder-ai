@@ -40,7 +40,10 @@ describe('F086 M2: Meta-thinking trigger documentation', () => {
   });
 
   it('feat-lifecycle contains Design Gate 先搜现状 check', () => {
-    const featLifecycle = readFileSync(resolve(__dirname, '../../../agent-studio-skills/feat-lifecycle/SKILL.md'), 'utf-8');
+    const featLifecycle = readFileSync(
+      resolve(__dirname, '../../../agent-studio-skills/feat-lifecycle/SKILL.md'),
+      'utf-8',
+    );
     assert.ok(featLifecycle.includes('先搜现状'), 'Missing Design Gate pre-check');
     assert.ok(featLifecycle.includes('新领域侦查'), 'Missing trigger E reference');
   });

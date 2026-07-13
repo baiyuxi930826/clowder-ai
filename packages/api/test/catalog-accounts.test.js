@@ -90,7 +90,11 @@ describe('global accounts (baiyuxi-agent-studio#340)', () => {
         'my-glm': { authType: 'api_key', protocol: 'openai', baseUrl: 'https://open.bigmodel.cn/api/paas/v4' },
       },
     };
-    await writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    await writeFile(
+      join(projectRoot, '.agent-studio', 'agent-catalog.json'),
+      JSON.stringify(catalog, null, 2),
+      'utf-8',
+    );
 
     // First read triggers migration
     const result = readCatalogAccounts(projectRoot);
@@ -132,7 +136,11 @@ describe('global accounts (baiyuxi-agent-studio#340)', () => {
         'new-from-project': { authType: 'api_key', protocol: 'openai' },
       },
     };
-    await writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    await writeFile(
+      join(projectRoot, '.agent-studio', 'agent-catalog.json'),
+      JSON.stringify(catalog, null, 2),
+      'utf-8',
+    );
 
     const result = readCatalogAccounts(projectRoot);
     assert.equal(result.existing.authType, 'oauth', 'existing global key must not be overwritten');

@@ -43,6 +43,9 @@ describe('Capability Revoke', () => {
   });
 
   test('revoke agent-studio source throws', () => {
-    assert.throws(() => revokeCapability(makeEntry({ source: 'agent-studio' }), 'opus'), /cannot revoke.*agent-studio/i);
+    assert.throws(
+      () => revokeCapability(makeEntry({ source: 'agent-studio' }), 'opus'),
+      /cannot revoke.*agent-studio/i,
+    );
   });
 });

@@ -4,9 +4,9 @@
 
 export type { AgentRegistryEntry } from './AgentRegistry.js';
 export {
-  assertKnownAgentId,
   AgentRegistry,
   agentRegistry,
+  assertKnownAgentId,
 } from './AgentRegistry.js';
 
 export { agentIdSchema } from './agent-id-schema.js';

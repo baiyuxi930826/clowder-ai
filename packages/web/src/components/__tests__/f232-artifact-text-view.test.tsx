@@ -194,7 +194,14 @@ describe('F232 P1-1 download view — binary 产物不空白', () => {
 
   it('repo binary（只有 ref 无 url）→ fallback（不空白，不走 workspace raw 避免 400）', () => {
     const { container } = renderDetail(
-      { type: 'file', name: 'report.pdf', ref: 'docs/report.pdf', createdAt: 1, agentId: null, sourceMessageId: 'msg-1' },
+      {
+        type: 'file',
+        name: 'report.pdf',
+        ref: 'docs/report.pdf',
+        createdAt: 1,
+        agentId: null,
+        sourceMessageId: 'msg-1',
+      },
       'wt1',
     );
     const raw = [...container.querySelectorAll('a')].find((a) =>

@@ -160,8 +160,22 @@ describe('LimbActionLog', () => {
       capability: 'c',
       command: 'cmd',
     });
-    smallLog.start({ invocationId: 'i2', leaseId: null, agentId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
-    smallLog.start({ invocationId: 'i3', leaseId: null, agentId: 'opus', nodeId: 'n1', capability: 'c', command: 'cmd' });
+    smallLog.start({
+      invocationId: 'i2',
+      leaseId: null,
+      agentId: 'opus',
+      nodeId: 'n1',
+      capability: 'c',
+      command: 'cmd',
+    });
+    smallLog.start({
+      invocationId: 'i3',
+      leaseId: null,
+      agentId: 'opus',
+      nodeId: 'n1',
+      capability: 'c',
+      command: 'cmd',
+    });
 
     assert.equal(smallLog.size, 2);
     assert.equal(smallLog.get(first), undefined); // first was evicted

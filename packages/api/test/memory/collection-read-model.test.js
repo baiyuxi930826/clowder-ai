@@ -24,7 +24,12 @@ describe('CollectionReadModel', () => {
   });
 
   it('computeOverview returns correct shape and counts', () => {
-    const overview = CollectionReadModel.computeOverview('project:agent-studio', 'Baiyuxi Agent Studio', 'internal', db);
+    const overview = CollectionReadModel.computeOverview(
+      'project:agent-studio',
+      'Baiyuxi Agent Studio',
+      'internal',
+      db,
+    );
     assert.equal(overview.collectionId, 'project:agent-studio');
     assert.equal(overview.displayName, 'Baiyuxi Agent Studio');
     assert.equal(overview.sensitivity, 'internal');

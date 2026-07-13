@@ -91,7 +91,11 @@ export async function* parseAnthropicSSE(
   }
 }
 
-function* processAndHandle(line: string, sseState: SSEParserState, ctx: StreamContext): Iterable<AgentRunnerStreamEvent> {
+function* processAndHandle(
+  line: string,
+  sseState: SSEParserState,
+  ctx: StreamContext,
+): Iterable<AgentRunnerStreamEvent> {
   for (const evt of processSSELine(line, sseState)) {
     yield* handleSSEEvent(evt, ctx);
   }

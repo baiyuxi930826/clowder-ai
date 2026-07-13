@@ -203,7 +203,10 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // opus mentions itself and mentions codex mid-line (not at line start)
-    const mockOpus = createMockService('opus', '我是Lead Architect @Lead Architect\n之前Code Reviewer说的 @Code Reviewer 方案不错');
+    const mockOpus = createMockService(
+      'opus',
+      '我是Lead Architect @Lead Architect\n之前Code Reviewer说的 @Code Reviewer 方案不错',
+    );
     const mockCodex = createMockService('codex', 'should not be called');
     const mockGemini = createMockService('gemini', 'should not be called');
 

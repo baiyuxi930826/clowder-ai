@@ -187,7 +187,10 @@ export class StartupReconciler {
     return { queued, messagesRecovered };
   }
 
-  private trackAffectedThread(map: Map<string, { agentIds: AgentId[]; userId: string }>, record: InvocationRecord): void {
+  private trackAffectedThread(
+    map: Map<string, { agentIds: AgentId[]; userId: string }>,
+    record: InvocationRecord,
+  ): void {
     const existing = map.get(record.threadId) ?? { agentIds: [], userId: record.userId };
     for (const agentId of record.targetAgents) {
       if (!existing.agentIds.includes(agentId)) existing.agentIds.push(agentId);
@@ -204,7 +207,8 @@ export class StartupReconciler {
 
     let notified = 0;
     for (const [threadId, { agentIds, userId }] of affectedThreads) {
-      const agentLabel = agentIds.length === 0 ? '部分' : agentIds.length === 1 ? agentIds[0] : `${agentIds.length} 个智能体`;
+      const agentLabel =
+        agentIds.length === 0 ? '部分' : agentIds.length === 1 ? agentIds[0] : `${agentIds.length} 个智能体`;
       const content = `服务刚重启，${agentLabel} 的进行中请求已中断，请重新发送。`;
       const fallbackId = `startup-reconciler-${threadId}-${randomUUID().slice(0, 8)}`;
       let messageId = fallbackId;

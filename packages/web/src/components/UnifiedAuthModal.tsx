@@ -417,7 +417,9 @@ export function UnifiedAuthModal({ open, onClose, onCreated, editProfile, initia
                   ))}
                   {envEntries.some((e) => e.key.trim() && !isValidEnvKey(e.key.trim())) && (
                     <p className="text-micro text-semantic-critical">
-                      {envEntries.some((e) => e.key.trim().startsWith('AGENT_STUDIO_')) ? 'AGENT_STUDIO_ 前缀为系统保留；' : ''}
+                      {envEntries.some((e) => e.key.trim().startsWith('AGENT_STUDIO_'))
+                        ? 'AGENT_STUDIO_ 前缀为系统保留；'
+                        : ''}
                       变量名须以大写字母或下划线开头，仅含 A-Z、0-9、_
                     </p>
                   )}

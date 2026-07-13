@@ -153,7 +153,9 @@ export function MountRulesPanel({ projectPath, scope = 'project', onSaved }: Mou
         className="flex w-full items-center justify-between px-4 py-3 text-left"
       >
         <div>
-          <p className="text-sm font-bold text-studio">{scope === 'default' ? '全局默认 Mount Rules' : 'Mount Rules'}</p>
+          <p className="text-sm font-bold text-studio">
+            {scope === 'default' ? '全局默认 Mount Rules' : 'Mount Rules'}
+          </p>
           <p className="mt-0.5 text-xs text-studio-secondary">
             {scope === 'default'
               ? '所有项目的默认挂载规则 — 项目可单独覆盖'

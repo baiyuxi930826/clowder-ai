@@ -26,11 +26,17 @@ import { fakeL0Compiler } from '../helpers/fake-l0-compiler.js';
 
 // --- Imports (from dist) ---
 
-const { ClaudeAgentService } = await import('../../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
+const { ClaudeAgentService } = await import(
+  '../../dist/domains/agents/services/agents/providers/ClaudeAgentService.js'
+);
 const { CodexAgentService } = await import('../../dist/domains/agents/services/agents/providers/CodexAgentService.js');
-const { GeminiAgentService } = await import('../../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
+const { GeminiAgentService } = await import(
+  '../../dist/domains/agents/services/agents/providers/GeminiAgentService.js'
+);
 const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
-const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { InvocationRegistry } = await import(
+  '../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
+);
 const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
 const { ThreadStore } = await import('../../dist/domains/agents/services/stores/ports/ThreadStore.js');
 const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');
@@ -627,7 +633,10 @@ describe('MCP callback end-to-end flow', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/callbacks/post-message',
-      headers: { 'x-invocation-id': env.AGENT_STUDIO_INVOCATION_ID, 'x-callback-token': env.AGENT_STUDIO_CALLBACK_TOKEN },
+      headers: {
+        'x-invocation-id': env.AGENT_STUDIO_INVOCATION_ID,
+        'x-callback-token': env.AGENT_STUDIO_CALLBACK_TOKEN,
+      },
       payload: {
         content: 'Callback message from agent!',
       },

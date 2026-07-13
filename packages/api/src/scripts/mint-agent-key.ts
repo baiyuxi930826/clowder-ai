@@ -139,7 +139,9 @@ async function main(): Promise<void> {
     const { createRedisClient } = await import('@agent-studio/shared/utils');
     const redis = createRedisClient({ url: parsed.redisUrl });
     const { AgentKeyRegistry } = await import('../domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
-    const { RedisAgentKeyBackend } = await import('../domains/agents/services/agents/agent-key/RedisAgentKeyBackend.js');
+    const { RedisAgentKeyBackend } = await import(
+      '../domains/agents/services/agents/agent-key/RedisAgentKeyBackend.js'
+    );
     return {
       registry: new AgentKeyRegistry({ backend: new RedisAgentKeyBackend(redis) }),
       cleanup: async () => {

@@ -58,7 +58,10 @@ describe('selectInvocationBackendKind (F174-B P2 cloud review)', () => {
     const { selectInvocationBackendKind } = await import(
       '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    assert.throws(() => selectInvocationBackendKind('sqlite', true), /Invalid AGENT_STUDIO_INVOCATION_REGISTRY="sqlite"/);
+    assert.throws(
+      () => selectInvocationBackendKind('sqlite', true),
+      /Invalid AGENT_STUDIO_INVOCATION_REGISTRY="sqlite"/,
+    );
   });
 
   test('throws on empty string (defensive — empty != undefined)', async () => {

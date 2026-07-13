@@ -193,7 +193,11 @@ describe('baiyuxi-agent-studio#489: shadow detection', () => {
     );
 
     // First @Code Reviewer is narrative ("提过"); second has relaxed action ("麻烦") but not strict
-    const result = detectInlineActionMentionsWithShadow('之前 @Code Reviewer 提过，麻烦 @Code Reviewer 验证一下', 'opus', []);
+    const result = detectInlineActionMentionsWithShadow(
+      '之前 @Code Reviewer 提过，麻烦 @Code Reviewer 验证一下',
+      'opus',
+      [],
+    );
 
     assert.equal(result.shadowMisses.length, 1, 'second occurrence should be shadow miss');
     assert.equal(result.shadowMisses[0].agentId, 'codex');
@@ -243,9 +247,11 @@ describe('baiyuxi-agent-studio#489: routedSet skip tracking', () => {
     );
 
     // First @Code Reviewer is narrative (no action); second has "Ready for" → actionable but routed
-    const result = detectInlineActionMentionsWithShadow('之前 @Code Reviewer 提过，Ready for @Code Reviewer review', 'opus', [
-      'codex',
-    ]);
+    const result = detectInlineActionMentionsWithShadow(
+      '之前 @Code Reviewer 提过，Ready for @Code Reviewer review',
+      'opus',
+      ['codex'],
+    );
 
     assert.equal(result.routedSetSkips, 1, 'second occurrence is actionable + routed → skip');
   });

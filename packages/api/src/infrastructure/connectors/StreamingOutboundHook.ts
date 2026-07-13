@@ -253,7 +253,11 @@ export class StreamingOutboundHook {
         try {
           if (adapter?.finalizeStreamCard) {
             // F157: Edit to completion state instead of deleting (no recall notification)
-            await adapter.finalizeStreamCard(session.externalChatId, session.platformMessageId, session.agentDisplayName);
+            await adapter.finalizeStreamCard(
+              session.externalChatId,
+              session.platformMessageId,
+              session.agentDisplayName,
+            );
           } else if (adapter?.deleteMessage) {
             await adapter.deleteMessage(session.platformMessageId, session.externalChatId);
           }

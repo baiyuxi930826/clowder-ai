@@ -864,7 +864,9 @@ test('redis port override also recomputes isolated redis dirs', () => {
     assert.equal(result.status, 0, `snippet failed\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
     assert.equal(
       result.stdout.trim(),
-      ['dev-6409', `${tempHome}/.agent-studio/redis-dev-6409`, `${tempHome}/.agent-studio/redis-backups/dev-6409`].join('|'),
+      ['dev-6409', `${tempHome}/.agent-studio/redis-dev-6409`, `${tempHome}/.agent-studio/redis-backups/dev-6409`].join(
+        '|',
+      ),
     );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1409,7 +1411,9 @@ printf '%s|%s|%s' \
 
     assert.equal(
       output,
-      ['dev-6389', `${tempHome}/.agent-studio/redis-dev-6389`, `${tempHome}/.agent-studio/redis-backups/dev-6389`].join('|'),
+      ['dev-6389', `${tempHome}/.agent-studio/redis-dev-6389`, `${tempHome}/.agent-studio/redis-backups/dev-6389`].join(
+        '|',
+      ),
     );
   } finally {
     rmSync(tempHome, { recursive: true, force: true });

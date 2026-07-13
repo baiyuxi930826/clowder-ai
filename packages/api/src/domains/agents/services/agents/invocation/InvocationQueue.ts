@@ -606,7 +606,8 @@ export class InvocationQueue {
     // findInFlightAgentEntry already caller-scopes, but guard here too so a stale/wrong entryId from
     // a different caller can never splice content. Strict: when callerAgentId is provided it must match
     // a defined entry.callerAgentId. Omitted → scope off (legacy/test callers).
-    if (callerAgentId !== undefined && !(e.callerAgentId !== undefined && e.callerAgentId === callerAgentId)) return false;
+    if (callerAgentId !== undefined && !(e.callerAgentId !== undefined && e.callerAgentId === callerAgentId))
+      return false;
     e.content = `${e.content}\n\n${content}`;
     if (messageId && e.messageId !== messageId && !e.mergedMessageIds.includes(messageId)) {
       e.mergedMessageIds.push(messageId);

@@ -6,13 +6,17 @@
  * action 支持通配: 'git_*' 匹配 'git_commit'
  */
 
-import type { AuthorizationRule, AgentId } from '@agent-studio/shared';
+import type { AgentId, AuthorizationRule } from '@agent-studio/shared';
 import { generateSortableId } from './MessageStore.js';
 
 export interface IAuthorizationRuleStore {
   add(rule: Omit<AuthorizationRule, 'id' | 'createdAt'>): AuthorizationRule | Promise<AuthorizationRule>;
   remove(ruleId: string): boolean | Promise<boolean>;
-  match(agentId: AgentId, action: string, threadId: string): AuthorizationRule | null | Promise<AuthorizationRule | null>;
+  match(
+    agentId: AgentId,
+    action: string,
+    threadId: string,
+  ): AuthorizationRule | null | Promise<AuthorizationRule | null>;
   list(filter?: { agentId?: AgentId; threadId?: string }): AuthorizationRule[] | Promise<AuthorizationRule[]>;
 }
 

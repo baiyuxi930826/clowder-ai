@@ -10,10 +10,10 @@ describe('Antigravity provider registration', () => {
   test('agent-config-loader accepts antigravity provider', async () => {
     const { loadAgentConfig } = await import('../dist/config/agent-config-loader.js');
     const config = loadAgentConfig(TEMPLATE_PATH);
-    const visual-qa = config.roles.find((b) => b.id === 'visual-qa');
-    assert.ok(visual-qa, 'visual-qa role should exist in config');
-    assert.ok(visual-qa.variants.length > 0, 'visual-qa should have variants');
-    assert.equal(visual-qa.variants[0].clientId, 'antigravity');
+    const visualQa = config.roles.find((b) => b.id === 'visual-qa');
+    assert.ok(visualQa, 'visual-qa role should exist in config');
+    assert.ok(visualQa.variants.length > 0, 'visual-qa should have variants');
+    assert.equal(visualQa.variants[0].clientId, 'antigravity');
   });
 
   test('AntigravityAgentService is importable', async () => {

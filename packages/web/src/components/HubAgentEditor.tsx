@@ -432,7 +432,9 @@ export function HubAgentEditor({ agent, draft, existingAgents, open, onClose, on
     try {
       const effectiveForm =
         !agent && selectedProfile?.authType === 'api_key' ? withDefaultModelMentionPattern(form) : form;
-      const agentPayload = agent ? buildAgentPatchPayload(effectiveForm, agent) : buildAgentPayload(effectiveForm, agent);
+      const agentPayload = agent
+        ? buildAgentPatchPayload(effectiveForm, agent)
+        : buildAgentPayload(effectiveForm, agent);
       const rollbackAgentPayload = agent ? buildAgentPayload(initialState(agent, null), agent) : null;
       const strategyEditable = Boolean(
         agent && form.sessionChain === 'true' && (strategyForm?.sessionChainEnabled ?? true),

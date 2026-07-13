@@ -136,7 +136,9 @@ describe('composeSkillItems', () => {
       summary: { total: 1, allMounted: true, registrationConsistent: true },
       staleness: null,
     };
-    const caps: CapabilityBoardItem[] = [{ id: 'tdd', type: 'skill', source: 'agent-studio', enabled: true, agents: {} }];
+    const caps: CapabilityBoardItem[] = [
+      { id: 'tdd', type: 'skill', source: 'agent-studio', enabled: true, agents: {} },
+    ];
     const result = composeSkillItems(governance, caps);
     expect(result[0].pluginId).toBeUndefined();
   });

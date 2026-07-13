@@ -113,12 +113,18 @@ describe('acp bootstrap cwd', () => {
   });
 
   it('uses platform-safe containment checks for Windows-style paths', () => {
-    assert.equal(isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'C:\\tmp\\agent-studio-gemini-acp\\child', win32), true);
+    assert.equal(
+      isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'C:\\tmp\\agent-studio-gemini-acp\\child', win32),
+      true,
+    );
     assert.equal(
       isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'C:\\tmp\\agent-studio-gemini-acp-evil\\child', win32),
       false,
     );
-    assert.equal(isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'D:\\tmp\\agent-studio-gemini-acp\\child', win32), false);
+    assert.equal(
+      isPathWithinRoot('C:\\tmp\\agent-studio-gemini-acp', 'D:\\tmp\\agent-studio-gemini-acp\\child', win32),
+      false,
+    );
   });
 
   it('resolves relative ACP commands against the project root', () => {

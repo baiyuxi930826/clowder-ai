@@ -5,7 +5,7 @@
 
 import assert from 'node:assert';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { clearVoiceCache, getAllAgentVoices, getAgentVoice } from '../dist/config/agent-voices.js';
+import { clearVoiceCache, getAgentVoice, getAllAgentVoices } from '../dist/config/agent-voices.js';
 
 describe('getAgentVoice', () => {
   beforeEach(() => {

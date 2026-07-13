@@ -12,27 +12,37 @@ import { describe, it } from 'node:test';
 describe('McpPromptInjector', () => {
   // F041: parameter is now mcpAvailable (was mcpSupport), same boolean logic
   it('needsMcpInjection returns false when MCP is available (no fallback needed)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import(
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
+    );
     assert.equal(needsMcpInjection(true), false);
   });
 
   it('needsMcpInjection returns true for OpenAI direct Responses transport even when MCP is configured', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import(
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
+    );
     assert.equal(needsMcpInjection(true, 'openai', 'responses'), true);
   });
 
   it('needsMcpInjection keeps OpenAI CLI transport on native MCP when configured', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import(
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
+    );
     assert.equal(needsMcpInjection(true, 'openai', 'cli'), false);
   });
 
   it('needsMcpInjection returns true when MCP is unavailable (fallback to HTTP callback)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import(
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
+    );
     assert.equal(needsMcpInjection(false), true);
   });
 
   it('needsMcpInjection returns false for antigravity provider (no HTTP callback support)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import(
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
+    );
     assert.equal(needsMcpInjection(false, 'antigravity'), false);
   });
 

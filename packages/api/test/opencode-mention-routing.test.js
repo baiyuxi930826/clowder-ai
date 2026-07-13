@@ -526,7 +526,12 @@ describe('Fixture guard — allPatterns matches agent-template.json truth source
     // Guard: fixture patterns must exist in the truth source — prevents phantom patterns
     // that would make tests pass for patterns that were removed from production config.
     // Note: fixture may be a subset (e.g., opus fixture omits @lead-architect for simplicity)
-    const agentIdToBreed = { opus: 'lead-architect', codex: 'code-reviewer', gemini: 'frontend-designer', opencode: 'tooling-engineer' };
+    const agentIdToBreed = {
+      opus: 'lead-architect',
+      codex: 'code-reviewer',
+      gemini: 'frontend-designer',
+      opencode: 'tooling-engineer',
+    };
     for (const [agentId, fixturePatterns] of allPatterns) {
       const roleId = agentIdToBreed[agentId];
       const role = agentConfig.roles.find((b) => b.id === roleId);

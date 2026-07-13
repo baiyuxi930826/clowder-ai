@@ -1,4 +1,4 @@
-import type { AutomationState, AgentId, CreateTaskInput } from '@agent-studio/shared';
+import type { AgentId, AutomationState, CreateTaskInput } from '@agent-studio/shared';
 import { prSubjectKey } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';

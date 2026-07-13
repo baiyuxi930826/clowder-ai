@@ -12,7 +12,7 @@
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AgentId, type ConnectorSource, agentRegistry } from '@agent-studio/shared';
+import { type AgentId, agentRegistry, type ConnectorSource } from '@agent-studio/shared';
 import type { RedisClient } from '@agent-studio/shared/utils';
 import * as lark from '@larksuiteoapi/node-sdk';
 import type { FastifyBaseLogger } from 'fastify';

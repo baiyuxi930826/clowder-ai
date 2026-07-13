@@ -173,7 +173,9 @@ describe('Claude CLI image fallback', () => {
       return proc;
     };
 
-    const { ClaudeAgentService } = await import('../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
+    const { ClaudeAgentService } = await import(
+      '../dist/domains/agents/services/agents/providers/ClaudeAgentService.js'
+    );
     const service = new ClaudeAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn: mockSpawnFn });
 
     for await (const _ of service.invoke('test', {
@@ -232,7 +234,9 @@ describe('Gemini CLI image fallback', () => {
       return createMockProcess([]);
     };
 
-    const { GeminiAgentService } = await import('../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
+    const { GeminiAgentService } = await import(
+      '../dist/domains/agents/services/agents/providers/GeminiAgentService.js'
+    );
     const service = new GeminiAgentService({
       adapter: 'gemini-cli',
       spawnFn: mockSpawnFn,
@@ -419,7 +423,8 @@ describe('multipart image target routing', () => {
     );
     // No forced-to-codex notice should be broadcast
     const notice = broadcastedAgentMessages.find(
-      (m) => m?.type === 'system_info' && typeof m?.content === 'string' && m.content.includes('已自动转交Code Reviewer'),
+      (m) =>
+        m?.type === 'system_info' && typeof m?.content === 'string' && m.content.includes('已自动转交Code Reviewer'),
     );
     assert.equal(notice, undefined, 'should NOT broadcast forced-to-codex notice');
   });

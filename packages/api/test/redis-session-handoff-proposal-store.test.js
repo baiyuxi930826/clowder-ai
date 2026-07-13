@@ -34,7 +34,9 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisSessionHandoffProposalStore');
 
-    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisSessionHandoffProposalStore.js');
+    const storeModule = await import(
+      '../dist/domains/agents/services/stores/redis/RedisSessionHandoffProposalStore.js'
+    );
     RedisSessionHandoffProposalStore = storeModule.RedisSessionHandoffProposalStore;
     const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;

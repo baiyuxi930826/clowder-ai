@@ -7,7 +7,10 @@ import {
 } from '../config/connector-secret-write-guards.js';
 import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
-import { getEvalAgentOverride, setEvalAgentOverride } from '../infrastructure/harness-eval/domain/eval-domain-override.js';
+import {
+  getEvalAgentOverride,
+  setEvalAgentOverride,
+} from '../infrastructure/harness-eval/domain/eval-domain-override.js';
 import { loadDomains, loadEvalHubSummary } from '../infrastructure/harness-eval/hub/eval-hub-read-model.js';
 import { ensureEvalDomainThreads } from '../infrastructure/harness-eval/hub/eval-hub-thread-ensure.js';
 import {

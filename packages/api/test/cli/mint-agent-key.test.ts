@@ -1,6 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { isSanctuaryRedisUrl, loadAgentIdAllowlistFromConfig, parseMintArgs } from '../../src/scripts/mint-agent-key.js';
+import {
+  isSanctuaryRedisUrl,
+  loadAgentIdAllowlistFromConfig,
+  parseMintArgs,
+} from '../../src/scripts/mint-agent-key.js';
 
 // ============ parseMintArgs ============
 
@@ -30,7 +34,14 @@ describe('parseMintArgs', () => {
   });
 
   it('rejects unknown flag (codex review §P2)', () => {
-    const r = parseMintArgs(['--agent-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398', '--unknown-flag', 'oops']);
+    const r = parseMintArgs([
+      '--agent-id',
+      'fable-5',
+      '--redis-url',
+      'redis://127.0.0.1:6398',
+      '--unknown-flag',
+      'oops',
+    ]);
     assert.equal('error' in r, true);
     if ('error' in r) assert.match(r.error, /Unknown flag: --unknown-flag/);
   });
@@ -123,11 +134,7 @@ describe('loadAgentIdAllowlistFromConfig', () => {
     const { join } = await import('node:path');
     const tmp = await mkdtemp(join(tmpdir(), 'mint-agent-key-config-'));
     const configPath = join(tmp, 'agent-config.json');
-    await writeFile(
-      configPath,
-      JSON.stringify({ roster: { 'fable-5': {}, 'opus-47': {}, codex: {} } }),
-      'utf8',
-    );
+    await writeFile(configPath, JSON.stringify({ roster: { 'fable-5': {}, 'opus-47': {}, codex: {} } }), 'utf8');
 
     try {
       const allowlist = await loadAgentIdAllowlistFromConfig(configPath);

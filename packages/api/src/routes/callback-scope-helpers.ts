@@ -1,4 +1,4 @@
-import { type AgentKeyRecord, type CallbackPrincipal, type AgentId, createAgentId } from '@agent-studio/shared';
+import { type AgentId, type AgentKeyRecord, type CallbackPrincipal, createAgentId } from '@agent-studio/shared';
 import type { InvocationRecord } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import { DEFAULT_THREAD_ID, type IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 

@@ -414,7 +414,8 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
 
   it('catches Baiyuxi Agent Studio in layout.tsx', () => {
     const f = makeBrandFixture({
-      'packages/web/src/app/layout.tsx': "title: 'Baiyuxi Agent Studio', description: 'Your AI team collaboration space'",
+      'packages/web/src/app/layout.tsx':
+        "title: 'Baiyuxi Agent Studio', description: 'Your AI team collaboration space'",
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
@@ -990,7 +991,10 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
     const ledger = JSON.parse(readFileSync(f.ledgerPath, 'utf-8'));
     const record = ledger.entries.find((entry) => entry.pr_number === 495);
     assert.ok(record);
-    assert.equal(record.review_proof, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#pullrequestreview-42');
+    assert.equal(
+      record.review_proof,
+      'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#pullrequestreview-42',
+    );
   });
 
   it('allows post-merge record when intake intent issue is CLOSED and absorb PR is MERGED', () => {

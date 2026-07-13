@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { transformCodexEvent } = await import('../dist/domains/agents/services/agents/providers/codex-event-transform.js');
+const { transformCodexEvent } = await import(
+  '../dist/domains/agents/services/agents/providers/codex-event-transform.js'
+);
 
 const CAT = 'codex';
 

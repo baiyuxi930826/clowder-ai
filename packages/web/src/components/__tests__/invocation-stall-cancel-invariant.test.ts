@@ -25,7 +25,8 @@ const mockCancelInvocation = vi.fn();
 
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
-    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Owen（验证与审查） (Codex)', agentId: 'codex' } : null),
+    getAgentById: (id: string) =>
+      id === 'codex' ? { displayName: 'Owen（验证与审查） (Codex)', agentId: 'codex' } : null,
   }),
 }));
 
@@ -98,9 +99,12 @@ describe('Invocation stall cancel invariant', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
-          onCancel: mockCancelInvocation,
-        }),
+        React.createElement(
+          ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>,
+          {
+            onCancel: mockCancelInvocation,
+          },
+        ),
       );
     });
 
@@ -131,9 +135,12 @@ describe('Invocation stall cancel invariant', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
-          onCancel: mockCancelInvocation,
-        }),
+        React.createElement(
+          ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>,
+          {
+            onCancel: mockCancelInvocation,
+          },
+        ),
       );
     });
 

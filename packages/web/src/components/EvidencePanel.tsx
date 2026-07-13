@@ -52,9 +52,7 @@ export function EvidencePanel({ data }: { data: EvidenceData }) {
 
         {/* Results */}
         {data.results.length === 0 ? (
-          <div className="text-xs text-studio-muted text-center py-6 font-medium italic">
-            没有找到相关证据
-          </div>
+          <div className="text-xs text-studio-muted text-center py-6 font-medium italic">没有找到相关证据</div>
         ) : (
           <div className="space-y-2">
             {data.results.map((result, i) => (

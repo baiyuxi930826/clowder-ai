@@ -40,7 +40,9 @@ function createMockDeps(services) {
 describe('routeSerial A2A tracker bridge', () => {
   it('keeps thread-level invocation tracking active after first agent hands off to A2A target', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const threadId = 'thread-a2a-tracker';
     const userId = 'user-a';
@@ -93,7 +95,9 @@ describe('routeSerial A2A tracker bridge', () => {
 
   it('re-registers an A2A target when the same agent is enqueued again after completion', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const threadId = 'thread-a2a-repeated-target';
     const userId = 'user-a';
@@ -147,7 +151,9 @@ describe('routeSerial A2A tracker bridge', () => {
   it('tracks callback-pushed A2A targets when the parent turn emits no text', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const { pushToWorklist } = await import('../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const threadId = 'thread-a2a-callback-no-text';
     const userId = 'user-a';
@@ -208,7 +214,9 @@ describe('routeSerial A2A tracker bridge', () => {
   });
 
   it('trackExternalSlot purges a canceled tombstone instead of preserving its aborted controller', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const threadId = 'thread-tombstone-retrack';
     const userId = 'user-a';

@@ -32,7 +32,9 @@ describe('BootcampGuideOverlay', () => {
 
   it('keeps the intro full-screen overlay and input tip for phase-1 before any messages', async () => {
     await act(async () => {
-      root.render(<BootcampGuideOverlay phase="phase-1-intro" agentName="Ethan（任务主控与实现）" hasMessages={false} />);
+      root.render(
+        <BootcampGuideOverlay phase="phase-1-intro" agentName="Ethan（任务主控与实现）" hasMessages={false} />,
+      );
     });
 
     expect(container.textContent).toContain('在下方输入框输入 @Ethan（任务主控与实现） 你好  开始训练营');
@@ -49,7 +51,9 @@ describe('BootcampGuideOverlay', () => {
 
   it('returns null for phase-7.5 (guide engine handles it)', async () => {
     await act(async () => {
-      root.render(<BootcampGuideOverlay phase="phase-7.5-add-teammate" agentName="Ethan（任务主控与实现）" hasMessages />);
+      root.render(
+        <BootcampGuideOverlay phase="phase-7.5-add-teammate" agentName="Ethan（任务主控与实现）" hasMessages />,
+      );
     });
 
     expect(container.innerHTML).toBe('');

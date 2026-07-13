@@ -1,4 +1,4 @@
-import { type CallbackPrincipal, type AgentId, agentRegistry } from '@agent-studio/shared';
+import { type AgentId, agentRegistry, type CallbackPrincipal } from '@agent-studio/shared';
 import type { ISessionChainStore } from '../stores/ports/SessionChainStore.js';
 import { DEFAULT_THREAD_ID, type IThreadStore } from '../stores/ports/ThreadStore.js';
 import {
@@ -158,7 +158,10 @@ async function registerExternalRuntimeSessionLocked(
     const binding = registration.bindingWasProvided
       ? await resolveBinding(registration, principal, deps.threadStore)
       : resolveExistingBinding(existing, existingThreadId);
-    if (existing.agentId !== registration.agentId || (existingRecord && existingRecord.agentId !== registration.agentId)) {
+    if (
+      existing.agentId !== registration.agentId ||
+      (existingRecord && existingRecord.agentId !== registration.agentId)
+    ) {
       throw new ExternalRuntimeSessionRegistrationError(
         'external_runtime_agent_immutable',
         409,

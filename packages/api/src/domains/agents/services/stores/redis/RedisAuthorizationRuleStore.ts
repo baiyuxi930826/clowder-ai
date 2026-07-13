@@ -9,7 +9,7 @@
  * IMPORTANT: ioredis keyPrefix auto-prefixes ALL commands including eval() KEYS[].
  */
 
-import type { AuthorizationRule, AgentId } from '@agent-studio/shared';
+import type { AgentId, AuthorizationRule } from '@agent-studio/shared';
 import type { RedisClient } from '@agent-studio/shared/utils';
 import type { IAuthorizationRuleStore } from '../ports/AuthorizationRuleStore.js';
 import { generateSortableId } from '../ports/MessageStore.js';
