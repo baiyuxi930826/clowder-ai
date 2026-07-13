@@ -9,31 +9,31 @@ import { fileURLToPath } from 'node:url';
 import { agentRegistry } from '@agent-studio/shared';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-// Explicit path to the repo template — immune to CAT_TEMPLATE_PATH drift across tests.
+// Explicit path to the repo template — immune to AGENT_TEMPLATE_PATH drift across tests.
 const REPO_TEMPLATE_PATH = resolve(__dirname, '..', '..', '..', 'agent-template.json');
 
 describe('parseA2AMentions', () => {
-  it('detects line-start @mention (Chinese name)', async () => {
+  it('detects line-start @mention (role handle)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('@Code Reviewer 请 review 这段代码', 'opus');
+    const result = parseA2AMentions('@code-reviewer 请 review 这段代码', 'opus');
     assert.deepEqual(result, ['codex']);
   });
 
-  it('accepts line-start @mention without a separating space (Chinese handle)', async () => {
+  it('accepts line-start @mention without a separating space (role handle + CJK)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('@Code Reviewer请 review 这段代码', 'opus');
+    const result = parseA2AMentions('@code-reviewer请 review 这段代码', 'opus');
     assert.deepEqual(result, ['codex']);
   });
 
   it('detects line-start @mention with leading whitespace when action words exist', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('  @Lead Architect 请确认这个修复', 'codex');
+    const result = parseA2AMentions('  @lead-architect 请确认这个修复', 'codex');
     assert.deepEqual(result, ['opus']);
   });
 
   it('routes when action words are in next line of same paragraph', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const text = '@Lead Architect\n请 review 这个 PR';
+    const text = '@lead-architect\n请 review 这个 PR';
     const result = parseA2AMentions(text, 'codex');
     assert.deepEqual(result, ['opus']);
   });
@@ -56,27 +56,27 @@ describe('parseA2AMentions', () => {
 
   it('routes @mention across paragraph boundary (blank line between mention and content)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const text = '@Lead Architect\n\n这是交接文档 blah blah';
+    const text = '@lead-architect\n\n这是交接文档 blah blah';
     const result = parseA2AMentions(text, 'codex');
     assert.deepEqual(result, ['opus']);
   });
 
   it('routes bare @mention (no other content in message)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('@Lead Architect', 'codex');
+    const result = parseA2AMentions('@lead-architect', 'codex');
     assert.deepEqual(result, ['opus']);
   });
 
   it('routes @mention with arbitrary text on same line (no keyword match)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('@Lead Architect prefix typo', 'codex');
+    const result = parseA2AMentions('@lead-architect prefix typo', 'codex');
     assert.deepEqual(result, ['opus']);
   });
 
   it('routes multiple @mentions across paragraphs', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const text = '@Lead Architect\n@Code Reviewer\n\n这是交接给你们的';
-    const result = parseA2AMentions(text, 'gpt52');
+    const text = '@lead-architect\n@code-reviewer\n\n这是交接给你们的';
+    const result = parseA2AMentions(text, 'kimi');
     assert.deepEqual(result, ['opus', 'codex']);
   });
 
@@ -87,7 +87,7 @@ describe('parseA2AMentions', () => {
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
@@ -113,7 +113,7 @@ describe('parseA2AMentions', () => {
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
@@ -131,7 +131,7 @@ describe('parseA2AMentions', () => {
     }
   });
 
-  // === Content-before-mention: 上文写内容，最后一行 @ (Code Reviewer习惯) ===
+  // === Content-before-mention: 上文写内容，最后一行 @ (reviewer习惯) ===
 
   it('routes when content comes before @mention (content-before-mention pattern)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
@@ -170,7 +170,7 @@ describe('parseA2AMentions', () => {
 
   it('analyzeA2AMentions returns empty suppressed (no suppression system)', async () => {
     const { analyzeA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = analyzeA2AMentions('@Lead Architect', 'codex');
+    const result = analyzeA2AMentions('@lead-architect', 'codex');
     assert.deepEqual(result.mentions, ['opus']);
     assert.deepEqual(result.suppressed, []);
   });
@@ -179,7 +179,7 @@ describe('parseA2AMentions', () => {
 
   it('mode option is accepted but does not affect routing (backward compat)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const text = '@Lead Architect\n\n这是交接文档';
+    const text = '@lead-architect\n\n这是交接文档';
     const strict = parseA2AMentions(text, 'codex', { mode: 'strict' });
     const relaxed = parseA2AMentions(text, 'codex', { mode: 'relaxed' });
     assert.deepEqual(strict, ['opus']);
@@ -188,27 +188,27 @@ describe('parseA2AMentions', () => {
 
   it('does NOT trigger for non-line-start @mention', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('之前Lead Architect说的 @Lead Architect 方案不错', 'codex');
+    const result = parseA2AMentions('之前 lead architect 说的 @lead-architect 方案不错', 'codex');
     assert.deepEqual(result, []);
   });
 
   it('ignores @mention inside fenced code blocks', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const text = '看看这段代码：\n```\n@Code Reviewer 请review\n```\n没问题';
+    const text = '看看这段代码：\n```\n@code-reviewer 请review\n```\n没问题';
     const result = parseA2AMentions(text, 'opus');
     assert.deepEqual(result, []);
   });
 
   it('filters self-mention', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
-    const result = parseA2AMentions('@Lead Architect 我自己说的', 'opus');
+    const result = parseA2AMentions('@lead-architect 我自己说的', 'opus');
     assert.deepEqual(result, []);
   });
 
   it('F27: returns all matches (multi-mention, up to 2)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
     // Both on separate lines — F27 returns both
-    const text = '@Code Reviewer 先review\n@Frontend Designer 再看看设计';
+    const text = '@code-reviewer 先review\n@frontend-designer 再看看设计';
     const result = parseA2AMentions(text, 'opus');
     assert.equal(result.length, 2);
     assert.ok(result.includes('codex'));
@@ -232,21 +232,21 @@ describe('parseA2AMentions', () => {
     assert.deepEqual(result, ['codex']);
   });
 
-  it('matches gpt52 variant alias @gpt5.2 from runtime agent-config', async () => {
+  it('matches stable @ethan alias from runtime agent-config', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
       }
 
-      const result = parseA2AMentions('@gpt5.2 帮忙看下', 'codex');
-      assert.deepEqual(result, ['gpt52']);
+      const result = parseA2AMentions('@ethan 帮忙看下', 'codex');
+      assert.deepEqual(result, ['opus']);
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -255,21 +255,21 @@ describe('parseA2AMentions', () => {
     }
   });
 
-  it('matches stable @gpt alias for gpt52 from runtime agent-config', async () => {
+  it('matches stable @nora alias from runtime agent-config', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
       }
 
-      const result = parseA2AMentions('@gpt 帮忙看下', 'codex');
-      assert.deepEqual(result, ['gpt52']);
+      const result = parseA2AMentions('@nora 帮忙看下', 'codex');
+      assert.deepEqual(result, ['kimi']);
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -278,21 +278,21 @@ describe('parseA2AMentions', () => {
     }
   });
 
-  it('does not prefix-match variant handles (@opus-45 should not match @opus)', async () => {
+  it('does not prefix-match unregistered extended handles (@opus-45 should not match @opus)', async () => {
     const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
       }
 
-      const result = parseA2AMentions('@opus-45 请看', 'gpt52');
-      assert.deepEqual(result, ['opus-45']);
+      const result = parseA2AMentions('@opus-45 请看', 'kimi');
+      assert.deepEqual(result, []);
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -308,15 +308,15 @@ describe('parseA2AMentions', () => {
     const originalConfigs = agentRegistry.getAllConfigs();
     agentRegistry.reset();
     try {
-      // Use explicit path — immune to CAT_TEMPLATE_PATH drift from other tests.
+      // Use explicit path — immune to AGENT_TEMPLATE_PATH drift from other tests.
       const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(REPO_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
         agentRegistry.register(id, config);
       }
 
-      const text = '@opus-45 请看一下\n@gemini25 please review';
-      const result = parseA2AMentions(text, 'gpt52');
-      assert.deepEqual(result, ['opus-45', 'gemini25']);
+      const text = '@lead-architect 请看一下\n@frontend-designer please review';
+      const result = parseA2AMentions(text, 'codex');
+      assert.deepEqual(result, ['opus', 'gemini']);
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -646,8 +646,8 @@ describe('SystemPromptBuilder A2A injection', () => {
       a2aEnabled: true,
     });
     assert.ok(prompt.includes('协作'), 'should include 协作 even with empty teammates');
-    assert.ok(prompt.includes('@Code Reviewer'), 'should list codex as callable');
-    assert.ok(prompt.includes('@Frontend Designer'), 'should list gemini as callable');
-    assert.ok(!prompt.includes('@Lead Architect'), 'should NOT list self as callable');
+    assert.ok(prompt.includes('@owen'), 'should list codex as callable');
+    assert.ok(prompt.includes('@andy'), 'should list gemini as callable');
+    assert.ok(!prompt.includes('@ethan'), 'should NOT list self as callable');
   });
 });
