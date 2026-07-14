@@ -558,6 +558,7 @@ describe('Thread API', () => {
     const res = await isolated.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '命名要突出按钮和会话内容' },
     });
 
@@ -591,6 +592,7 @@ describe('Thread API', () => {
     const res = await isolated.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '突出 API 文档，不要突出按钮' },
     });
 
@@ -630,6 +632,7 @@ describe('Thread API', () => {
     const res = await isolated.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '根据整个任务内容生成一个简洁标题' },
     });
 
@@ -670,6 +673,7 @@ describe('Thread API', () => {
     const res = await isolated.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '保留功能关键词' },
     });
 
@@ -682,12 +686,93 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title rejects cross-user title generation', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let generatorCalled = false;
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator() {
+        generatorCalled = true;
+        return 'Alice Secret Roadmap';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Alice Original Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: 'Alice secret roadmap: launch private naming work next week.',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'bob' },
+      payload: { prompt: 'name this thread' },
+    });
+
+    assert.equal(res.statusCode, 403);
+    assert.equal(generatorCalled, false);
+    assert.equal((await threadStore.get(thread.id)).title, 'Alice Original Title');
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title rejects trusted browser origin without session', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let generatorCalled = false;
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator() {
+        generatorCalled = true;
+        return 'GeneratedTitle';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('default-user', 'Default Original Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'default-user',
+      agentId: null,
+      content: 'Default user private naming source.',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { origin: 'http://localhost:3003' },
+      payload: { prompt: 'name this thread' },
+    });
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(generatorCalled, false);
+    assert.equal((await threadStore.get(thread.id)).title, 'Default Original Title');
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title returns 501 when message store is unavailable', async () => {
     const thread = threadStore.create('alice', 'No Message Store');
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '生成标题' },
     });
 
@@ -724,6 +809,7 @@ describe('Thread API', () => {
     const res = await isolated.inject({
       method: 'POST',
       url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
       payload: { prompt: '生成标题' },
     });
 

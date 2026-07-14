@@ -35,7 +35,7 @@ import type {
 } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { validateProjectPath } from '../utils/project-path.js';
-import { resolveUserId } from '../utils/request-identity.js';
+import { resolveStrictUserId, resolveUserId } from '../utils/request-identity.js';
 import { getMultiMentionOrchestrator } from './callback-multi-mention-routes.js';
 
 const log = createModuleLogger('routes/threads');
@@ -691,12 +691,23 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       return { error: 'Thread not found' };
     }
 
+    const userId = resolveStrictUserId(request);
+    if (!userId) {
+      reply.status(401);
+      return { error: 'Identity required' };
+    }
+
+    if (thread.createdBy !== userId) {
+      reply.status(403);
+      return { error: 'Access denied' };
+    }
+
     if (!messageStore) {
       reply.status(501);
       return { error: 'Message store not available' };
     }
 
-    const messages = await messageStore.getByThread(id, 200);
+    const messages = await messageStore.getByThread(id, 200, userId);
     if (messages.length === 0) {
       reply.status(400);
       return { error: 'Thread has no messages to summarize' };
@@ -716,7 +727,6 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       reply.status(404);
       return { error: 'Thread not found' };
     }
-    const userId = resolveUserId(request, { defaultUserId: 'default-user' }) ?? 'default-user';
     return sanitizeThreadForResponse(updated, userId);
   });
 
