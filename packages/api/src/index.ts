@@ -129,7 +129,7 @@ import { PreviewGateway } from './domains/preview/preview-gateway.js';
 import { appendServiceLog } from './domains/services/service-lifecycle.js';
 import { createSignalArticleLookup } from './domains/signals/services/signal-thread-lookup.js';
 import { AgentPaneRegistry } from './domains/terminal/agent-pane-registry.js';
-import { TmuxGateway } from './domains/terminal/tmux-gateway.js';
+import { closeTmuxGatewayForShutdown, TmuxGateway } from './domains/terminal/tmux-gateway.js';
 import { CommandRegistry } from './infrastructure/commands/CommandRegistry.js';
 import { parseManifestSlashCommands } from './infrastructure/commands/manifest-commands.js';
 import { buildThreadDeepLink } from './infrastructure/connectors/connector-command-helpers.js';
@@ -3208,6 +3208,14 @@ async function main(): Promise<void> {
       await pool.closeAll();
     }
     acpPoolRegistry.clear();
+  });
+
+  // tmux servers daemonize outside the API process group, so explicitly stop
+  // every server this process started when Fastify closes.
+  app.addHook('onClose', async () => {
+    await closeTmuxGatewayForShutdown(tmuxGateway, (error, attempt) => {
+      app.log.error({ err: error, attempt }, '[tmux] Failed to close tracked servers during shutdown');
+    });
   });
 
   // F101: register onClose hook BEFORE listen (Fastify forbids addHook after listen).

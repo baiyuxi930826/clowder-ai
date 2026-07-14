@@ -502,8 +502,11 @@ export async function* spawnCliInTmux(
     if (!completedNormally && paneCreated) {
       try {
         await tmuxGateway.killPane(options.worktreeId, paneId);
-      } catch {
-        // Pane may already be gone.
+      } catch (error) {
+        log.error(
+          { err: error, invocationId: options.invocationId, worktreeId: options.worktreeId, paneId },
+          'Failed to clean up tmux pane',
+        );
       }
     }
     await rm(tmpDir, { recursive: true, force: true }).catch(() => {});

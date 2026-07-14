@@ -5,6 +5,46 @@ import type { CreatePaneOpts, PaneInfo } from './types.js';
 
 const exec = promisify(execFile);
 
+export interface TmuxGatewayRunner {
+  run(args: string[]): Promise<{ stdout: string }>;
+  runSync(args: string[]): void;
+}
+
+export interface TmuxGatewayOptions {
+  tmuxBin?: string;
+  runner?: TmuxGatewayRunner;
+}
+
+export interface TmuxGatewayShutdownTarget {
+  closeAll(): Promise<void>;
+}
+
+/**
+ * Retry tracked tmux cleanup once without aborting the wider Fastify close
+ * chain. The caller receives every failure for structured logging; persistent
+ * failures remain owned by the gateway and the container runtime is the final
+ * process-isolation fallback.
+ */
+export async function closeTmuxGatewayForShutdown(
+  gateway: TmuxGatewayShutdownTarget | undefined,
+  onFailure?: (error: unknown, attempt: number) => void,
+): Promise<void> {
+  if (!gateway) return;
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      await gateway.closeAll();
+      return;
+    } catch (error) {
+      try {
+        onFailure?.(error, attempt);
+      } catch {
+        // Shutdown diagnostics must not interrupt the remaining close hooks.
+      }
+    }
+  }
+}
+
 /** Check that a path is a regular file AND is executable */
 function isExecutable(p: string): boolean {
   try {
@@ -45,7 +85,23 @@ function resolveTmuxBin(): string {
 function isNoServerRunningError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const details = `${error.message}\n${'stderr' in error ? String((error as { stderr?: unknown }).stderr ?? '') : ''}`;
-  return details.includes('no server running') || details.includes('server exited unexpectedly');
+  const normalized = details.toLowerCase();
+  return (
+    normalized.includes('no server running') ||
+    normalized.includes('server exited unexpectedly') ||
+    (normalized.includes('error connecting to') && normalized.includes('no such file or directory'))
+  );
+}
+
+function isPaneNotFoundError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const details = `${error.message}\n${'stderr' in error ? String((error as { stderr?: unknown }).stderr ?? '') : ''}`;
+  const normalized = details.toLowerCase();
+  return (
+    normalized.includes("can't find pane") ||
+    normalized.includes('no such pane') ||
+    normalized.includes('pane not found')
+  );
 }
 
 /**
@@ -56,9 +112,38 @@ export class TmuxGateway {
   /** Absolute path to the tmux binary, resolved once at construction */
   readonly tmuxBin: string;
   private activeServers = new Set<string>();
+  private readonly runner: TmuxGatewayRunner;
+  private closing = false;
+  private inFlight = new Set<Promise<unknown>>();
+  private closeAttempt: Promise<void> | null = null;
 
-  constructor() {
-    this.tmuxBin = resolveTmuxBin();
+  constructor(options: TmuxGatewayOptions = {}) {
+    this.tmuxBin = options.tmuxBin ?? resolveTmuxBin();
+    this.runner =
+      options.runner ??
+      {
+        run: async (args) => {
+          const { stdout } = await exec(this.tmuxBin, args);
+          return { stdout };
+        },
+        runSync: (args) => {
+          execFileSync(this.tmuxBin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+        },
+      };
+  }
+
+  private async runServerOperation<T>(operation: () => Promise<T>): Promise<T> {
+    if (this.closing) {
+      throw new Error('TmuxGateway is closing; new server operations are not accepted.');
+    }
+
+    const pending = operation();
+    this.inFlight.add(pending);
+    try {
+      return await pending;
+    } finally {
+      this.inFlight.delete(pending);
+    }
   }
 
   /** Socket name for a worktree */
@@ -76,26 +161,30 @@ export class TmuxGateway {
     const newSessionArgs = ['-L', sock, 'new-session', '-d', '-x', String(cols), '-y', String(rows), '-c', cwd, shell];
 
     try {
-      await exec(this.tmuxBin, newSessionArgs);
+      await this.runner.run(newSessionArgs);
     } catch (error) {
       if (!isNoServerRunningError(error)) throw error;
       try {
-        execFileSync(this.tmuxBin, ['-L', sock, 'kill-server'], { stdio: 'ignore' });
+        this.runner.runSync(['-L', sock, 'kill-server']);
       } catch {
         // Stale socket / dead server is already gone — keep going.
       }
-      await exec(this.tmuxBin, newSessionArgs);
+      await this.runner.run(newSessionArgs);
     }
   }
 
   /** Ensure a tmux server is running for this worktree */
   async ensureServer(worktreeId: string): Promise<string> {
+    return this.runServerOperation(() => this.ensureServerInternal(worktreeId));
+  }
+
+  private async ensureServerInternal(worktreeId: string): Promise<string> {
     const sock = this.socketName(worktreeId);
     if (this.activeServers.has(worktreeId)) return sock;
 
     // Check if server already running
     try {
-      await exec(this.tmuxBin, ['-L', sock, 'list-sessions']);
+      await this.runner.run(['-L', sock, 'list-sessions']);
       this.activeServers.add(worktreeId);
     } catch {
       // Server not running — will be created on first createPane
@@ -105,6 +194,10 @@ export class TmuxGateway {
 
   /** Create a new pane (creates session if needed) */
   async createPane(worktreeId: string, opts: CreatePaneOpts = {}): Promise<string> {
+    return this.runServerOperation(() => this.createPaneInternal(worktreeId, opts));
+  }
+
+  private async createPaneInternal(worktreeId: string, opts: CreatePaneOpts): Promise<string> {
     const sock = this.socketName(worktreeId);
     const shell = opts.shell ?? process.env.SHELL ?? '/bin/zsh';
     const cwd = opts.cwd ?? process.env.HOME ?? '/tmp';
@@ -118,7 +211,7 @@ export class TmuxGateway {
     } else {
       try {
         // Add window to existing session
-        await exec(this.tmuxBin, ['-L', sock, 'new-window', '-c', cwd, shell]);
+        await this.runner.run(['-L', sock, 'new-window', '-c', cwd, shell]);
       } catch (error) {
         if (!isNoServerRunningError(error)) throw error;
         // The server can die outside this process while the in-memory cache still
@@ -129,15 +222,19 @@ export class TmuxGateway {
     }
 
     // Get the pane ID of the most recently created pane
-    const { stdout } = await exec(this.tmuxBin, ['-L', sock, 'display-message', '-p', '#{pane_id}']);
+    const { stdout } = await this.runner.run(['-L', sock, 'display-message', '-p', '#{pane_id}']);
     return stdout.trim();
   }
 
   /** List all panes for a worktree */
   async listPanes(worktreeId: string): Promise<PaneInfo[]> {
+    return this.runServerOperation(() => this.listPanesInternal(worktreeId));
+  }
+
+  private async listPanesInternal(worktreeId: string): Promise<PaneInfo[]> {
     const sock = this.socketName(worktreeId);
     try {
-      const { stdout } = await exec(this.tmuxBin, [
+      const { stdout } = await this.runner.run([
         '-L',
         sock,
         'list-panes',
@@ -165,29 +262,45 @@ export class TmuxGateway {
 
   /** Resize a pane */
   async resizePane(worktreeId: string, paneId: string, cols: number, rows: number): Promise<void> {
+    return this.runServerOperation(() => this.resizePaneInternal(worktreeId, paneId, cols, rows));
+  }
+
+  private async resizePaneInternal(worktreeId: string, paneId: string, cols: number, rows: number): Promise<void> {
     const sock = this.socketName(worktreeId);
-    await exec(this.tmuxBin, ['-L', sock, 'resize-pane', '-t', paneId, '-x', String(cols), '-y', String(rows)]);
+    await this.runner.run(['-L', sock, 'resize-pane', '-t', paneId, '-x', String(cols), '-y', String(rows)]);
   }
 
   /** Send keys (text + Enter) to a pane */
   async sendKeys(worktreeId: string, paneId: string, text: string): Promise<void> {
+    return this.runServerOperation(() => this.sendKeysInternal(worktreeId, paneId, text));
+  }
+
+  private async sendKeysInternal(worktreeId: string, paneId: string, text: string): Promise<void> {
     const sock = this.socketName(worktreeId);
-    await exec(this.tmuxBin, ['-L', sock, 'send-keys', '-t', paneId, text, 'Enter']);
+    await this.runner.run(['-L', sock, 'send-keys', '-t', paneId, text, 'Enter']);
   }
 
   /** Capture pane content as text */
   async capturePane(worktreeId: string, paneId: string): Promise<string> {
+    return this.runServerOperation(() => this.capturePaneInternal(worktreeId, paneId));
+  }
+
+  private async capturePaneInternal(worktreeId: string, paneId: string): Promise<string> {
     const sock = this.socketName(worktreeId);
-    const { stdout } = await exec(this.tmuxBin, ['-L', sock, 'capture-pane', '-t', paneId, '-p']);
+    const { stdout } = await this.runner.run(['-L', sock, 'capture-pane', '-t', paneId, '-p']);
     return stdout;
   }
 
   /** Create an agent pane with remain-on-exit (read-only set AFTER command starts) */
   async createAgentPane(worktreeId: string, opts: CreatePaneOpts = {}): Promise<string> {
-    const paneId = await this.createPane(worktreeId, opts);
+    return this.runServerOperation(() => this.createAgentPaneInternal(worktreeId, opts));
+  }
+
+  private async createAgentPaneInternal(worktreeId: string, opts: CreatePaneOpts): Promise<string> {
+    const paneId = await this.createPaneInternal(worktreeId, opts);
     const sock = this.socketName(worktreeId);
     // Preserve crash scene: pane stays visible after process exits
-    await exec(this.tmuxBin, ['-L', sock, 'set-option', '-t', paneId, 'remain-on-exit', 'on']);
+    await this.runner.run(['-L', sock, 'set-option', '-t', paneId, 'remain-on-exit', 'on']);
     // NOTE: Do NOT set read-only here — select-pane -d blocks send-keys.
     // Callers should call setPaneReadOnly() AFTER the agent command is running.
     return paneId;
@@ -195,36 +308,84 @@ export class TmuxGateway {
 
   /** Execute a command in a pane via send-keys (fire-and-forget) */
   async execInPane(worktreeId: string, paneId: string, command: string): Promise<void> {
+    return this.runServerOperation(() => this.execInPaneInternal(worktreeId, paneId, command));
+  }
+
+  private async execInPaneInternal(worktreeId: string, paneId: string, command: string): Promise<void> {
     const sock = this.socketName(worktreeId);
     // send-keys with literal flag to avoid tmux key interpretation
-    await exec(this.tmuxBin, ['-L', sock, 'send-keys', '-t', paneId, command, 'Enter']);
+    await this.runner.run(['-L', sock, 'send-keys', '-t', paneId, command, 'Enter']);
   }
 
   /** Toggle pane read-only mode */
   async setPaneReadOnly(worktreeId: string, paneId: string, readOnly: boolean): Promise<void> {
+    return this.runServerOperation(() => this.setPaneReadOnlyInternal(worktreeId, paneId, readOnly));
+  }
+
+  private async setPaneReadOnlyInternal(worktreeId: string, paneId: string, readOnly: boolean): Promise<void> {
     const sock = this.socketName(worktreeId);
     // -d = disable input (read-only), -e = enable input
-    await exec(this.tmuxBin, ['-L', sock, 'select-pane', '-t', paneId, readOnly ? '-d' : '-e']);
+    await this.runner.run(['-L', sock, 'select-pane', '-t', paneId, readOnly ? '-d' : '-e']);
   }
 
   /** Kill a specific pane */
   async killPane(worktreeId: string, paneId: string): Promise<void> {
+    return this.runServerOperation(() => this.killPaneInternal(worktreeId, paneId));
+  }
+
+  private async killPaneInternal(worktreeId: string, paneId: string): Promise<void> {
     const sock = this.socketName(worktreeId);
     try {
-      await exec(this.tmuxBin, ['-L', sock, 'kill-pane', '-t', paneId]);
-    } catch {
-      // Pane already dead
+      await this.runner.run(['-L', sock, 'kill-pane', '-t', paneId]);
+    } catch (error) {
+      if (isNoServerRunningError(error) || isPaneNotFoundError(error)) return;
+      throw error;
     }
   }
 
   /** Kill the entire tmux server for a worktree */
   async destroyServer(worktreeId: string): Promise<void> {
+    return this.runServerOperation(() => this.destroyServerInternal(worktreeId));
+  }
+
+  private async destroyServerInternal(worktreeId: string): Promise<void> {
     const sock = this.socketName(worktreeId);
     try {
-      execFileSync(this.tmuxBin, ['-L', sock, 'kill-server'], { stdio: 'ignore' });
-    } catch {
-      // Already dead
+      this.runner.runSync(['-L', sock, 'kill-server']);
+    } catch (error) {
+      if (!isNoServerRunningError(error)) throw error;
     }
     this.activeServers.delete(worktreeId);
+  }
+
+  /** Kill every tmux server tracked by this API process. */
+  async closeAll(): Promise<void> {
+    this.closing = true;
+    if (this.closeAttempt) return this.closeAttempt;
+
+    const attempt = this.closeTrackedServers();
+    this.closeAttempt = attempt;
+    try {
+      await attempt;
+    } finally {
+      if (this.closeAttempt === attempt) this.closeAttempt = null;
+    }
+  }
+
+  private async closeTrackedServers(): Promise<void> {
+    await Promise.allSettled([...this.inFlight]);
+
+    const errors: unknown[] = [];
+    for (const worktreeId of [...this.activeServers]) {
+      try {
+        await this.destroyServerInternal(worktreeId);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    if (errors.length > 0) {
+      throw new AggregateError(errors, `Failed to close ${errors.length} tracked tmux server(s).`);
+    }
   }
 }

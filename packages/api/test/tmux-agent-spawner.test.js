@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { afterEach, before, describe, it } from 'node:test';
 import { spawnCliInTmux } from '../dist/domains/terminal/tmux-agent-spawner.js';
 import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
@@ -25,6 +26,14 @@ async function pathExists(path) {
 }
 
 describe('spawnCliInTmux lifecycle with a mock gateway', () => {
+  it('keeps unexpected pane-cleanup failures observable', () => {
+    const source = readFileSync(new URL('../src/domains/terminal/tmux-agent-spawner.ts', import.meta.url), 'utf8');
+    assert.match(
+      source,
+      /catch \(error\) \{\s*log\.error\(\s*\{ err: error, invocationId: options\.invocationId, worktreeId: options\.worktreeId, paneId \}/,
+    );
+  });
+
   it('cleans the pane, temp directory, and prompt when the consumer stops at pane metadata', async () => {
     const { writeFile } = await import('node:fs/promises');
     const { dirname } = await import('node:path');

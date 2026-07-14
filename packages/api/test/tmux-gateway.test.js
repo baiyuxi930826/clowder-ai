@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
+import { closeTmuxGatewayForShutdown, TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
 
 function hasTmux() {
   try {
@@ -13,6 +14,168 @@ function hasTmux() {
 }
 
 const describeTmux = hasTmux() ? describe : describe.skip;
+
+describe('TmuxGateway lifecycle without a real tmux server', () => {
+  it('waits for an admitted self-heal before shutdown and rejects new server operations', async () => {
+    const commands = [];
+    let rejectNewWindow;
+    let markNewWindowStarted;
+    const newWindowStarted = new Promise((resolve) => {
+      markNewWindowStarted = resolve;
+    });
+    const runner = {
+      async run(args) {
+        commands.push(args);
+        const command = args[2];
+        if (command === 'new-window') {
+          markNewWindowStarted();
+          return new Promise((_resolve, reject) => {
+            rejectNewWindow = reject;
+          });
+        }
+        return { stdout: command === 'display-message' ? '%1' : '' };
+      },
+      runSync(args) {
+        commands.push(args);
+      },
+    };
+    const gateway = new TmuxGateway({ tmuxBin: '/fake/tmux', runner });
+    await gateway.ensureServer('race');
+
+    const pane = gateway.createPane('race');
+    await newWindowStarted;
+    const closing = gateway.closeAll();
+
+    await assert.rejects(gateway.ensureServer('too-late'), /closing/i);
+    assert.equal(commands.some((args) => args.at(-1) === 'kill-server'), false);
+
+    rejectNewWindow(Object.assign(new Error('tmux command failed'), { stderr: 'no server running' }));
+    assert.equal(await pane, '%1');
+    await closing;
+
+    const recreatedAt = commands.findIndex((args) => args[2] === 'new-session');
+    const killedAt = commands.findIndex((args) => args.at(-1) === 'kill-server');
+    assert.ok(recreatedAt >= 0, 'the admitted operation should finish its self-heal');
+    assert.ok(killedAt > recreatedAt, 'shutdown must destroy the server only after self-heal settles');
+  });
+
+  it('closeAll destroys every tracked server and is idempotent', async () => {
+    const commands = [];
+    const runner = {
+      async run(args) {
+        commands.push(args);
+        return { stdout: '' };
+      },
+      runSync(args) {
+        commands.push(args);
+      },
+    };
+    const gateway = new TmuxGateway({ tmuxBin: '/fake/tmux', runner });
+
+    await gateway.ensureServer('shutdown-a');
+    await gateway.ensureServer('shutdown-b');
+    await gateway.closeAll();
+    await gateway.closeAll();
+
+    assert.deepEqual(
+      commands.filter((args) => args.at(-1) === 'kill-server'),
+      [
+        ['-L', 'agentstudio-shutdown-a', 'kill-server'],
+        ['-L', 'agentstudio-shutdown-b', 'kill-server'],
+      ],
+    );
+  });
+
+  it('closeAll aggregates unexpected destroy errors, cleans other servers, and retries retained servers', async () => {
+    const killAttempts = new Map();
+    let denyRetryServer = true;
+    const runner = {
+      async run() {
+        return { stdout: '' };
+      },
+      runSync(args) {
+        const socket = args[1];
+        killAttempts.set(socket, (killAttempts.get(socket) ?? 0) + 1);
+        if (socket === 'agentstudio-retry' && denyRetryServer) {
+          throw new Error('permission denied');
+        }
+      },
+    };
+    const gateway = new TmuxGateway({ tmuxBin: '/fake/tmux', runner });
+    await gateway.ensureServer('retry');
+    await gateway.ensureServer('clean');
+
+    await assert.rejects(
+      gateway.closeAll(),
+      (error) => error instanceof AggregateError && error.errors.length === 1 && /permission denied/.test(error.errors[0].message),
+    );
+    assert.equal(killAttempts.get('agentstudio-retry'), 1);
+    assert.equal(killAttempts.get('agentstudio-clean'), 1, 'other tracked servers must still be cleaned');
+
+    denyRetryServer = false;
+    await gateway.closeAll();
+    assert.equal(killAttempts.get('agentstudio-retry'), 2, 'failed server must remain tracked for retry');
+    assert.equal(killAttempts.get('agentstudio-clean'), 1, 'successfully destroyed server must not be retried');
+  });
+
+  it('killPane ignores only explicit missing targets and propagates runner failures', async () => {
+    let failure = new Error('permission denied');
+    const runner = {
+      async run(args) {
+        if (args[2] === 'kill-pane') throw failure;
+        return { stdout: '' };
+      },
+      runSync() {},
+    };
+    const gateway = new TmuxGateway({ tmuxBin: '/fake/tmux', runner });
+
+    await assert.rejects(gateway.killPane('worktree', '%1'), /permission denied/);
+
+    failure = Object.assign(new Error('tmux command failed'), { stderr: "can't find pane: %1" });
+    await assert.doesNotReject(gateway.killPane('worktree', '%1'));
+  });
+
+  it('shutdown cleanup retries once and never interrupts the remaining close chain', async () => {
+    let attempts = 0;
+    const failures = [];
+    const succeedsOnRetry = {
+      async closeAll() {
+        attempts += 1;
+        if (attempts === 1) throw new Error('temporary tmux cleanup failure');
+      },
+    };
+
+    await assert.doesNotReject(
+      closeTmuxGatewayForShutdown(succeedsOnRetry, (error, attempt) => failures.push({ error, attempt })),
+    );
+    assert.equal(attempts, 2);
+    assert.deepEqual(failures.map(({ attempt }) => attempt), [1]);
+
+    attempts = 0;
+    failures.length = 0;
+    const alwaysFails = {
+      async closeAll() {
+        attempts += 1;
+        throw new Error(`persistent tmux cleanup failure ${attempts}`);
+      },
+    };
+
+    await assert.doesNotReject(
+      closeTmuxGatewayForShutdown(alwaysFails, (error, attempt) => failures.push({ error, attempt })),
+    );
+    assert.equal(attempts, 2);
+    assert.deepEqual(failures.map(({ attempt }) => attempt), [1, 2]);
+  });
+
+  it('wires tracked tmux cleanup into the API onClose lifecycle', () => {
+    const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+
+    assert.match(
+      source,
+      /app\.addHook\('onClose', async \(\) => \{\s*await closeTmuxGatewayForShutdown\(tmuxGateway,/,
+    );
+  });
+});
 
 describeTmux('TmuxGateway', () => {
   const TEST_WORKTREE = `test-gw-${Date.now()}`;
