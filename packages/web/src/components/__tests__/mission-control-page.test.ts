@@ -582,7 +582,10 @@ describe('MissionControlPage', () => {
       root.render(React.createElement(MissionControlPage));
     });
 
-    expect(container.textContent).toContain('加载 backlog 中...');
+    const loadingSurface = container.querySelector('[data-state="loading"]');
+    expect(loadingSurface).not.toBeNull();
+    expect(loadingSurface?.getAttribute('aria-live')).toBe('polite');
+    expect(loadingSurface?.textContent).toContain('正在加载任务台');
     (resolveList as unknown as (value: Response) => void)(mockResponse(200, { items: [] }));
     await flush(act);
   });
@@ -600,10 +603,10 @@ describe('MissionControlPage', () => {
     });
     await flush(act);
 
-    const banner = container.querySelector('[data-testid="mc-error"]');
-    expect(banner).not.toBeNull();
-    expect(banner?.getAttribute('role')).toBe('alert');
-    expect(banner?.textContent).toContain('load failed');
+    const errorSurface = container.querySelector('[data-state="error"]');
+    expect(errorSurface).not.toBeNull();
+    expect(errorSurface?.getAttribute('role')).toBe('alert');
+    expect(errorSurface?.textContent).toContain('load failed');
   });
 
   it('shows self-claim button when policy allows global self-claim', async () => {
