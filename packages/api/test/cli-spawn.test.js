@@ -124,7 +124,7 @@ test('spawnCli reports TTFE once from the first valid CLI event with low-cardina
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);
   const timings = [];
-  const clockValues = [1_000, 1_025, 1_060];
+  const clockValues = [1_000, 1_025];
   const now = () => {
     const value = clockValues.shift();
     assert.notEqual(value, undefined, 'timing clock should only be read for start and valid CLI events');
@@ -145,6 +145,7 @@ test('spawnCli reports TTFE once from the first valid CLI event with low-cardina
     ),
   );
 
+  proc.stdout.write('not-json-yet\n');
   proc.stdout.write('{"type":"start"}\n');
   proc.stdout.write('{"type":"message"}\n');
   proc.stdout.end();
@@ -155,7 +156,6 @@ test('spawnCli reports TTFE once from the first valid CLI event with low-cardina
     {
       hadEvent: true,
       timeToFirstEventMs: 25,
-      eventStreamDurationMs: 35,
     },
   ]);
   const serialized = JSON.stringify(timings);
@@ -210,6 +210,151 @@ test('spawnCli ignores timing observer failures so telemetry cannot alter CLI st
   proc._emitter.emit('exit', 0, null);
 
   assert.deepEqual(await promise, [{ type: 'message', text: 'preserved' }]);
+});
+
+test('spawnCli plainText timing records the first non-empty stdout chunk only', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const timings = [];
+  const clockValues = [3_000, 3_030];
+  const now = () => {
+    const value = clockValues.shift();
+    assert.notEqual(value, undefined, 'plainText timing clock should stop after the first non-empty chunk');
+    return value;
+  };
+
+  const promise = collect(
+    spawnCli(
+      { command: 'test-cli', args: [], outputMode: 'plainText' },
+      { spawnFn, now, onTiming: (timing) => timings.push(timing) },
+    ),
+  );
+
+  proc.stdout.write('first');
+  await new Promise((resolve) => setImmediate(resolve));
+  proc.stdout.write('second');
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+
+  await promise;
+  assert.deepEqual(timings, [{ hadEvent: true, timeToFirstEventMs: 30 }]);
+});
+
+test('spawnCli reports timing when the consumer returns early', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const timings = [];
+  const clockValues = [4_000, 4_012];
+  const gen = spawnCli(
+    { command: 'test-cli', args: [] },
+    { spawnFn, now: () => clockValues.shift(), onTiming: (timing) => timings.push(timing) },
+  );
+
+  proc.stdout.write('{"type":"message"}\n');
+  for await (const event of gen) {
+    assert.equal(event.type, 'message');
+    break;
+  }
+
+  assert.deepEqual(timings, [{ hadEvent: true, timeToFirstEventMs: 12 }]);
+});
+
+test('spawnCli reports hadEvent=false when the output stream throws', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const timings = [];
+  const promise = collect(
+    spawnCli(
+      { command: 'test-cli', args: [] },
+      { spawnFn, onTiming: (timing) => timings.push(timing) },
+    ),
+  );
+
+  proc.stdout.destroy(new Error('simulated stream failure'));
+  await assert.rejects(promise, /simulated stream failure/);
+  assert.deepEqual(timings, [{ hadEvent: false }]);
+});
+
+test('spawnCli reports no-event timing and an error span when spawn throws synchronously', async () => {
+  const timings = [];
+  const spawnFn = () => {
+    throw new Error('synchronous spawn failure');
+  };
+
+  await assert.rejects(
+    collect(
+      spawnCli(
+        { command: 'test-cli', args: [] },
+        { spawnFn, onTiming: (timing) => timings.push(timing) },
+      ),
+    ),
+    /synchronous spawn failure/,
+  );
+  assert.deepEqual(timings, [{ hadEvent: false }]);
+});
+
+test('spawnCli cleans up a created child and reports timing when initialization throws', async () => {
+  const proc = createMockProcess();
+  proc.once = () => {
+    throw new Error('listener initialization failure');
+  };
+  const timings = [];
+
+  await assert.rejects(
+    collect(
+      spawnCli(
+        { command: 'test-cli', args: [] },
+        { spawnFn: createMockSpawnFn(proc), onTiming: (timing) => timings.push(timing) },
+      ),
+    ),
+    /listener initialization failure/,
+  );
+  assert.ok(proc.kill.mock.callCount() >= 1, 'created child must be terminated after initialization failure');
+  assert.deepEqual(timings, [{ hadEvent: false }]);
+});
+
+test('spawnCli top-level lifecycle cleans child and timing when liveness probe start throws', async (t) => {
+  const proc = createMockProcess();
+  const timings = [];
+  t.mock.method(ProcessLivenessProbe.prototype, 'start', () => {
+    throw new Error('probe start failed');
+  });
+
+  await assert.rejects(
+    collect(
+      spawnCli(
+        { command: 'test-cli', args: [], invocationId: 'probe-failure', livenessProbe: {} },
+        { spawnFn: createMockSpawnFn(proc), onTiming: (timing) => timings.push(timing) },
+      ),
+    ),
+    /probe start failed/,
+  );
+
+  assert.ok(proc.kill.mock.callCount() >= 1, 'probe initialization failure must terminate the created child');
+  assert.deepEqual(timings, [{ hadEvent: false }]);
+});
+
+test('spawnCli swallows asynchronous timing observer rejection without an unhandled rejection', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const promise = collect(
+      spawnCli(
+        { command: 'test-cli', args: [] },
+        { spawnFn, onTiming: () => Promise.reject(new Error('async timing observer failure')) },
+      ),
+    );
+    proc.stdout.end();
+    proc._emitter.emit('exit', 0, null);
+    await promise;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
 });
 
 test('spawnCli: stdinInput 经 stdin 传入 (stdio[0]=pipe + 写入 child.stdin, 不进 argv)', async () => {
@@ -1775,7 +1920,10 @@ test('#774 R2: deferred stall-kill is cancelled when NDJSON recovery arrives bef
   //   T=200:  race timer wins → drains stall → pendingStallKill=true → race (100ms timer)
   //   T=250:  recovery NDJSON arrives → NDJSON wins race → pendingStallKill=false
   //   T=300+: session completes normally
-  const sleeper = (await import('node:child_process')).spawn('sleep', ['60']);
+  const sleeper = (await import('node:child_process')).spawn(process.execPath, [
+    '-e',
+    'setTimeout(() => {}, 60_000)',
+  ]);
   try {
     const proc = createMockProcess({ pid: sleeper.pid });
     const spawnFn = createMockSpawnFn(proc);

@@ -21,6 +21,7 @@ const { NodeTracerProvider } = await import('@opentelemetry/sdk-trace-node');
 
 // Module under test
 const { spawnCli } = await import('../../dist/utils/cli-spawn.js');
+const { createTmuxSpawnOverride } = await import('../../dist/domains/terminal/tmux-agent-spawner.js');
 
 /** Collect all items from an async iterable */
 async function collect(iterable) {
@@ -174,7 +175,7 @@ test('cli_session span records TTFE from the first valid event using low-cardina
   const parentSpan = tracer.startSpan('agent_studio.invocation');
   const proc = createMockProcess({ exitCode: 0 });
   const spawnFn = createMockSpawnFn(proc);
-  const clockValues = [1_000, 1_025, 1_060];
+  const clockValues = [1_000, 1_025];
   const now = () => {
     const value = clockValues.shift();
     assert.notEqual(value, undefined, 'timing clock should only be read for start and valid CLI events');
@@ -205,7 +206,6 @@ test('cli_session span records TTFE from the first valid event using low-cardina
   assert.ok(cliSpan, 'Should find cli_session span');
   assert.equal(cliSpan.attributes['cli.had_event'], true);
   assert.equal(cliSpan.attributes['cli.time_to_first_event_ms'], 25);
-  assert.equal(cliSpan.attributes['cli.event_stream_duration_ms'], 35);
 
   const serializedAttributes = JSON.stringify(cliSpan.attributes);
   for (const sensitiveValue of ['prompt-secret', 'sensitive-workspace', 'sensitive-home']) {
@@ -217,7 +217,7 @@ test('cli_session span records TTFE from the first valid event using low-cardina
   }
 });
 
-test('cli_session span marks no-event completion without a synthetic TTFE duration', async () => {
+test('cli_session span marks no-event completion without a synthetic TTFE', async () => {
   exporter.reset();
 
   const tracer = trace.getTracer('agent-studio-api-test');
@@ -238,7 +238,71 @@ test('cli_session span marks no-event completion without a synthetic TTFE durati
   assert.ok(cliSpan, 'Should find cli_session span');
   assert.equal(cliSpan.attributes['cli.had_event'], false);
   assert.equal(Object.hasOwn(cliSpan.attributes, 'cli.time_to_first_event_ms'), false);
-  assert.equal(Object.hasOwn(cliSpan.attributes, 'cli.event_stream_duration_ms'), false);
+});
+
+test('cli_session span is ended as an error when spawn throws synchronously', async () => {
+  exporter.reset();
+
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
+  const spawnFn = () => {
+    throw new Error('synchronous spawn failure');
+  };
+
+  await assert.rejects(
+    collect(spawnCli({ command: 'test-cli', args: [], parentSpan }, { spawnFn })),
+    /synchronous spawn failure/,
+  );
+  parentSpan.end();
+
+  const cliSpan = exporter.getFinishedSpans().find((span) => span.name === 'agent_studio.cli_session');
+  assert.ok(cliSpan, 'sync spawn failure should still finish cli_session span');
+  assert.equal(cliSpan.attributes['cli.had_event'], false);
+  assert.equal(cliSpan.status.code, SpanStatusCode.ERROR);
+  assert.equal(Object.hasOwn(cliSpan.attributes, 'cli.time_to_first_event_ms'), false);
+});
+
+test('tmux override produces the same TTFE child-span contract without counting pane metadata', async () => {
+  exporter.reset();
+
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
+  const clockValues = [5_000, 5_020];
+  const gateway = { ensureServer: async () => {} };
+  const spawnInTmux = async function* () {
+    yield { __tmuxPaneCreated: true, paneId: '%1', worktreeId: 'test-worktree' };
+    yield { type: 'message', text: 'hello' };
+    return { paneId: '%1' };
+  };
+  const override = createTmuxSpawnOverride(
+    'test-worktree',
+    'test-invocation',
+    'test-user',
+    gateway,
+    undefined,
+    { spawnInTmux, timing: { now: () => clockValues.shift() } },
+  );
+
+  await collect(
+    override({
+      command: 'C:\\sensitive-path\\codex.exe',
+      args: [],
+      invocationId: 'sensitive-invocation',
+      cliSessionId: 'sensitive-session',
+      parentSpan,
+    }),
+  );
+  parentSpan.end();
+
+  const cliSpan = exporter.getFinishedSpans().find((span) => span.name === 'agent_studio.cli_session');
+  assert.ok(cliSpan, 'tmux override should create cli_session span');
+  assert.equal(cliSpan.parentSpanContext.spanId, parentSpan.spanContext().spanId);
+  assert.equal(cliSpan.attributes['cli.had_event'], true);
+  assert.equal(cliSpan.attributes['cli.time_to_first_event_ms'], 20);
+  for (const forbiddenKey of ['cli.command', 'invocationId', 'sessionId']) {
+    assert.equal(Object.hasOwn(cliSpan.attributes, forbiddenKey), false, `tmux span must omit ${forbiddenKey}`);
+  }
+  assert.equal(JSON.stringify(cliSpan.attributes).includes('sensitive-'), false);
 });
 
 test('F153 runtime: cli_session span status OK on clean exit', async () => {

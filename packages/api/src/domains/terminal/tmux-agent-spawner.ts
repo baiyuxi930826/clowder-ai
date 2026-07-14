@@ -18,6 +18,14 @@ import { promisify } from 'node:util';
 import { createModuleLogger } from '../../infrastructure/logger.js';
 import { buildCliDiagnostics } from '../../utils/cli-diagnostics.js';
 import { maybeCollectStreamError } from '../../utils/cli-spawn.js';
+import {
+  createCliTimingObserver,
+  finishCliSessionSpan,
+  isCliTimingEvent,
+  startCliSessionSpan,
+  type CliTimingObserver,
+  type CliTimingObserverDeps,
+} from '../../utils/cli-timing.js';
 import { resolveCliTimeoutMs } from '../../utils/cli-timeout.js';
 import type { CliSpawnOptions } from '../../utils/cli-types.js';
 // parseNDJSON not used directly — we create readline inline for killability.
@@ -44,6 +52,17 @@ export interface TmuxSpawnResult {
 }
 export interface TmuxSpawnDeps {
   tmuxGateway: TmuxGateway;
+  timingObserver?: Pick<CliTimingObserver, 'recordEvent'>;
+  /** Test seam for platforms without mkfifo. */
+  makeFifo?: (fifoPath: string) => Promise<void>;
+}
+
+export interface TmuxSpawnOverrideDeps {
+  spawnInTmux?: (
+    options: TmuxSpawnOptions,
+    deps: TmuxSpawnDeps,
+  ) => AsyncGenerator<unknown, TmuxSpawnResult | void, undefined>;
+  timing?: CliTimingObserverDeps;
 }
 
 /** Escape for single-quoted shell: ' → '"'"' */
@@ -95,7 +114,7 @@ export async function* spawnCliInTmux(
   options: TmuxSpawnOptions,
   deps: TmuxSpawnDeps,
 ): AsyncGenerator<unknown, TmuxSpawnResult, undefined> {
-  const { tmuxGateway } = deps;
+  const { tmuxGateway, timingObserver } = deps;
   const idleTimeoutMs = resolveCliTimeoutMs(options.timeoutMs);
   const firstEventTimeoutMs =
     options.firstEventTimeoutMs ??
@@ -115,18 +134,22 @@ export async function* spawnCliInTmux(
   // setup phase so any failure here (mkfifo / createAgentPane / execInPane when tmux is
   // unavailable) still removes tmpDir — otherwise the prompt is left on disk forever.
   let stdinFilePath: string | undefined;
-  let paneId: string;
+  let paneId!: string;
+  let paneCreated = false;
+  let completedNormally = false;
   try {
     if (options.stdinInput != null) {
       const { writeFile } = await import('node:fs/promises');
       stdinFilePath = join(tmpDir, 'stdin');
       await writeFile(stdinFilePath, options.stdinInput, { mode: 0o600 });
     }
-    await execAsync('mkfifo', [fifoPath]);
+    if (deps.makeFifo) await deps.makeFifo(fifoPath);
+    else await execAsync('mkfifo', [fifoPath]);
 
     paneId = await tmuxGateway.createAgentPane(options.worktreeId, {
       ...(options.cwd ? { cwd: options.cwd } : {}),
     });
+    paneCreated = true;
 
     // Inject environment variables into pane shell
     if (options.env) {
@@ -145,11 +168,6 @@ export async function* spawnCliInTmux(
     );
     // Set read-only AFTER command starts (select-pane -d blocks send-keys if set before)
     await tmuxGateway.setPaneReadOnly(options.worktreeId, paneId, true);
-  } catch (setupErr) {
-    // Remove tmpDir (incl. the prompt stdin file) before propagating the setup failure.
-    await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
-    throw setupErr;
-  }
   yield { __tmuxPaneCreated: true, paneId, worktreeId: options.worktreeId } as unknown;
 
   let timedOut = false;
@@ -337,7 +355,10 @@ export async function* spawnCliInTmux(
         for await (const chunk of fifoStream) {
           const text = chunk.toString();
           plainTextChunks.push(text);
-          if (text.length > 0) recordPlainTextActivity();
+          if (text.length > 0) {
+            timingObserver?.recordEvent();
+            recordPlainTextActivity();
+          }
         }
       } else {
         rl = createInterface({ input: fifoStream, crlfDelay: Infinity });
@@ -359,6 +380,7 @@ export async function* spawnCliInTmux(
           // F212 Phase D: collect result error events (type==='result' && subtype!=='success')
           // for cliDiagnostics — they are valid JSON so they never reach nonJsonOutput above.
           maybeCollectStreamError(event, streamErrorTexts, structuredErrorTexts);
+          timingObserver?.recordEvent();
           // Mark first event and switch from first-event timeout to idle timeout.
           if (!gotFirstEvent) {
             gotFirstEvent = true;
@@ -446,6 +468,7 @@ export async function* spawnCliInTmux(
         cliDiagnostics,
       };
     }
+    completedNormally = true;
     return { paneId };
   } finally {
     if (timeoutTimer) clearTimeout(timeoutTimer);
@@ -475,6 +498,16 @@ export async function* spawnCliInTmux(
       /* best-effort */
     }
   }
+  } finally {
+    if (!completedNormally && paneCreated) {
+      try {
+        await tmuxGateway.killPane(options.worktreeId, paneId);
+      } catch {
+        // Pane may already be gone.
+      }
+    }
+    await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 /**
@@ -487,13 +520,22 @@ export function createTmuxSpawnOverride(
   userId: string,
   tmuxGateway: TmuxGateway,
   agentPaneRegistry?: AgentPaneRegistry,
+  overrideDeps: TmuxSpawnOverrideDeps = {},
 ): SpawnCliOverride {
   return async function* tmuxOverride(cliOpts: CliSpawnOptions) {
-    await tmuxGateway.ensureServer(worktreeId);
-    const gen = spawnCliInTmux({ ...cliOpts, worktreeId, invocationId }, { tmuxGateway });
-
+    const timingObserver = createCliTimingObserver(overrideDeps.timing);
+    const cliSpan = startCliSessionSpan(cliOpts, { timingOnly: true });
+    const spawnInTmux = overrideDeps.spawnInTmux ?? spawnCliInTmux;
+    let gen: AsyncGenerator<unknown, TmuxSpawnResult | void, undefined> | undefined;
     let paneId: string | undefined;
+    let timedOut = false;
+    let timeoutMs: number | undefined;
+    let exitCode: number | null | undefined;
+    let exitSignal: NodeJS.Signals | null | undefined;
+    let transportError: unknown;
     try {
+      await tmuxGateway.ensureServer(worktreeId);
+      gen = spawnInTmux({ ...cliOpts, worktreeId, invocationId }, { tmuxGateway, timingObserver });
       for (;;) {
         const { value, done } = await gen.next();
         if (done) {
@@ -506,11 +548,37 @@ export function createTmuxSpawnOverride(
           paneId = ev.paneId;
           agentPaneRegistry?.register(invocationId, worktreeId, paneId, userId);
         }
+        if (isCliTimingEvent(value, cliOpts.outputMode)) timingObserver.recordEvent();
+        if (ev.__cliTimeout === true) {
+          timedOut = true;
+          if (typeof ev.timeoutMs === 'number') timeoutMs = ev.timeoutMs;
+        }
+        if (ev.__cliError === true || ev.__cliPlainText === true) {
+          if (typeof ev.exitCode === 'number' || ev.exitCode === null) exitCode = ev.exitCode;
+          if (typeof ev.signal === 'string' || ev.signal === null) exitSignal = ev.signal as NodeJS.Signals | null;
+        }
         yield value;
       }
     } catch (err) {
+      transportError = err;
       agentPaneRegistry?.markCrashed(invocationId, err instanceof Error ? err.message : null);
       throw err;
+    } finally {
+      if (gen) {
+        try {
+          await gen.return(paneId ? { paneId } : undefined);
+        } catch {
+          // Best-effort transport cleanup.
+        }
+      }
+      const timing = timingObserver.finish();
+      finishCliSessionSpan(cliSpan, timing, {
+        timedOut,
+        timeoutMs,
+        exitCode,
+        exitSignal,
+        transportError,
+      });
     }
   };
 }

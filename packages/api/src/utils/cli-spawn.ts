@@ -7,11 +7,8 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Span } from '@opentelemetry/api';
-import { context, SpanStatusCode, trace } from '@opentelemetry/api';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { registerLivenessProbe, unregisterLivenessProbe } from '../infrastructure/telemetry/instruments.js';
-import { emitOtelLog } from '../infrastructure/telemetry/otel-logger.js';
 import {
   buildCliDiagnostics,
   buildCliExitDiagnostic,
@@ -20,6 +17,13 @@ import {
   formatCliStderrForLog,
 } from './cli-diagnostics.js';
 import { invalidateCliCommand } from './cli-resolve.js';
+import {
+  createCliTimingObserver,
+  finishCliSessionSpan,
+  setCliSessionPid,
+  startCliSessionSpan,
+  type CliTimingObserverDeps,
+} from './cli-timing.js';
 import { resolveWindowsSpawnPlan } from './cli-spawn-win.js';
 import { resolveCliTimeoutMs } from './cli-timeout.js';
 import type { ChildProcessLike, CliSpawnOptions, SpawnFn } from './cli-types.js';
@@ -134,21 +138,9 @@ export const SEMANTIC_COMPLETION_GRACE_MS = 5_000;
 /**
  * Options for spawnCli (dependency injection for testing)
  */
-export type CliTimingObservation =
-  | {
-      hadEvent: true;
-      timeToFirstEventMs: number;
-      eventStreamDurationMs: number;
-    }
-  | { hadEvent: false };
-
-export interface CliSpawnerDeps {
+export interface CliSpawnerDeps extends CliTimingObserverDeps {
   /** Inject a custom spawn function (for testing) */
   spawnFn?: SpawnFn;
-  /** Inject a monotonic-enough millisecond clock for deterministic timing tests. */
-  now?: () => number;
-  /** Observe low-cardinality CLI timing without requiring a live OTel exporter in tests. */
-  onTiming?: (timing: CliTimingObservation) => void;
 }
 
 const CLI_SUPERVISOR_ENV_FILE_FLAGS = new Set(['--env-file', '--env-file-if-exists']);
@@ -222,76 +214,43 @@ export async function* spawnCli(
   deps?: CliSpawnerDeps,
 ): AsyncGenerator<unknown, void, undefined> {
   const doSpawn: SpawnFn = deps?.spawnFn ?? defaultSpawn;
-  const timingNow = deps?.now ?? Date.now;
-  const transportStartedAt = timingNow();
+  const timingObserver = createCliTimingObserver(deps);
+  const cliSpan = startCliSessionSpan(options);
   // Default timeout is configurable via CLI_TIMEOUT_MS env var; 0 disables timeout.
-  const timeoutMs = resolveCliTimeoutMs(options.timeoutMs);
+  let timeoutMs: number;
 
   // Log only flag names (--foo) and arg count — never raw values.
   // Multiple providers pass prompt text via different shapes (positional,
   // --prompt, -p, after --) so pattern-based redaction is unreliable.
-  const flagNames = options.args.filter((a) => a.startsWith('-'));
-  log.debug(
-    {
-      command: options.command,
-      flagNames,
-      argCount: options.args.length,
-      cwd: options.cwd,
-      timeoutMs,
-      invocationId: options.invocationId,
-    },
-    '[cli-spawn] Spawning CLI process',
-  );
-
-  const child = doSpawn(options.command, options.args, {
-    cwd: options.cwd,
-    env: buildChildEnv(options.env),
-    // Incident 2026-05-29 (cross-thread-context-contamination): when stdinInput is
-    // provided, open stdin as a pipe so the prompt can be streamed off the command
-    // line. Otherwise keep 'ignore' (unchanged for providers not using stdin).
-    stdio: [options.stdinInput != null ? 'pipe' : 'ignore', 'pipe', 'pipe'],
-  });
-
-  // Incident 2026-05-29: feed prompt via stdin instead of argv to prevent
-  // cross-process prompt leakage (`ps -o command=` / /proc/<pid>/cmdline can read
-  // any concurrent process's full argv). The child reads it because the CLI is
-  // invoked with PROMPT='-'.
-  if (options.stdinInput != null) {
-    const childStdin = child.stdin;
-    if (childStdin) {
-      // EPIPE guard: child may exit before consuming all stdin. EPIPE is expected
-      // (child gone); surface anything else for future diagnosis (P2-1, opus-46 review).
-      childStdin.on('error', (err) => {
-        if ((err as NodeJS.ErrnoException).code !== 'EPIPE') {
-          log.warn({ err, pid: child.pid, command: options.command }, 'Unexpected CLI stdin write error');
-        }
-      });
-      childStdin.write(options.stdinInput);
-      childStdin.end();
-    }
-  }
-
-  log.debug({ pid: child.pid, command: options.command }, 'CLI process spawned');
-
-  // F153 Phase B: Create CLI session child span under invocation span
-  let cliSpan: Span | undefined;
-  if (options.parentSpan) {
-    const tracer = trace.getTracer('agent-studio-api');
-    const parentCtx = trace.setSpan(context.active(), options.parentSpan);
-    cliSpan = tracer.startSpan(
-      'agent_studio.cli_session',
+  let child: ChildProcessLike;
+  try {
+    timeoutMs = resolveCliTimeoutMs(options.timeoutMs);
+    const flagNames = options.args.filter((a) => a.startsWith('-'));
+    log.debug(
       {
-        attributes: {
-          'cli.command': options.command,
-          'cli.arg_count': options.args.length,
-          ...(child.pid ? { 'cli.pid': child.pid } : {}),
-          ...(options.invocationId ? { invocationId: options.invocationId } : {}),
-          ...(options.cliSessionId ? { sessionId: options.cliSessionId } : {}),
-        },
+        command: options.command,
+        flagNames,
+        argCount: options.args.length,
+        cwd: options.cwd,
+        timeoutMs,
+        invocationId: options.invocationId,
       },
-      parentCtx,
+      '[cli-spawn] Spawning CLI process',
     );
+    child = doSpawn(options.command, options.args, {
+      cwd: options.cwd,
+      env: buildChildEnv(options.env),
+      // Incident 2026-05-29 (cross-thread-context-contamination): when stdinInput is
+      // provided, open stdin as a pipe so the prompt can be streamed off the command
+      // line. Otherwise keep 'ignore' (unchanged for providers not using stdin).
+      stdio: [options.stdinInput != null ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+    });
+  } catch (transportError) {
+    const timing = timingObserver.finish();
+    finishCliSessionSpan(cliSpan, timing, { transportError });
+    throw transportError;
   }
+  setCliSessionPid(cliSpan, child.pid);
 
   // Buffer stderr for error reporting (handler attached after resetTimeout is defined)
   let stderrBuffer = '';
@@ -316,36 +275,7 @@ export async function* spawnCli(
       resolve();
     };
   });
-
-  child.once('exit', (code, signal) => {
-    childExited = true;
-    exitCode = code;
-    exitSignal = signal;
-    log.debug({ pid: child.pid, command: options.command, exitCode: code, signal }, 'CLI process exited');
-  });
-  child.once('close', (code: unknown, signal: unknown) => {
-    childClosed = true;
-    if (!childExited) {
-      childExited = true;
-      exitCode = typeof code === 'number' ? code : null;
-      exitSignal = typeof signal === 'string' ? (signal as NodeJS.Signals) : null;
-    }
-    log.debug({ pid: child.pid, command: options.command, exitCode, signal: exitSignal }, 'CLI process stdio closed');
-    resolveCloseWait();
-  });
-
-  // Handle spawn errors (P2: ENOENT for command-not-found)
   let spawnError: Error | undefined;
-  child.once('error', (err: Error) => {
-    spawnError = err;
-    // F173 Phase D AC-D1: ENOENT means cached path is stale (binary uninstalled,
-    // symlink rebuild moved target, etc.). Drop the cache entry so the next
-    // resolveCliCommand call re-probes; otherwise we ENOENT-loop forever
-    // until process restart.
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      invalidateCliCommand(options.command);
-    }
-  });
 
   let killed = false;
   let timedOut = false;
@@ -358,14 +288,31 @@ export async function* spawnCli(
   function killChild(): void {
     if (killed || childExited) return;
     killed = true;
-    child.kill('SIGTERM');
+    try {
+      child.kill('SIGTERM');
+    } catch {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // Child is already unreachable.
+      }
+      return;
+    }
     escalationTimer = setTimeout(() => {
-      child.kill('SIGKILL');
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // Child already exited.
+      }
     }, KILL_GRACE_MS);
     escalationTimer.unref();
-    child.on('exit', () => {
-      if (escalationTimer !== undefined) clearTimeout(escalationTimer);
-    });
+    try {
+      child.on('exit', () => {
+        if (escalationTimer !== undefined) clearTimeout(escalationTimer);
+      });
+    } catch {
+      // Listener initialization may itself be the failure being cleaned up.
+    }
   }
 
   // Timeout: reset on any output, timeoutMs=0 disables
@@ -390,27 +337,13 @@ export async function* spawnCli(
     }, timeoutMs);
     timeoutTimer.unref();
   };
-  if (timeoutMs > 0) resetTimeout(); // Start initial timeout only if enabled
-
   // Attach stderr handler — collect output but do NOT extend timeout or probe.
   // stderr is transport/reconnect noise, not user-visible output. Extending
   // timeout on stderr was the root cause of the 30-min stall bug: chatter kept
   // resetting the timer so the callback never fired and the probe never reached
   // suspected_stall. Silence tracking (probe) is also not reset here.
-  child.stderr?.on('data', (chunk: Buffer) => {
-    stderrBuffer += chunk.toString();
-  });
-
   // AbortSignal
   const abortHandler = (): void => killChild();
-  if (options.signal) {
-    if (options.signal.aborted) {
-      killChild();
-    } else {
-      options.signal.addEventListener('abort', abortHandler, { once: true });
-    }
-  }
-
   // Zombie prevention (P1: guard with childExited to prevent PID reuse kills)
   const exitHandler = (): void => {
     if (!childExited && child.pid !== undefined) {
@@ -421,32 +354,66 @@ export async function* spawnCli(
       }
     }
   };
-  process.on('exit', exitHandler);
-
   // F118: Track NDJSON event timestamps for timeout diagnostics
   let firstEventAt: number | null = null;
   let lastEventAt: number | null = null;
   let lastEventType: string | null = null;
-  let firstTimingEventAt: number | null = null;
-  let lastTimingEventAt: number | null = null;
-  const recordEventTiming = (): void => {
-    const observedAt = timingNow();
-    if (firstTimingEventAt === null) firstTimingEventAt = observedAt;
-    lastTimingEventAt = observedAt;
-  };
 
-  // F118 Phase B: Initialize liveness probe
-  if (options.livenessProbe && child.pid !== undefined) {
-    probe = new ProcessLivenessProbe(child.pid, options.livenessProbe);
-    probe.start();
-    // F152: Register probe for OTel agentLiveness gauge
-    if (options.invocationId) {
-      const agentId = options.env?.AGENT_STUDIO_AGENT_ID ?? 'unknown';
-      registerLivenessProbe(options.invocationId, agentId, () => probe!.getState());
-    }
-  }
-
+  let transportError: unknown;
   try {
+    log.debug({ pid: child.pid, command: options.command }, 'CLI process spawned');
+
+    child.once('exit', (code, signal) => {
+      childExited = true;
+      exitCode = code;
+      exitSignal = signal;
+      log.debug({ pid: child.pid, command: options.command, exitCode: code, signal }, 'CLI process exited');
+    });
+    child.once('close', (code: unknown, signal: unknown) => {
+      childClosed = true;
+      if (!childExited) {
+        childExited = true;
+        exitCode = typeof code === 'number' ? code : null;
+        exitSignal = typeof signal === 'string' ? (signal as NodeJS.Signals) : null;
+      }
+      log.debug({ pid: child.pid, command: options.command, exitCode, signal: exitSignal }, 'CLI process stdio closed');
+      resolveCloseWait();
+    });
+    child.once('error', (err: Error) => {
+      spawnError = err;
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') invalidateCliCommand(options.command);
+    });
+
+    if (options.stdinInput != null && child.stdin) {
+      child.stdin.on('error', (err) => {
+        if ((err as NodeJS.ErrnoException).code !== 'EPIPE') {
+          log.warn({ err, pid: child.pid, command: options.command }, 'Unexpected CLI stdin write error');
+        }
+      });
+      child.stdin.write(options.stdinInput);
+      child.stdin.end();
+    }
+
+    if (timeoutMs > 0) resetTimeout();
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderrBuffer += chunk.toString();
+    });
+    if (options.signal) {
+      if (options.signal.aborted) killChild();
+      else options.signal.addEventListener('abort', abortHandler, { once: true });
+    }
+    process.on('exit', exitHandler);
+
+    if (options.livenessProbe && child.pid !== undefined) {
+      const activeProbe = new ProcessLivenessProbe(child.pid, options.livenessProbe);
+      probe = activeProbe;
+      activeProbe.start();
+      if (options.invocationId) {
+        const agentId = options.env?.AGENT_STUDIO_AGENT_ID ?? 'unknown';
+        registerLivenessProbe(options.invocationId, agentId, () => activeProbe.getState());
+      }
+    }
+
     if (!child.stdout) {
       throw new Error(`CLI process ${options.command} has no stdout`);
     }
@@ -470,28 +437,29 @@ export async function* spawnCli(
       for (;;) {
         if (spawnError) throw spawnError;
 
-        if (probe) {
-          for (const warning of probe.drainWarnings()) {
+        const activeProbe = probe;
+        if (activeProbe) {
+          for (const warning of activeProbe.drainWarnings()) {
             yield warning;
             if (isStallAutoKillWarning(options, warning)) {
               pendingStallKill = true;
             }
           }
-          if (probe.getState() === 'dead') {
+          if (activeProbe.getState() === 'dead') {
             killChild();
             break;
           }
         }
 
         let raceTimer: ReturnType<typeof setTimeout> | undefined;
-        const raceResult = probe
+        const raceResult = activeProbe
           ? await Promise.race([
               pendingNext.then((r) => {
                 if (raceTimer !== undefined) clearTimeout(raceTimer);
                 return { source: 'stdout' as const, result: r };
               }),
               new Promise<{ source: 'probe' }>((r) => {
-                raceTimer = setTimeout(() => r({ source: 'probe' }), probe.config.sampleIntervalMs);
+                raceTimer = setTimeout(() => r({ source: 'probe' }), activeProbe.config.sampleIntervalMs);
               }),
             ])
           : { source: 'stdout' as const, result: await pendingNext };
@@ -514,12 +482,12 @@ export async function* spawnCli(
 
         stdoutChunks.push(value.toString());
         resetTimeout();
-        if (probe) probe.notifyActivity();
+        activeProbe?.notifyActivity();
         const now = Date.now();
         if (firstEventAt === null) firstEventAt = now;
         lastEventAt = now;
         lastEventType = 'stdout';
-        recordEventTiming();
+        if (value.toString().length > 0) timingObserver.recordEvent();
         pendingNext = plaintext.next();
       }
       plainTextResult = { stdout: stdoutChunks.join('') };
@@ -537,15 +505,16 @@ export async function* spawnCli(
         if (spawnError) throw spawnError;
 
         // F118: Drain probe warnings and check for dead process
-        if (probe) {
-          for (const warning of probe.drainWarnings()) {
+        const activeProbe = probe;
+        if (activeProbe) {
+          for (const warning of activeProbe.drainWarnings()) {
             yield warning;
             // #774: Mark for deferred kill — don't kill here (recovery NDJSON may be pending)
             if (isStallAutoKillWarning(options, warning)) {
               pendingStallKill = true;
             }
           }
-          if (probe.getState() === 'dead') {
+          if (activeProbe.getState() === 'dead') {
             killChild();
             break;
           }
@@ -553,14 +522,14 @@ export async function* spawnCli(
 
         // Race NDJSON event vs probe poll interval
         let raceTimer: ReturnType<typeof setTimeout> | undefined;
-        const raceResult = probe
+        const raceResult = activeProbe
           ? await Promise.race([
               pendingNext.then((r) => {
                 if (raceTimer !== undefined) clearTimeout(raceTimer);
                 return { source: 'ndjson' as const, result: r };
               }),
               new Promise<{ source: 'probe' }>((r) => {
-                raceTimer = setTimeout(() => r({ source: 'probe' }), probe.config.sampleIntervalMs);
+                raceTimer = setTimeout(() => r({ source: 'probe' }), activeProbe.config.sampleIntervalMs);
               }),
             ])
           : { source: 'ndjson' as const, result: await pendingNext };
@@ -598,7 +567,7 @@ export async function* spawnCli(
         const now = Date.now();
         if (firstEventAt === null) firstEventAt = now;
         lastEventAt = now;
-        recordEventTiming();
+        timingObserver.recordEvent();
         if (typeof value === 'object' && value !== null && 'type' in value) {
           lastEventType = String((value as Record<string, unknown>).type);
         }
@@ -824,57 +793,36 @@ export async function* spawnCli(
         cliDiagnostics,
       };
     }
+  } catch (error) {
+    transportError = error;
+    throw error;
   } finally {
-    if (timeoutTimer) clearTimeout(timeoutTimer);
-    if (escalationTimer !== undefined) clearTimeout(escalationTimer);
-    if (options.signal) {
-      options.signal.removeEventListener('abort', abortHandler);
+    try {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      if (escalationTimer !== undefined) clearTimeout(escalationTimer);
+    } catch {
+      // Best-effort timer cleanup.
     }
-    process.off('exit', exitHandler);
-    probe?.stop();
-    // F152: Unregister probe from OTel gauge
-    if (options.invocationId) unregisterLivenessProbe(options.invocationId);
+    try {
+      if (options.signal) options.signal.removeEventListener('abort', abortHandler);
+      process.off('exit', exitHandler);
+    } catch {
+      // Best-effort listener cleanup.
+    }
+    try {
+      probe?.stop();
+    } catch {
+      // Probe initialization may have failed part-way through.
+    }
+    try {
+      if (options.invocationId) unregisterLivenessProbe(options.invocationId);
+    } catch {
+      // Registration may have failed part-way through.
+    }
     killChild();
 
-    const firstObservedAt = firstTimingEventAt;
-    const lastObservedAt = lastTimingEventAt;
-    const timing: CliTimingObservation =
-      firstObservedAt !== null
-        ? {
-            hadEvent: true,
-            timeToFirstEventMs: Math.max(0, firstObservedAt - transportStartedAt),
-            eventStreamDurationMs: Math.max(0, (lastObservedAt ?? firstObservedAt) - firstObservedAt),
-          }
-        : { hadEvent: false };
-    // F153 Phase B: End CLI session span with appropriate status
-    if (cliSpan) {
-      cliSpan.setAttribute('cli.had_event', timing.hadEvent);
-      if (timing.hadEvent) {
-        cliSpan.setAttribute('cli.time_to_first_event_ms', timing.timeToFirstEventMs);
-        cliSpan.setAttribute('cli.event_stream_duration_ms', timing.eventStreamDurationMs);
-      }
-      if (timedOut) {
-        cliSpan.setStatus({ code: SpanStatusCode.ERROR, message: 'CLI timeout' });
-        emitOtelLog('ERROR', 'cli_session_timeout', { 'cli.timeout_ms': timeoutMs }, cliSpan);
-      } else if (exitCode !== null && exitCode !== 0) {
-        cliSpan.setStatus({ code: SpanStatusCode.ERROR, message: `CLI exit code ${exitCode}` });
-        emitOtelLog('ERROR', 'cli_session_error', { 'cli.exit_code': exitCode }, cliSpan);
-      } else if (exitSignal) {
-        cliSpan.setStatus({ code: SpanStatusCode.ERROR, message: `CLI killed by ${exitSignal}` });
-        emitOtelLog('WARN', 'cli_session_killed', { 'cli.signal': exitSignal }, cliSpan);
-      } else {
-        cliSpan.setStatus({ code: SpanStatusCode.OK });
-      }
-      cliSpan.setAttribute('cli.exit_code', exitCode ?? -1);
-      if (exitSignal) cliSpan.setAttribute('cli.exit_signal', exitSignal);
-      cliSpan.end();
-    }
-
-    try {
-      deps?.onTiming?.(timing);
-    } catch {
-      // Observability is best-effort and must never change the CLI stream result.
-    }
+    const timing = timingObserver.finish();
+    finishCliSessionSpan(cliSpan, timing, { timedOut, timeoutMs, exitCode, exitSignal, transportError });
   }
 }
 

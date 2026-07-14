@@ -15,6 +15,92 @@ function hasTmux() {
 
 const describeTmux = hasTmux() ? describe : describe.skip;
 
+async function pathExists(path) {
+  try {
+    await (await import('node:fs/promises')).access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+describe('spawnCliInTmux lifecycle with a mock gateway', () => {
+  it('cleans the pane, temp directory, and prompt when the consumer stops at pane metadata', async () => {
+    const { writeFile } = await import('node:fs/promises');
+    const { dirname } = await import('node:path');
+    let tempDir;
+    const killed = [];
+    const gateway = {
+      createAgentPane: async () => '%mock-1',
+      execInPane: async () => {},
+      setPaneReadOnly: async () => {},
+      killPane: async (_worktreeId, paneId) => killed.push(paneId),
+    };
+    const makeFifo = async (fifoPath) => {
+      tempDir = dirname(fifoPath);
+      await writeFile(fifoPath, '');
+    };
+    const gen = spawnCliInTmux(
+      {
+        command: 'test-cli',
+        args: [],
+        stdinInput: 'prompt-secret',
+        worktreeId: 'mock-worktree',
+        invocationId: 'mock-metadata-break',
+      },
+      { tmuxGateway: gateway, makeFifo },
+    );
+
+    for await (const event of gen) {
+      assert.equal(event.__tmuxPaneCreated, true);
+      break;
+    }
+
+    assert.deepEqual(killed, ['%mock-1']);
+    assert.equal(await pathExists(tempDir), false, 'metadata break must remove prompt and temp files');
+  });
+
+  it('cleans an already-created pane when setup fails after pane creation', async () => {
+    const { writeFile } = await import('node:fs/promises');
+    const { dirname } = await import('node:path');
+    let tempDir;
+    const killed = [];
+    const gateway = {
+      createAgentPane: async () => '%mock-2',
+      execInPane: async () => {},
+      setPaneReadOnly: async () => {
+        throw new Error('set read-only failed');
+      },
+      killPane: async (_worktreeId, paneId) => killed.push(paneId),
+    };
+    const makeFifo = async (fifoPath) => {
+      tempDir = dirname(fifoPath);
+      await writeFile(fifoPath, '');
+    };
+
+    await assert.rejects(
+      async () => {
+        for await (const _event of spawnCliInTmux(
+          {
+            command: 'test-cli',
+            args: [],
+            stdinInput: 'prompt-secret',
+            worktreeId: 'mock-worktree',
+            invocationId: 'mock-setup-failure',
+          },
+          { tmuxGateway: gateway, makeFifo },
+        )) {
+          // drain
+        }
+      },
+      /set read-only failed/,
+    );
+
+    assert.deepEqual(killed, ['%mock-2']);
+    assert.equal(await pathExists(tempDir), false, 'setup failure must remove prompt and temp files');
+  });
+});
+
 describeTmux('spawnCliInTmux', () => {
   const WORKTREE = `test-agent-spawn-${Date.now()}`;
   let gateway;
