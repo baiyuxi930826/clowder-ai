@@ -167,6 +167,80 @@ test('F153 runtime: cli_session span has correct attributes', async () => {
   assert.equal(attrs.sessionId, 'sess-attr-test', 'Should use redactor-safe sessionId key');
 });
 
+test('cli_session span records TTFE from the first valid event using low-cardinality attributes only', async () => {
+  exporter.reset();
+
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
+  const proc = createMockProcess({ exitCode: 0 });
+  const spawnFn = createMockSpawnFn(proc);
+  const clockValues = [1_000, 1_025, 1_060];
+  const now = () => {
+    const value = clockValues.shift();
+    assert.notEqual(value, undefined, 'timing clock should only be read for start and valid CLI events');
+    return value;
+  };
+
+  const promise = collect(
+    spawnCli(
+      {
+        command: 'test-cli',
+        args: ['--prompt', 'prompt-secret'],
+        cwd: 'C:\\sensitive-workspace',
+        env: { HOME: 'C:\\sensitive-home' },
+        parentSpan,
+      },
+      { spawnFn, now },
+    ),
+  );
+
+  proc.stdout.write('{"type":"start"}\n');
+  proc.stdout.write('{"type":"message"}\n');
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+  await promise;
+  parentSpan.end();
+
+  const cliSpan = exporter.getFinishedSpans().find((span) => span.name === 'agent_studio.cli_session');
+  assert.ok(cliSpan, 'Should find cli_session span');
+  assert.equal(cliSpan.attributes['cli.had_event'], true);
+  assert.equal(cliSpan.attributes['cli.time_to_first_event_ms'], 25);
+  assert.equal(cliSpan.attributes['cli.event_stream_duration_ms'], 35);
+
+  const serializedAttributes = JSON.stringify(cliSpan.attributes);
+  for (const sensitiveValue of ['prompt-secret', 'sensitive-workspace', 'sensitive-home']) {
+    assert.equal(
+      serializedAttributes.includes(sensitiveValue),
+      false,
+      `TTFE span attributes must omit ${sensitiveValue}`,
+    );
+  }
+});
+
+test('cli_session span marks no-event completion without a synthetic TTFE duration', async () => {
+  exporter.reset();
+
+  const tracer = trace.getTracer('agent-studio-api-test');
+  const parentSpan = tracer.startSpan('agent_studio.invocation');
+  const proc = createMockProcess({ exitCode: 0 });
+  const spawnFn = createMockSpawnFn(proc);
+
+  const promise = collect(
+    spawnCli({ command: 'test-cli', args: [], parentSpan }, { spawnFn, now: () => 2_000 }),
+  );
+
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+  await promise;
+  parentSpan.end();
+
+  const cliSpan = exporter.getFinishedSpans().find((span) => span.name === 'agent_studio.cli_session');
+  assert.ok(cliSpan, 'Should find cli_session span');
+  assert.equal(cliSpan.attributes['cli.had_event'], false);
+  assert.equal(Object.hasOwn(cliSpan.attributes, 'cli.time_to_first_event_ms'), false);
+  assert.equal(Object.hasOwn(cliSpan.attributes, 'cli.event_stream_duration_ms'), false);
+});
+
 test('F153 runtime: cli_session span status OK on clean exit', async () => {
   exporter.reset();
 

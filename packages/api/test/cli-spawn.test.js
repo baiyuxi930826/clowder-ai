@@ -120,6 +120,98 @@ test('spawnCli yields parsed JSON events from stdout', async () => {
   assert.deepEqual(spawnFn.mock.calls[0].arguments[1], ['--json']);
 });
 
+test('spawnCli reports TTFE once from the first valid CLI event with low-cardinality fields only', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const timings = [];
+  const clockValues = [1_000, 1_025, 1_060];
+  const now = () => {
+    const value = clockValues.shift();
+    assert.notEqual(value, undefined, 'timing clock should only be read for start and valid CLI events');
+    return value;
+  };
+
+  const promise = collect(
+    spawnCli(
+      {
+        command: 'test-cli',
+        args: ['--prompt', 'prompt-secret'],
+        cwd: 'C:\\sensitive-workspace',
+        env: { HOME: 'C:\\sensitive-home' },
+        invocationId: 'invocation-secret',
+        cliSessionId: 'session-secret',
+      },
+      { spawnFn, now, onTiming: (timing) => timings.push(timing) },
+    ),
+  );
+
+  proc.stdout.write('{"type":"start"}\n');
+  proc.stdout.write('{"type":"message"}\n');
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+  await promise;
+
+  assert.deepEqual(timings, [
+    {
+      hadEvent: true,
+      timeToFirstEventMs: 25,
+      eventStreamDurationMs: 35,
+    },
+  ]);
+  const serialized = JSON.stringify(timings);
+  for (const sensitiveValue of [
+    'prompt-secret',
+    'sensitive-workspace',
+    'sensitive-home',
+    'invocation-secret',
+    'session-secret',
+  ]) {
+    assert.equal(serialized.includes(sensitiveValue), false, `timing observation must omit ${sensitiveValue}`);
+  }
+});
+
+test('spawnCli reports hadEvent=false without synthetic TTFE when the CLI emits no event', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const timings = [];
+
+  const promise = collect(
+    spawnCli(
+      { command: 'test-cli', args: [] },
+      { spawnFn, now: () => 2_000, onTiming: (timing) => timings.push(timing) },
+    ),
+  );
+
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+  await promise;
+
+  assert.deepEqual(timings, [{ hadEvent: false }]);
+});
+
+test('spawnCli ignores timing observer failures so telemetry cannot alter CLI stream semantics', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+
+  const promise = collect(
+    spawnCli(
+      { command: 'test-cli', args: [] },
+      {
+        spawnFn,
+        onTiming: () => {
+          throw new Error('timing observer failed');
+        },
+      },
+    ),
+  );
+
+  proc.stdout.write('{"type":"message","text":"preserved"}\n');
+  proc.stdout.end();
+  proc._emitter.emit('exit', 0, null);
+
+  assert.deepEqual(await promise, [{ type: 'message', text: 'preserved' }]);
+});
+
 test('spawnCli: stdinInput 经 stdin 传入 (stdio[0]=pipe + 写入 child.stdin, 不进 argv)', async () => {
   // Incident 2026-05-29 (cross-thread-context-contamination): prompt 走 stdin 防 ps 泄露。
   let stdinData = '';

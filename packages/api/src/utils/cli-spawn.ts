@@ -134,9 +134,21 @@ export const SEMANTIC_COMPLETION_GRACE_MS = 5_000;
 /**
  * Options for spawnCli (dependency injection for testing)
  */
+export type CliTimingObservation =
+  | {
+      hadEvent: true;
+      timeToFirstEventMs: number;
+      eventStreamDurationMs: number;
+    }
+  | { hadEvent: false };
+
 export interface CliSpawnerDeps {
   /** Inject a custom spawn function (for testing) */
   spawnFn?: SpawnFn;
+  /** Inject a monotonic-enough millisecond clock for deterministic timing tests. */
+  now?: () => number;
+  /** Observe low-cardinality CLI timing without requiring a live OTel exporter in tests. */
+  onTiming?: (timing: CliTimingObservation) => void;
 }
 
 const CLI_SUPERVISOR_ENV_FILE_FLAGS = new Set(['--env-file', '--env-file-if-exists']);
@@ -210,6 +222,8 @@ export async function* spawnCli(
   deps?: CliSpawnerDeps,
 ): AsyncGenerator<unknown, void, undefined> {
   const doSpawn: SpawnFn = deps?.spawnFn ?? defaultSpawn;
+  const timingNow = deps?.now ?? Date.now;
+  const transportStartedAt = timingNow();
   // Default timeout is configurable via CLI_TIMEOUT_MS env var; 0 disables timeout.
   const timeoutMs = resolveCliTimeoutMs(options.timeoutMs);
 
@@ -413,6 +427,13 @@ export async function* spawnCli(
   let firstEventAt: number | null = null;
   let lastEventAt: number | null = null;
   let lastEventType: string | null = null;
+  let firstTimingEventAt: number | null = null;
+  let lastTimingEventAt: number | null = null;
+  const recordEventTiming = (): void => {
+    const observedAt = timingNow();
+    if (firstTimingEventAt === null) firstTimingEventAt = observedAt;
+    lastTimingEventAt = observedAt;
+  };
 
   // F118 Phase B: Initialize liveness probe
   if (options.livenessProbe && child.pid !== undefined) {
@@ -498,6 +519,7 @@ export async function* spawnCli(
         if (firstEventAt === null) firstEventAt = now;
         lastEventAt = now;
         lastEventType = 'stdout';
+        recordEventTiming();
         pendingNext = plaintext.next();
       }
       plainTextResult = { stdout: stdoutChunks.join('') };
@@ -576,6 +598,7 @@ export async function* spawnCli(
         const now = Date.now();
         if (firstEventAt === null) firstEventAt = now;
         lastEventAt = now;
+        recordEventTiming();
         if (typeof value === 'object' && value !== null && 'type' in value) {
           lastEventType = String((value as Record<string, unknown>).type);
         }
@@ -813,8 +836,23 @@ export async function* spawnCli(
     if (options.invocationId) unregisterLivenessProbe(options.invocationId);
     killChild();
 
+    const firstObservedAt = firstTimingEventAt;
+    const lastObservedAt = lastTimingEventAt;
+    const timing: CliTimingObservation =
+      firstObservedAt !== null
+        ? {
+            hadEvent: true,
+            timeToFirstEventMs: Math.max(0, firstObservedAt - transportStartedAt),
+            eventStreamDurationMs: Math.max(0, (lastObservedAt ?? firstObservedAt) - firstObservedAt),
+          }
+        : { hadEvent: false };
     // F153 Phase B: End CLI session span with appropriate status
     if (cliSpan) {
+      cliSpan.setAttribute('cli.had_event', timing.hadEvent);
+      if (timing.hadEvent) {
+        cliSpan.setAttribute('cli.time_to_first_event_ms', timing.timeToFirstEventMs);
+        cliSpan.setAttribute('cli.event_stream_duration_ms', timing.eventStreamDurationMs);
+      }
       if (timedOut) {
         cliSpan.setStatus({ code: SpanStatusCode.ERROR, message: 'CLI timeout' });
         emitOtelLog('ERROR', 'cli_session_timeout', { 'cli.timeout_ms': timeoutMs }, cliSpan);
@@ -830,6 +868,12 @@ export async function* spawnCli(
       cliSpan.setAttribute('cli.exit_code', exitCode ?? -1);
       if (exitSignal) cliSpan.setAttribute('cli.exit_signal', exitSignal);
       cliSpan.end();
+    }
+
+    try {
+      deps?.onTiming?.(timing);
+    } catch {
+      // Observability is best-effort and must never change the CLI stream result.
     }
   }
 }
