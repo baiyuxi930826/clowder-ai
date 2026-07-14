@@ -1,0 +1,52 @@
+name: clowder-ai-local
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - redis-data:/data
+
+  app:
+    image: clowder-ai:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_IMAGE: node:24.14.0-bookworm-slim
+        CODEX_VERSION: 0.144.2
+        CLAUDE_CODE_VERSION: 2.1.117
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_URL: redis://redis:6379
+      DEFAULT_OWNER_USER_ID: local-container-owner
+      TELEMETRY_HMAC_SALT: local-container-smoke-only-not-for-production
+      CONNECTOR_GATEWAY_AUTOSTART: "0"
+      EMBED_MODE: off
+    ports:
+      - "127.0.0.1:3003:3003"
+      - "127.0.0.1:3004:3004"
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 45s
+    volumes:
+      - app-project-state:/app/.agent-studio
+      - app-home-state:/home/node/.agent-studio
+      - codex-home:/home/node/.codex
+      - app-state:/state
+      - workspace-data:/workspace
+
+volumes:
+  redis-data:
+  app-project-state:
+  app-home-state:
+  codex-home:
+  app-state:
+  workspace-data:
