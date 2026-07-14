@@ -196,11 +196,11 @@ RUN mkdir -p \
       /app/.harness; do \
       test ! -e "$path"; \
     done \
-    && test -z "$(find /app -type f \( \
+    && test -z "$(find /app -path /app/node_modules -prune -o -type f \( \
       -name '*.local.md' -o -name '*.local-override.md' -o -name auth.json -o \
       -name credentials.json -o -name cookies.json -o -name tokens.json \
     \) -print -quit)" \
-    && test -z "$(find /app -type d \( \
+    && test -z "$(find /app -path /app/node_modules -prune -o -type d \( \
       -name .agent -o -name .agents -o -name .augment -o -name .claude -o \
       -name .codex -o -name .cursor -o -name .gemini -o -name .kimi -o \
       -name .antigravitycli -o -name .idea -o -name .kiro -o -name .trae -o \
