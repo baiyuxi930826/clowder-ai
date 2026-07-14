@@ -309,7 +309,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
             AGENT_STUDIO_CALLBACK_TOKEN: 'tok-test-1',
             AGENT_STUDIO_THREAD_ID: 'thread-test-1',
             AGENT_STUDIO_USER_ID: 'user-test-1\nline2',
-            AGENT_STUDIO_CAT_ID: 'codex',
+            AGENT_STUDIO_AGENT_ID: 'codex',
             AGENT_STUDIO_SIGNAL_USER: 'codex',
           },
         }),
@@ -372,8 +372,8 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           `must inject AGENT_STUDIO_USER_ID on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_CAT_ID="codex"`),
-          `must inject AGENT_STUDIO_CAT_ID on ${serverId} for game action auth`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_AGENT_ID="codex"`),
+          `must inject AGENT_STUDIO_AGENT_ID on ${serverId} for game action auth`,
         );
         assert.ok(
           args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_SIGNAL_USER="codex"`),
@@ -561,10 +561,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
   });
 
   test('uses env-configured sandbox and approval policy for fresh exec', async () => {
-    const oldSandbox = process.env.CAT_CODEX_SANDBOX_MODE;
-    const oldApproval = process.env.CAT_CODEX_APPROVAL_POLICY;
-    process.env.CAT_CODEX_SANDBOX_MODE = 'read-only';
-    process.env.CAT_CODEX_APPROVAL_POLICY = 'never';
+    const oldSandbox = process.env.AGENT_CODEX_SANDBOX_MODE;
+    const oldApproval = process.env.AGENT_CODEX_APPROVAL_POLICY;
+    process.env.AGENT_CODEX_SANDBOX_MODE = 'read-only';
+    process.env.AGENT_CODEX_APPROVAL_POLICY = 'never';
 
     try {
       const proc = createMockProcess();
@@ -577,19 +577,19 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
       const args = spawnFn.mock.calls[0].arguments[1];
       assert.ok(args.includes('--sandbox'), 'sandbox flag should be present');
-      assert.ok(args.includes('read-only'), 'sandbox should follow CAT_CODEX_SANDBOX_MODE');
+      assert.ok(args.includes('read-only'), 'sandbox should follow AGENT_CODEX_SANDBOX_MODE');
       assert.ok(args.includes('--config'), 'approval policy should be set by config override');
       assert.ok(args.includes('approval_policy="never"'), 'approval policy should follow env');
     } finally {
       if (oldSandbox === undefined) {
-        delete process.env.CAT_CODEX_SANDBOX_MODE;
+        delete process.env.AGENT_CODEX_SANDBOX_MODE;
       } else {
-        process.env.CAT_CODEX_SANDBOX_MODE = oldSandbox;
+        process.env.AGENT_CODEX_SANDBOX_MODE = oldSandbox;
       }
       if (oldApproval === undefined) {
-        delete process.env.CAT_CODEX_APPROVAL_POLICY;
+        delete process.env.AGENT_CODEX_APPROVAL_POLICY;
       } else {
-        process.env.CAT_CODEX_APPROVAL_POLICY = oldApproval;
+        process.env.AGENT_CODEX_APPROVAL_POLICY = oldApproval;
       }
     }
   });
