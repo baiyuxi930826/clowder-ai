@@ -55,6 +55,14 @@ describe('BootcampGuideOverlay', () => {
     expect(container.innerHTML).toBe('');
   });
 
+  it('returns null for phase-11 farewell after bootcamp graduation', async () => {
+    await act(async () => {
+      root.render(<BootcampGuideOverlay phase="phase-11-farewell" agentName="Ethan（任务主控与实现）" hasMessages />);
+    });
+
+    expect(container.innerHTML).toBe('');
+  });
+
   it('returns null for early phases when there are messages', async () => {
     await act(async () => {
       root.render(<BootcampGuideOverlay phase="phase-1-intro" agentName="Ethan（任务主控与实现）" hasMessages />);

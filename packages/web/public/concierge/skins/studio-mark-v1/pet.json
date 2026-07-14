@@ -1,7 +1,7 @@
 {
   "id": "studio-mark-v1",
   "displayName": "Studio Concierge v1",
-  "description": "Baiyuxi Agent Studio default concierge sprite set.",
+  "description": "BaiYuxi Agent Studio default concierge sprite set.",
   "version": 1,
   "format": "individual-sprites",
   "sprites": {

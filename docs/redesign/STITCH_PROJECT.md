@@ -44,3 +44,24 @@
 - Adjust during implementation: Chinese text in the generated images is too small at preview scale; use the existing app typography stack and preserve readable 14px body text.
 - Adjust during implementation: keep existing product names (`Baiyuxi Agent Studio`) rather than generated transliterations.
 
+## Implementation Result
+
+- Branch: `feat/agent-studio-redesign`
+- Architecture preserved: Next.js routes, Zustand stores, Socket events, API payloads, auth-gate verification and redirect behavior.
+- Implemented surfaces: application shell, first-use workspace, Memory Hub, Signals, Mission Hub, Settings and protected login gate.
+- Shared state contract: loading, empty and error are mutually exclusive through `StudioStateSurface` and `StudioEmptyState`.
+- Responsive contract: at 390 px the page reports `clientWidth=390` and `scrollWidth=390`; verbose header copy is hidden below the `sm` breakpoint.
+- Dark theme contract: browser verification reported `data-theme="dark"` and resolved the dark OKLCH surface tokens.
+
+## Verification Artifacts
+
+- `docs/redesign/verification/01-workspace-desktop.png`
+- `docs/redesign/verification/02-memory-desktop.png`
+- `docs/redesign/verification/03-mission-desktop.png`
+- `docs/redesign/verification/04-signals-desktop.png`
+- `docs/redesign/verification/05-settings-desktop.png`
+- `docs/redesign/verification/06-workspace-mobile.png`
+- `docs/redesign/verification/07-workspace-dark.png`
+
+The complete Vitest repository run is not used as a green gate on this Windows Node 24 environment: the pre-existing suite exceeded five minutes and the harness terminated its output pipe with `EPIPE`. The redesign's focused regression suite and the production Next.js build are the release evidence for this branch.
+

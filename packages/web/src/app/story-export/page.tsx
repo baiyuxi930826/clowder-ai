@@ -142,7 +142,7 @@ export default function StoryExportPage() {
       {/* Header */}
       <div className="bg-studio-surface border-b border-studio py-6 text-center">
         <h1 className="text-2xl font-bold text-studio">能力通道协作案例</h1>
-        <p className="text-sm text-studio-secondary mt-1">Baiyuxi Agent Studio 的角色协作与复盘导出</p>
+        <p className="text-sm text-studio-secondary mt-1">BaiYuxi Agent Studio 的角色协作与复盘导出</p>
         <p className="text-xs text-studio-muted mt-2">计划、审查、设计、交付</p>
       </div>
 
@@ -154,7 +154,7 @@ export default function StoryExportPage() {
 
         {/* Footer */}
         <div className="text-center py-8 border-t border-studio mt-4">
-          <p className="text-sm text-studio-secondary">Baiyuxi Agent Studio</p>
+          <p className="text-sm text-studio-secondary">BaiYuxi Agent Studio</p>
           <p className="text-xs text-studio-muted mt-1">个人 Agent 能力工作台</p>
         </div>
       </div>

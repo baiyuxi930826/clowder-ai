@@ -11,7 +11,7 @@ interface StatCardProps {
 
 function StatCard({ label, value }: StatCardProps) {
   return (
-    <div className="rounded-xl bg-[var(--console-card-bg)] px-4 py-3 shadow-sm">
+    <div className="console-card rounded-[var(--console-radius-card)] bg-[var(--console-section-muted)] px-4 py-3">
       <p className="text-xs font-medium text-studio-secondary">{label}</p>
       <p className="mt-1 text-2xl font-bold text-studio-black">{value}</p>
     </div>

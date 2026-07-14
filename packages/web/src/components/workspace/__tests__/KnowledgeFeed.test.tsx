@@ -57,7 +57,7 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
       {
         manifest: {
           id: 'project:agent-studio',
-          displayName: 'Baiyuxi Agent Studio',
+          displayName: 'BaiYuxi Agent Studio',
           sensitivity: 'internal',
           status: 'active',
         },
@@ -120,7 +120,7 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
 
     // Should have default "auto" option + 2 active collections (not archived)
     const optionTexts = Array.from(options).map((o) => o.textContent);
-    expect(optionTexts.some((t) => t?.includes('Baiyuxi Agent Studio'))).toBe(true);
+    expect(optionTexts.some((t) => t?.includes('BaiYuxi Agent Studio'))).toBe(true);
     expect(optionTexts.some((t) => t?.includes('Global Methods'))).toBe(true);
     expect(optionTexts.some((t) => t?.includes('Archived World'))).toBe(false);
   });

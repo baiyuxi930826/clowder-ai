@@ -18,7 +18,7 @@ export function isCommandInvocation(input: string, command: string): boolean {
 
 /** Format ConfigSnapshot into readable multi-line text for /config display */
 function formatConfigForDisplay(config: ConfigSnapshot): string {
-  const lines: string[] = ['[配置] Baiyuxi Agent Studio 运行配置', ''];
+  const lines: string[] = ['[配置] BaiYuxi Agent Studio 运行配置', ''];
 
   // Per-agent budgets first (the actual limits used)
   if (config.perAgentBudgets) {

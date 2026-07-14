@@ -4,7 +4,17 @@ export interface SettingsSection {
   icon: string;
   color: string;
   description: string;
+  group: SettingsGroupId;
 }
+
+export type SettingsGroupId = 'team' | 'capabilities' | 'experience' | 'system';
+
+export const SETTINGS_GROUPS: ReadonlyArray<{ id: SettingsGroupId; label: string }> = [
+  { id: 'team', label: '团队与身份' },
+  { id: 'capabilities', label: '能力与集成' },
+  { id: 'experience', label: '体验与协作' },
+  { id: 'system', label: '系统与运维' },
+];
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
@@ -13,6 +23,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'users',
     color: 'var(--color-opus-primary)',
     description: '成员名册、默认协作对象与编排顺序。',
+    group: 'team',
   },
   {
     id: 'accounts',
@@ -20,6 +31,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'key',
     color: 'var(--color-opus-primary)',
     description: '模型账户、凭据和执行身份的归属关系。',
+    group: 'team',
   },
   {
     id: 'im',
@@ -27,6 +39,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'plug',
     color: 'var(--studio-accent)',
     description: '飞书、钉钉、企微和外部消息入口。',
+    group: 'capabilities',
   },
   {
     id: 'skills',
@@ -34,6 +47,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'zap',
     color: 'var(--studio-accent)',
     description: '技能市场、安装计划和本地能力预览。',
+    group: 'capabilities',
   },
   {
     id: 'mcp',
@@ -41,6 +55,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'box',
     color: 'var(--studio-accent)',
     description: 'MCP 服务、工具目录和浏览器自动化依赖。',
+    group: 'capabilities',
   },
   {
     id: 'plugins',
@@ -48,6 +63,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'puzzle',
     color: 'var(--studio-accent)',
     description: '插件状态、外部集成以及安装结果。',
+    group: 'capabilities',
   },
   {
     id: 'marketplace',
@@ -55,6 +71,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'search',
     color: 'var(--studio-accent)',
     description: '搜索和安装 MCP、Skill、插件等能力包。',
+    group: 'capabilities',
   },
   {
     id: 'concierge',
@@ -62,6 +79,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'agent',
     color: 'var(--studio-accent)',
     description: 'Agent 前台的形象、人设、值班 Agent和主动性策略。',
+    group: 'experience',
   },
   {
     id: 'voice',
@@ -69,6 +87,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'mic',
     color: 'var(--color-gemini-primary)',
     description: '语音输入输出、术语表和 TTS 服务状态。',
+    group: 'experience',
   },
   {
     id: 'system',
@@ -76,6 +95,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'settings',
     color: 'var(--color-gemini-primary)',
     description: '环境选项、默认行为和运行时总开关。',
+    group: 'system',
   },
   {
     id: 'rules',
@@ -83,6 +103,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'file-text',
     color: 'var(--color-gemini-primary)',
     description: '家规、协作 SOP 和模型提示词入口。',
+    group: 'experience',
   },
   {
     id: 'notify',
@@ -90,6 +111,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'bell',
     color: 'var(--color-gemini-primary)',
     description: '推送订阅、提醒策略与设备联动。',
+    group: 'experience',
   },
   {
     id: 'ops',
@@ -97,6 +119,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: 'activity',
     color: 'var(--color-gemini-primary)',
     description: '服务健康、命令工具和运行态观测。',
+    group: 'system',
   },
 ];
 

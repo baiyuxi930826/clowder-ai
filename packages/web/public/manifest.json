@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Baiyuxi Agent Studio",
+  "name": "BaiYuxi Agent Studio",
   "short_name": "Agent Studio",
-  "description": "Baiyuxi's personal development-team agent workspace",
+  "description": "BaiYuxi's personal development-team agent workspace",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F6F8FB",

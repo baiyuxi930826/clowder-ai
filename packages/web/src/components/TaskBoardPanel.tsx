@@ -73,7 +73,7 @@ function EmptyState({ onCreateFirst }: { onCreateFirst: () => void }) {
       <div className="text-3xl mb-3">&#x1F9F6;</div>
       <h3 className="text-sm font-semibold text-studio-secondary mb-1">把长期事项挂在线上，不埋回聊天里</h3>
       <p className="text-xs text-studio-muted mb-4 leading-relaxed">
-        需要跨多轮对话跟踪的事项，Baiyuxi 和 Agent 都可以创建任务卡。临时步骤继续留给 Agent 工作流。
+        需要跨多轮对话跟踪的事项，BaiYuxi 和 Agent 都可以创建任务卡。临时步骤继续留给 Agent 工作流。
       </p>
       <button
         type="button"

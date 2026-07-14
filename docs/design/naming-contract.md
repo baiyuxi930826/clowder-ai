@@ -1,4 +1,4 @@
-# Naming Contract — Agent Studio / Baiyuxi Agent Studio
+# Naming Contract — Agent Studio / BaiYuxi Agent Studio
 
 > 一页纸定死命名边界。所有公开文档、sync 脚本、UI 文案、品牌资产的命名决策，都以这一页为准。
 
@@ -19,9 +19,9 @@
 |------|-----------|------|--------|
 | **内部代码** | `agent-studio` | `@agent-studio/api`, `agent-studio-skills/`, `agent-studio:session:*` | 开发者，**不改** |
 | **内部日常** | Agent Studio / 智能体工作台 | Linear 项目名、团队沟通、内部文档 | 团队惯例，**不改** |
-| **对外品牌** | Baiyuxi Agent Studio | GitHub org/repo README、官网标题、社交媒体 | sync 脚本 + 公开模板 |
-| **桥接语** | Baiyuxi Agent Studio, from Agent Studio | README Origin Story、About 页面 | 文档模板 |
-| **UI 标题** | 公开版 → Baiyuxi Agent Studio | `<title>`, header `<h1>`, PWA title | sync transform |
+| **对外品牌** | BaiYuxi Agent Studio | GitHub org/repo README、官网标题、社交媒体 | sync 脚本 + 公开模板 |
+| **桥接语** | BaiYuxi Agent Studio, from Agent Studio | README Origin Story、About 页面 | 文档模板 |
+| **UI 标题** | 公开版 → BaiYuxi Agent Studio | `<title>`, header `<h1>`, PWA title | sync transform |
 | **UI 标题** | 内部版 → Agent Studio | 保持现状 | **不改** |
 | **Logo 文件** | 源仓 `agent-studio-logo-*` → 开源仓 `clowder-ai-logo-*` | sync script rename | sync transform |
 | **npm 包名** | `@agent-studio/*` | `@agent-studio/api`, `@agent-studio/shared` | **不改** |
@@ -36,7 +36,7 @@
 `sync-to-opensource.sh` + `_sanitize-rules.pl` 负责出口处的"翻译"：
 
 ### 已有的 transforms
-- README.md → 替换为 `README.md`（已含 Baiyuxi Agent Studio 品牌）
+- README.md → 替换为 `README.md`（已含 BaiYuxi Agent Studio 品牌）
 - CONTRIBUTING.md, SETUP.md → 替换为开源版
 - CLAUDE.md, AGENTS.md, GEMINI.md → 生成通用版
 - agent-template.json → 脱敏版
@@ -46,11 +46,12 @@
 - 内部路径/智能体名通用化（docs 层）
 
 ### 本次新增的 transforms
-- `layout.tsx`: title "Agent Studio" → "Baiyuxi Agent Studio", description 通用化
-- `ChatContainerHeader.tsx`: `<h1>` "Agent Studio" → "Baiyuxi Agent Studio", 默认描述通用化
-- `useChatCommands.ts`: /config 显示文案 "Agent Studio" → "Baiyuxi Agent Studio"
+- `layout.tsx`: title "Agent Studio" → "BaiYuxi Agent Studio", description 通用化
+- `ChatContainerHeader.tsx`: `<h1>` "Agent Studio" → "BaiYuxi Agent Studio", 默认描述通用化
+- `useChatCommands.ts`: /config 显示文案 "Agent Studio" → "BaiYuxi Agent Studio"
 - Logo 文件 rename: `agent-studio-logo-*` → `clowder-ai-logo-*`
-- `_sanitize-rules.pl`: UI 文案层面的 "Agent Studio" → "Baiyuxi Agent Studio"（仅 .ts/.tsx 里的用户可见字符串，不碰标识符）
+- `_sanitize-rules.pl`: UI 文案层面的 "Agent Studio" → "BaiYuxi Agent Studio"（仅 .ts/.tsx 里的用户可见字符串，不碰标识符）
+- 语音/ASR 误识别：`白玉犀`、`白玉玺`、`白玉溪`、`白羽西`、`白宇希` → `BaiYuxi`
 
 ## 4. 不该动的（红线）
 
@@ -71,9 +72,9 @@
 Owen指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `projectPath` 取最后一段目录名显示。这不是品牌文案，是运行时路径泄露。
 
 **改进方案**：
-1. 新增环境变量 `NEXT_PUBLIC_BRAND_NAME`（开源版 .env.example 设为 "Baiyuxi Agent Studio"）
+1. 新增环境变量 `NEXT_PUBLIC_BRAND_NAME`（开源版 .env.example 设为 "BaiYuxi Agent Studio"）
 2. `ChatContainerHeader.tsx` 匹配已知内部 basename（agent-studio、agent-studio-runtime、clowder-ai）时显示品牌名，其它项目路径保持真实 basename
-3. 内部版（无 env var）显示真实目录名（如 `agent-studio`），开源版自动显示 "Baiyuxi Agent Studio"，多 workspace 场景其它项目路径保持原样
+3. 内部版（无 env var）显示真实目录名（如 `agent-studio`），开源版自动显示 "BaiYuxi Agent Studio"，多 workspace 场景其它项目路径保持原样
 
 ## 6. 品牌视觉
 
@@ -85,4 +86,4 @@ Owen指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `projec
 
 ---
 
-*"家叫智能体工作台，品牌叫 Baiyuxi Agent Studio，同步脚本做翻译，不搞大迁移。"*
+*"家叫智能体工作台，品牌叫 BaiYuxi Agent Studio，同步脚本做翻译，不搞大迁移。"*

@@ -1,6 +1,6 @@
 /**
  * Thread indicator in ChatContainerHeader.
- * Verifies that the header shows the current thread title (not just "Baiyuxi Agent Studio").
+ * Verifies that the header shows the current thread title (not just "BaiYuxi Agent Studio").
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -108,6 +108,12 @@ describe('ChatContainerHeader thread indicator', () => {
     expect(renderHeader('default').textContent).toContain('大厅');
   });
 
+  it('uses the canonical BaiYuxi brand spelling in the product title', () => {
+    const rendered = renderHeader('thread_xyz');
+    expect(rendered.textContent).toContain('BaiYuxi Agent Studio');
+    expect(rendered.textContent).not.toContain('白玉犀');
+  });
+
   it('shows thread title and project name when a specific thread is selected', () => {
     const rendered = renderHeader('thread_xyz');
     expect(rendered.textContent).toContain('讨论 F095 设计');
@@ -140,11 +146,11 @@ describe('ChatContainerHeader thread indicator', () => {
 
   it('maps internal basename to brand name when NEXT_PUBLIC_BRAND_NAME is set', () => {
     const origEnv = process.env.NEXT_PUBLIC_BRAND_NAME;
-    process.env.NEXT_PUBLIC_BRAND_NAME = 'Baiyuxi Agent Studio';
+    process.env.NEXT_PUBLIC_BRAND_NAME = 'BaiYuxi Agent Studio';
     try {
       mockStore.threads = [{ ...TEST_THREADS[0], id: 'thread_brand', projectPath: '/home/user/agent-studio' }];
       const rendered = renderHeader('thread_brand');
-      expect(rendered.textContent).toContain('Baiyuxi Agent Studio');
+      expect(rendered.textContent).toContain('BaiYuxi Agent Studio');
       expect(rendered.textContent).not.toContain('agent-studio');
     } finally {
       if (origEnv === undefined) delete process.env.NEXT_PUBLIC_BRAND_NAME;

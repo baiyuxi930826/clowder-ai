@@ -36,7 +36,7 @@ const initialFilters: SignalArticleFilters = {
 };
 
 const CONTENT_SURFACE_CLASS =
-  'rounded-[18px] bg-[var(--console-shell-bg)] shadow-[var(--console-shadow-soft)] m-3 px-9 py-8';
+  'studio-page-surface px-5 py-6 md:px-9 md:py-8';
 
 function uniqueSources(items: readonly SignalArticle[]): readonly string[] {
   return Array.from(new Set(items.map((item) => item.source))).sort();
@@ -321,6 +321,7 @@ export function SignalInboxView({ initialReferrerThread = null }: { initialRefer
               </div>
               <SignalArticleList
                 items={filteredItems}
+                loading={loading}
                 selectedArticleId={selectedArticleId}
                 onSelect={handleSelectArticle}
                 onStatusChange={handleStatusChange}

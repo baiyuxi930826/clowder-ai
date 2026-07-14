@@ -21,7 +21,6 @@ const LIFECYCLE_TIPS: Record<string, LifecycleTipConfig> = {
   'phase-8-collab': { icon: '\u{1F50D}', text: '多角色协作中，队友正在 review 代码', variant: 'blue' },
   'phase-9-complete': { icon: '\u2705', text: 'Review 通过，准备合入主分支', variant: 'green' },
   'phase-10-retro': { icon: '\u{1F4DD}', text: '和Agent一起回顾这个项目，看看学到了什么', variant: 'amber' },
-  'phase-11-farewell': { icon: '\u{1F393}', text: '恭喜完成训练营！你已经掌握了多角色协作的基本流程', variant: 'green' },
 };
 
 export function BootcampGuideOverlay({ agentName, phase, hasMessages }: BootcampGuideOverlayProps) {

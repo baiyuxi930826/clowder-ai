@@ -38,7 +38,7 @@ export function ChatContainerHeader({
 }: ChatContainerHeaderProps) {
   return (
     <header className="safe-area-top console-topbar">
-      <div className="px-4 md:px-5 h-14 flex items-center gap-2">
+      <div className="h-16 px-4 md:px-5 flex items-center gap-2">
         <button
           onClick={onToggleSidebar}
           className="console-icon-button inline-flex mr-1 transition-colors"
@@ -54,8 +54,9 @@ export function ChatContainerHeader({
           </svg>
         </button>
         <AgentStudioLogo className="h-8 w-8" />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-sm font-semibold text-studio-black">Baiyuxi Agent Studio</h1>
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-studio-muted">Mission workspace</p>
+          <h1 className="text-sm font-semibold text-studio-black">BaiYuxi Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />
             {/* F198 Phase C AC-C5: Daemon active indicator */}

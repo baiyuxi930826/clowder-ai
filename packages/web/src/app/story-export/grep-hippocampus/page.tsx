@@ -139,7 +139,7 @@ export default function GrepHippocampusStoryPage() {
       <div className="bg-studio-surface border-b border-studio py-6 text-center">
         <h1 className="text-2xl font-bold text-studio">记忆检索调试案例</h1>
         <p className="text-sm text-studio-secondary mt-1">Owen（验证与审查） 把一次卡词问题拆成可观察的检索链路</p>
-        <p className="text-xs text-studio-muted mt-2">Baiyuxi Agent Studio · 2026.06</p>
+        <p className="text-xs text-studio-muted mt-2">BaiYuxi Agent Studio · 2026.06</p>
       </div>
 
       {/* Cards */}
@@ -151,7 +151,7 @@ export default function GrepHippocampusStoryPage() {
         {/* Footer */}
         <div className="text-center py-8 border-t border-studio mt-4">
           <p className="text-sm text-studio-secondary italic">&ldquo;把含糊体验转成可复用方法。&rdquo;</p>
-          <p className="text-xs text-studio-muted mt-2">Baiyuxi Agent Studio · 能力通道复盘</p>
+          <p className="text-xs text-studio-muted mt-2">BaiYuxi Agent Studio · 能力通道复盘</p>
         </div>
       </div>
     </div>

@@ -14,6 +14,120 @@
   color: var(--studio-text);
 }
 
+.studio-app-frame {
+  min-height: 100dvh;
+  background: var(--console-app-surface);
+}
+
+.studio-main-canvas {
+  min-inline-size: 0;
+  background: var(--console-app-surface);
+}
+
+.studio-page-surface {
+  margin: 0.75rem;
+  min-height: calc(100% - 1.5rem);
+  border-radius: var(--console-radius-app);
+  background: var(--console-section-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 56%, transparent), var(--console-shadow-soft);
+}
+
+.studio-state-surface {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 1rem;
+  width: min(100%, 42rem);
+  padding: 1.25rem;
+  border-radius: var(--console-radius-card);
+  background: var(--console-section-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 58%, transparent);
+}
+
+.studio-state-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--studio-accent) 12%, var(--console-card-bg) 88%);
+  color: var(--studio-accent);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.studio-state-error .studio-state-mark {
+  background: var(--semantic-critical-surface);
+  color: var(--semantic-critical);
+}
+
+.studio-state-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in srgb, var(--studio-accent) 24%, transparent);
+  border-top-color: var(--studio-accent);
+  border-radius: 999px;
+  animation: studio-spin 0.8s linear infinite;
+}
+
+.studio-state-action > button,
+.studio-strong-action {
+  min-height: 2.5rem;
+  border-radius: var(--console-radius-control);
+  background: var(--console-action-strong);
+  color: var(--console-action-strong-fg);
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.studio-state-action > button:hover,
+.studio-strong-action:hover {
+  background: var(--console-action-strong-hover);
+  transform: translateY(-1px);
+}
+
+@keyframes studio-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-state-spinner { animation-duration: 1.8s; }
+  .studio-state-action > button,
+  .studio-strong-action { transition: none; }
+}
+
+@media (max-width: 640px) {
+  .studio-page-surface {
+    margin: 0;
+    min-height: 100%;
+    border-radius: 0;
+  }
+
+  .studio-state-surface {
+    grid-template-columns: 1fr;
+    max-inline-size: calc(100dvw - 5.5rem);
+  }
+}
+
+/* Settings is a full workspace. It intentionally has no chat inspector or
+   floating concierge, so no empty right-hand canvas is left behind. */
+.stitch-settings-shell {
+  min-height: 100%;
+  background: var(--console-app-surface);
+}
+
+.stitch-settings-shell .studio-page-surface.stitch-settings-content {
+  width: auto;
+  min-height: calc(100% - 1.5rem);
+  margin: 0.75rem;
+  border-radius: var(--console-radius-app);
+}
+
+.stitch-settings-shell .stitch-settings-content > * {
+  max-width: none;
+}
+
 .console-topbar {
   background: color-mix(in oklch, var(--console-shell-bg) 74%, var(--console-panel-bg) 26%);
   border-bottom: 1px solid var(--console-border-soft);
@@ -279,6 +393,19 @@
   backdrop-filter: none;
 }
 
+.studio-activity-brand {
+  background: var(--console-action-strong);
+  color: var(--console-action-strong-fg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: var(--shadow-elevation-1);
+}
+
+.studio-activity-brand:hover {
+  background: var(--console-action-strong-hover);
+}
+
 .console-activity-button {
   border: 1px solid transparent;
   color: color-mix(in srgb, var(--item-accent, var(--studio-interactive)) 62%, var(--studio-text) 38%);
@@ -426,4 +553,132 @@
 }
 .console-divider-r {
   border-right: 1px solid var(--console-border-soft);
+}
+
+/* Approved Stitch Mission Console composition. These regions deliberately replace
+   the former undifferentiated flex shell with a rail, mission list, workspace,
+   and inspector hierarchy. */
+.stitch-console-shell {
+  display: grid;
+  grid-template-columns: 60px auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 42% -20%, color-mix(in srgb, var(--studio-accent) 11%, transparent), transparent 38%),
+    var(--console-app-surface);
+}
+
+.stitch-activity-rail {
+  z-index: 20;
+  min-width: 60px;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  background: color-mix(in srgb, var(--console-rail-bg) 90%, var(--console-card-bg) 10%);
+}
+
+.stitch-activity-rail > .console-activity-rail {
+  width: 60px;
+  height: 100%;
+  padding-inline: 10px;
+  border: 0;
+  box-shadow: none;
+}
+
+.stitch-mission-sidebar {
+  position: relative;
+  z-index: 10;
+  min-width: 232px;
+  max-width: 360px;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 74%, transparent);
+  background: color-mix(in srgb, var(--console-panel-bg) 92%, var(--console-card-bg) 8%);
+}
+
+.stitch-workspace {
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.stitch-workspace > div {
+  min-height: 100%;
+}
+
+.stitch-workspace .console-topbar {
+  margin: 12px 12px 0;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 72%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 84%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+.stitch-mission-sidebar .console-sidebar {
+  box-shadow: none;
+  background: transparent;
+}
+
+.stitch-mission-sidebar .console-sidebar-header {
+  min-height: 72px;
+  padding: 17px 16px 12px;
+  border-bottom: 0;
+}
+
+.stitch-mission-sidebar .console-sidebar-header > span {
+  font-size: 0.95rem;
+  letter-spacing: -0.015em;
+}
+
+.stitch-mission-sidebar input {
+  min-height: 34px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--console-card-soft-bg) 78%, var(--console-panel-bg) 22%);
+}
+
+.stitch-workspace [data-chat-container] {
+  margin: 12px;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 91%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+.stitch-workspace .console-composer {
+  margin: 0 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 92%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+[data-studio-inspector="stitch"] {
+  margin: 12px 12px 12px 0;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 93%, transparent) !important;
+  box-shadow: var(--console-shadow-soft);
+}
+
+@media (max-width: 1023px) {
+  .stitch-console-shell { display: flex; }
+  .stitch-activity-rail, .stitch-mission-sidebar { flex: 0 0 auto; }
+  .stitch-activity-rail { min-width: 56px; }
+  .stitch-activity-rail > .console-activity-rail { width: 56px; }
+  .stitch-mission-sidebar { display: none; }
+  .stitch-workspace .console-topbar,
+  .stitch-workspace [data-chat-container],
+  .stitch-workspace .console-composer { margin-left: 8px; margin-right: 8px; }
+}
+
+@media (max-width: 640px) {
+  .stitch-console-shell { display: block; }
+  .stitch-activity-rail { display: none; }
+  .stitch-workspace .console-topbar,
+  .stitch-workspace [data-chat-container],
+  .stitch-workspace .console-composer {
+    margin-left: 0;
+    margin-right: 0;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
 }
