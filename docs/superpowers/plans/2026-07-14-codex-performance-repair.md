@@ -58,7 +58,8 @@
 
 - [ ] 运行 shared、MCP、API、Web 的生产构建。
 - [ ] 识别真实 API/Web 启动命令、运行时 CLI、原生依赖、Redis 与持久卷契约。
-- [ ] 若契约闭合，新增可复现多阶段 Dockerfile/ignore/healthcheck，执行本地 `docker build`、启动与健康检查。
+- [ ] 若契约闭合，新增固定 frontend/Node/Redis digest 与顶层 CLI 版本的多阶段 Dockerfile/ignore/healthcheck，执行本地 `docker build`、启动与健康检查；构建时传入当前 Git SHA 作为 `OCI_REVISION`。
+- [ ] 记录可重复性边界：Debian APT 与全局 CLI 的 npm 间接依赖仍会漂移，不引入 Debian snapshot，也不宣称镜像可按位复现。
 - [ ] 若契约不能安全闭合，保留 release build 证据，并把完整容器化拆为后续阶段，明确缺口。
 
 ## 任务 5：验证与交叉审查

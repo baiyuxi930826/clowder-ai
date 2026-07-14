@@ -2,7 +2,8 @@ name: clowder-ai-local
 
 services:
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4-alpine@sha256:b1addbe72465a718643cff9e60a58e6df1841e29d6d7d60c9a85d8d72f08d1a7
+    platform: linux/amd64
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -14,13 +15,18 @@ services:
 
   app:
     image: clowder-ai:local
+    platform: linux/amd64
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        NODE_IMAGE: node:24.14.0-bookworm-slim
+        NODE_IMAGE: node:24.14.0-bookworm-slim@sha256:4bd6219054c8bebcd26a66bfd8ca0bd6e1024b4b97474c59bb7ee3bbcbef4fe8
         CODEX_VERSION: 0.144.2
         CLAUDE_CODE_VERSION: 2.1.117
+        OCI_SOURCE: https://github.com/baiyuxi930826/clowder-ai
+        # Release builds should export OCI_REVISION=$(git rev-parse HEAD).
+        # Keep the local fallback so an ordinary `docker compose build` works.
+        OCI_REVISION: ${OCI_REVISION:-local}
     depends_on:
       redis:
         condition: service_healthy
@@ -37,16 +43,22 @@ services:
       - no-new-privileges:true
     stop_grace_period: 45s
     volumes:
+      # Persist top-level CLI state such as ~/.claude.json. The nested mounts
+      # below retain compatibility with volumes created by earlier images.
+      - app-user-home:/home/node
       - app-project-state:/app/.agent-studio
       - app-home-state:/home/node/.agent-studio
+      - claude-home:/home/node/.claude
       - codex-home:/home/node/.codex
       - app-state:/state
       - workspace-data:/workspace
 
 volumes:
   redis-data:
+  app-user-home:
   app-project-state:
   app-home-state:
+  claude-home:
   codex-home:
   app-state:
   workspace-data:

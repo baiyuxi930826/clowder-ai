@@ -62,11 +62,13 @@ model catalog 只在确定走 CLI 后创建，并放入覆盖完整 CLI 路径�
 
 仓库当前生产方式是 systemd + pnpm source release，尚无 Dockerfile。不能把 `pnpm build` 冒充镜像构建。若本轮新增 OCI 镜像，必须至少满足：
 
-- 使用可复现的多阶段构建并能启动现有 API/Web 入口。
+- 使用固定关键输入的多阶段构建并能启动现有 API/Web 入口。
 - 包含运行时需要的 Node、pnpm、Git 与原生模块依赖。
 - 明确 Redis、工作区、上传、SQLite/数据目录及受管 Codex HOME 的 volume/env 契约。
 - Codex/MCP 子进程在容器内可被发现；无法验证的外部 CLI 明确标为功能限制。
 - 提供容器级 healthcheck，并在本机完成 build 与 smoke test。
+
+本地 OCI 构建的可重复性边界必须如实描述：Dockerfile frontend 固定多架构 index digest，`linux/amd64` Node 与 Redis 基础镜像固定 manifest digest，pnpm、Codex CLI 与 Claude Code CLI 固定顶层版本；最终构建由调用方用当前 Git SHA 传入 `OCI_REVISION`。Debian APT 索引与全局 CLI 的 npm 间接依赖仍可能随上游漂移，本轮不引入脆弱的 Debian snapshot 源，因此不宣称镜像可按位复现。
 
 若上述入口和依赖无法在不改变生产拓扑的前提下闭合，本轮交付真实 release build，并把容器化作为单独阶段报告，不能交付不可运行的占位镜像。
 
