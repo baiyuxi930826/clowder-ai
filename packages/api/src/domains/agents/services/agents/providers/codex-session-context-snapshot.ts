@@ -43,7 +43,10 @@ export interface CodexSessionContextSnapshot {
   totalOutputTokens?: number;
 }
 
-export type CodexSessionContextSnapshotResolver = (sessionId: string) => Promise<CodexSessionContextSnapshot | null>;
+export type CodexSessionContextSnapshotResolver = (
+  sessionId: string,
+  codexHome?: string,
+) => Promise<CodexSessionContextSnapshot | null>;
 
 interface CandidateSnapshot {
   snapshot: CodexSessionContextSnapshot;
@@ -128,16 +131,16 @@ interface ResolverOptions {
 export function createCodexSessionContextSnapshotResolver(
   options?: ResolverOptions,
 ): CodexSessionContextSnapshotResolver {
-  const sessionsRoot = options?.sessionsRoot ?? join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'sessions');
+  const configuredSessionsRoot = options?.sessionsRoot;
   const tailBytes = options?.tailBytes ?? DEFAULT_TAIL_BYTES;
   const maxCacheEntries = Math.max(1, options?.maxCacheEntries ?? DEFAULT_FILE_CACHE_MAX);
   const fileCache = options?.fileCache ?? new Map<string, string>();
 
-  function upsertCache(sessionId: string, filePath: string): void {
-    if (fileCache.has(sessionId)) {
-      fileCache.delete(sessionId);
+  function upsertCache(cacheKey: string, filePath: string): void {
+    if (fileCache.has(cacheKey)) {
+      fileCache.delete(cacheKey);
     }
-    fileCache.set(sessionId, filePath);
+    fileCache.set(cacheKey, filePath);
     while (fileCache.size > maxCacheEntries) {
       const oldestKey = fileCache.keys().next().value;
       if (!oldestKey) break;
@@ -145,15 +148,19 @@ export function createCodexSessionContextSnapshotResolver(
     }
   }
 
-  async function findSessionFile(sessionId: string): Promise<string | null> {
-    const cached = fileCache.get(sessionId);
+  async function findSessionFile(
+    sessionId: string,
+    sessionsRoot: string,
+    cacheKey: string,
+  ): Promise<string | null> {
+    const cached = fileCache.get(cacheKey);
     if (cached) {
       try {
         await fs.access(cached);
-        upsertCache(sessionId, cached);
+        upsertCache(cacheKey, cached);
         return cached;
       } catch {
-        fileCache.delete(sessionId);
+        fileCache.delete(cacheKey);
       }
     }
 
@@ -176,7 +183,7 @@ export function createCodexSessionContextSnapshotResolver(
           continue;
         }
         if (entry.isFile() && entry.name.endsWith('.jsonl') && entry.name.includes(sessionId)) {
-          upsertCache(sessionId, abs);
+          upsertCache(cacheKey, abs);
           return abs;
         }
       }
@@ -185,10 +192,14 @@ export function createCodexSessionContextSnapshotResolver(
     return null;
   }
 
-  return async (sessionId: string): Promise<CodexSessionContextSnapshot | null> => {
+  return async (sessionId: string, codexHome?: string): Promise<CodexSessionContextSnapshot | null> => {
     if (!sessionId) return null;
 
-    const file = await findSessionFile(sessionId);
+    const sessionsRoot =
+      configuredSessionsRoot ??
+      join(codexHome ?? process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'sessions');
+    const cacheKey = configuredSessionsRoot ? sessionId : `${sessionsRoot}\0${sessionId}`;
+    const file = await findSessionFile(sessionId, sessionsRoot, cacheKey);
     if (!file) return null;
 
     const tail = await readTailUtf8(file, tailBytes);

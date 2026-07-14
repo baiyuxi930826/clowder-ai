@@ -4830,6 +4830,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(callbackEnv.OPENAI_API_KEY, 'sk-bound-openai');
     assert.equal(callbackEnv.OPENAI_BASE_URL, 'https://api.bound.example');
     assert.equal(callbackEnv.OPENAI_API_BASE, 'https://api.bound.example');
+    assert.equal(optionsSeen[0]?.runtimeAccountId, boundProfile.id, 'resolved runtime account ID must reach the service');
   });
 
   it('F127 P1: explicit builtin codex bindings force oauth callback env', async () => {

@@ -43,6 +43,10 @@ import {
   createCodexSessionContextSnapshotResolver,
 } from '../providers/codex-session-context-snapshot.js';
 import { extractImagePaths } from '../providers/image-paths.js';
+import {
+  type CodexApiKeyHomeResolver,
+  createCodexApiKeyHomeResolver,
+} from './codex-api-key-home.js';
 import { compileL0ViaSubprocess } from './l0-compiler.js';
 
 const log = createModuleLogger('codex-agent');
@@ -76,6 +80,8 @@ interface CodexAgentServiceOptions {
   rawArchive?: RawArchiveSink;
   /** Inject session context resolver (for testing) */
   contextSnapshotResolver?: CodexSessionContextSnapshotResolver;
+  /** Resolve a stable, scope-isolated HOME for custom API-key Codex CLI invocations. */
+  codexApiKeyHomeResolver?: CodexApiKeyHomeResolver;
   /** Override executable name/path for Codex-family CLIs. */
   cliCommand?: string;
   /** Test seam for direct Responses fallback when a custom provider breaks Codex CLI streaming. */
@@ -592,17 +598,36 @@ function buildCustomCodexModelCatalogJson(model: string, contextWindow: number):
   });
 }
 
-function writeCustomCodexModelCatalogFile(model: string, contextWindow: number): {
+export interface CustomCodexModelCatalogFileOps {
+  mkdtempSync(prefix: string): string;
+  writeFileSync(filePath: string, data: string): void;
+  rmSync(path: string, options: { recursive: boolean; force: boolean }): void;
+}
+
+export function writeCustomCodexModelCatalogFile(
+  model: string,
+  contextWindow: number,
+  fileOps: CustomCodexModelCatalogFileOps = { mkdtempSync, writeFileSync, rmSync },
+): {
   args: string[];
   tempDir: string;
 } {
-  const tempDir = mkdtempSync(join(tmpdir(), 'codex-model-catalog-'));
+  const tempDir = fileOps.mkdtempSync(join(tmpdir(), 'codex-model-catalog-'));
   const catalogPath = join(tempDir, 'model-catalog.json');
-  writeFileSync(catalogPath, buildCustomCodexModelCatalogJson(model, contextWindow));
-  return {
-    args: ['--config', `model_catalog_json=${toTomlString(catalogPath)}`],
-    tempDir,
-  };
+  try {
+    fileOps.writeFileSync(catalogPath, buildCustomCodexModelCatalogJson(model, contextWindow));
+    return {
+      args: ['--config', `model_catalog_json=${toTomlString(catalogPath)}`],
+      tempDir,
+    };
+  } catch (error) {
+    try {
+      fileOps.rmSync(tempDir, { recursive: true, force: true });
+    } catch {
+      // Preserve the primary catalog creation error; cleanup is best-effort here.
+    }
+    throw error;
+  }
 }
 
 /**
@@ -616,6 +641,7 @@ export class CodexAgentService implements AgentService {
   private readonly auditLog: AuditLogSink;
   private readonly rawArchive: RawArchiveSink;
   private readonly contextSnapshotResolver: CodexSessionContextSnapshotResolver;
+  private readonly codexApiKeyHomeResolver: CodexApiKeyHomeResolver;
   private readonly cliCommand: string;
   private readonly directResponsesFetch: DirectResponsesFetch;
   /** F203 Phase C: compiles per-agent L0 → OpenAI developer role (-c). */
@@ -629,6 +655,7 @@ export class CodexAgentService implements AgentService {
     this.auditLog = options?.auditLog ?? getEventAuditLog();
     this.rawArchive = options?.rawArchive ?? new CliRawArchive();
     this.contextSnapshotResolver = options?.contextSnapshotResolver ?? createCodexSessionContextSnapshotResolver();
+    this.codexApiKeyHomeResolver = options?.codexApiKeyHomeResolver ?? createCodexApiKeyHomeResolver();
     this.cliCommand = options?.cliCommand ?? resolveCodexCliCommandOverride() ?? 'codex';
     this.directResponsesFetch = options?.directResponsesFetch ?? fetch;
   }
@@ -855,11 +882,6 @@ export class CodexAgentService implements AgentService {
       : [];
     let customModelCatalogTempDir: string | undefined;
     let customModelCatalogArgs: string[] = [];
-    if (customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)) {
-      const catalog = writeCustomCodexModelCatalogFile(effectiveModel, ctxConfig.contextWindow);
-      customModelCatalogArgs = catalog.args;
-      customModelCatalogTempDir = catalog.tempDir;
-    }
 
     // Codex CLI sends the model name verbatim to the API (model_info.slug).
     // model_provider="custom" only controls which provider entry (base_url, env_key) to use.
@@ -919,55 +941,55 @@ export class CodexAgentService implements AgentService {
       return out;
     };
 
-    const args: string[] = options?.sessionId
-      ? [
-          'exec',
-          'resume',
-          options.sessionId,
-          '--json',
-          ...dedup(modelArgs),
-          ...dedup(reasoningArgs),
-          ...dedup(contextWindowArgs),
-          ...dedup(customModelCatalogArgs),
-          ...dedup(approvalArgs),
-          ...dedup(developerInstructionsArgs),
-          ...dedup(customProviderArgs),
-          ...userConfigArgs,
-          ...gitRepoArgs,
-          ...agentStudioMcpArgs,
-          ...imageArgs,
-          ...promptArgs,
-        ]
-      : [
-          'exec',
-          '--json',
-          ...dedup(modelArgs),
-          ...dedup(reasoningArgs),
-          ...dedup(contextWindowArgs),
-          ...dedup(customModelCatalogArgs),
-          '--sandbox',
-          sandboxMode,
-          '--add-dir',
-          '.git',
-          ...dedup(approvalArgs),
-          ...dedup(developerInstructionsArgs),
-          ...dedup(customProviderArgs),
-          ...userConfigArgs,
-          ...gitRepoArgs,
-          ...agentStudioMcpArgs,
-          ...imageArgs,
-          ...promptArgs,
-        ];
+    const buildArgs = (): string[] =>
+      options?.sessionId
+        ? [
+            'exec',
+            'resume',
+            options.sessionId,
+            '--json',
+            ...dedup(modelArgs),
+            ...dedup(reasoningArgs),
+            ...dedup(contextWindowArgs),
+            ...dedup(customModelCatalogArgs),
+            ...dedup(approvalArgs),
+            ...dedup(developerInstructionsArgs),
+            ...dedup(customProviderArgs),
+            ...userConfigArgs,
+            ...gitRepoArgs,
+            ...agentStudioMcpArgs,
+            ...imageArgs,
+            ...promptArgs,
+          ]
+        : [
+            'exec',
+            '--json',
+            ...dedup(modelArgs),
+            ...dedup(reasoningArgs),
+            ...dedup(contextWindowArgs),
+            ...dedup(customModelCatalogArgs),
+            '--sandbox',
+            sandboxMode,
+            '--add-dir',
+            '.git',
+            ...dedup(approvalArgs),
+            ...dedup(developerInstructionsArgs),
+            ...dedup(customProviderArgs),
+            ...userConfigArgs,
+            ...gitRepoArgs,
+            ...agentStudioMcpArgs,
+            ...imageArgs,
+            ...promptArgs,
+          ];
 
     const metadata: MessageMetadata = { provider: 'openai', model: cliModel };
     const auditContext = options?.auditContext;
     const recentStreamErrors: string[] = [];
+    let invocationCodexHome: string | undefined;
 
     try {
-      // HOME isolation: only for API Key mode.
-      // OAuth mode needs real HOME (~/.codex/auth.json for token refresh).
-      // API Key mode must AVOID real HOME — stale OAuth token refresh will fail
-      // and abort the CLI before it reaches the custom provider config.
+      // OAuth keeps its real HOME. Custom API-key CLI isolation is applied only
+      // after account env merge and after a direct Responses attempt has been bypassed.
       const authMode = getCodexAuthMode(options?.callbackEnv);
       const rawEnv = { ...(options?.callbackEnv ?? {}) };
       // Strip deprecated OPENAI_BASE_URL — now handled via --config model_providers
@@ -975,40 +997,10 @@ export class CodexAgentService implements AgentService {
         delete rawEnv.OPENAI_BASE_URL;
         delete rawEnv.OPENAI_API_BASE;
       }
-      // For API Key mode: use temp HOME to prevent OAuth token refresh interference.
-      // On Windows, Rust/codex uses USERPROFILE (not HOME) for config directory.
-      if (authMode === 'api_key' && customBaseUrl) {
-        const { mkdtempSync } = await import('node:fs');
-        const { tmpdir } = await import('node:os');
-        const isolatedHome = mkdtempSync(`${tmpdir()}/codex-apikey-`);
-        rawEnv.HOME = isolatedHome;
-        if (process.platform === 'win32') {
-          rawEnv.USERPROFILE = isolatedHome;
-        }
-      }
-      const homeIsolated = authMode === 'api_key' && !!customBaseUrl;
       const codexEnv = sanitizeCodexChildEnv(applyAuthMode(rawEnv, authMode));
 
-      // Diagnostic logging: critical env state for debugging CLI startup failures
-      log.info(
-        {
-          agentId: this.agentId,
-          authMode,
-          homeIsolated,
-          isolatedHome: homeIsolated ? rawEnv.HOME : undefined,
-          customBaseUrl: customBaseUrl ? redactUrlForLog(customBaseUrl) : null,
-          sandboxMode,
-          hasOpenaiKey: !!codexEnv.OPENAI_API_KEY,
-          hasOpenaiKeyAfterAuth: codexEnv.OPENAI_API_KEY !== null && codexEnv.OPENAI_API_KEY !== undefined,
-          envKeysCallbackEnv: Object.keys(options?.callbackEnv ?? {}),
-          envKeysAccountEnv: Object.keys(options?.accountEnv ?? {}),
-          cwd: options?.workingDirectory ?? null,
-          platform: process.platform,
-        },
-        '[codex-diag] Auth + env setup',
-      );
-
-      // F171: Account env vars applied LAST — user overrides provider-injected values.
+      // F171: Account env vars override provider-injected values. Protected managed
+      // HOME paths are forced later, once this invocation is confirmed to use CLI.
       // Strip OPENAI_BASE_URL/OPENAI_API_BASE if already consumed via --config model_providers
       // to prevent the deprecated env var from conflicting with the CLI config.
       if (options?.accountEnv) {
@@ -1086,6 +1078,60 @@ export class CodexAgentService implements AgentService {
           );
         }
       }
+
+      let homeIsolated = false;
+      if (authMode === 'api_key' && customBaseUrl) {
+        const userId = auditContext?.userId?.trim();
+        if (!userId) {
+          yield {
+            type: 'error' as const,
+            agentId: this.agentId,
+            error: 'Codex API-key CLI requires a user identity before resolving its managed HOME',
+            metadata,
+            timestamp: Date.now(),
+          };
+          yield { type: 'done' as const, agentId: this.agentId, metadata, timestamp: Date.now() };
+          return;
+        }
+
+        const managedHome = this.codexApiKeyHomeResolver.resolve({
+          userId,
+          ...(options?.runtimeAccountId ? { runtimeAccountId: options.runtimeAccountId } : {}),
+          agentId: this.agentId as string,
+          providerBaseUrl: customBaseUrl,
+        });
+        codexEnv.HOME = managedHome.homeDir;
+        codexEnv.USERPROFILE = managedHome.homeDir;
+        codexEnv.CODEX_HOME = managedHome.codexHomeDir;
+        invocationCodexHome = managedHome.codexHomeDir;
+        homeIsolated = true;
+      } else if (typeof codexEnv.CODEX_HOME === 'string') {
+        invocationCodexHome = codexEnv.CODEX_HOME;
+      }
+
+      if (customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)) {
+        const catalog = writeCustomCodexModelCatalogFile(effectiveModel, ctxConfig.contextWindow);
+        customModelCatalogArgs = catalog.args;
+        customModelCatalogTempDir = catalog.tempDir;
+      }
+      const args = buildArgs();
+
+      log.info(
+        {
+          agentId: this.agentId,
+          authMode,
+          homeIsolated,
+          customBaseUrl: customBaseUrl ? redactUrlForLog(customBaseUrl) : null,
+          sandboxMode,
+          hasOpenaiKey: !!codexEnv.OPENAI_API_KEY,
+          hasOpenaiKeyAfterAuth: codexEnv.OPENAI_API_KEY !== null && codexEnv.OPENAI_API_KEY !== undefined,
+          envKeysCallbackEnv: Object.keys(options?.callbackEnv ?? {}),
+          envKeysAccountEnv: Object.keys(options?.accountEnv ?? {}),
+          cwd: options?.workingDirectory ?? null,
+          platform: process.platform,
+        },
+        '[codex-diag] Auth + env setup',
+      );
 
       const semanticCompletionController = new AbortController();
 
@@ -1433,7 +1479,7 @@ export class CodexAgentService implements AgentService {
 
       if (metadata.sessionId) {
         try {
-          const snapshot = await this.contextSnapshotResolver(metadata.sessionId);
+          const snapshot = await this.contextSnapshotResolver(metadata.sessionId, invocationCodexHome);
           if (snapshot) {
             const usage: TokenUsage = metadata.usage ? { ...metadata.usage } : {};
             usage.contextUsedTokens = snapshot.contextUsedTokens;
@@ -1478,7 +1524,7 @@ export class CodexAgentService implements AgentService {
           const published = await scanAndPublishCodexImages({
             codexSessionId: metadata.sessionId,
             uploadDir: options?.uploadDir,
-            codexHome: rawEnv.HOME ? join(rawEnv.HOME, '.codex') : undefined,
+            codexHome: invocationCodexHome,
           });
           for (const img of published) {
             yield {
@@ -1513,7 +1559,6 @@ export class CodexAgentService implements AgentService {
           log.warn(
             {
               agentId: this.agentId,
-              dir: customModelCatalogTempDir,
               err: err instanceof Error ? err.message : String(err),
             },
             '[codex-diag] Failed to clean temporary model catalog directory',

@@ -1324,8 +1324,8 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
 
     // F171: User-defined env vars from account config.
     // Passed separately via accountEnv — NOT injected into callbackEnv.
-    // callbackEnv is for MCP callback routing; accountEnv is applied LAST
-    // in subprocess env so user vars override provider-injected values.
+    // callbackEnv is for MCP callback routing; accountEnv is applied after
+    // provider values. Services can still protect transport-owned runtime paths.
     let accountEnv: Record<string, string> | undefined;
     if (resolvedAccount?.envVars) {
       const validEnvKey = /^[A-Z_][A-Za-z0-9_]*$/;
@@ -1643,6 +1643,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     const baseOptions: AgentServiceOptions = {
       callbackEnv,
       ...(accountEnv ? { accountEnv } : {}),
+      ...(resolvedAccount ? { runtimeAccountId: resolvedAccount.id } : {}),
       auditContext: {
         invocationId,
         threadId,

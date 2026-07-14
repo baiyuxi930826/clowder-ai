@@ -139,3 +139,41 @@ test('caps internal session file cache with LRU eviction', async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('default resolver reads the codexHome supplied for each invocation', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'codex-dynamic-homes-'));
+  const codexHomeA = join(root, 'home-a', '.codex');
+  const codexHomeB = join(root, 'home-b', '.codex');
+  const sessionId = 'shared-session-id-for-dynamic-home';
+
+  async function writeSnapshot(codexHome, inputTokens) {
+    const dayDir = join(codexHome, 'sessions', '2026', '07', '14');
+    await mkdir(dayDir, { recursive: true });
+    const row = JSON.stringify({
+      type: 'event_msg',
+      payload: {
+        type: 'token_count',
+        info: {
+          last_token_usage: { input_tokens: inputTokens },
+          model_context_window: 258400,
+        },
+        rate_limits: { primary: { used_percent: 1 } },
+      },
+    });
+    await writeFile(join(dayDir, `rollout-2026-07-14-${sessionId}.jsonl`), `${row}\n`, 'utf8');
+  }
+
+  try {
+    await writeSnapshot(codexHomeA, 1111);
+    await writeSnapshot(codexHomeB, 2222);
+    const resolveSnapshot = createCodexSessionContextSnapshotResolver();
+
+    const snapshotA = await resolveSnapshot(sessionId, codexHomeA);
+    const snapshotB = await resolveSnapshot(sessionId, codexHomeB);
+
+    assert.equal(snapshotA?.contextUsedTokens, 1111);
+    assert.equal(snapshotB?.contextUsedTokens, 2222, 'same session ID must not reuse another HOME cache entry');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

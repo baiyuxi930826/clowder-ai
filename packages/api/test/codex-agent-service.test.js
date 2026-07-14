@@ -5,13 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, mock, test } from 'node:test';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
-const { CodexAgentService, isGitRepositoryPath } = await import(
+const { CodexAgentService, isGitRepositoryPath, writeCustomCodexModelCatalogFile } = await import(
   '../dist/domains/agents/services/agents/providers/CodexAgentService.js'
 );
 
@@ -189,6 +190,32 @@ function assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, expected, rea
 
 function makeTempDir(prefix) {
   return mkdtempSync(join(import.meta.dirname ?? '.', prefix));
+}
+
+function listModelCatalogTempDirs() {
+  return new Set(
+    readdirSync(tmpdir(), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith('codex-model-catalog-'))
+      .map((entry) => join(tmpdir(), entry.name)),
+  );
+}
+
+function createTestCodexApiKeyHomeResolver() {
+  const homeDir = join(tmpdir(), 'agent-studio-test-codex-api-key-home');
+  return {
+    resolve() {
+      return { homeDir, codexHomeDir: join(homeDir, '.codex'), scopeHash: 'test-scope' };
+    },
+  };
+}
+
+function apiKeyCliAuditContext(agentId = 'codex') {
+  return {
+    invocationId: `test-api-key-${agentId}`,
+    threadId: `test-api-key-thread-${agentId}`,
+    userId: 'test-api-key-user',
+    agentId,
+  };
 }
 
 // --- Test cases ---
@@ -629,10 +656,183 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(!args.includes('--sandbox'), 'resume args must not include --sandbox');
   });
 
+  test('API-key CLI reuses a scoped stable HOME and forces account env isolation', async () => {
+    const resolverCalls = [];
+    const homesByScope = new Map();
+    const codexApiKeyHomeResolver = {
+      resolve(scope) {
+        resolverCalls.push({ ...scope });
+        const scopeKey = JSON.stringify(scope);
+        let home = homesByScope.get(scopeKey);
+        if (!home) {
+          home = join(tmpdir(), `stable-codex-home-${homesByScope.size + 1}`);
+          homesByScope.set(scopeKey, home);
+        }
+        return { homeDir: home, codexHomeDir: join(home, '.codex'), scopeHash: `scope-${homesByScope.size}` };
+      },
+    };
+    const capturedEnvs = [];
+    const contextSnapshotResolver = mock.fn(async () => null);
+    let sessionCounter = 0;
+    const spawnCliOverride = async function* (opts) {
+      capturedEnvs.push(opts.env);
+      sessionCounter += 1;
+      yield { type: 'thread.started', thread_id: `stable-home-thread-${sessionCounter}` };
+    };
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      agentId: 'codex-stable-home',
+      model: 'gpt-5.4',
+      codexApiKeyHomeResolver,
+      contextSnapshotResolver,
+    });
+    const baseOptions = {
+      callbackEnv: {
+        CODEX_AUTH_MODE: 'api_key',
+        OPENAI_API_KEY: 'sk-stable-home',
+        OPENAI_BASE_URL: 'https://api.scope-a.example/v1',
+        AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
+      },
+      accountEnv: {
+        HOME: 'account-home-must-not-win',
+        USERPROFILE: 'account-profile-must-not-win',
+        CODEX_HOME: 'account-codex-home-must-not-win',
+      },
+      runtimeAccountId: 'account-a',
+      auditContext: {
+        invocationId: 'stable-home-invocation',
+        threadId: 'stable-home-thread',
+        userId: 'user-a',
+        agentId: 'codex-stable-home',
+      },
+      spawnCliOverride,
+    };
+
+    await collect(service.invoke('fresh stable home', baseOptions));
+    await collect(service.invoke('resume stable home', { ...baseOptions, sessionId: 'resume-stable-home' }));
+    await collect(
+      service.invoke('different user', {
+        ...baseOptions,
+        auditContext: { ...baseOptions.auditContext, invocationId: 'different-user', userId: 'user-b' },
+      }),
+    );
+    await collect(service.invoke('different account', { ...baseOptions, runtimeAccountId: 'account-b' }));
+    await collect(
+      service.invoke('different provider', {
+        ...baseOptions,
+        callbackEnv: { ...baseOptions.callbackEnv, OPENAI_BASE_URL: 'https://api.scope-b.example/v1' },
+      }),
+    );
+    const otherAgent = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      agentId: 'codex-other-agent',
+      model: 'gpt-5.4',
+      codexApiKeyHomeResolver,
+      contextSnapshotResolver,
+    });
+    await collect(
+      otherAgent.invoke('different agent', {
+        ...baseOptions,
+        auditContext: { ...baseOptions.auditContext, invocationId: 'different-agent', agentId: 'codex-other-agent' },
+      }),
+    );
+
+    const expectedHome = homesByScope.get(JSON.stringify(resolverCalls[0]));
+    assert.ok(expectedHome, 'resolver should provide a stable home');
+    assert.deepEqual(
+      [capturedEnvs[0].HOME, capturedEnvs[0].USERPROFILE, capturedEnvs[0].CODEX_HOME],
+      [expectedHome, expectedHome, join(expectedHome, '.codex')],
+      'managed HOME values must overwrite accountEnv values',
+    );
+    assert.deepEqual(
+      [capturedEnvs[1].HOME, capturedEnvs[1].USERPROFILE, capturedEnvs[1].CODEX_HOME],
+      [capturedEnvs[0].HOME, capturedEnvs[0].USERPROFILE, capturedEnvs[0].CODEX_HOME],
+      'fresh and resumed invocations in the same scope must reuse all HOME values',
+    );
+    assert.deepEqual(resolverCalls[0], resolverCalls[1], 'fresh and resume must resolve the same scope');
+    assert.deepEqual(resolverCalls[0], {
+      userId: 'user-a',
+      runtimeAccountId: 'account-a',
+      agentId: 'codex-stable-home',
+      providerBaseUrl: 'https://api.scope-a.example/v1',
+    });
+    assert.notEqual(resolverCalls[2].userId, resolverCalls[0].userId);
+    assert.notEqual(resolverCalls[3].runtimeAccountId, resolverCalls[0].runtimeAccountId);
+    assert.notEqual(resolverCalls[4].providerBaseUrl, resolverCalls[0].providerBaseUrl);
+    assert.notEqual(resolverCalls[5].agentId, resolverCalls[0].agentId);
+    assert.equal(
+      contextSnapshotResolver.mock.calls[0].arguments[1],
+      join(expectedHome, '.codex'),
+      'context resolver must receive this invocation codexHome',
+    );
+  });
+
+  test('API-key CLI fails closed before resolver or spawn when user identity is missing', async () => {
+    let resolverCallCount = 0;
+    let spawnCallCount = 0;
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'gpt-5.4',
+      codexApiKeyHomeResolver: {
+        resolve() {
+          resolverCallCount += 1;
+          throw new Error('resolver should not be called without a user');
+        },
+      },
+    });
+    const msgs = await collect(
+      service.invoke('missing user must fail closed', {
+        callbackEnv: {
+          CODEX_AUTH_MODE: 'api_key',
+          OPENAI_API_KEY: 'sk-missing-user',
+          OPENAI_BASE_URL: 'https://api.missing-user.example/v1',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
+        },
+        spawnCliOverride: async function* () {
+          spawnCallCount += 1;
+          yield { type: 'thread.started', thread_id: 'must-not-spawn' };
+        },
+      }),
+    );
+
+    assert.equal(resolverCallCount, 0);
+    assert.equal(spawnCallCount, 0);
+    assert.match(msgs.find((message) => message.type === 'error')?.error ?? '', /user|identity/i);
+    assert.equal(msgs.at(-1)?.type, 'done');
+  });
+
+  test('OAuth CLI does not resolve a managed API-key HOME', async () => {
+    let resolverCallCount = 0;
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'gpt-5.4',
+      codexApiKeyHomeResolver: {
+        resolve() {
+          resolverCallCount += 1;
+          throw new Error('OAuth must not resolve an API-key HOME');
+        },
+      },
+    });
+    await collect(
+      service.invoke('oauth stays on the real home', {
+        callbackEnv: { CODEX_AUTH_MODE: 'oauth' },
+        spawnCliOverride: async function* () {
+          yield { type: 'thread.started', thread_id: 'oauth-home-thread' };
+        },
+      }),
+    );
+    assert.equal(resolverCallCount, 0);
+  });
+
   test('custom provider: model passed via --config as-is', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
-    const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn, model: 'qwen-plus' });
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      spawnFn,
+      model: 'qwen-plus',
+      codexApiKeyHomeResolver: createTestCodexApiKeyHomeResolver(),
+    });
 
     // Emit events after a tick to ensure generator has started consuming
     const promise = collect(
@@ -641,7 +841,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           OPENAI_BASE_URL: 'https://dashscope.aliyuncs.com/compatible-mode/v1/',
           OPENAI_API_KEY: 'sk-test',
           CODEX_AUTH_MODE: 'api_key',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        auditContext: apiKeyCliAuditContext(),
       }),
     );
     setTimeout(() => emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'thread-custom-prefix' }]), 50);
@@ -670,6 +872,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       spawnFn,
       agentId: 'runtime-grok-codex',
       model: 'grok-4.20-fast',
+      codexApiKeyHomeResolver: createTestCodexApiKeyHomeResolver(),
     });
 
     const promise = collect(
@@ -678,8 +881,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           OPENAI_BASE_URL: 'https://api.x.ai/v1/',
           OPENAI_API_KEY: 'sk-test',
           CODEX_AUTH_MODE: 'api_key',
-          CAT_CODEX_API_KEY_TRANSPORT: 'cli',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        auditContext: apiKeyCliAuditContext('runtime-grok-codex'),
       }),
     );
     setTimeout(() => emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'thread-grok-metadata' }]), 50);
@@ -706,6 +910,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       l0CompilerFn: fakeL0Compiler,
       spawnFn,
       model: 'google/gemini-3-flash-preview',
+      codexApiKeyHomeResolver: createTestCodexApiKeyHomeResolver(),
     });
 
     const promise = collect(
@@ -714,7 +919,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           OPENAI_BASE_URL: 'https://openrouter.ai/api/v1/',
           OPENAI_API_KEY: 'sk-test',
           CODEX_AUTH_MODE: 'api_key',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        auditContext: apiKeyCliAuditContext(),
       }),
     );
     setTimeout(() => emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'thread-multi-seg' }]), 50);
@@ -966,6 +1173,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       spawnFn,
       directResponsesFetch,
       model: 'gpt-5.5',
+      codexApiKeyHomeResolver: createTestCodexApiKeyHomeResolver(),
     });
 
     const promise = collect(
@@ -974,8 +1182,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           CODEX_AUTH_MODE: 'api_key',
           OPENAI_API_KEY: 'test-key',
           OPENAI_BASE_URL: 'https://api.example.test',
-          CAT_CODEX_API_KEY_TRANSPORT: 'cli',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        auditContext: apiKeyCliAuditContext(),
       }),
     );
 
@@ -1063,7 +1272,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           CODEX_AUTH_MODE: 'api_key',
           OPENAI_API_KEY: 'test-key',
           OPENAI_BASE_URL: 'https://api.example.test',
-          CAT_CODEX_API_KEY_TRANSPORT: 'responses',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'responses',
         },
       }),
     );
@@ -1085,6 +1294,113 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const doneMsg = msgs.find((m) => m.type === 'done');
     assert.ok(doneMsg);
     assert.equal(doneMsg.metadata.usage.inputTokens, 8);
+  });
+
+  test('successful direct Responses transport neither resolves HOME nor creates a model catalog', async () => {
+    const beforeCatalogDirs = listModelCatalogTempDirs();
+    let catalogsCreatedDuringFetch = [];
+    let resolverCallCount = 0;
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'grok-4.20-fast',
+      codexApiKeyHomeResolver: {
+        resolve() {
+          resolverCallCount += 1;
+          throw new Error('direct Responses must not resolve a CLI HOME');
+        },
+      },
+      spawnFn: mock.fn(() => {
+        throw new Error('direct Responses must not spawn Codex CLI');
+      }),
+      directResponsesFetch: mock.fn(async () => {
+        catalogsCreatedDuringFetch = [...listModelCatalogTempDirs()].filter((dir) => !beforeCatalogDirs.has(dir));
+        const encoder = new TextEncoder();
+        const body = [
+          { type: 'response.output_text.delta', delta: 'direct without CLI state' },
+          { type: 'response.completed', response: { usage: { input_tokens: 4, output_tokens: 2 } } },
+        ]
+          .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+          .join('');
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(encoder.encode(body));
+              controller.close();
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+        );
+      }),
+    });
+
+    const msgs = await collect(
+      service.invoke('direct transport has no CLI artifacts', {
+        callbackEnv: {
+          CODEX_AUTH_MODE: 'api_key',
+          OPENAI_API_KEY: 'sk-direct-no-home',
+          OPENAI_BASE_URL: 'https://api.x.ai/v1',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'responses',
+        },
+      }),
+    );
+
+    assert.equal(msgs.some((message) => message.type === 'error'), false);
+    assert.equal(resolverCallCount, 0);
+    assert.deepEqual(catalogsCreatedDuringFetch, [], 'direct transport must not create CLI model catalogs');
+  });
+
+  test('L0 failure does not leak a custom model catalog directory', async () => {
+    const beforeCatalogDirs = listModelCatalogTempDirs();
+    let createdDirs = [];
+    try {
+      const service = new CodexAgentService({
+        model: 'grok-4.20-fast',
+        l0CompilerFn: async () => {
+          throw new Error('expected L0 failure');
+        },
+      });
+      const msgs = await collect(
+        service.invoke('fail before CLI artifacts', {
+          callbackEnv: {
+            CODEX_AUTH_MODE: 'api_key',
+            OPENAI_API_KEY: 'sk-l0-failure',
+            OPENAI_BASE_URL: 'https://api.x.ai/v1',
+            AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
+          },
+          auditContext: {
+            invocationId: 'l0-failure-invocation',
+            threadId: 'l0-failure-thread',
+            userId: 'l0-failure-user',
+            agentId: 'codex',
+          },
+        }),
+      );
+      createdDirs = [...listModelCatalogTempDirs()].filter((dir) => !beforeCatalogDirs.has(dir));
+      assert.match(msgs.find((message) => message.type === 'error')?.error ?? '', /L0 compile failed/i);
+      assert.deepEqual(createdDirs, [], 'L0 failure must occur before any CLI model catalog is created');
+    } finally {
+      for (const dir of createdDirs) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('model catalog writer removes its temp directory when file creation fails', () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'codex-model-catalog-write-failure-'));
+    try {
+      assert.throws(
+        () =>
+          writeCustomCodexModelCatalogFile('grok-4.20-fast', 1_000_000, {
+            mkdtempSync: () => tempDir,
+            writeFileSync: () => {
+              throw new Error('expected model catalog write failure');
+            },
+            rmSync,
+          }),
+        /expected model catalog write failure/,
+      );
+      assert.equal(existsSync(tempDir), false, 'failed catalog writes must remove the allocated temp directory');
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 
   test('defaults custom API-key provider to direct Responses transport', async () => {
@@ -1352,7 +1668,11 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
   test('custom provider removes ambient base-url aliases and LOCAL_API_KEY from codex child env', async () => {
     let capturedEnv;
-    const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, model: 'gpt-5.3-codex' });
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'gpt-5.3-codex',
+      codexApiKeyHomeResolver: createTestCodexApiKeyHomeResolver(),
+    });
 
     const promise = collect(
       service.invoke('custom env scrub test', {
@@ -1366,7 +1686,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           OPENAI_BASE_URL: 'https://custom.example/v1',
           OPENAI_API_BASE: 'https://custom.example/v1',
           LOCAL_API_KEY: 'leaky-local-key',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        auditContext: apiKeyCliAuditContext(),
       }),
     );
     await promise;
@@ -1377,12 +1699,12 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(capturedEnv.LOCAL_API_KEY, null);
   });
 
-  test('CAT_CODEX_CLI_COMMAND overrides the resolved codex executable', async () => {
+  test('AGENT_CODEX_CLI_COMMAND overrides the resolved codex executable', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
-    const originalCliCommand = process.env.CAT_CODEX_CLI_COMMAND;
+    const originalCliCommand = process.env.AGENT_CODEX_CLI_COMMAND;
     try {
-      process.env.CAT_CODEX_CLI_COMMAND = process.execPath;
+      process.env.AGENT_CODEX_CLI_COMMAND = process.execPath;
       const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn, model: 'gpt-5.3-codex' });
 
       const promise = collect(service.invoke('cli command override test'));
@@ -1391,8 +1713,8 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
       assert.equal(spawnFn.mock.calls[0].arguments[0], process.execPath);
     } finally {
-      if (originalCliCommand === undefined) delete process.env.CAT_CODEX_CLI_COMMAND;
-      else process.env.CAT_CODEX_CLI_COMMAND = originalCliCommand;
+      if (originalCliCommand === undefined) delete process.env.AGENT_CODEX_CLI_COMMAND;
+      else process.env.AGENT_CODEX_CLI_COMMAND = originalCliCommand;
     }
   });
 
@@ -1931,6 +2253,55 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(done, 'should have done message');
     assert.equal(done.metadata?.usage?.inputTokens, 100);
     assert.equal(done.metadata?.usage?.outputTokens, 50);
+  });
+
+  test('API-key CLI image scanner reads generated images from the resolved codexHome', async () => {
+    const sessionId = 'thread-managed-home-image';
+    const managedHome = makeTempDir('.tmp-managed-image-home-');
+    const codexHomeDir = join(managedHome, '.codex');
+    const imageDir = join(codexHomeDir, 'generated_images', sessionId);
+    mkdirSync(imageDir, { recursive: true });
+    writeFileSync(join(imageDir, 'ig_managed.png'), Buffer.from('fake-png'));
+    const uploadDir = makeTempDir('.tmp-managed-image-uploads-');
+
+    try {
+      const service = new CodexAgentService({
+        l0CompilerFn: fakeL0Compiler,
+        model: 'gpt-5.4',
+        codexApiKeyHomeResolver: {
+          resolve() {
+            return { homeDir: managedHome, codexHomeDir, scopeHash: 'managed-image-test' };
+          },
+        },
+      });
+      const msgs = await collect(
+        service.invoke('scan the managed codex home', {
+          callbackEnv: {
+            CODEX_AUTH_MODE: 'api_key',
+            OPENAI_API_KEY: 'sk-managed-image',
+            OPENAI_BASE_URL: 'https://api.managed-image.example/v1',
+            AGENT_CODEX_API_KEY_TRANSPORT: 'cli',
+          },
+          accountEnv: { CODEX_HOME: 'account-env-must-not-win' },
+          auditContext: apiKeyCliAuditContext(),
+          uploadDir,
+          spawnCliOverride: async function* () {
+            yield { type: 'thread.started', thread_id: sessionId };
+            yield { type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 2 } };
+          },
+        }),
+      );
+
+      const imageInfo = msgs.find((message) => {
+        if (message.type !== 'system_info') return false;
+        const parsed = JSON.parse(message.content);
+        return parsed.type === 'rich_block' && parsed.block?.kind === 'media_gallery';
+      });
+      assert.ok(imageInfo, 'scanner should publish an image from the resolved codexHome');
+    } finally {
+      rmSync(managedHome, { recursive: true, force: true });
+      rmSync(uploadDir, { recursive: true, force: true });
+    }
   });
 
   test('[F172] yields system_info rich_block for images found in codex generated_images dir', async () => {

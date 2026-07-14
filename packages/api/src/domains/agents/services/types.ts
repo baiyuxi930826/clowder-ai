@@ -254,8 +254,10 @@ export interface AgentServiceOptions {
   /** Env vars to pass to CLI process for MCP callback auth */
   callbackEnv?: Record<string, string>;
   /** F171: User-defined env vars from account config.
-   *  Applied LAST to subprocess env — overrides provider-injected values. */
+   * Applied after provider env; services may still force protected runtime paths. */
   accountEnv?: Record<string, string>;
+  /** Resolved runtime account identity used to scope provider-specific persistent state. */
+  runtimeAccountId?: string;
   /** Rich content blocks (e.g. images) to pass to the CLI agent */
   contentBlocks?: readonly MessageContent[];
   /** Upload directory for resolving image paths */
