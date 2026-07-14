@@ -148,4 +148,40 @@ describe('scanAndPublishCodexImages', () => {
     assert.equal(first.length, 1);
     assert.equal(second.length, 0, 'second scan should skip already-published images');
   });
+
+  it('falls back to the platform home when CODEX_HOME is unset', async () => {
+    const { scanAndPublishCodexImages } = await import(
+      '../dist/domains/agents/services/agents/providers/codex-image-scanner.js'
+    );
+
+    const platformHome = await makeTempDir('codex-platform-home-');
+    const sessionId = 'platform-home-session';
+    const sessionDir = join(platformHome, '.codex', 'generated_images', sessionId);
+    const uploadDir = await makeTempDir('platform-home-uploads-');
+    await mkdir(sessionDir, { recursive: true });
+    await writeFile(join(sessionDir, 'ig_platform_home.png'), Buffer.from('fake-png'));
+
+    const previousCodexHome = process.env.CODEX_HOME;
+    const previousHome = process.env.HOME;
+    const previousUserProfile = process.env.USERPROFILE;
+    try {
+      delete process.env.CODEX_HOME;
+      if (process.platform === 'win32') {
+        process.env.USERPROFILE = platformHome;
+        delete process.env.HOME;
+      } else {
+        process.env.HOME = platformHome;
+      }
+
+      const results = await scanAndPublishCodexImages({ codexSessionId: sessionId, uploadDir });
+      assert.equal(results.length, 1, 'scanner should use USERPROFILE on Windows and HOME on POSIX');
+    } finally {
+      if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
+      else process.env.CODEX_HOME = previousCodexHome;
+      if (previousHome === undefined) delete process.env.HOME;
+      else process.env.HOME = previousHome;
+      if (previousUserProfile === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = previousUserProfile;
+    }
+  });
 });

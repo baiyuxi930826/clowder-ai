@@ -824,6 +824,105 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(resolverCallCount, 0);
   });
 
+  test('OAuth CLI resolves relative USERPROFILE/HOME for context snapshots and generated images', async () => {
+    const sessionId = 'oauth-effective-home-session';
+    const workingDirectory = makeTempDir('.tmp-oauth-effective-home-');
+    const relativeUserProfile = 'account-relative-profile';
+    const relativeHome = 'account-relative-home';
+    const effectiveHomeName = process.platform === 'win32' ? relativeUserProfile : relativeHome;
+    const effectiveCodexHome = join(workingDirectory, effectiveHomeName, '.codex');
+    const imageDir = join(effectiveCodexHome, 'generated_images', sessionId);
+    const uploadDir = makeTempDir('.tmp-oauth-effective-home-uploads-');
+    mkdirSync(imageDir, { recursive: true });
+    writeFileSync(join(imageDir, 'ig_oauth_home.png'), Buffer.from('fake-png'));
+
+    const contextSnapshotResolver = mock.fn(async () => null);
+    const capturedEnvs = [];
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'gpt-5.4',
+      contextSnapshotResolver,
+    });
+
+    try {
+      const msgs = await collect(
+        service.invoke('use the effective OAuth home', {
+          workingDirectory,
+          callbackEnv: {
+            CODEX_AUTH_MODE: 'oauth',
+            HOME: 'callback-home-must-not-win',
+            USERPROFILE: 'callback-profile-must-not-win',
+          },
+          accountEnv: {
+            HOME: relativeHome,
+            USERPROFILE: relativeUserProfile,
+          },
+          uploadDir,
+          spawnCliOverride: async function* (options) {
+            capturedEnvs.push(options.env);
+            yield { type: 'thread.started', thread_id: sessionId };
+            yield { type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 2 } };
+          },
+        }),
+      );
+
+      assert.equal(capturedEnvs[0].HOME, relativeHome, 'account HOME should reach the child env');
+      assert.equal(capturedEnvs[0].USERPROFILE, relativeUserProfile, 'account USERPROFILE should reach the child env');
+      assert.equal(contextSnapshotResolver.mock.callCount(), 1);
+      assert.equal(
+        contextSnapshotResolver.mock.calls[0].arguments[1],
+        effectiveCodexHome,
+        'context resolver must use the same absolute effective child CODEX_HOME',
+      );
+      assert.ok(
+        msgs.some((message) => {
+          if (message.type !== 'system_info') return false;
+          const parsed = JSON.parse(message.content);
+          return parsed.type === 'rich_block' && parsed.block?.kind === 'media_gallery';
+        }),
+        'image scanner must use the same effective child CODEX_HOME',
+      );
+    } finally {
+      rmSync(workingDirectory, { recursive: true, force: true });
+      rmSync(uploadDir, { recursive: true, force: true });
+    }
+  });
+
+  test('OAuth explicit relative CODEX_HOME wins over USERPROFILE and HOME', async () => {
+    const workingDirectory = makeTempDir('.tmp-oauth-explicit-codex-home-');
+    const contextSnapshotResolver = mock.fn(async () => null);
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      model: 'gpt-5.4',
+      contextSnapshotResolver,
+    });
+
+    try {
+      await collect(
+        service.invoke('prefer explicit CODEX_HOME', {
+          workingDirectory,
+          callbackEnv: { CODEX_AUTH_MODE: 'oauth' },
+          accountEnv: {
+            CODEX_HOME: 'relative-explicit-codex-home',
+            HOME: 'relative-home-must-not-win',
+            USERPROFILE: 'relative-profile-must-not-win',
+          },
+          spawnCliOverride: async function* () {
+            yield { type: 'thread.started', thread_id: 'oauth-explicit-codex-home-session' };
+          },
+        }),
+      );
+
+      assert.equal(contextSnapshotResolver.mock.callCount(), 1);
+      assert.equal(
+        contextSnapshotResolver.mock.calls[0].arguments[1],
+        join(workingDirectory, 'relative-explicit-codex-home'),
+      );
+    } finally {
+      rmSync(workingDirectory, { recursive: true, force: true });
+    }
+  });
+
   test('custom provider: model passed via --config as-is', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
@@ -2314,7 +2413,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const uploadDir = makeTempDir('.tmp-f172-uploads-');
 
     const prevHome = process.env.HOME;
+    const prevUserProfile = process.env.USERPROFILE;
     process.env.HOME = tmpHome;
+    if (process.platform === 'win32') process.env.USERPROFILE = tmpHome;
 
     try {
       const proc = createMockProcess();
@@ -2354,7 +2455,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       const imgIdx = msgs.indexOf(imgInfo);
       assert.ok(imgIdx < doneIdx, 'system_info rich block must appear before done');
     } finally {
-      process.env.HOME = prevHome;
+      if (prevHome === undefined) delete process.env.HOME;
+      else process.env.HOME = prevHome;
+      if (prevUserProfile === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = prevUserProfile;
       rmSync(tmpHome, { recursive: true, force: true });
       rmSync(uploadDir, { recursive: true, force: true });
     }

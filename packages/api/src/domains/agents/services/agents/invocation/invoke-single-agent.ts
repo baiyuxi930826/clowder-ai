@@ -198,6 +198,51 @@ function abortableNext<T>(iter: AsyncIterator<T>, signal: AbortSignal): Promise<
   });
 }
 
+const PROVIDER_ITERATOR_ABORT_CLOSE_GRACE_MS = 25;
+
+/**
+ * Close a provider iterator on every attempt exit so provider-level `finally`
+ * cleanup runs. A pending `.next()` can keep async-generator `.return()`
+ * queued forever, so an already-aborted invocation only waits for a bounded
+ * grace period. Close failures are secondary and must never replace the
+ * invocation result/error that caused the iterator to unwind.
+ */
+async function closeProviderIterator<T>(iter: AsyncIterator<T>, signal: AbortSignal): Promise<void> {
+  if (typeof iter.return !== 'function') return;
+
+  let closePromise: Promise<IteratorResult<T>>;
+  try {
+    closePromise = Promise.resolve(iter.return());
+  } catch (err) {
+    log.warn({ err }, 'Provider iterator return hook threw synchronously');
+    return;
+  }
+
+  if (signal.aborted) {
+    await new Promise<void>((resolveClose) => {
+      const timer = setTimeout(resolveClose, PROVIDER_ITERATOR_ABORT_CLOSE_GRACE_MS);
+      void closePromise.then(
+        () => {
+          clearTimeout(timer);
+          resolveClose();
+        },
+        (err) => {
+          clearTimeout(timer);
+          log.warn({ err }, 'Provider iterator return hook rejected during abort');
+          resolveClose();
+        },
+      );
+    });
+    return;
+  }
+
+  try {
+    await closePromise;
+  } catch (err) {
+    log.warn({ err }, 'Provider iterator return hook rejected');
+  }
+}
+
 const ANTHROPIC_PROFILE_MODE_KEY = 'AGENT_STUDIO_ANTHROPIC_PROFILE_MODE';
 const ANTHROPIC_PROFILE_MODE_API_KEY = 'api_key';
 
@@ -800,6 +845,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
 
   // F118: Declared before try so it's accessible in finally
   let sessionMutexRelease: (() => void) | undefined;
+  let activeServiceIter: AsyncIterator<AgentMessage> | undefined;
 
   // F152: Create invocation span for distributed tracing
   // F153 Phase E: If a route span exists, make invocation its child
@@ -2696,6 +2742,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
       // F089: Use abortableNext instead of `for await` so the invocation timeout
       // can break out even when the service generator is stuck on an unresolvable await.
       const serviceIter = service.invoke(effectivePrompt, options)[Symbol.asyncIterator]();
+      activeServiceIter = serviceIter;
       for (;;) {
         const iterResult = await abortableNext(serviceIter, signal);
         if (iterResult.done) break;
@@ -2930,6 +2977,8 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
           }
         }
       }
+      await closeProviderIterator(serviceIter, signal);
+      activeServiceIter = undefined;
 
       if (shouldRetryWithoutSession && attempt + 1 < maxAttempts) {
         const retryReason = suppressedPromptLimitError
@@ -3151,6 +3200,11 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
       tracing: { traceId: sc.traceId, spanId: sc.spanId, ...(parentSid ? { parentSpanId: parentSid } : {}) },
     };
   } finally {
+    if (activeServiceIter) {
+      await closeProviderIterator(activeServiceIter, signal);
+      activeServiceIter = undefined;
+    }
+
     // F153 Phase J AC-J4: drain any open tool spans whose tool_result never arrived
     // (abort / error / timeout). Mirrors PR #732 mention_dispatch abort-safety pattern.
     toolSpanTracker.endAllOrphans('aborted');

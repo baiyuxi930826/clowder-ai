@@ -16,7 +16,7 @@
  */
 
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type AgentId, createAgentId } from '@agent-studio/shared';
@@ -155,6 +155,31 @@ function sanitizeCodexChildEnv(env: Record<string, string | null>): Record<strin
     OPENAI_API_BASE: env.OPENAI_API_BASE ?? null,
     LOCAL_API_KEY: null,
   };
+}
+
+function effectiveChildEnvValue(env: Record<string, string | null>, key: string): string | undefined {
+  if (Object.hasOwn(env, key)) {
+    const override = env[key];
+    if (override === null) return undefined;
+    const trimmed = override?.trim();
+    return trimmed || undefined;
+  }
+
+  const inherited = process.env[key]?.trim();
+  return inherited || undefined;
+}
+
+/** Resolve the CODEX_HOME the child process will effectively use. */
+function resolveEffectiveCodexHome(env: Record<string, string | null>, workingDirectory?: string): string {
+  const childCwd = workingDirectory ?? process.cwd();
+  const explicitCodexHome = effectiveChildEnvValue(env, 'CODEX_HOME');
+  if (explicitCodexHome) return resolve(childCwd, explicitCodexHome);
+
+  const effectiveHome =
+    process.platform === 'win32'
+      ? (effectiveChildEnvValue(env, 'USERPROFILE') ?? effectiveChildEnvValue(env, 'HOME'))
+      : effectiveChildEnvValue(env, 'HOME');
+  return join(resolve(childCwd, effectiveHome ?? homedir()), '.codex');
 }
 
 function resolveCodexCliCommandOverride(): string | undefined {
@@ -1105,8 +1130,8 @@ export class CodexAgentService implements AgentService {
         codexEnv.CODEX_HOME = managedHome.codexHomeDir;
         invocationCodexHome = managedHome.codexHomeDir;
         homeIsolated = true;
-      } else if (typeof codexEnv.CODEX_HOME === 'string') {
-        invocationCodexHome = codexEnv.CODEX_HOME;
+      } else {
+        invocationCodexHome = resolveEffectiveCodexHome(codexEnv, options?.workingDirectory);
       }
 
       if (customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)) {

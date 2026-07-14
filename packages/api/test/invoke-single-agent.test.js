@@ -2648,6 +2648,116 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.ok(sessionStores.includes('new-sess'), 'new session should be stored after recovery');
   });
 
+  it('session self-heal closes discarded provider iterator before retry', async () => {
+    let invokeCount = 0;
+    let firstAttemptClosed = false;
+    const service = {
+      l0CompilerFn: dummyL0CompilerFn,
+      async *invoke() {
+        invokeCount += 1;
+        if (invokeCount === 1) {
+          try {
+            yield {
+              type: 'error',
+              agentId: 'opus',
+              error: 'No conversation found with session ID: stale-close-test',
+              timestamp: Date.now(),
+            };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+            await new Promise(() => {});
+          } finally {
+            firstAttemptClosed = true;
+          }
+          return;
+        }
+
+        assert.equal(firstAttemptClosed, true, 'discarded attempt must close before retry starts');
+        yield { type: 'text', agentId: 'opus', content: 'closed then recovered', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+      },
+    };
+
+    const deps = makeDeps();
+    deps.sessionManager = {
+      get: async () => 'stale-close-test',
+      store: async () => {},
+      delete: async () => {},
+    };
+
+    const msgs = await collect(
+      invokeSingleAgent(deps, {
+        agentId: 'opus',
+        service,
+        prompt: 'test provider close on self-heal',
+        userId: 'user-close-retry',
+        threadId: 'thread-close-retry',
+        isLastAgent: true,
+      }),
+    );
+
+    assert.equal(invokeCount, 2);
+    assert.equal(firstAttemptClosed, true);
+    assert.ok(msgs.some((msg) => msg.type === 'text' && msg.content === 'closed then recovered'));
+  });
+
+  it('abort before first provider event calls return and ends promptly', async () => {
+    const never = new Promise(() => {});
+    let returnCalls = 0;
+    let markNextStarted;
+    const nextStarted = new Promise((resolve) => {
+      markNextStarted = resolve;
+    });
+    const service = {
+      l0CompilerFn: dummyL0CompilerFn,
+      invoke() {
+        return {
+          [Symbol.asyncIterator]() {
+            return this;
+          },
+          next() {
+            markNextStarted();
+            return never;
+          },
+          return() {
+            returnCalls += 1;
+            return never;
+          },
+        };
+      },
+    };
+    const ac = new AbortController();
+    const completion = collect(
+      invokeSingleAgent(makeDeps(), {
+        agentId: 'opus',
+        service,
+        prompt: 'abort while provider next is pending',
+        userId: 'user-abort-close',
+        threadId: 'thread-abort-close',
+        isLastAgent: true,
+        signal: ac.signal,
+      }),
+    );
+
+    await nextStarted;
+    const abortedAt = Date.now();
+    ac.abort(new Error('cancelled by iterator close test'));
+
+    let timeout;
+    try {
+      await Promise.race([
+        completion,
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('aborted invocation did not finish promptly')), 1_000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    assert.equal(returnCalls, 1, 'abort must invoke the provider iterator return hook');
+    assert.ok(Date.now() - abortedAt < 500, 'abort must not await a stuck iterator return indefinitely');
+  });
+
   it('F118 P2-fix: self-heal retry clears cliSessionId from baseOptions', async () => {
     const optionsSeen = [];
     let invokeCount = 0;

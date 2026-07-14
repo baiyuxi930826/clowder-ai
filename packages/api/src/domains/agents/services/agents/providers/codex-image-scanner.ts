@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { homedir } from 'node:os';
+import { extname, join, resolve } from 'node:path';
 import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 import { ALLOWED_IMAGE_MIMES, type SupportedImageMime } from '../../../../../utils/image-storage.js';
 import { type PublishedGeneratedImage, publishGeneratedImage } from './generated-image-publication.js';
@@ -20,8 +21,19 @@ export interface CodexImageScanOptions {
   codexHome?: string;
 }
 
+function resolveDefaultCodexHome(): string {
+  const explicitCodexHome = process.env.CODEX_HOME?.trim();
+  if (explicitCodexHome) return resolve(explicitCodexHome);
+
+  const platformHome =
+    process.platform === 'win32'
+      ? (process.env.USERPROFILE?.trim() || process.env.HOME?.trim())
+      : process.env.HOME?.trim();
+  return join(resolve(platformHome || homedir()), '.codex');
+}
+
 export async function scanAndPublishCodexImages(options: CodexImageScanOptions): Promise<PublishedGeneratedImage[]> {
-  const codexHome = options.codexHome ?? process.env.CODEX_HOME ?? join(process.env.HOME ?? '', '.codex');
+  const codexHome = options.codexHome ? resolve(options.codexHome) : resolveDefaultCodexHome();
   const sessionDir = join(codexHome, 'generated_images', options.codexSessionId);
 
   let entries: string[];
