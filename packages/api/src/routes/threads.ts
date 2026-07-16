@@ -408,8 +408,17 @@ function autoTitleMessageOrderTime(message: StoredMessage): number {
   return message.deliveredAt ?? message.timestamp;
 }
 
+function isInternalMessageHiddenFromUsers(message: StoredMessage): boolean {
+  return message.extra?.systemKind === 'context_briefing' || message.source?.connector === 'routing-guard-failure';
+}
+
 function isUsableAutoTitleMessage(message: StoredMessage): boolean {
-  return !message.deletedAt && !message._tombstone && message.content.trim().length > 0;
+  return (
+    !message.deletedAt &&
+    !message._tombstone &&
+    !isInternalMessageHiddenFromUsers(message) &&
+    message.content.trim().length > 0
+  );
 }
 
 function prepareAutoTitleMessages(messages: StoredMessage[]): StoredMessage[] {

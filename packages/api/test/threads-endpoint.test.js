@@ -827,6 +827,71 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title filters internal system messages before calling the title generator', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let receivedMessages = [];
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator(input) {
+        receivedMessages = input.messages;
+        return input.messages.some((message) => message.content.includes('隐藏的内部路由诊断'))
+          ? '隐藏的内部路由诊断'
+          : '用户可见的会话命名需求';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Keep Original Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '用户可见的会话命名需求',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'system',
+      content: '隐藏的内部路由诊断：context briefing',
+      mentions: [],
+      timestamp: Date.now() + 1,
+      extra: { systemKind: 'context_briefing' },
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'system',
+      content: '隐藏的内部路由诊断：routing guard',
+      mentions: [],
+      timestamp: Date.now() + 2,
+      source: { connector: 'routing-guard-failure' },
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '生成标题' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, '用户可见的会话命名需求');
+    assert.deepEqual(
+      receivedMessages.map((message) => message.content),
+      ['用户可见的会话命名需求'],
+    );
+    assert.equal((await threadStore.get(thread.id)).title, 'Keep Original Title');
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title rejects cross-user title generation', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
