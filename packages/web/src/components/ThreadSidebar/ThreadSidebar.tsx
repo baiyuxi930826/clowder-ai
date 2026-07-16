@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { type Thread, useChatStore } from '@/stores/chatStore';
 import { useLabelStore } from '@/stores/label-store';
 import { useToastStore } from '@/stores/toastStore';
@@ -1179,6 +1180,7 @@ function AutoTitleCandidateDialog({
   const [isApplying, setIsApplying] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
+  const ime = useIMEGuard();
   const canApply = draftTitle.trim().length > 0 && !isApplying;
 
   useEffect(() => {
@@ -1234,8 +1236,10 @@ function AutoTitleCandidateDialog({
           data-testid="auto-title-candidate-input"
           value={draftTitle}
           onChange={(e) => setDraftTitle(e.target.value)}
+          onCompositionStart={ime.onCompositionStart}
+          onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && canApply) {
+            if (e.key === 'Enter' && canApply && !ime.isComposing()) {
               e.preventDefault();
               void applyDraft();
             }

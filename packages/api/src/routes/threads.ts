@@ -309,6 +309,17 @@ function stripTitleLeadIn(input: string): string {
     .trim();
 }
 
+function compactTitleSpacing(input: string): string {
+  const tokens = input.split(/\s+/).filter(Boolean);
+  return tokens.reduce((title, token) => {
+    if (!title) return token;
+    const previous = title.at(-1) ?? '';
+    const next = token.at(0) ?? '';
+    const needsSpace = /[A-Za-z0-9]/.test(previous) || /[A-Za-z0-9]/.test(next);
+    return `${title}${needsSpace ? ' ' : ''}${token}`;
+  }, '');
+}
+
 function compactThreadTitle(input: string): string {
   const normalized = normalizeTitleText(input)
     .replace(/重新命名/g, '重命名')
@@ -316,10 +327,10 @@ function compactThreadTitle(input: string): string {
     .replace(/根据(?:我给出的)?提示词(?:和|与)?/g, '')
     .replace(/整个(?:会话|对话)?任务内容/g, '会话内容')
     .replace(/总结(?:出|一个)?/g, '')
-    .replace(/改出(?:一个)?/g, '')
-    .replace(/\s+/g, '');
-  const stripped = stripTitleLeadIn(normalized);
-  const title = stripped || normalized;
+    .replace(/改出(?:一个)?/g, '');
+  const compacted = compactTitleSpacing(normalized);
+  const stripped = stripTitleLeadIn(compacted);
+  const title = stripped || compacted;
   return title.length > 32 ? title.slice(0, 32) : title;
 }
 

@@ -741,6 +741,43 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title preserves spaces in generated English titles', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator() {
+        return '## Fix API docs\n\nextra detail';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: 'Fix API docs before publishing.',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, 'Fix API docs');
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title filters unusable content before calling the title generator', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');

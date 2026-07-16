@@ -244,6 +244,27 @@ describe('ThreadSidebar auto title confirmation', () => {
     );
   });
 
+  it('does not apply the generated title when Enter confirms IME composition', async () => {
+    await openAutoRenameAction();
+
+    const candidateInput = harness.container.querySelector(
+      '[data-testid="auto-title-candidate-input"]',
+    ) as HTMLInputElement | null;
+    expect(candidateInput).toBeTruthy();
+
+    await act(async () => {
+      candidateInput?.dispatchEvent(new Event('compositionstart', { bubbles: true }));
+      candidateInput?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await harness.flush();
+
+    expect(mockApiFetch.mock.calls).not.toContainEqual([
+      '/api/threads/thread-auto-title',
+      expect.objectContaining({ method: 'PATCH' }),
+    ]);
+    expect(mockStore.updateThreadTitle).not.toHaveBeenCalled();
+  });
+
   it('does not show auto rename for system-owned threads', async () => {
     const systemThread = {
       ...thread,
