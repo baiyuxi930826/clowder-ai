@@ -23,7 +23,7 @@ import type { IBacklogStore } from '../domains/agents/services/stores/ports/Back
 import type { DeliveryCursorStore } from '../domains/agents/services/stores/ports/DeliveryCursorStore.js';
 import type { IDraftStore } from '../domains/agents/services/stores/ports/DraftStore.js';
 import type { IMemoryStore } from '../domains/agents/services/stores/ports/MemoryStore.js';
-import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IMessageStore, StoredMessage } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
 import type { IThreadReadStateStore } from '../domains/agents/services/stores/ports/ThreadReadStateStore.js';
 import type {
@@ -35,7 +35,7 @@ import type {
 } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { validateProjectPath } from '../utils/project-path.js';
-import { resolveUserId } from '../utils/request-identity.js';
+import { resolveStrictUserId, resolveUserId } from '../utils/request-identity.js';
 import { getMultiMentionOrchestrator } from './callback-multi-mention-routes.js';
 
 const log = createModuleLogger('routes/threads');
@@ -43,6 +43,12 @@ const log = createModuleLogger('routes/threads');
 interface ThreadIndexBuilder {
   markThreadDirty(threadId: string): void;
   flushDirtyThreads?(): number | Promise<number>;
+}
+
+interface AutoTitleGeneratorInput {
+  thread: Thread;
+  messages: StoredMessage[];
+  prompt?: string;
 }
 
 export interface ThreadsRoutesOptions {
@@ -71,6 +77,8 @@ export interface ThreadsRoutesOptions {
   labelStore?: ILabelStore;
   /** F102: keep thread evidence search in sync after title-only updates */
   indexBuilder?: ThreadIndexBuilder;
+  /** Optional model-backed title generator. Falls back to local extraction when omitted or empty. */
+  autoTitleGenerator?: (input: AutoTitleGeneratorInput) => Promise<string | null | undefined>;
   /**
    * F229: Reserved — no longer used by GET /api/threads.
    * createdBy=userId (P1 fix) means threadStore.list(userId) already returns concierge threads;
@@ -273,6 +281,208 @@ const updateThreadSchema = z
       message: 'At least one field must be provided',
     },
   );
+
+const autoTitleSchema = z
+  .object({
+    prompt: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+function normalizeTitleText(input: string): string {
+  return input
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\[[^\]]+\]\([^)]+\)/g, (match) => match.replace(/^\[|\]\([^)]+\)$/g, ''))
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/(^|\s)@[a-zA-Z0-9_\-\u4e00-\u9fff]+/g, ' ')
+    .replace(/[#"*_`>|~]/g, ' ')
+    .replace(/[，。！？；：、,.!?;:()[\]{}<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripTitleLeadIn(input: string): string {
+  return input
+    .replace(/^(?:我\s*)?(?:需要|想要|希望|要|想|请|帮我|帮忙|麻烦)\s*/u, '')
+    .replace(/^(?:在|给|把|为)\s*/u, '')
+    .replace(/^(?:这个|那个|一个|一下)\s*/u, '')
+    .trim();
+}
+
+function compactTitleSpacing(input: string): string {
+  const tokens = input.split(/\s+/).filter(Boolean);
+  return tokens.reduce((title, token) => {
+    if (!title) return token;
+    const previous = title.at(-1) ?? '';
+    const next = token.at(0) ?? '';
+    const needsSpace = /[A-Za-z0-9]/.test(previous) || /[A-Za-z0-9]/.test(next);
+    return `${title}${needsSpace ? ' ' : ''}${token}`;
+  }, '');
+}
+
+function compactThreadTitle(input: string): string {
+  const normalized = normalizeTitleText(input)
+    .replace(/重新命名/g, '重命名')
+    .replace(/自动重新/g, '自动')
+    .replace(/根据(?:我给出的)?提示词(?:和|与)?/g, '')
+    .replace(/整个(?:会话|对话)?任务内容/g, '会话内容')
+    .replace(/总结(?:出|一个)?/g, '')
+    .replace(/改出(?:一个)?/g, '');
+  const compacted = compactTitleSpacing(normalized);
+  const stripped = stripTitleLeadIn(compacted);
+  const title = stripped || compacted;
+  return title.length > 32 ? title.slice(0, 32) : title;
+}
+
+function compactGeneratedThreadTitle(input: string): string {
+  const firstTitleLine =
+    input
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? input;
+  const titleLine = firstTitleLine
+    .replace(/^(?:#{1,6}|\*|-|\d+[.)])\s*/u, '')
+    .replace(/^(?:title|标题|建议标题)\s*[:：]\s*/iu, '')
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/gu, '')
+    .trim();
+  return compactThreadTitle(titleLine);
+}
+
+interface PromptScoringTerms {
+  positive: string[];
+  negative: string[];
+}
+
+function collectPromptTerms(input: string): string[] {
+  const normalized = normalizeTitleText(input).toLowerCase();
+  const terms = new Set<string>();
+  for (const term of normalized.match(/[a-z][a-z0-9_-]{1,}/gi) ?? []) {
+    terms.add(term.toLowerCase());
+  }
+  for (const chunk of normalized.match(/[\u4e00-\u9fff]{2,}/g) ?? []) {
+    if (chunk.length <= 4) {
+      terms.add(chunk);
+      continue;
+    }
+    for (let size = 2; size <= 4; size += 1) {
+      for (let index = 0; index <= chunk.length - size; index += 1) {
+        const term = chunk.slice(index, index + size);
+        if (!/^(?:根据|生成|命名|标题|会话|内容|简洁|突出|保留|以内|任务|这个|那个)$/.test(term)) {
+          terms.add(term);
+        }
+      }
+    }
+  }
+  return Array.from(terms).slice(0, 40);
+}
+
+function extractPromptTerms(prompt: string | undefined): PromptScoringTerms {
+  if (!prompt) return { positive: [], negative: [] };
+  const negativeFragments = prompt.match(/(?:不要|别|不必|无需|避免|不要突出|不要强调)[^，。！？；,.!?;]*/g) ?? [];
+  const negative = new Set(negativeFragments.flatMap(collectPromptTerms));
+  const positive = collectPromptTerms(prompt).filter((term) => !negative.has(term));
+  return { positive, negative: Array.from(negative) };
+}
+
+function chooseAutoTitleSource(messages: StoredMessage[], prompt?: string): string {
+  const delivered = messages.filter((message) => !message.deletedAt && !message._tombstone && message.content.trim());
+  const promptTerms = extractPromptTerms(prompt);
+  const candidates: string[] = [];
+  for (const message of delivered) {
+    const lines = message.content
+      .split(/[\r\n。！？.!?]+/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    candidates.push(...lines);
+  }
+  candidates.sort((a, b) => {
+    const aScore = scoreTitleCandidate(a, promptTerms);
+    const bScore = scoreTitleCandidate(b, promptTerms);
+    if (aScore !== bScore) return bScore - aScore;
+    return Math.abs(28 - a.length) - Math.abs(28 - b.length);
+  });
+  return candidates[0] ?? '';
+}
+
+function autoTitleMessageOrderTime(message: StoredMessage): number {
+  return message.deliveredAt ?? message.timestamp;
+}
+
+function isInternalMessageHiddenFromUsers(message: StoredMessage): boolean {
+  return message.extra?.systemKind === 'context_briefing' || message.source?.connector === 'routing-guard-failure';
+}
+
+function isUsableAutoTitleMessage(message: StoredMessage): boolean {
+  return (
+    !message.deletedAt &&
+    !message._tombstone &&
+    !isInternalMessageHiddenFromUsers(message) &&
+    message.content.trim().length > 0
+  );
+}
+
+function prepareAutoTitleMessages(messages: StoredMessage[]): StoredMessage[] {
+  return messages.filter(isUsableAutoTitleMessage).sort((a, b) => {
+    const timeDelta = autoTitleMessageOrderTime(a) - autoTitleMessageOrderTime(b);
+    if (timeDelta !== 0) return timeDelta;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+function scoreTitleCandidate(
+  candidate: string,
+  promptTerms: PromptScoringTerms = { positive: [], negative: [] },
+): number {
+  const normalizedCandidate = normalizeTitleText(candidate).toLowerCase();
+  let score = 0;
+  if (/自动|重命名|命名|标题|菜单|按钮/.test(candidate)) score += 6;
+  if (/实现|新增|修复|设计|整理|调研|分析|review|测试/i.test(candidate)) score += 3;
+  if (/^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate)) score -= 10;
+  for (const term of promptTerms.positive) {
+    if (term && normalizedCandidate.includes(term)) score += 4;
+  }
+  for (const term of promptTerms.negative) {
+    if (term && normalizedCandidate.includes(term)) score -= 8;
+  }
+  if (candidate.length >= 8 && candidate.length <= 80) score += 2;
+  if (/^(?:请|根据|要求|命名要)/.test(candidate)) score -= 3;
+  return score;
+}
+
+function buildAutoThreadTitle(thread: Thread, messages: StoredMessage[], prompt?: string): string | null {
+  const selected = chooseAutoTitleSource(messages, prompt);
+  if (!selected) return null;
+  const title = compactThreadTitle(selected);
+  if (title) return title;
+  return compactThreadTitle(thread.title ?? '') || (thread.id === 'default' ? '大厅' : '未命名对话');
+}
+
+async function generateAutoThreadTitle(
+  opts: ThreadsRoutesOptions,
+  thread: Thread,
+  messages: StoredMessage[],
+  prompt?: string,
+): Promise<string | null> {
+  if (opts.autoTitleGenerator) {
+    try {
+      const generated = await opts.autoTitleGenerator({ thread, messages, prompt });
+      const title = generated ? compactGeneratedThreadTitle(generated) : '';
+      if (title) return title;
+    } catch (err) {
+      log.warn({ err, threadId: thread.id }, 'auto title generator failed, falling back to local extraction');
+    }
+  }
+  return buildAutoThreadTitle(thread, messages, prompt);
+}
+
+async function refreshThreadTitleIndex(indexBuilder: ThreadIndexBuilder | undefined, threadId: string) {
+  try {
+    indexBuilder?.markThreadDirty(threadId);
+    await indexBuilder?.flushDirtyThreads?.();
+  } catch (err) {
+    log.warn({ err, threadId }, 'failed to refresh thread evidence index after title update');
+  }
+}
 
 export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (app, opts) => {
   const { threadStore, messageStore, taskProgressStore, taskStore } = opts;
@@ -502,6 +712,52 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     return sanitizeThreadForResponse(thread, userId);
   });
 
+  // POST /api/threads/:id/auto-title - Generate an editable title candidate from thread content.
+  app.post('/api/threads/:id/auto-title', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const parseResult = autoTitleSchema.safeParse(request.body ?? {});
+    if (!parseResult.success) {
+      reply.status(400);
+      return { error: 'Invalid request body', details: parseResult.error.issues };
+    }
+
+    const thread = await threadStore.get(id);
+    if (!thread || thread.deletedAt) {
+      reply.status(404);
+      return { error: 'Thread not found' };
+    }
+
+    const userId = resolveStrictUserId(request);
+    if (!userId) {
+      reply.status(401);
+      return { error: 'Identity required' };
+    }
+
+    if (thread.createdBy !== userId) {
+      reply.status(403);
+      return { error: 'Access denied' };
+    }
+
+    if (!messageStore) {
+      reply.status(501);
+      return { error: 'Message store not available' };
+    }
+
+    const messages = prepareAutoTitleMessages(await collectAllThreadMessages(messageStore, id, userId));
+    if (messages.length === 0) {
+      reply.status(400);
+      return { error: 'Thread has no messages to summarize' };
+    }
+
+    const title = await generateAutoThreadTitle(opts, thread, messages, parseResult.data.prompt);
+    if (!title) {
+      reply.status(400);
+      return { error: 'Thread has no messages to summarize' };
+    }
+
+    return { title };
+  });
+
   // PATCH /api/threads/:id - 更新标题/置顶/收藏
   app.patch('/api/threads/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
@@ -533,12 +789,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     } = parseResult.data;
     if (title !== undefined) {
       await threadStore.updateTitle(id, title);
-      try {
-        opts.indexBuilder?.markThreadDirty(id);
-        await opts.indexBuilder?.flushDirtyThreads?.();
-      } catch (err) {
-        log.warn({ err, threadId: id }, 'failed to refresh thread evidence index after title update');
-      }
+      await refreshThreadTitleIndex(opts.indexBuilder, id);
     }
     if (pinned !== undefined) await threadStore.updatePin(id, pinned);
     if (favorited !== undefined) await threadStore.updateFavorite(id, favorited);

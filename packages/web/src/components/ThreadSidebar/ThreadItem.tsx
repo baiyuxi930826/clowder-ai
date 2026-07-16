@@ -25,6 +25,7 @@ export interface ThreadItemProps {
   onSelect: (id: string) => void;
   onDelete?: (id: string) => void;
   onRename?: (id: string, title: string) => void | Promise<void>;
+  onAutoRename?: (id: string, prompt: string) => void | Promise<void>;
   onTogglePin?: (id: string, pinned: boolean) => void | Promise<void>;
   onToggleFavorite?: (id: string, favorited: boolean) => void | Promise<void>;
   onUpdatePreferredAgents?: (id: string, agents: string[]) => void | Promise<void>;
@@ -48,6 +49,7 @@ export function ThreadItem({
   onSelect,
   onDelete,
   onRename,
+  onAutoRename,
   onTogglePin,
   onToggleFavorite,
   onUpdatePreferredAgents,
@@ -68,6 +70,7 @@ export function ThreadItem({
   const canFavorite = id !== 'default' && onToggleFavorite;
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAutoRenaming, setIsAutoRenaming] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState(title ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,6 +144,7 @@ export function ThreadItem({
   tooltipLines.push(formatRelativeTime(lastActiveAt, false));
   const tooltip = tooltipLines.join('\n');
   const hasMoreActions = id !== 'default' && !isEditing;
+  const canAutoRename = id !== 'default' && onAutoRename;
   const menuTriggerClassName =
     'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-secondary hover:bg-studio-surface-elevated transition-colors';
 
@@ -148,6 +152,20 @@ export function ThreadItem({
     setIsMoreOpen(false);
     setIsEditing(true);
   }, []);
+
+  const startAutoRename = useCallback(async () => {
+    if (!onAutoRename || isAutoRenaming) return;
+    const prompt = window.prompt('输入自动命名提示词', '根据整个会话任务内容生成一个简洁、可检索的会话命名') ?? null;
+    if (prompt === null) return;
+
+    setIsMoreOpen(false);
+    setIsAutoRenaming(true);
+    try {
+      await onAutoRename(id, prompt.trim());
+    } finally {
+      setIsAutoRenaming(false);
+    }
+  }, [id, isAutoRenaming, onAutoRename]);
 
   const exportThread = useCallback(() => {
     setIsMoreOpen(false);
@@ -292,6 +310,15 @@ export function ThreadItem({
                       重命名对话
                     </ThreadActionMenuItem>
                   )}
+                  {canAutoRename && (
+                    <ThreadActionMenuItem
+                      icon={<AutoRenameIcon />}
+                      onClick={() => void startAutoRename()}
+                      disabled={isAutoRenaming}
+                    >
+                      {isAutoRenaming ? '命名中...' : '自动重命名'}
+                    </ThreadActionMenuItem>
+                  )}
                   <ThreadActionMenuItem icon={<ExportIcon />} onClick={exportThread}>
                     导出对话
                   </ThreadActionMenuItem>
@@ -418,6 +445,15 @@ function RenameIcon() {
   );
 }
 
+function AutoRenameIcon() {
+  return (
+    <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 1.5a.75.75 0 01.7.48l.86 2.23 2.23.86a.75.75 0 010 1.4l-2.23.86-.86 2.23a.75.75 0 01-1.4 0l-.86-2.23-2.23-.86a.75.75 0 010-1.4l2.23-.86.86-2.23A.75.75 0 018 1.5z" />
+      <path d="M12.5 9.5a.5.5 0 01.47.32l.36.96.96.36a.5.5 0 010 .94l-.96.36-.36.96a.5.5 0 01-.94 0l-.36-.96-.96-.36a.5.5 0 010-.94l.96-.36.36-.96a.5.5 0 01.47-.32zM3.5 10a.5.5 0 01.46.31l.28.69.69.28a.5.5 0 010 .93l-.69.28-.28.69a.5.5 0 01-.93 0l-.28-.69-.69-.28a.5.5 0 010-.93l.69-.28.28-.69A.5.5 0 013.5 10z" />
+    </svg>
+  );
+}
+
 function ExportIcon() {
   return (
     <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -457,10 +493,12 @@ function StarIcon({ filled }: { filled?: boolean }) {
 function ThreadActionMenuItem({
   icon,
   onClick,
+  disabled,
   children,
 }: {
   icon: ReactNode;
   onClick: () => void;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -468,7 +506,8 @@ function ThreadActionMenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-secondary transition-colors hover:bg-studio-surface-elevated"
+      disabled={disabled}
+      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-secondary transition-colors hover:bg-studio-surface-elevated disabled:cursor-not-allowed disabled:opacity-60"
     >
       <span className="inline-flex h-3 w-3 flex-shrink-0 items-center justify-center text-studio-muted">{icon}</span>
       <span>{children}</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { type Thread, useChatStore } from '@/stores/chatStore';
 import { useLabelStore } from '@/stores/label-store';
 import { useToastStore } from '@/stores/toastStore';
@@ -41,6 +42,10 @@ function notifyThreadCreateFailure(message: string) {
   });
 }
 
+function canAutoRenameThread(thread: Thread): boolean {
+  return thread.id !== 'default' && thread.createdBy !== 'system' && !thread.systemKind && !thread.connectorHubState;
+}
+
 export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   const [showBootcampList, setShowBootcampList] = useState(false);
   const {
@@ -61,6 +66,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   const [bindWarning, setBindWarning] = useState<string | null>(null);
   // I-1: Thread to confirm deletion (null = no dialog)
   const [deleteTarget, setDeleteTarget] = useState<Thread | null>(null);
+  const [autoTitleCandidate, setAutoTitleCandidate] = useState<{ threadId: string; title: string } | null>(null);
   // F095 Phase D: Trash bin state
   const [showTrash, setShowTrash] = useState(false);
   const [trashedThreads, setTrashedThreads] = useState<Thread[]>([]);
@@ -78,6 +84,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   // Shared seq maps — created once, cross-referenced between pin/fav toggle instances
   const pinSeqMap = useRef(new Map<string, number>());
   const favSeqMap = useRef(new Map<string, number>());
+  const autoTitleRequestSeq = useRef(0);
 
   // Stable toggle-with-reconcile instances (lazy-init in ref, survive re-renders)
   const pinToggle = useRef<ReturnType<typeof createToggleWithReconcile>>();
@@ -317,6 +324,72 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         updateThreadTitle(threadId, updated.title ?? nextTitle);
       } catch {
         // Silently ignore
+      }
+    },
+    [updateThreadTitle],
+  );
+
+  const handleAutoRename = useCallback(async (threadId: string, prompt: string) => {
+    const requestSeq = (autoTitleRequestSeq.current += 1);
+    try {
+      const res = await apiFetch(`/api/threads/${threadId}/auto-title`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      if (requestSeq !== autoTitleRequestSeq.current) return;
+      if (!res.ok) {
+        useToastStore
+          .getState()
+          .addToast({ type: 'error', title: '自动重命名失败', message: '没有生成新的会话命名。', duration: 5000 });
+        return;
+      }
+      const updated = await res.json();
+      if (requestSeq !== autoTitleRequestSeq.current) return;
+      if (typeof updated.title === 'string' && updated.title.trim()) {
+        setAutoTitleCandidate({ threadId, title: updated.title.trim() });
+      }
+    } catch {
+      if (requestSeq !== autoTitleRequestSeq.current) return;
+      useToastStore
+        .getState()
+        .addToast({ type: 'error', title: '自动重命名失败', message: '请求没有完成，请稍后重试。', duration: 5000 });
+    }
+  }, []);
+
+  const handleApplyAutoTitle = useCallback(
+    async (threadId: string, title: string) => {
+      const nextTitle = title.trim();
+      if (!nextTitle) return;
+      try {
+        const res = await apiFetch(`/api/threads/${threadId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: nextTitle }),
+        });
+        if (!res.ok) {
+          useToastStore.getState().addToast({
+            type: 'error',
+            title: '应用会话名称失败',
+            message: '名称没有保存，请稍后重试。',
+            duration: 5000,
+          });
+          return;
+        }
+        const updated = await res.json();
+        const savedTitle = typeof updated.title === 'string' && updated.title.trim() ? updated.title : nextTitle;
+        updateThreadTitle(threadId, savedTitle);
+        setAutoTitleCandidate(null);
+        useToastStore
+          .getState()
+          .addToast({ type: 'success', title: '已更新会话名称', message: savedTitle, duration: 4000 });
+      } catch {
+        useToastStore.getState().addToast({
+          type: 'error',
+          title: '应用会话名称失败',
+          message: '请求没有完成，请稍后重试。',
+          duration: 5000,
+        });
       }
     },
     [updateThreadTitle],
@@ -881,6 +954,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                             onSelect={handleSelect}
                             onDelete={handleDeleteRequest}
                             onRename={handleRename}
+                            onAutoRename={canAutoRenameThread(t) ? handleAutoRename : undefined}
                             onTogglePin={handleTogglePin}
                             onToggleFavorite={handleToggleFavorite}
                             onUpdatePreferredAgents={handleUpdatePreferredAgents}
@@ -953,6 +1027,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                     onSelect={handleSelect}
                     onDelete={handleDeleteRequest}
                     onRename={handleRename}
+                    onAutoRename={canAutoRenameThread(t) ? handleAutoRename : undefined}
                     onTogglePin={handleTogglePin}
                     onToggleFavorite={handleToggleFavorite}
                     onUpdatePreferredAgents={handleUpdatePreferredAgents}
@@ -1052,6 +1127,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         />
       )}
 
+      {autoTitleCandidate && (
+        <AutoTitleCandidateDialog
+          title={autoTitleCandidate.title}
+          onCancel={() => setAutoTitleCandidate(null)}
+          onApply={(title) => handleApplyAutoTitle(autoTitleCandidate.threadId, title)}
+        />
+      )}
+
       <BootcampListModal
         open={showBootcampList}
         onClose={() => setShowBootcampList(false)}
@@ -1086,6 +1169,108 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         />
       )}
     </>
+  );
+}
+
+function AutoTitleCandidateDialog({
+  title,
+  onCancel,
+  onApply,
+}: {
+  title: string;
+  onCancel: () => void;
+  onApply: (title: string) => void | Promise<void>;
+}) {
+  const [draftTitle, setDraftTitle] = useState(title);
+  const [isApplying, setIsApplying] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef(true);
+  const ime = useIMEGuard();
+  const canApply = draftTitle.trim().length > 0 && !isApplying;
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setDraftTitle(title);
+    setIsApplying(false);
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 50);
+  }, [title]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+
+  const applyDraft = async () => {
+    if (!canApply) return;
+    setIsApplying(true);
+    try {
+      await onApply(draftTitle);
+    } finally {
+      if (isMountedRef.current) setIsApplying(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auto-title-candidate-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--console-overlay-medium)] backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div className="bg-studio-surface rounded-xl shadow-2xl p-5 max-w-sm w-full mx-4">
+        <h3 id="auto-title-candidate-title" className="text-base font-bold text-studio mb-2">
+          应用会话名称
+        </h3>
+        <p className="text-xs text-studio-secondary mb-3">AI 生成的候选名称会在你应用后才写入对话列表。</p>
+        <input
+          ref={inputRef}
+          data-testid="auto-title-candidate-input"
+          value={draftTitle}
+          onChange={(e) => setDraftTitle(e.target.value)}
+          onCompositionStart={ime.onCompositionStart}
+          onCompositionEnd={ime.onCompositionEnd}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && canApply && !ime.isComposing()) {
+              e.preventDefault();
+              void applyDraft();
+            }
+          }}
+          maxLength={200}
+          className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-studio focus:outline-none focus:border-studio-accent mb-4"
+        />
+        <div className="flex gap-2 justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3 py-1.5 text-sm rounded-lg border border-studio hover:bg-studio-surface-elevated transition-colors"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            onClick={() => void applyDraft()}
+            disabled={!canApply}
+            className="px-3 py-1.5 text-sm rounded-lg text-[var(--studio-surface)] bg-semantic-info hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            {isApplying ? '应用中...' : '应用名称'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
