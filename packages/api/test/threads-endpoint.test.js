@@ -621,6 +621,7 @@ describe('Thread API', () => {
     const body = JSON.parse(res.body);
     assert.equal(body.title, '最早的会话命名需求');
     assert.equal(receivedMessages.length, 201);
+    assert.equal(receivedMessages[0].content, '最早的会话命名需求：标题必须保留原始任务背景。');
 
     await isolated.close();
   });
@@ -736,6 +737,55 @@ describe('Thread API', () => {
     const body = JSON.parse(res.body);
     assert.equal(body.title, '会话命名功能落地');
     assert.equal((await threadStore.get(thread.id)).title, 'Old Thread Title');
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title filters unusable content before calling the title generator', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let generatorCalled = false;
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator() {
+        generatorCalled = true;
+        return '不应该生成的标题';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Keep Original Title');
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '   ',
+      mentions: [],
+      timestamp: Date.now(),
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '这个已删除内容不应该参与命名',
+      mentions: [],
+      timestamp: Date.now() + 1,
+      deletedAt: Date.now() + 2,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '生成标题' },
+    });
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(generatorCalled, false);
+    assert.equal((await threadStore.get(thread.id)).title, 'Keep Original Title');
 
     await isolated.close();
   });

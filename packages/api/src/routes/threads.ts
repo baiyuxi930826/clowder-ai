@@ -393,6 +393,22 @@ function chooseAutoTitleSource(messages: StoredMessage[], prompt?: string): stri
   return candidates[0] ?? '';
 }
 
+function autoTitleMessageOrderTime(message: StoredMessage): number {
+  return message.deliveredAt ?? message.timestamp;
+}
+
+function isUsableAutoTitleMessage(message: StoredMessage): boolean {
+  return !message.deletedAt && !message._tombstone && message.content.trim().length > 0;
+}
+
+function prepareAutoTitleMessages(messages: StoredMessage[]): StoredMessage[] {
+  return messages.filter(isUsableAutoTitleMessage).sort((a, b) => {
+    const timeDelta = autoTitleMessageOrderTime(a) - autoTitleMessageOrderTime(b);
+    if (timeDelta !== 0) return timeDelta;
+    return a.id.localeCompare(b.id);
+  });
+}
+
 function scoreTitleCandidate(
   candidate: string,
   promptTerms: PromptScoringTerms = { positive: [], negative: [] },
@@ -707,7 +723,9 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       return { error: 'Message store not available' };
     }
 
-    const messages = await collectAllThreadMessages(messageStore, id, userId);
+    const messages = prepareAutoTitleMessages(
+      await collectAllThreadMessages(messageStore, id, userId),
+    );
     if (messages.length === 0) {
       reply.status(400);
       return { error: 'Thread has no messages to summarize' };
