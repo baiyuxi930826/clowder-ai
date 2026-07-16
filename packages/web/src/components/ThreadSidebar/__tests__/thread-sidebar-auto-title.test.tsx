@@ -328,7 +328,10 @@ describe('ThreadSidebar auto title confirmation', () => {
     });
     await harness.flush();
 
-    expect(candidateInput?.value).toBe('Second Candidate');
+    const currentCandidateInput = harness.container.querySelector(
+      '[data-testid="auto-title-candidate-input"]',
+    ) as HTMLInputElement | null;
+    expect(currentCandidateInput?.value).toBe('Second Candidate');
   });
 
   it('does not show auto rename for system-owned threads', async () => {
