@@ -1646,7 +1646,10 @@ describe('AgentRouter', () => {
       'static A2A collaboration section MUST be present in prompt for non-native-L0 provider',
     );
     assert.equal(opusReceivedOptions?.systemPrompt, undefined, 'systemPrompt is already folded into effective prompt');
-    assert.ok(opusReceivedPrompt.includes('Identity: Ethan（任务主控与实现）/Ethan'), 'dynamic invocation identity pin');
+    assert.ok(
+      opusReceivedPrompt.includes('Identity: Ethan（任务主控与实现）/Ethan'),
+      'dynamic invocation identity pin',
+    );
     assert.ok(opusReceivedPrompt.includes('hello'), 'original message');
   });
 
@@ -1729,7 +1732,10 @@ describe('AgentRouter', () => {
 
     // invoke-single-agent folds static identity into the effective prompt before calling the provider.
     assert.ok(codexReceivedPrompt.includes('Owen（验证与审查）'), 'Codex prompt should contain Owen static identity');
-    assert.ok(codexReceivedPrompt.includes('Identity: Owen（验证与审查）/Owen'), 'Codex prompt should contain dynamic identity');
+    assert.ok(
+      codexReceivedPrompt.includes('Identity: Owen（验证与审查）/Owen'),
+      'Codex prompt should contain dynamic identity',
+    );
     assert.equal(codexReceivedOptions?.systemPrompt, undefined, 'systemPrompt is already folded into effective prompt');
     // Dynamic chain position still in -p prompt
     assert.ok(codexReceivedPrompt.includes('2/2'), 'Codex prompt should show chain position 2/2');

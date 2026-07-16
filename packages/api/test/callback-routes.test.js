@@ -1640,7 +1640,9 @@ describe('Callback Routes', () => {
   });
 
   test('GET feat-index returns owner-derived suggested cross-post action when feature has a thread', async () => {
-    featIndexProvider = async () => [{ featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' }];
+    featIndexProvider = async () => [
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' },
+    ];
 
     const backlogF193 = await backlogStore.create({
       userId: 'user-1',
@@ -1684,7 +1686,9 @@ describe('Callback Routes', () => {
   });
 
   test('GET feat-index suppresses suggested cross-post action for the current thread', async () => {
-    featIndexProvider = async () => [{ featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' }];
+    featIndexProvider = async () => [
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' },
+    ];
 
     const backlogF193 = await backlogStore.create({
       userId: 'user-1',

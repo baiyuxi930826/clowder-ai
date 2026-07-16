@@ -3,7 +3,13 @@
  * Split out of RedisProposalStore.ts to keep both files under the 350-line hard limit (AC-X1).
  */
 
-import type { AgentId, ProposalApproveOverrides, ProposalStatus, ReportingMode, ThreadProposal } from '@agent-studio/shared';
+import type {
+  AgentId,
+  ProposalApproveOverrides,
+  ProposalStatus,
+  ReportingMode,
+  ThreadProposal,
+} from '@agent-studio/shared';
 import type { FinalizeApprovalInput } from '../ports/ProposalStore.js';
 
 /**

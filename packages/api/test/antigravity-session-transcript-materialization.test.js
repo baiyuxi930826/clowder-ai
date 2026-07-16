@@ -52,7 +52,9 @@ describe('F211 A2 Antigravity session transcript materialization', () => {
   });
 
   test('rotated Antigravity session transcript keeps text, lifecycle, tool evidence, and seal reason digest', async () => {
-    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    const { invokeSingleAgent } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-single-agent.js'
+    );
     const { RuntimeSessionStore } = await import(
       '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );

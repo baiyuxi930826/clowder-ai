@@ -211,7 +211,13 @@ describe('buildBriefingMessage with artifacts (AC-H4)', () => {
   it('includes artifact section in bodyMarkdown when recentArtifacts provided', () => {
     const msg = buildBriefingMessage(baseCoverage, 'thread-1', {
       recentArtifacts: [
-        { type: 'pr', ref: 'baiyuxi930826/agent-studio#1293', label: 'PR #1293', updatedAt: Date.now(), updatedBy: 'opus' },
+        {
+          type: 'pr',
+          ref: 'baiyuxi930826/agent-studio#1293',
+          label: 'PR #1293',
+          updatedAt: Date.now(),
+          updatedBy: 'opus',
+        },
         {
           type: 'file',
           ref: 'src/index.ts',

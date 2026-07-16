@@ -211,7 +211,11 @@ describe('AntigravityAgentService (Bridge)', () => {
       sentPrompt.startsWith('<agent-studio-control-block type="antigravity-continuity-bootstrap" version="1">'),
       'automatic rotation must prepend the continuity control block to the first effective prompt',
     );
-    assert.equal((sentPrompt.match(/agent-studio-control-block/g) ?? []).length, 2, 'exactly one control block wrapper');
+    assert.equal(
+      (sentPrompt.match(/agent-studio-control-block/g) ?? []).length,
+      2,
+      'exactly one control block wrapper',
+    );
     assert.match(sentPrompt, /Reason: oversized_retire/);
     assert.match(sentPrompt, /Previous runtime session: cascade-old/);
     assert.match(sentPrompt, /Current runtime session: cascade-new/);

@@ -101,8 +101,9 @@ export async function checkStaleness(
   const currentNames = await listSourceSkillNames(sourceRoot);
   const config = await readCapabilitiesConfig(configRoot);
   const managedNames =
-    config?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId).map((c) => c.id) ??
-    [];
+    config?.capabilities
+      .filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId)
+      .map((c) => c.id) ?? [];
 
   return {
     stale: syncState === null || syncState.sourceManifestHash !== currentHash,

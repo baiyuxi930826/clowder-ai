@@ -48,7 +48,9 @@ function createMockDeps(services) {
 describe('routeSerial empty-result slot recovery (Thread 2 regression)', () => {
   it('does not leave the thread busy when an A2A target returns empty-result without a terminal done', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
 
     const threadId = 'thread-empty-result-recovery';
     const userId = 'user-a';

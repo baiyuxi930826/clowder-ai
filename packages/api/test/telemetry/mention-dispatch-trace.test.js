@@ -362,7 +362,10 @@ test('F153: invoke-single-agent stores traceContext in InvocationRecord after sp
 });
 
 test('F153: AgentRouter.routeExecution accepts callerTraceContext and creates child span', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'),
+    'utf8',
+  );
   assert.ok(src.includes('callerTraceContext'), 'routeExecution options should accept callerTraceContext');
   assert.ok(
     src.includes('trace.setSpanContext') && src.includes('isRemote: true'),

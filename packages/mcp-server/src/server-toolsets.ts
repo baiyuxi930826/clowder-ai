@@ -141,7 +141,11 @@ export function parseToolsetEnv(env: NodeJS.ProcessEnv = process.env): ToolsetEn
   const desktopMode = env.AGENT_STUDIO_DESKTOP_MODE?.trim();
   return {
     readonly: env.AGENT_STUDIO_READONLY === 'true',
-    hasAgentKey: !!(env.AGENT_STUDIO_AGENT_KEY_SECRET || env.AGENT_STUDIO_AGENT_KEY_FILE || env.AGENT_STUDIO_AGENT_KEY_FILES),
+    hasAgentKey: !!(
+      env.AGENT_STUDIO_AGENT_KEY_SECRET ||
+      env.AGENT_STUDIO_AGENT_KEY_FILE ||
+      env.AGENT_STUDIO_AGENT_KEY_FILES
+    ),
     desktopMode: desktopMode || undefined,
   };
 }

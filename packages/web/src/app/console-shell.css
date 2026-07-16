@@ -10,7 +10,10 @@
     linear-gradient(90deg, color-mix(in srgb, var(--console-border-soft) 28%, transparent) 1px, transparent 1px),
     linear-gradient(180deg, color-mix(in srgb, var(--console-border-soft) 24%, transparent) 1px, transparent 1px),
     var(--console-shell-bg);
-  background-size: 30px 30px, 30px 30px, auto;
+  background-size:
+    30px 30px,
+    30px 30px,
+    auto;
   color: var(--studio-text);
 }
 
@@ -393,8 +396,7 @@
 /* ── Chat container scrollbar — visible thin scrollbar for position context ── */
 [data-chat-container] {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--console-card-bg) 20%, transparent), transparent 18rem),
-    transparent;
+    linear-gradient(180deg, color-mix(in srgb, var(--console-card-bg) 20%, transparent), transparent 18rem), transparent;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--studio-text-muted) 72%, transparent) transparent;
 }

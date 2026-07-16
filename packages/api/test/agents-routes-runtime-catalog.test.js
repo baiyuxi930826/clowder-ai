@@ -274,12 +274,7 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     const opencodeTemplate = makeAgentalog('opencode', 'OpenCode', 'opencode', 'claude-opus-4-6');
     const template = {
       version: 1,
-      roles: [
-        ...codexTemplate.roles,
-        ...dareTemplate.roles,
-        ...antigravityTemplate.roles,
-        ...opencodeTemplate.roles,
-      ],
+      roles: [...codexTemplate.roles, ...dareTemplate.roles, ...antigravityTemplate.roles, ...opencodeTemplate.roles],
     };
     const projectRoot = createTemplateOnlyProject(template);
     process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');

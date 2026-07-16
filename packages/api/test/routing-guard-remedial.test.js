@@ -49,7 +49,12 @@ describe('F177 Phase H — shouldRemediateRouting', () => {
 
   test('有 multi_mention 工具 → 不触发', () => {
     assert.equal(
-      shouldRemediateRouting({ ...base, toolNames: ['agent_studio_multi_mention'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({
+        ...base,
+        toolNames: ['agent_studio_multi_mention'],
+        needsGuard: true,
+        attempted: false,
+      }),
       false,
     );
   });
@@ -71,7 +76,12 @@ describe('F177 Phase H — shouldRemediateRouting', () => {
   test('fake-hold（说持球但无 hold_ball 工具、无其他出口）→ 触发 [gpt52 主 failure]', () => {
     // 判据只看"有无出口"，不看"持球"文本。说了持球却没调 hold_ball = 无出口 = 该补救。
     assert.equal(
-      shouldRemediateRouting({ ...base, toolNames: ['agent_studio_search_evidence'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({
+        ...base,
+        toolNames: ['agent_studio_search_evidence'],
+        needsGuard: true,
+        attempted: false,
+      }),
       true,
     );
   });

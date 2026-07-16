@@ -13,7 +13,13 @@ import { apiFetch } from '@/utils/api-client';
 import { compressImage } from '@/utils/compressImage';
 import { ChatInputActionButton } from './ChatInputActionButton';
 import { ChatInputMenus } from './ChatInputMenus';
-import { buildAgentOptions, type AgentOption, detectMenuTrigger, GAME_LIST, WEREWOLF_MODES } from './chat-input-options';
+import {
+  type AgentOption,
+  buildAgentOptions,
+  detectMenuTrigger,
+  GAME_LIST,
+  WEREWOLF_MODES,
+} from './chat-input-options';
 import { deriveImageLifecycleStatus, isImageLifecycleBlockingSend } from './chat-input-upload-state';
 import { GameLobby, type GameStartPayload } from './game/GameLobby';
 import { HistorySearchModal } from './HistorySearchModal';

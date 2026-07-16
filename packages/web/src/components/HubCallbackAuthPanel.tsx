@@ -56,7 +56,10 @@ function ReasonDistribution({ byReason, total }: { byReason: Record<string, numb
           <div key={reason} className="flex items-center gap-2 text-xs">
             <span className="w-32 text-studio">{REASON_LABEL[reason] ?? reason}</span>
             <div className="relative h-3 flex-1 overflow-hidden rounded bg-studio-surface-elevated">
-              <div className="absolute inset-y-0 left-0 rounded bg-studio-status-degraded" style={{ width: `${pct}%` }} />
+              <div
+                className="absolute inset-y-0 left-0 rounded bg-studio-status-degraded"
+                style={{ width: `${pct}%` }}
+              />
             </div>
             <span className="w-12 text-right font-mono text-studio-secondary">{count}</span>
           </div>

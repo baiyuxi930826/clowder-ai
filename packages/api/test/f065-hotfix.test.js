@@ -79,7 +79,14 @@ describe('P1: Handoff digest sanitize', () => {
     const { buildSessionBootstrap } = await import('../dist/domains/agents/services/session/SessionBootstrap.js');
     const fakeChainStore = {
       getChain: mock.fn(async () => [
-        { id: 'prev-1', threadId: 'thread-1', agentId: 'opus', seq: 1, status: 'sealed', startedAt: Date.now() - 60000 },
+        {
+          id: 'prev-1',
+          threadId: 'thread-1',
+          agentId: 'opus',
+          seq: 1,
+          status: 'sealed',
+          startedAt: Date.now() - 60000,
+        },
         { id: 'current', threadId: 'thread-1', agentId: 'opus', seq: 2, status: 'active', startedAt: Date.now() },
       ]),
       getActive: mock.fn(async () => ({
@@ -119,7 +126,14 @@ describe('P1: Handoff digest sanitize', () => {
     const { buildSessionBootstrap } = await import('../dist/domains/agents/services/session/SessionBootstrap.js');
     const fakeChainStore = {
       getChain: mock.fn(async () => [
-        { id: 'prev-1', threadId: 'thread-1', agentId: 'opus', seq: 1, status: 'sealed', startedAt: Date.now() - 60000 },
+        {
+          id: 'prev-1',
+          threadId: 'thread-1',
+          agentId: 'opus',
+          seq: 1,
+          status: 'sealed',
+          startedAt: Date.now() - 60000,
+        },
         { id: 'current', threadId: 'thread-1', agentId: 'opus', seq: 2, status: 'active', startedAt: Date.now() },
       ]),
       getActive: mock.fn(async () => ({

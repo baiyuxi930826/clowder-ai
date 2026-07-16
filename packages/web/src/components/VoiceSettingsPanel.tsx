@@ -149,7 +149,12 @@ function CustomTermRow({
         >
           &#10003;
         </button>
-        <button type="button" onClick={cancelEdit} className="text-studio-muted hover:text-studio-secondary" title="取消">
+        <button
+          type="button"
+          onClick={cancelEdit}
+          className="text-studio-muted hover:text-studio-secondary"
+          title="取消"
+        >
           &#10005;
         </button>
       </div>

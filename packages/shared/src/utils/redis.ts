@@ -46,7 +46,8 @@ export const SessionKeys = {
   /** Session key now includes threadId for isolation (茶话会夺魂 bug fix #38) */
   session: (userId: string, agentId: string, threadId: string) => `sessions:${userId}:${agentId}:${threadId}`,
   /** Per-agent delivery cursor for exact incremental context transport */
-  deliveryCursor: (userId: string, agentId: string, threadId: string) => `delivery-cursor:${userId}:${agentId}:${threadId}`,
+  deliveryCursor: (userId: string, agentId: string, threadId: string) =>
+    `delivery-cursor:${userId}:${agentId}:${threadId}`,
   /** Per-agent mention ack cursor — tracks last acknowledged @mention (#77) */
   mentionAck: (userId: string, agentId: string, threadId: string) => `mention-ack:${userId}:${agentId}:${threadId}`,
   agentState: (agentId: string) => `state:${agentId}`,

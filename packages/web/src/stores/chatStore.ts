@@ -1903,7 +1903,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setTargetAgents: (agents) =>
     set((state) => {
       if (agents.length === 0) {
-        return { targetAgents: [], agentStatuses: {}, ...mirrorActiveFlat(state, { targetAgents: [], agentStatuses: {} }) };
+        return {
+          targetAgents: [],
+          agentStatuses: {},
+          ...mirrorActiveFlat(state, { targetAgents: [], agentStatuses: {} }),
+        };
       }
       const merged = [...new Set([...state.targetAgents, ...agents])];
       const statuses = { ...state.agentStatuses };
@@ -1976,7 +1980,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       };
       if (threadId === state.currentThreadId) {
         const cleaned = cleanInvocations(state.agentInvocations);
-        const patch = { targetAgents: [] as string[], agentStatuses: {}, agentStatusDetails: {}, agentInvocations: cleaned };
+        const patch = {
+          targetAgents: [] as string[],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: cleaned,
+        };
         return {
           targetAgents: [],
           agentStatuses: {},
@@ -2681,7 +2690,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           intentMode: mode,
           agentStatuses: {},
           agentStatusDetails: {},
-          ...mirrorActiveToThreadStates(state, threadId, { intentMode: mode, agentStatuses: {}, agentStatusDetails: {} }),
+          ...mirrorActiveToThreadStates(state, threadId, {
+            intentMode: mode,
+            agentStatuses: {},
+            agentStatusDetails: {},
+          }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
@@ -2914,7 +2927,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       if (threadId === state.currentThreadId) {
         if (state.agentStatuses[agentId] === status && !detail) return state;
         const agentStatuses = { ...state.agentStatuses, [agentId]: status };
-        const agentStatusDetails = detail ? { ...state.agentStatusDetails, [agentId]: detail } : state.agentStatusDetails;
+        const agentStatusDetails = detail
+          ? { ...state.agentStatusDetails, [agentId]: detail }
+          : state.agentStatusDetails;
         return {
           agentStatuses,
           agentStatusDetails,
@@ -2923,7 +2938,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
       if (existing.agentStatuses[agentId] === status && !detail) return state;
-      const agentStatusDetails = detail ? { ...existing.agentStatusDetails, [agentId]: detail } : existing.agentStatusDetails;
+      const agentStatusDetails = detail
+        ? { ...existing.agentStatusDetails, [agentId]: detail }
+        : existing.agentStatusDetails;
       return {
         threadStates: {
           ...state.threadStates,
@@ -2952,7 +2969,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       if (threadId === state.currentThreadId) {
         const statusChanged = state.agentStatuses[agentId] !== agentStatus;
         const messages = state.messages.map(applyMessageUpdate);
-        const newAgentStatuses = statusChanged ? { ...state.agentStatuses, [agentId]: agentStatus } : state.agentStatuses;
+        const newAgentStatuses = statusChanged
+          ? { ...state.agentStatuses, [agentId]: agentStatus }
+          : state.agentStatuses;
         return {
           messages,
           ...(statusChanged ? { agentStatuses: newAgentStatuses } : {}),

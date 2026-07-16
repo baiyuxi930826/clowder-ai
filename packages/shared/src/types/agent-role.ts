@@ -7,7 +7,7 @@
  * Phase 4-F: 支持多 Variant（多版本智能体召唤）
  */
 
-import type { AgyProfileConfig, AgentColor, ClientId } from './agent.js';
+import type { AgentColor, AgyProfileConfig, ClientId } from './agent.js';
 import type { AgentId } from './ids.js';
 import type { VoiceConfig } from './tts.js';
 

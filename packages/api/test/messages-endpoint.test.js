@@ -753,7 +753,9 @@ describe('POST /api/messages delete-guard protection', () => {
     const { InvocationRegistry } = await import(
       '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     const threadId = 'thread-delete-guard';

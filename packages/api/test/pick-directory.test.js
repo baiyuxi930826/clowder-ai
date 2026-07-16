@@ -60,7 +60,10 @@ describe('normalizePickedDirectoryPath()', () => {
   });
 
   it('trims trailing separators from non-root directories', () => {
-    assert.equal(mod.normalizePickedDirectoryPath('C:\\workspace\\baiyuxi-agent-studio\\'), 'C:\\workspace\\baiyuxi-agent-studio');
+    assert.equal(
+      mod.normalizePickedDirectoryPath('C:\\workspace\\baiyuxi-agent-studio\\'),
+      'C:\\workspace\\baiyuxi-agent-studio',
+    );
     assert.equal(mod.normalizePickedDirectoryPath('/tmp/demo/'), '/tmp/demo');
   });
 });

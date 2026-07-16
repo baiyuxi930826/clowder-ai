@@ -60,7 +60,10 @@ function normalizePattern(pattern) {
  */
 export async function cleanupPrefixedRedisKeys(redis, patterns) {
   const normalized = patterns.map(normalizePattern);
-  const expandedPatterns = normalized.flatMap((pattern) => [`agent-studio:${pattern}`, `agent-studio:agent-studio:${pattern}`]);
+  const expandedPatterns = normalized.flatMap((pattern) => [
+    `agent-studio:${pattern}`,
+    `agent-studio:agent-studio:${pattern}`,
+  ]);
 
   const grouped = await Promise.all(expandedPatterns.map((pattern) => redis.keys(pattern)));
   const prefixedKeys = [...new Set(grouped.flat())];

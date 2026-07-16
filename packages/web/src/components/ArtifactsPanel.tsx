@@ -508,7 +508,9 @@ export function ArtifactsPanel({
                         className="flex w-full items-center gap-1.5 border-b border-studio-subtle bg-studio-surface-sunken px-3 py-2 text-left"
                       >
                         <IconChevron open={isOpen} />
-                        <span className="flex-1 truncate text-xs font-semibold text-studio-secondary">{group.label}</span>
+                        <span className="flex-1 truncate text-xs font-semibold text-studio-secondary">
+                          {group.label}
+                        </span>
                         <span className="text-micro text-studio-muted">{group.count}</span>
                       </button>
                     )}

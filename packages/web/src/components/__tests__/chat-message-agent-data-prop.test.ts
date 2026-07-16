@@ -116,7 +116,11 @@ describe('ChatMessage getAgentById prop injection (R24 P2-1)', () => {
           'div',
           null,
           ...messages.map((msg) =>
-            React.createElement(ChatMessage, { key: msg.id, message: msg as never, getAgentById: getAgentById as never }),
+            React.createElement(ChatMessage, {
+              key: msg.id,
+              message: msg as never,
+              getAgentById: getAgentById as never,
+            }),
           ),
         ),
       );

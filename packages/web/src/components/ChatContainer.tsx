@@ -927,7 +927,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                     : '还没有可用成员，先通过新手教程创建第一个能力通道'}
                 </p>
                 {showSetupCard && govStatus && (
-                    <div className="mt-6">
+                  <div className="mt-6">
                     <ProjectSetupCard
                       key={threadId}
                       projectPath={currentProjectPath}

@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from 'react';
 import { useMemo } from 'react';
-import type { CapabilityBoardItem, AgentFamily } from '../capability-board-ui';
+import type { AgentFamily, CapabilityBoardItem } from '../capability-board-ui';
 import { HubIcon } from '../hub-icons';
 import { SettingsResourceToggleSwitch } from '../SettingsResourceCard';
 import { projectDisplayName } from './useCapabilityState';

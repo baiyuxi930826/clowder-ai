@@ -302,6 +302,9 @@ describe('cancel route: orphan record cleanup (Thread 1 regression)', () => {
     // releaseSlot must fire for BOTH opus and codex — the whole record was canceled.
     const released = queueProcessor.actions.filter((a) => a.op === 'releaseSlot').map((a) => a.cid);
     assert.ok(released.includes(CAT_ID), 'requested agent (opus) slot must be released');
-    assert.ok(released.includes('codex'), 'sibling agent (codex) slot must ALSO be released when whole record canceled');
+    assert.ok(
+      released.includes('codex'),
+      'sibling agent (codex) slot must ALSO be released when whole record canceled',
+    );
   });
 });

@@ -487,7 +487,10 @@ export class RedisThreadStore implements IThreadStore {
     }
   }
 
-  async consumeMentionRoutingFeedback(threadId: string, agentId: AgentId): Promise<ThreadMentionRoutingFeedback | null> {
+  async consumeMentionRoutingFeedback(
+    threadId: string,
+    agentId: AgentId,
+  ): Promise<ThreadMentionRoutingFeedback | null> {
     const feedbackKey = ThreadKeys.mentionRoutingFeedback(threadId);
     const raw = (await this.redis.eval(HGETDEL_LUA, 1, feedbackKey, agentId)) as string | null;
     if (!raw) return null;

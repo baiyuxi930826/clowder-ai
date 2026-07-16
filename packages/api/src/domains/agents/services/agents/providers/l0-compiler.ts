@@ -98,7 +98,10 @@ export async function warmL0Cache(
   await Promise.all(
     agentIds.map((agentId) =>
       compileL0ViaSubprocess({ agentId }).catch((err: unknown) => {
-        logger?.warn({ agentId, err: (err as Error).message }, 'L0 pre-compile failed at startup (will retry on invoke)');
+        logger?.warn(
+          { agentId, err: (err as Error).message },
+          'L0 pre-compile failed at startup (will retry on invoke)',
+        );
       }),
     ),
   );

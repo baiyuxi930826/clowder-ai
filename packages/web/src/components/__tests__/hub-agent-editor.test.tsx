@@ -1853,7 +1853,9 @@ describe('HubAgentEditor', () => {
     });
     await flushEffects();
     expect(
-      mockApiFetch.mock.calls.find(([path, init]) => path === '/api/agents/runtime-opencode' && init?.method === 'PATCH'),
+      mockApiFetch.mock.calls.find(
+        ([path, init]) => path === '/api/agents/runtime-opencode' && init?.method === 'PATCH',
+      ),
     ).toBeTruthy();
 
     resolveProfiles(

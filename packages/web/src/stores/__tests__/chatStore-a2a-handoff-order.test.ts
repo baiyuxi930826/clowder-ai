@@ -20,7 +20,11 @@ function makeAssistantMsg(id: string, agentId: string, ts: number): ChatMessage 
   return { id, type: 'assistant', agentId, content: 'response', timestamp: ts };
 }
 
-function makeA2AHandoffMsg(id: string, ts: number, content = 'Owen（验证与审查） → Ethan（任务主控与实现）'): ChatMessage {
+function makeA2AHandoffMsg(
+  id: string,
+  ts: number,
+  content = 'Owen（验证与审查） → Ethan（任务主控与实现）',
+): ChatMessage {
   return {
     id,
     type: 'system',
@@ -148,8 +152,12 @@ describe('chatStore a2a_handoff timestamp-aware insert (F173 bug fix)', () => {
     // Earlier strict-< from-end scan reversed them.
     useChatStore.getState().addMessage(makeUserMsg('user-1', 100));
     useChatStore.getState().addMessage(makeAssistantMsg('codex-1', 'codex', 200));
-    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-first', 150, 'Ethan（任务主控与实现） → Owen（验证与审查）'));
-    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-second', 150, 'Ethan（任务主控与实现） → Andy（界面与视觉）'));
+    useChatStore
+      .getState()
+      .addMessage(makeA2AHandoffMsg('handoff-first', 150, 'Ethan（任务主控与实现） → Owen（验证与审查）'));
+    useChatStore
+      .getState()
+      .addMessage(makeA2AHandoffMsg('handoff-second', 150, 'Ethan（任务主控与实现） → Andy（界面与视觉）'));
 
     const ids = useChatStore.getState().messages.map((m) => m.id);
     expect(ids).toEqual(['user-1', 'handoff-first', 'handoff-second', 'codex-1']);

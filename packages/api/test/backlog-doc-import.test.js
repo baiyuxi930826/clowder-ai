@@ -137,9 +137,15 @@ describe('parseFeatureDocStatus', () => {
 
   test('returns frontmatter status when body has no Status line', async () => {
     const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
-    const md = ['---', 'status: in-progress', '---', '', '# F064 — A2A Exit Check', '', '> **Owner**: Lead Architect'].join(
-      '\n',
-    );
+    const md = [
+      '---',
+      'status: in-progress',
+      '---',
+      '',
+      '# F064 — A2A Exit Check',
+      '',
+      '> **Owner**: Lead Architect',
+    ].join('\n');
     assert.strictEqual(parseFeatureDocStatus(md), 'in-progress');
   });
 });

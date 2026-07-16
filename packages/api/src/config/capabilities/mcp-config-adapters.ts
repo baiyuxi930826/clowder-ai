@@ -186,7 +186,10 @@ function ensureWorkspaceEnvForManagedAgentStudio(
   };
 }
 
-function ensureAntigravityAgentStudioEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
+function ensureAntigravityAgentStudioEnv(
+  name: string,
+  env?: Record<string, string>,
+): Record<string, string> | undefined {
   if (!isAgentStudioServer(name)) return env;
   const safeEnv = { ...(env ?? {}) };
   delete safeEnv.AGENT_STUDIO_AGENT_KEY_SECRET;

@@ -689,8 +689,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('ignores stale queue-processing hydrate after current-thread done is followed by queue completion', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
-      null;
+    let resolveQueueJson:
+      | ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void)
+      | null = null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
@@ -755,8 +756,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('keeps queue-processing hydrate alive when done is non-final and another agent may still be running', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
-      null;
+    let resolveQueueJson:
+      | ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void)
+      | null = null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
@@ -819,8 +821,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('keeps queue-processing hydrate alive when a agent emits isFinal=true but queue still shows processing', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
-      null;
+    let resolveQueueJson:
+      | ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void)
+      | null = null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
@@ -883,8 +886,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('keeps queue-processing hydrate alive when cleared only removes queued siblings in the background', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
-      null;
+    let resolveQueueJson:
+      | ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void)
+      | null = null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>
@@ -946,8 +950,9 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
   it('invalidates completed-state hydrate before a stale processing fetch resolves', async () => {
     mockStoreCurrentThreadId = 'thread-B';
 
-    let resolveQueueJson: ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void) | null =
-      null;
+    let resolveQueueJson:
+      | ((value: { activeInvocations: Array<{ agentId: string; startedAt: number }> }) => void)
+      | null = null;
     mockApiFetch.mockResolvedValue({
       ok: true,
       json: () =>

@@ -240,7 +240,12 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
           AGENT_STUDIO_INVOCATION_ID: 'inv-123',
           AGENT_STUDIO_CALLBACK_TOKEN: 'tok-456',
         },
-        auditContext: { threadId: 'thread-f061-capacity', invocationId: 'inv-123', userId: 'u1', agentId: 'antigravity' },
+        auditContext: {
+          threadId: 'thread-f061-capacity',
+          invocationId: 'inv-123',
+          userId: 'u1',
+          agentId: 'antigravity',
+        },
       }),
     );
 
@@ -2274,7 +2279,10 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     const { READONLY_ALLOWED_TOOLS } = await import('../../mcp-server/dist/server-toolsets.js');
     const fs = await import('node:fs');
     const sourcePath = fileURLToPath(
-      new URL('../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js', import.meta.url),
+      new URL(
+        '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js',
+        import.meta.url,
+      ),
     );
     const source = fs.readFileSync(sourcePath, 'utf-8');
 

@@ -222,7 +222,11 @@ describe('POST /api/callbacks/start-vote', () => {
 
     const body = JSON.parse(res.body);
     assert.equal(body.votingState.createdBy, 'user-1', 'createdBy must be the real userId for message persistence');
-    assert.equal(body.votingState.initiatedByAgent, 'opus', 'initiatedByAgent should track the agent who started the vote');
+    assert.equal(
+      body.votingState.initiatedByAgent,
+      'opus',
+      'initiatedByAgent should track the agent who started the vote',
+    );
   });
 
   // P1-2: stale invocation must not be allowed to start a vote

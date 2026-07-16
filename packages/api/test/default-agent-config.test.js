@@ -293,7 +293,10 @@ describe('PUT /api/config/default-agent persists to .env (baiyuxi-agent-studio#5
     });
     assert.equal(res.statusCode, 200);
     const envContent = readFileSync(tmpEnvPath, 'utf8');
-    assert.ok(envContent.includes('DEFAULT_AGENT_ID=codex'), `expected DEFAULT_AGENT_ID=codex in .env, got: ${envContent}`);
+    assert.ok(
+      envContent.includes('DEFAULT_AGENT_ID=codex'),
+      `expected DEFAULT_AGENT_ID=codex in .env, got: ${envContent}`,
+    );
   });
 
   it('PUT with null removes DEFAULT_AGENT_ID from .env', async () => {

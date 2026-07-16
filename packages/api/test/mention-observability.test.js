@@ -243,9 +243,7 @@ describe('baiyuxi-agent-studio#489: routedSet skip tracking', () => {
     );
 
     // First @codex is narrative (no action); second has "Ready for" → actionable but routed
-    const result = detectInlineActionMentionsWithShadow('之前 @codex 提过，Ready for @codex review', 'opus', [
-      'codex',
-    ]);
+    const result = detectInlineActionMentionsWithShadow('之前 @codex 提过，Ready for @codex review', 'opus', ['codex']);
 
     assert.equal(result.routedSetSkips, 1, 'second occurrence is actionable + routed → skip');
   });

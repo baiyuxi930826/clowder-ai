@@ -151,9 +151,13 @@ export interface RouteOptions {
   /** Parent invocation controller used to keep A2A worklist slots tied to the same cancel signal. */
   invocationController?: AbortController | undefined;
   /** Register an A2A worklist target with the outer invocation tracker before it executes. */
-  trackA2ASlot?: ((threadId: string, agentId: AgentId, userId: string, controller: AbortController) => void) | undefined;
+  trackA2ASlot?:
+    | ((threadId: string, agentId: AgentId, userId: string, controller: AbortController) => void)
+    | undefined;
   /** Cleanup registered A2A worklist slots if the route exits before every target emits done. */
-  completeA2ASlots?: ((threadId: string, agentIds: readonly AgentId[], controller: AbortController) => void) | undefined;
+  completeA2ASlots?:
+    | ((threadId: string, agentIds: readonly AgentId[], controller: AbortController) => void)
+    | undefined;
   /** F153 Phase E: Root route span — invocation spans become children of this. */
   routeSpan?: import('@opentelemetry/api').Span | undefined;
   /** F222 P1: Whether this route is eligible for frustration auto-issue detection.

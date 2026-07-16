@@ -145,7 +145,11 @@ function OverviewPanel() {
       </div>
 
       {snapshots.length > 1 && (
-        <TrendChart snapshots={snapshots} metricPrefix="agent_studio_invocation_completed" label="Invocation Completed" />
+        <TrendChart
+          snapshots={snapshots}
+          metricPrefix="agent_studio_invocation_completed"
+          label="Invocation Completed"
+        />
       )}
     </div>
   );

@@ -150,7 +150,9 @@ describe('WhisperTargetChips', () => {
   it('shows compact chips for selected targets with × dismiss', () => {
     const onToggle = vi.fn();
     act(() => {
-      root.render(React.createElement(WhisperTargetChips, { agents: MOCK_CATS, selected: new Set(['codex']), onToggle }));
+      root.render(
+        React.createElement(WhisperTargetChips, { agents: MOCK_CATS, selected: new Set(['codex']), onToggle }),
+      );
     });
     expect(container.textContent).toContain('悄悄话:');
     expect(container.textContent).toContain('砚砚');
@@ -160,7 +162,9 @@ describe('WhisperTargetChips', () => {
   it('clicking chip calls onToggle to deselect', () => {
     const onToggle = vi.fn();
     act(() => {
-      root.render(React.createElement(WhisperTargetChips, { agents: MOCK_CATS, selected: new Set(['codex']), onToggle }));
+      root.render(
+        React.createElement(WhisperTargetChips, { agents: MOCK_CATS, selected: new Set(['codex']), onToggle }),
+      );
     });
     const chip = container.querySelector('button');
     act(() => chip?.click());

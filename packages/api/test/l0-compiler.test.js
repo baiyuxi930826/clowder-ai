@@ -155,7 +155,10 @@ test('compileL0ViaSubprocess fail-closed: empty stdout (no outPath) throws', asy
   clearL0Cache();
   const root = seedRepoRoot();
   const spawnFn = buildFakeSpawn({ stdout: '   \n' });
-  await assert.rejects(() => compileL0ViaSubprocess({ agentId: 'empty-agent', cwd: root, spawnFn }), /empty|no.*output/i);
+  await assert.rejects(
+    () => compileL0ViaSubprocess({ agentId: 'empty-agent', cwd: root, spawnFn }),
+    /empty|no.*output/i,
+  );
 });
 
 test('compileL0ViaSubprocess fail-closed: spawn error (ENOENT) throws', async () => {

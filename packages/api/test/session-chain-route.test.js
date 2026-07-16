@@ -388,7 +388,12 @@ describe('Session Chain Routes', () => {
 
   it('POST /api/sessions/:sessionId/unseal returns 401 without identity for untrusted browser origin', async () => {
     const store = await setup();
-    const sealed = store.create({ cliSessionId: 'cli-sealed', threadId: 'thread-1', agentId: 'opus', userId: 'user-1' });
+    const sealed = store.create({
+      cliSessionId: 'cli-sealed',
+      threadId: 'thread-1',
+      agentId: 'opus',
+      userId: 'user-1',
+    });
     store.update(sealed.id, { status: 'sealed', sealReason: 'threshold', sealedAt: Date.now(), updatedAt: Date.now() });
 
     const res = await app.inject({
@@ -436,7 +441,12 @@ describe('Session Chain Routes', () => {
 
   it('POST /api/sessions/:sessionId/unseal reopens sealed session as a new active record', async () => {
     const store = await setup();
-    const sealed = store.create({ cliSessionId: 'cli-reopen', threadId: 'thread-1', agentId: 'opus', userId: 'user-1' });
+    const sealed = store.create({
+      cliSessionId: 'cli-reopen',
+      threadId: 'thread-1',
+      agentId: 'opus',
+      userId: 'user-1',
+    });
     store.update(sealed.id, { status: 'sealed', sealReason: 'threshold', sealedAt: Date.now(), updatedAt: Date.now() });
     assert.equal(store.getActive('opus', 'thread-1'), null);
 

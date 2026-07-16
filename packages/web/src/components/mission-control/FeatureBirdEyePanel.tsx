@@ -1,6 +1,6 @@
 'use client';
 
-import type { BacklogItem, BacklogStatus, AgentId } from '@agent-studio/shared';
+import type { AgentId, BacklogItem, BacklogStatus } from '@agent-studio/shared';
 import { useState } from 'react';
 
 interface ThreadSituationSummary {

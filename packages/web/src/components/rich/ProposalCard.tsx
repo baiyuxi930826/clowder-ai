@@ -7,7 +7,6 @@ import { pushThreadRouteWithHistory } from '@/components/ThreadSidebar/thread-na
 import type { RichCardBlock } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import { StudioIcon } from './StudioIcons';
 import {
   displayProposalTitle,
   EditField,
@@ -28,6 +27,7 @@ import {
   readProjectPathEdit,
   readReportingModeEdit,
 } from './ProposalCardUtils';
+import { StudioIcon } from './StudioIcons';
 
 interface ProposalCardProps {
   block: RichCardBlock;

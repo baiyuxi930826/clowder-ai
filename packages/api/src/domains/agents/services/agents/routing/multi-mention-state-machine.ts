@@ -1,4 +1,8 @@
-import { ALL_MULTI_MENTION_STATUSES, MULTI_MENTION_TERMINAL_STATES, type MultiMentionStatus } from '@agent-studio/shared';
+import {
+  ALL_MULTI_MENTION_STATUSES,
+  MULTI_MENTION_TERMINAL_STATES,
+  type MultiMentionStatus,
+} from '@agent-studio/shared';
 
 /**
  * Multi-Mention State Machine (F086 M1)

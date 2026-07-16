@@ -7,7 +7,10 @@
 
 import type { AgentKeyVerifyResult, CallbackPrincipal } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { InvocationRecord, VerifyResult } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type {
+  InvocationRecord,
+  VerifyResult,
+} from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import type { CallbackAuthSystemMessageNotifier } from './callback-auth-system-message.js';
 import { recordCallbackAuthFailure, recordLegacyFallbackHit } from './callback-auth-telemetry.js';
 import { makeCallbackAuthError } from './callback-errors.js';

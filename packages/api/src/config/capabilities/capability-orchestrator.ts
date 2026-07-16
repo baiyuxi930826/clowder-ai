@@ -1376,7 +1376,9 @@ export async function orchestrate(
   if (!config) {
     config = await bootstrapCapabilities(projectRoot, discoveryPaths, opts);
   } else {
-    const rootOpts = opts?.agentStudioRepoRoot ? { projectRoot, agentStudioRepoRoot: opts.agentStudioRepoRoot } : { projectRoot };
+    const rootOpts = opts?.agentStudioRepoRoot
+      ? { projectRoot, agentStudioRepoRoot: opts.agentStudioRepoRoot }
+      : { projectRoot };
     const healed = healAgentStudioMcpTopology(config, rootOpts);
     config = healed.config;
     if (healed.migrated) {

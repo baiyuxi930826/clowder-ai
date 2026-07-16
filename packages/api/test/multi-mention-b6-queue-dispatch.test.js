@@ -98,7 +98,12 @@ function createMockRouter() {
   return {
     async *routeExecution(userId, message, threadId, _invId, targetAgents) {
       executions.push({ userId, message, threadId, targetAgents });
-      yield { type: 'text', agentId: targetAgents[0], content: `Response from ${targetAgents[0]}`, timestamp: Date.now() };
+      yield {
+        type: 'text',
+        agentId: targetAgents[0],
+        content: `Response from ${targetAgents[0]}`,
+        timestamp: Date.now(),
+      };
       yield { type: 'done', agentId: targetAgents[0], isFinal: true, timestamp: Date.now() };
     },
     getExecutions: () => executions,
@@ -424,7 +429,9 @@ describe('B6: multi_mention queue dispatch', () => {
 
 describe('B6: QueueProcessor entryCompleteHook integration', () => {
   test('executeEntry fires registered hook with response text', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue: IQ } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationQueue.js'
+    );
     const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
@@ -491,7 +498,9 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('hook is auto-removed after firing (one-shot)', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue: IQ } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationQueue.js'
+    );
     const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
@@ -552,7 +561,9 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('P1: aborted entry fires hook with canceled status, not succeeded', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue: IQ } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationQueue.js'
+    );
     const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();
@@ -617,7 +628,9 @@ describe('B6: QueueProcessor entryCompleteHook integration', () => {
   });
 
   test('R4-P1: duplicate invocation fires hook with succeeded, not failed', async () => {
-    const { InvocationQueue: IQ } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue: IQ } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationQueue.js'
+    );
     const { QueueProcessor: QP } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
     const queue = new IQ();

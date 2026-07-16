@@ -91,7 +91,10 @@ describe('F128 explicit intent override (round-5)', () => {
     // serial chain protocol section (woken in parallel, not as a chain).
     assert.ok(enqueued.includes('## 主 Thread'), 'main thread header still present (skill Step 5c report-back)');
     assert.ok(!enqueued.includes('## 接力链路'), 'serial chain protocol section MUST be suppressed for parallel mode');
-    assert.ok(!enqueued.includes('Server 只 wake 了'), 'must NOT tell parallel agents that only the first agent was woken');
+    assert.ok(
+      !enqueued.includes('Server 只 wake 了'),
+      'must NOT tell parallel agents that only the first agent was woken',
+    );
     assert.ok(
       !enqueued.includes('行首独立一行'),
       'must NOT instruct parallel agents to hand off with line-start @-mention',

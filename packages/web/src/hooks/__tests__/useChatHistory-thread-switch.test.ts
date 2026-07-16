@@ -329,7 +329,11 @@ describe('useChatHistory thread switch ordering', () => {
       if (typeof url === 'string' && url.includes('/queue')) {
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({
+              queue: [],
+              paused: false,
+              activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }],
+            }),
             { status: 200 },
           ),
         );

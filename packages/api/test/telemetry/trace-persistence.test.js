@@ -198,7 +198,10 @@ test('F153-F: route-parallel writes extra.tracing to messages (AC-F2)', () => {
 // ── AC-F1: route span invocationId ────────────────────────────────
 
 test('F153-F: routeExecution sets invocationId on route span (AC-F1)', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'),
+    'utf8',
+  );
   assert.ok(
     src.includes("'agent_studio.route'") && src.includes('invocationId') && src.includes('parentInvocationId'),
     'Route span should carry invocationId from parentInvocationId',
@@ -224,7 +227,10 @@ test('F153-F: done messages include parentSpanId from routeSpan (AC-F2)', () => 
 // ── KD-22: route tracing backfill to user message ─────────────────
 
 test('F153-F: routeExecution backfills route tracing to user message in finally (KD-22)', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'),
+    'utf8',
+  );
   assert.ok(
     src.includes('updateExtra') && src.includes('userMessageId') && src.includes('routeSpan.spanContext'),
     'Should call updateExtra with route span tracing on user message',

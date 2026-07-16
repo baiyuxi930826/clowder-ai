@@ -120,7 +120,14 @@ describe('extractBatonContext', () => {
 
   it('ignores stream-origin hold for stale-hold detection (cloud P2)', () => {
     const msgs = [
-      { id: 'm60', agentId: 'codex', content: '别动，等我看完这段代码', timestamp: 1000, userId: 'u1', origin: 'stream' },
+      {
+        id: 'm60',
+        agentId: 'codex',
+        content: '别动，等我看完这段代码',
+        timestamp: 1000,
+        userId: 'u1',
+        origin: 'stream',
+      },
       { id: 'm61', agentId: 'codex', content: '@opus 帮我看看', timestamp: 2000, userId: 'u1', origin: 'callback' },
     ];
     const baton = extractBatonContext(msgs, 'opus');

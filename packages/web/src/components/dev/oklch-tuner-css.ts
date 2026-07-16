@@ -1,6 +1,15 @@
 /* F056 OKLCH Tuner — CSS generation + export text.
  * Split from oklch-tuner-engine.ts to stay under 350-line hard limit. */
-import type { ColorTier, HcOverride, Mode, ModeP, NeutralP, SemanticP, SurfaceP, TunerState } from './oklch-tuner-engine';
+import type {
+  ColorTier,
+  HcOverride,
+  Mode,
+  ModeP,
+  NeutralP,
+  SemanticP,
+  SurfaceP,
+  TunerState,
+} from './oklch-tuner-engine';
 import { COLOR_TIERS, INIT } from './oklch-tuner-engine';
 
 /* ── CSS generation ── */
@@ -71,7 +80,9 @@ export function buildCSS(p: TunerState, hc: HcOverride): string {
   };
 
   // 5. Force all agents to same H/C (!important to beat inline styles)
-  const force = hc.on ? `.agent-persona-derived{--msg-hue:${hc.hue}!important;--msg-chroma:${hc.chroma}!important;}` : '';
+  const force = hc.on
+    ? `.agent-persona-derived{--msg-hue:${hc.hue}!important;--msg-chroma:${hc.chroma}!important;}`
+    : '';
 
   // 6. Semantic status colors (critical / success / warning / info + surface variants)
   const semCSS = (s: SemanticP, dark: boolean) => {

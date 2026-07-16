@@ -1,4 +1,10 @@
-import type { BacklogDependencies, BacklogItem, AgentId, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
+import type {
+  AgentId,
+  BacklogDependencies,
+  BacklogItem,
+  MissionHubSelfClaimScope,
+  ThreadPhase,
+} from '@agent-studio/shared';
 import { agentIdSchema, agentRegistry } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -176,7 +182,8 @@ function isActiveLeaseOwner(item: BacklogItem, agentId: AgentId, now: number): b
 
 export const backlogRoutes: FastifyPluginAsync<BacklogRoutesOptions> = async (app, opts) => {
   const { backlogStore, threadStore, messageStore, backlogDocPath } = opts;
-  const resolveSelfClaimScope = opts.resolveSelfClaimScope ?? ((agentId: AgentId) => getMissionHubSelfClaimScope(agentId));
+  const resolveSelfClaimScope =
+    opts.resolveSelfClaimScope ?? ((agentId: AgentId) => getMissionHubSelfClaimScope(agentId));
 
   async function dispatchApprovedItem(item: BacklogItem, userId: string, phase: ThreadPhase) {
     // Acquire in-flight dispatch lock to prevent concurrent races (Redis only, 30s TTL)

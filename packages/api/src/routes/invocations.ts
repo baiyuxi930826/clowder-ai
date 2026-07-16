@@ -199,7 +199,8 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
             // the route observes the per-agent signal and a Stop on one agent of a retried multi-agent
             // invocation is honored immediately (not ignored until cancel-all). Mirrors messages.ts /
             // QueueProcessor.
-            signalForAgent: (agentId: string) => opts.invocationTracker.getController?.(record.threadId, agentId)?.signal,
+            signalForAgent: (agentId: string) =>
+              opts.invocationTracker.getController?.(record.threadId, agentId)?.signal,
             ...(opts.queueProcessor
               ? {
                   queueHasQueuedMessages: (tid: string) =>

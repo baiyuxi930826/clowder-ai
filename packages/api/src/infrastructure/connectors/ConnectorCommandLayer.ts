@@ -151,7 +151,6 @@ export class ConnectorCommandLayer {
       case '/commands':
         return buildCommandsList(this.deps.commandRegistry);
       case '/agents':
-      case '/agents':
         return this.handleAgents(connectorId, externalChatId);
       case '/status':
         return this.handleStatus(connectorId, externalChatId);

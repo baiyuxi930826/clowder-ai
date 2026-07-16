@@ -1016,11 +1016,7 @@ describe('ptyTranscriptDir: respects custom effectiveHome (F230 R8 P2)', () => {
   it('uses provided effectiveHome instead of process homedir()', () => {
     const result = ptyTranscriptDir('/home/user/my-project', '/custom/home');
     const expected = join('/custom/home', '.claude', 'projects', '-home-user-my-project');
-    assert.equal(
-      result,
-      expected,
-      'must use effectiveHome, not process homedir()',
-    );
+    assert.equal(result, expected, 'must use effectiveHome, not process homedir()');
   });
 
   it('falls back to process homedir() when effectiveHome is undefined', () => {

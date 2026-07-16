@@ -357,7 +357,11 @@ describe('useSocket stale-invocation watchdog', () => {
     });
 
     expect(mockApiFetch).toHaveBeenCalledWith('/api/threads/thread-stale-while-codex/queue');
-    expect(mockStoreState.updateThreadAgentStatus).toHaveBeenCalledWith('thread-stale-while-codex', 'codex', 'streaming');
+    expect(mockStoreState.updateThreadAgentStatus).toHaveBeenCalledWith(
+      'thread-stale-while-codex',
+      'codex',
+      'streaming',
+    );
     expect(mockSetThreadMessageStreaming).toHaveBeenCalledWith('thread-stale-while-codex', 'opus-stale-stream', false);
     expect(mockSetThreadMessageStreaming).not.toHaveBeenCalledWith(
       'thread-stale-while-codex',

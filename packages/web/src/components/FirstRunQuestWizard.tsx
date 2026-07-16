@@ -174,7 +174,11 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
         <div className="flex items-center justify-between border-b border-[var(--semantic-warning-surface)] px-6 py-4">
           <div className="flex items-center gap-3">
             {canGoBack && (
-              <button type="button" onClick={handleBack} className="text-sm text-studio-muted hover:text-studio-secondary">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="text-sm text-studio-muted hover:text-studio-secondary"
+              >
                 ← 上一步
               </button>
             )}

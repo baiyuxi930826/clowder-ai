@@ -182,6 +182,8 @@ describe('HubClaudeRescueSection', () => {
     expect(container.textContent).toContain('暂未发现坏掉的 Ethan（任务主控与实现）session');
 
     const toasts = useToastStore.getState().toasts;
-    expect(toasts.some((toast) => toast.type === 'success' && toast.title === 'Ethan（任务主控与实现）已救活')).toBe(true);
+    expect(toasts.some((toast) => toast.type === 'success' && toast.title === 'Ethan（任务主控与实现）已救活')).toBe(
+      true,
+    );
   });
 });

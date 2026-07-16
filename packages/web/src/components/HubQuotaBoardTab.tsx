@@ -267,7 +267,9 @@ function PoolGroupSection({ group }: { group: AccountQuotaPoolGroup }) {
             />
           ))
         ) : (
-          <div className="rounded-[14px] bg-studio-surface/80 px-4 py-3 text-xs text-studio-muted">暂无 API Key 账号</div>
+          <div className="rounded-[14px] bg-studio-surface/80 px-4 py-3 text-xs text-studio-muted">
+            暂无 API Key 账号
+          </div>
         )}
       </div>
     </section>

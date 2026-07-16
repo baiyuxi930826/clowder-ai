@@ -31,7 +31,8 @@ describe('propose-session-handoff route (F225 ②a)', () => {
     const messageStore = messageStoreOverride ?? new MessageStore();
     const handoffStore = handoffStoreOverride ?? new InMemorySessionHandoffProposalStore();
     const sessionChainStore = sessionChainStoreOverride ?? {
-      getActive: async (agentId, threadId) => (agentId === ACTIVE.agentId && threadId === ACTIVE.threadId ? ACTIVE : null),
+      getActive: async (agentId, threadId) =>
+        agentId === ACTIVE.agentId && threadId === ACTIVE.threadId ? ACTIVE : null,
     };
     const socketEvents = [];
     const socketManager = {

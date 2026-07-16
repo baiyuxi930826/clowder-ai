@@ -294,7 +294,9 @@ export async function enqueueA2ATargets(
     if (deliveryCursorStore && handled.length > 0) {
       const ackTargets = handled.filter((agentId) => opts.triggerMessage.mentions.includes(agentId));
       await Promise.allSettled(
-        ackTargets.map((agentId) => deliveryCursorStore.ackMentionCursor(opts.userId, agentId, threadId, triggerMessageId)),
+        ackTargets.map((agentId) =>
+          deliveryCursorStore.ackMentionCursor(opts.userId, agentId, threadId, triggerMessageId),
+        ),
       );
     }
     // queue_updated emits on BOTH a new entry (enqueued) AND a coalesce (云端 codex R4 P2).
@@ -344,10 +346,17 @@ export async function enqueueA2ATargets(
   if (hasWorklist(threadId)) {
     // F167 Phase D: fail-closed callerActivity — callback has no tool_use stream,
     // outputLength from content exempts long-form discussion.
-    const pushResult = pushToWorklist(threadId, targetAgents, callerAgentId, opts.parentInvocationId, triggerMessageId, {
-      hadSubstantiveToolCall: false,
-      outputLength: opts.content.length,
-    });
+    const pushResult = pushToWorklist(
+      threadId,
+      targetAgents,
+      callerAgentId,
+      opts.parentInvocationId,
+      triggerMessageId,
+      {
+        hadSubstantiveToolCall: false,
+        outputLength: opts.content.length,
+      },
+    );
     const enqueued = pushResult.added;
     if (enqueued.length > 0) {
       // F153 Phase I (Owen round-2 P2): legacy worklist callback dispatch must also
@@ -581,14 +590,22 @@ export async function triggerA2AInvocation(
       // F070: track governance block errorCode for recoverable failure marking
       let governanceErrorCode: string | undefined;
 
-      for await (const msg of router.routeExecution(userId, content, threadId, triggerMessage.id, targetAgents, intent, {
-        ...(controller?.signal ? { signal: controller.signal } : {}),
-        parentInvocationId: createResult.invocationId,
-        callerTraceContext: opts.callerTraceContext,
-        a2aTriggerMessageId: triggerMessage.id,
-        // F222 P1: A2A direct execution is not user-origin — suppress frustration detection
-        frustrationAutoIssueEligible: false,
-      })) {
+      for await (const msg of router.routeExecution(
+        userId,
+        content,
+        threadId,
+        triggerMessage.id,
+        targetAgents,
+        intent,
+        {
+          ...(controller?.signal ? { signal: controller.signal } : {}),
+          parentInvocationId: createResult.invocationId,
+          callerTraceContext: opts.callerTraceContext,
+          a2aTriggerMessageId: triggerMessage.id,
+          // F222 P1: A2A direct execution is not user-origin — suppress frustration detection
+          frustrationAutoIssueEligible: false,
+        },
+      )) {
         // #768: Broadcast intent_mode on first CLI event — proves CLI is alive.
         if (!intentModeBroadcast) {
           socketManager.broadcastToRoom(`thread:${threadId}`, 'intent_mode', {

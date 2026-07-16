@@ -101,7 +101,11 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
 
   test('accepts provider-wrapped hold_ball tool name', () => {
     assert.equal(
-      shouldWarnVoidHold({ ...base, text: '我持球中', toolNames: ['mcp__agent-studio-collab__agent_studio_hold_ball'] }),
+      shouldWarnVoidHold({
+        ...base,
+        text: '我持球中',
+        toolNames: ['mcp__agent-studio-collab__agent_studio_hold_ball'],
+      }),
       false,
     );
   });

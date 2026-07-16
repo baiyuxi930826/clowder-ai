@@ -351,7 +351,10 @@ export function QueuePanel({ threadId }: QueuePanelProps) {
           >
             {isCollapsed ? '展开' : '收起'}
           </button>
-          <button onClick={handleClear} className="text-xs text-studio-muted hover:text-conn-red-text transition-colors">
+          <button
+            onClick={handleClear}
+            className="text-xs text-studio-muted hover:text-conn-red-text transition-colors"
+          >
             清空
           </button>
         </div>

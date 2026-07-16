@@ -239,6 +239,10 @@ describe('ConciergeThreadService', () => {
     const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     const store = new MemoryConciergeConfigStore();
     const config = await store.get('user-default-check');
-    assert.equal(config.dutyAgentProfileId, 'gemini35', 'default duty agent should be gemini35 (Frontend Designer Gemini 3.5 Flash)');
+    assert.equal(
+      config.dutyAgentProfileId,
+      'gemini35',
+      'default duty agent should be gemini35 (Frontend Designer Gemini 3.5 Flash)',
+    );
   });
 });

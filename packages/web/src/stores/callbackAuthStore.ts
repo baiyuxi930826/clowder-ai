@@ -16,9 +16,9 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import {
+  type AgentCallbackAuthStatus,
   type CallbackAuthHealth,
   type CallbackAuthSnapshot,
-  type AgentCallbackAuthStatus,
   deriveByAgent,
   useCallbackAuthSnapshot,
 } from '@/hooks/useCallbackAuthSnapshot';

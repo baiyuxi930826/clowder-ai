@@ -411,7 +411,11 @@ export class ConnectorInvokeTrigger {
               turn.richBlocks = [...persistenceContext.richBlocks];
             } else {
               // Agent had richBlocks but no text — create a turn
-              outboundTurns.push({ agentId: msg.agentId, textParts: [], richBlocks: [...persistenceContext.richBlocks] });
+              outboundTurns.push({
+                agentId: msg.agentId,
+                textParts: [],
+                richBlocks: [...persistenceContext.richBlocks],
+              });
             }
             persistenceContext.richBlocks = undefined;
           }

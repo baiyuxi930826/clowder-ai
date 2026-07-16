@@ -298,7 +298,14 @@ describe('GameViewBuilder', () => {
   it('wolf player sees faction mates roles', () => {
     const runtime = createTestRuntime();
     // Add a second wolf for testing
-    runtime.seats.push({ seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} });
+    runtime.seats.push({
+      seatId: 'P4',
+      actorType: 'agent',
+      actorId: 'codex',
+      role: 'wolf',
+      alive: true,
+      properties: {},
+    });
 
     const view = GameViewBuilder.buildView(runtime, 'P1');
     // P1 (wolf) should see P4's role as wolf

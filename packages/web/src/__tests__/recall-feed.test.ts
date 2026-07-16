@@ -305,7 +305,9 @@ describe('filterRecallEvents', () => {
   });
 
   it('handles agent_studio_search_evidence label variant', () => {
-    const events: ToolEvent[] = [makeToolEvent('opus → agent_studio_search_evidence', 'tool_use', '{"q":"test query"}')];
+    const events: ToolEvent[] = [
+      makeToolEvent('opus → agent_studio_search_evidence', 'tool_use', '{"q":"test query"}'),
+    ];
     const recall = filterRecallEvents(events);
     expect(recall).toHaveLength(1);
     expect(recall[0].query).toBe('test query');

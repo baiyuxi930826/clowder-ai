@@ -195,7 +195,10 @@ async function callMcpToolViaStdio(input: McpToolInput, ctx: ExecutorContext): P
     stderr: 'ignore',
   };
   const transport = new StdioClientTransport(serverParams);
-  const client = new Client({ name: 'agent-studio-antigravity-native-executor', version: '0.1.0' }, { capabilities: {} });
+  const client = new Client(
+    { name: 'agent-studio-antigravity-native-executor', version: '0.1.0' },
+    { capabilities: {} },
+  );
   try {
     await withTimeout(client.connect(transport), timeoutMs, `MCP connect ${input.serverName}`);
     return await withTimeout(

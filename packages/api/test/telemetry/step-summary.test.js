@@ -24,7 +24,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 test('F153 Phase I: instruments.ts registers agent_studio.a2a.dispatch.count counter', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/instruments.ts'), 'utf8');
   assert.ok(src.includes('a2aDispatchCount'), 'Should export a2aDispatchCount');
-  assert.ok(src.includes('agent_studio.a2a.dispatch.count'), 'Should register agent_studio.a2a.dispatch.count instrument name');
+  assert.ok(
+    src.includes('agent_studio.a2a.dispatch.count'),
+    'Should register agent_studio.a2a.dispatch.count instrument name',
+  );
 });
 
 test('F153 Phase I: dispatch-span.ts increments counter and accepts optional sourceAgentId', () => {

@@ -89,7 +89,9 @@ export function VoiceConfigSection({
       >
         {expanded ? '▾' : '▸'} Voice Config{summary ? ` — ${summary}` : ''}
       </button>
-      {!expanded && <p className="mt-0.5 text-xs leading-4 text-studio-muted">展开后可配置 TTS clone 参考音频和文本。</p>}
+      {!expanded && (
+        <p className="mt-0.5 text-xs leading-4 text-studio-muted">展开后可配置 TTS clone 参考音频和文本。</p>
+      )}
       {expanded && (
         <div className="space-y-2">
           <SelectField

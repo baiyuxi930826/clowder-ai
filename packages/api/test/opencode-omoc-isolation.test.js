@@ -35,7 +35,10 @@ describe('OMOC Sisyphus Isolation (AC-9)', () => {
       const agentTarget = result.toolInput?.agent;
       assert.ok(agentTarget, 'delegate-task must have agent field in input');
       assert.ok(OMOC_INTERNAL_AGENTS.includes(agentTarget), `agent "${agentTarget}" must be OMOC-internal`);
-      assert.ok(!AGENT_STUDIO_CAT_IDS.includes(agentTarget), `agent "${agentTarget}" must NOT be a Baiyuxi Agent Studio agent`);
+      assert.ok(
+        !AGENT_STUDIO_CAT_IDS.includes(agentTarget),
+        `agent "${agentTarget}" must NOT be a Baiyuxi Agent Studio agent`,
+      );
     }
   });
 
@@ -122,6 +125,9 @@ describe('OMOC Sisyphus Isolation (AC-9)', () => {
     const result = transformOpenCodeEvent(maliciousEvent, 'opencode');
     assert.ok(result);
     // Architecturally can't happen (process boundary), but proves detectability
-    assert.ok(AGENT_STUDIO_CAT_IDS.includes(result.toolInput?.agent), 'should detect Baiyuxi Agent Studio agent ID in agent field');
+    assert.ok(
+      AGENT_STUDIO_CAT_IDS.includes(result.toolInput?.agent),
+      'should detect Baiyuxi Agent Studio agent ID in agent field',
+    );
   });
 });

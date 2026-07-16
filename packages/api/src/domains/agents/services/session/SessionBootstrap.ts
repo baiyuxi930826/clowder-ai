@@ -222,7 +222,11 @@ export async function buildSessionBootstrap(
   try {
     if (opts.bootstrapDepth === 'generative') {
       // Try handoff digest first (LLM-generated)
-      const handoff = await transcriptReader.readHandoffDigest(prevSession.id, prevSession.threadId, prevSession.agentId);
+      const handoff = await transcriptReader.readHandoffDigest(
+        prevSession.id,
+        prevSession.threadId,
+        prevSession.agentId,
+      );
       if (handoff) {
         const sanitized = sanitizeHandoffBody(handoff.body);
         if (sanitized) {

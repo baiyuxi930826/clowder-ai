@@ -158,7 +158,12 @@ describe('assembleContext', () => {
     const { assembleContext } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const msgs = [
       mockMsg({ agentId: null, userId: 'user-1', content: '你好', timestamp: 1000 }),
-      mockMsg({ agentId: null, userId: 'system', content: 'Error: stream_idle_stall: Gemini stopped', timestamp: 2000 }),
+      mockMsg({
+        agentId: null,
+        userId: 'system',
+        content: 'Error: stream_idle_stall: Gemini stopped',
+        timestamp: 2000,
+      }),
       mockMsg({ agentId: 'opus', userId: 'user-1', content: '智能体回复', timestamp: 3000 }),
     ];
     const result = assembleContext(msgs);

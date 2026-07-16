@@ -4,7 +4,13 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { AutomationState, AgentId, AgentRoutingError, RichBlock, SuggestedCrossPostAction } from '@agent-studio/shared';
+import type {
+  AgentId,
+  AgentRoutingError,
+  AutomationState,
+  RichBlock,
+  SuggestedCrossPostAction,
+} from '@agent-studio/shared';
 import {
   agentRegistry,
   createAgentId,

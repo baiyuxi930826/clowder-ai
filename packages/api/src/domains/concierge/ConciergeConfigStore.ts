@@ -10,7 +10,12 @@
  * - registry 为空时 fallback 'sonnet'
  */
 
-import { CONCIERGE_CONFIG_DEFAULTS, type ConciergeConfig, agentRegistry, normalizeConciergeSkin } from '@agent-studio/shared';
+import {
+  agentRegistry,
+  CONCIERGE_CONFIG_DEFAULTS,
+  type ConciergeConfig,
+  normalizeConciergeSkin,
+} from '@agent-studio/shared';
 import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 

@@ -37,10 +37,7 @@ describe('resolveAgentGitAuthorName', () => {
       resolveAgentGitAuthorName('opus', 'architecture-development', 'claude-opus-4-8'),
       'ArchitectureDevelopment-Opus-4.8',
     );
-    assert.equal(
-      resolveAgentGitAuthorName('codex', 'code-review', 'gpt-5.4'),
-      'CodeReview-GPT-5.4',
-    );
+    assert.equal(resolveAgentGitAuthorName('codex', 'code-review', 'gpt-5.4'), 'CodeReview-GPT-5.4');
   });
 
   it('PascalCases kebab-case multi-word roles', () => {

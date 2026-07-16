@@ -115,7 +115,9 @@ describe('ThreadAgentSettings', () => {
 
     // Popover should now be open — AgentSelector renders agent chips from /api/agents data
     // Find and click the Ethan（任务主控与实现） chip
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ethan（任务主控与实现）'),
+    );
     expect(agentChip).toBeTruthy();
     act(() => {
       agentChip?.click();
@@ -162,7 +164,9 @@ describe('ThreadAgentSettings', () => {
     });
 
     // Select a agent
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ethan（任务主控与实现）'),
+    );
     act(() => {
       agentChip?.click();
     });
@@ -192,7 +196,9 @@ describe('ThreadAgentSettings', () => {
     });
 
     // Select a agent
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ethan（任务主控与实现）'),
+    );
     act(() => {
       agentChip?.click();
     });
