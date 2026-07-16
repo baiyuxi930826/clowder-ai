@@ -3,7 +3,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThreadItem } from '../ThreadItem';
 import {
+  addToastMock,
+  createThreadSidebarHarness,
   installThreadSidebarGlobals,
+  jsonOk,
+  mockApiFetch,
+  mockStore,
   resetThreadSidebarGlobals,
   resetThreadSidebarMocks,
 } from './thread-sidebar-test-helpers';
@@ -118,5 +123,124 @@ describe('ThreadItem auto title action', () => {
     await act(async () => {
       resolveRename?.();
     });
+  });
+});
+
+describe('ThreadSidebar auto title confirmation', () => {
+  const thread = {
+    id: 'thread-auto-title',
+    title: 'Old Title',
+    projectPath: 'default',
+    createdBy: 'default-user',
+    participants: [],
+    lastActiveAt: Date.now(),
+    createdAt: Date.now(),
+    pinned: false,
+    favorited: false,
+    preferredAgents: [],
+  };
+
+  let promptSpy: ReturnType<typeof vi.spyOn>;
+  let harness: ReturnType<typeof createThreadSidebarHarness>;
+
+  beforeAll(() => {
+    installThreadSidebarGlobals();
+  });
+
+  beforeEach(() => {
+    resetThreadSidebarMocks();
+    promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('根据整个任务内容生成一个简洁标题');
+    mockStore.threads = [thread];
+    mockStore.currentThreadId = 'default';
+    mockStore.setThreads = vi.fn((threads) => {
+      mockStore.threads = threads;
+    });
+    mockStore.updateThreadTitle = vi.fn();
+    mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (path === '/api/threads') return jsonOk({ threads: [thread] });
+      if (path === '/api/governance/health') return jsonOk({ projects: [] });
+      if (path === '/api/threads/thread-auto-title/auto-title' && init?.method === 'POST') {
+        return jsonOk({ title: '候选会话名称' });
+      }
+      if (path === '/api/threads/thread-auto-title' && init?.method === 'PATCH') {
+        return jsonOk({ title: '编辑后的会话名称' });
+      }
+      return jsonOk({});
+    });
+    harness = createThreadSidebarHarness();
+  });
+
+  afterEach(() => {
+    promptSpy.mockRestore();
+    harness.cleanup();
+  });
+
+  afterAll(() => {
+    resetThreadSidebarGlobals();
+  });
+
+  async function openAutoRenameAction() {
+    await harness.render();
+    const expandBtn = harness.container.querySelector('[data-testid="expand-all-btn"]') as HTMLButtonElement | null;
+    if (expandBtn) {
+      await act(async () => {
+        expandBtn.click();
+      });
+    }
+
+    const moreButton = harness.container.querySelector('button[title="更多操作"]') as HTMLButtonElement | null;
+    expect(moreButton).toBeTruthy();
+    await act(async () => {
+      moreButton?.click();
+    });
+
+    const autoTitleButton = Array.from(harness.container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('自动重命名'),
+    ) as HTMLButtonElement | undefined;
+    expect(autoTitleButton).toBeTruthy();
+    await act(async () => {
+      autoTitleButton?.click();
+    });
+    await harness.flush();
+  }
+
+  it('shows the generated title as an editable candidate before applying it', async () => {
+    await openAutoRenameAction();
+
+    expect(mockStore.updateThreadTitle).not.toHaveBeenCalled();
+    expect(harness.container.textContent).toContain('应用会话名称');
+
+    const candidateInput = harness.container.querySelector(
+      '[data-testid="auto-title-candidate-input"]',
+    ) as HTMLInputElement | null;
+    expect(candidateInput).toBeTruthy();
+    expect(candidateInput?.value).toBe('候选会话名称');
+
+    await act(async () => {
+      candidateInput?.focus();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(candidateInput, '编辑后的会话名称');
+      candidateInput?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const applyButton = Array.from(harness.container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('应用名称'),
+    ) as HTMLButtonElement | undefined;
+    expect(applyButton).toBeTruthy();
+
+    await act(async () => {
+      applyButton?.click();
+    });
+    await harness.flush();
+
+    const patchCall = mockApiFetch.mock.calls.find(
+      (call) =>
+        call[0] === '/api/threads/thread-auto-title' && (call[1] as RequestInit | undefined)?.method === 'PATCH',
+    );
+    expect(JSON.parse((patchCall?.[1] as RequestInit).body as string)).toEqual({ title: '编辑后的会话名称' });
+    expect(mockStore.updateThreadTitle).toHaveBeenCalledWith('thread-auto-title', '编辑后的会话名称');
+    expect(addToastMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'success', title: '已更新会话名称', message: '编辑后的会话名称' }),
+    );
   });
 });

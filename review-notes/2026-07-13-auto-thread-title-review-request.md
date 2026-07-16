@@ -1,13 +1,15 @@
 # Review Request: 会话自动命名
 
 Review-Target-ID: auto-thread-title
-Branch: feat/auto-thread-title
+Branch: feat/auto-thread-title-polish
 
 ## What
-新增会话侧边栏「自动重命名」动作和后端 `POST /api/threads/:id/auto-title`。
+新增会话侧边栏「自动重命名」动作和后端 `POST /api/threads/:id/auto-title` 候选生成接口。
 
 - 前端菜单：非 default thread 的更多菜单显示「自动重命名」，点击后询问命名提示词，pending 时禁用重复点击。
-- 后端接口：读取 thread 消息，过滤 deleted/tombstoned/blank 内容，生成并持久化简短标题，刷新 thread evidence index。
+- 候选确认：生成结果先显示在可编辑弹窗里；用户点击「应用名称」后才写入对话标题。
+- 后端生成接口：读取 thread 消息，过滤 deleted/tombstoned/blank 内容，只返回简短标题候选，不持久化、不刷新 thread evidence index。
+- 标题应用：继续复用现有 `PATCH /api/threads/:id` 持久化路径，写入成功后刷新 thread evidence index。
 - 生成策略：默认走本地可控抽取，提示词会影响候选排序并支持「不要/避免」类负向约束；「继续/好的」等低信息消息不会压过 agent 上下文；预留 `autoTitleGenerator` 注入点给后续模型生成。
 
 ## Why
@@ -17,7 +19,7 @@ Branch: feat/auto-thread-title
 > mission: 会话命名功能
 > Andy 建议在「重命名对话」附近新增智能命名入口，生成中有 loading，成功 toast。
 > Owen 建议新增服务端 `POST /api/threads/:id/auto-title`，复用标题持久化和索引刷新。
-> Nora 建议第一版可一键应用，旁边已有手动重命名兜底。
+> Nora 收尾核对指出：前端必须补齐“生成候选、可编辑、应用名称”二段确认，否则会有一键覆盖风险。
 
 - 来源：当前 thread dispatch context / teammate notes
 - 请对照上面的摘录判断交付物是否解决了 operator 的问题。
@@ -28,7 +30,7 @@ Branch: feat/auto-thread-title
 ## Architecture Ownership
 Architecture cell: thread-management
 Map delta: none
-Why: 只扩展现有 thread route/sidebar 行为，复用 `threadStore.updateTitle`、`messageStore.getByThread`、`indexBuilder`，未新增 Store/Queue/Router/Adapter/Dispatcher/Binding。
+Why: 只扩展现有 thread route/sidebar 行为，复用 `messageStore.getByThread` 生成候选、复用 `threadStore.updateTitle` + `indexBuilder` 的 PATCH 持久化路径，未新增 Store/Queue/Router/Adapter/Dispatcher/Binding。
 
 请 reviewer 检查：
 - diff 是否与 `Map delta` 一致
@@ -46,7 +48,7 @@ Why: 只扩展现有 thread route/sidebar 行为，复用 `threadStore.updateTit
 无。当前实现可回滚，且保留手动重命名兜底。
 
 ## Next Action
-请 Owen 做代码 review，重点看后端持久化/索引刷新、提示词排序语义、前端 pending/error 状态，以及是否接受“默认本地抽取 + 后续模型扩展点”的边界。
+请 Owen 做代码 review，重点看后端候选生成是否真正无持久化副作用、PATCH 应用/索引刷新路径、提示词排序语义、前端 pending/error 状态，以及是否接受“默认本地抽取 + 后续模型扩展点”的边界。
 
 ## Review Sandbox
 - Path: `/tmp/agent-studio-review/auto-thread-title/owen`
@@ -57,8 +59,9 @@ Why: 只扩展现有 thread route/sidebar 行为，复用 `threadStore.updateTit
 
 ### Spec 合规
 - 非 default thread 新增自动命名入口：已实现并测试。
-- 服务端基于 thread messages 生成并持久化标题：已实现并测试。
-- 复用标题持久化后的 evidence index dirty/flush：已实现并测试。
+- 服务端基于 thread messages 生成标题候选且不持久化：已实现并测试。
+- 应用候选时复用 PATCH 标题持久化和 evidence index dirty/flush：已实现并测试。
+- 前端生成候选后显示可编辑确认弹窗，应用前不更新本地标题：已实现并测试。
 - 空/不可用消息不覆盖原标题：已测试。
 - 生成器结果清洗、提示词正负约束：已测试。
 - 用户最新消息只有「继续」时，自动命名会使用 agent 上下文而不是命名为「继续」：已测试。
@@ -77,6 +80,19 @@ node --test --test-name-pattern "auto-title" packages/api/test/threads-endpoint.
 pnpm --dir packages/web exec vitest run src/components/ThreadSidebar/__tests__/thread-sidebar-auto-title.test.tsx
 git diff --check
 ```
+
+本轮新增验证（2026-07-16）：
+
+```bash
+pnpm --filter @agent-studio/api run build
+pnpm --filter @agent-studio/api exec node ./scripts/run-node-test-suite.mjs test/threads-endpoint.test.js
+pnpm --filter @agent-studio/web exec vitest run src/components/ThreadSidebar/__tests__/thread-sidebar-auto-title.test.tsx
+pnpm --filter @agent-studio/web exec tsc --noEmit
+pnpm biome check packages/api/src/routes/threads.ts packages/api/test/threads-endpoint.test.js packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx packages/web/src/components/ThreadSidebar/__tests__/thread-sidebar-auto-title.test.tsx --max-diagnostics=120
+git diff --check
+```
+
+说明：Biome changed-file check exit 0，但仍报告 `threads.ts` / `ThreadSidebar.tsx` 既有复杂度、非空断言和删除弹窗 a11y warnings；本轮新增格式错误已修复。
 
 说明：`pnpm --dir packages/api exec tsc --pretty false` 曾在本机被 SIGTERM 杀掉；随后在 `packages/api` 下直接执行 `./node_modules/.bin/tsc --pretty false --extendedDiagnostics` 成功，耗时 154.30s，峰值内存约 1354415K，并更新了 `dist` 供 node test 使用。
 

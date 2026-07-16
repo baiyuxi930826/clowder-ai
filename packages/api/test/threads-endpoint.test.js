@@ -519,7 +519,7 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
-  it('POST /api/threads/:id/auto-title generates and persists a title from thread messages', async () => {
+  it('POST /api/threads/:id/auto-title generates an editable candidate without persisting it', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const localMessageStore = new MessageStore();
@@ -565,8 +565,8 @@ describe('Thread API', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.ok(body.title.includes('自动重命名') || body.title.includes('重新命名'));
-    assert.equal((await threadStore.get(thread.id)).title, body.title);
-    assert.deepEqual(calls, [['mark', thread.id], ['flush']]);
+    assert.equal((await threadStore.get(thread.id)).title, 'Old Thread Title');
+    assert.deepEqual(calls, []);
 
     await isolated.close();
   });
@@ -681,7 +681,7 @@ describe('Thread API', () => {
     assert.equal(receivedPrompt, '保留功能关键词');
     const body = JSON.parse(res.body);
     assert.equal(body.title, '会话命名功能落地');
-    assert.equal((await threadStore.get(thread.id)).title, body.title);
+    assert.equal((await threadStore.get(thread.id)).title, 'Old Thread Title');
 
     await isolated.close();
   });

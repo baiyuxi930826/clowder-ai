@@ -676,7 +676,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     return sanitizeThreadForResponse(thread, userId);
   });
 
-  // POST /api/threads/:id/auto-title - Generate and apply a concise title from thread content.
+  // POST /api/threads/:id/auto-title - Generate an editable title candidate from thread content.
   app.post('/api/threads/:id/auto-title', async (request, reply) => {
     const { id } = request.params as { id: string };
     const parseResult = autoTitleSchema.safeParse(request.body ?? {});
@@ -719,15 +719,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       return { error: 'Thread has no messages to summarize' };
     }
 
-    await threadStore.updateTitle(id, title);
-    await refreshThreadTitleIndex(opts.indexBuilder, id);
-
-    const updated = await threadStore.get(id);
-    if (!updated) {
-      reply.status(404);
-      return { error: 'Thread not found' };
-    }
-    return sanitizeThreadForResponse(updated, userId);
+    return { title };
   });
 
   // PATCH /api/threads/:id - 更新标题/置顶/收藏
