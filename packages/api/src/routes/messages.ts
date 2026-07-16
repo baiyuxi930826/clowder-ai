@@ -62,7 +62,11 @@ import type { IMessageStore } from '../domains/agents/services/stores/ports/Mess
 import { isDelivered } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { ISummaryStore } from '../domains/agents/services/stores/ports/SummaryStore.js';
 import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
-import { isInternalNonQuotableParent, isSystemUserMessage } from '../domains/agents/services/stores/visibility.js';
+import {
+  isHiddenInternalTimelineMessage,
+  isInternalNonQuotableParent,
+  isSystemUserMessage,
+} from '../domains/agents/services/stores/visibility.js';
 import { mergeTokenUsage, type TokenUsage } from '../domains/agents/services/types.js';
 import { buildThreadDeepLink } from '../infrastructure/connectors/connector-command-helpers.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
@@ -1763,9 +1767,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // - systemKind='context_briefing': F148 routing context for agents
       //   (NOT F233 duty briefing, which also uses origin='briefing' but lacks this marker)
       // - routing-guard-failure: internal route guard diagnostic
-      const batchVisible = rawBatch.filter(
-        (m) => m.extra?.systemKind !== 'context_briefing' && m.source?.connector !== 'routing-guard-failure',
-      );
+      const batchVisible = rawBatch.filter((m) => !isHiddenInternalTimelineMessage(m));
 
       // Prepend: each subsequent batch is chronologically older
       allVisible.unshift(...batchVisible);
