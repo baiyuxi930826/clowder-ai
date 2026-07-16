@@ -95,7 +95,7 @@ describe('First-Run Quest Routes', () => {
         'x-agent-studio-user': 'test-user',
         'content-type': 'application/json',
       },
-      payload: { firstAgentId: 'opus', firstCatName: '宪宪' },
+      payload: { firstAgentId: 'opus', firstAgentName: 'Ethan' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -104,7 +104,7 @@ describe('First-Run Quest Routes', () => {
     assert.equal(body.quest.state.v, 1);
     assert.equal(body.quest.state.phase, 'quest-2-agent-intro');
     assert.equal(body.quest.state.firstAgentId, 'opus');
-    assert.equal(body.quest.state.firstCatName, '宪宪');
+    assert.equal(body.quest.state.firstAgentName, 'Ethan');
   });
 
   test('GET /api/first-run/quest finds existing quest', async () => {
@@ -254,7 +254,7 @@ describe('First-Run Quest Routes', () => {
       method: 'POST',
       url: '/api/first-run/quest',
       headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstAgentId: 'opus', firstCatName: '宪宪' },
+      payload: { firstAgentId: 'opus', firstAgentName: 'Ethan' },
     });
     const { quest } = JSON.parse(createRes.body);
     const { invocationId, callbackToken } = await registry.create('test-user', 'opus', quest.threadId);
@@ -272,7 +272,7 @@ describe('First-Run Quest Routes', () => {
         threadId: quest.threadId,
         phase: 'quest-3-task-select',
         secondAgentId: 'codex',
-        secondCatName: '砚砚',
+        secondAgentName: 'Owen',
       },
     });
 
@@ -284,9 +284,9 @@ describe('First-Run Quest Routes', () => {
     });
     const body = JSON.parse(getRes.body);
     assert.equal(body.quest.state.firstAgentId, 'opus');
-    assert.equal(body.quest.state.firstCatName, '宪宪');
+    assert.equal(body.quest.state.firstAgentName, 'Ethan');
     assert.equal(body.quest.state.secondAgentId, 'codex');
-    assert.equal(body.quest.state.secondCatName, '砚砚');
+    assert.equal(body.quest.state.secondAgentName, 'Owen');
   });
 });
 

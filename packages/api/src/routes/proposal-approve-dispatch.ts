@@ -4,7 +4,6 @@ import type { QueueProcessor } from '../domains/agents/services/agents/invocatio
 import { parseIntent } from '../domains/agents/services/context/IntentParser.js';
 import type { AgentRouter } from '../domains/agents/services/index.js';
 import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
-import { primaryMentionHandleForAgentId } from '../utils/agent-mention-handle.js';
 import { enrichWithParentThreadHeader } from './proposal-enrich-header.js';
 
 export { enrichWithParentThreadHeader } from './proposal-enrich-header.js';
@@ -12,6 +11,10 @@ export { enrichWithParentThreadHeader } from './proposal-enrich-header.js';
 type ProposalRouter = Pick<AgentRouter, 'resolveTargetsAndIntent'>;
 type ProposalInvocationQueue = Pick<InvocationQueue, 'enqueue' | 'backfillMessageId' | 'rollbackEnqueue'>;
 type ProposalQueueProcessor = Pick<QueueProcessor, 'processNext'>;
+
+function canonicalAgentIdHandle(agentId: string): string {
+  return `@${agentId}`;
+}
 
 export interface ProposalInitialMessageDispatchDeps {
   router?: ProposalRouter;
@@ -38,8 +41,7 @@ export interface AppendApprovedInitialMessageInput extends ProposalInitialMessag
    *     (round-2 P2) and parent-title `@agent` mentions to silently wake +
    *     persist into participants (round-3 P2).
    *   - The reporter handle for explicit `#ideate` parallel mode must be
-   *     derived from the router's resolved agentId via
-   *     primaryMentionHandleForAgentId — NOT from a raw `@<token>` regex
+   *     derived from the router's resolved canonical agentId — NOT from a raw `@<token>` regex
    *     (round-7/8 補锅匠 trap: every handle shape — CJK, dotted,
    *     hyphenated — wanted a new charclass). Plan-based ownership in
    *     dispatch is the only place that has both pieces.
@@ -104,8 +106,9 @@ export async function appendApprovedInitialMessage({
       ...(sourceInvocationId ? { sourceInvocationId } : {}),
     },
   };
-  // Phase AA (AC-AA6): resolve source agent handle for routing credentials
-  const sourceAgentHandle = sourceAgentId ? (primaryMentionHandleForAgentId(sourceAgentId) ?? `@${sourceAgentId}`) : null;
+  // Phase AA (AC-AA6): use canonical @agentId handles in generated routing
+  // instructions so copyable targetAgents values cannot drift through aliases.
+  const sourceAgentHandle = sourceAgentId ? canonicalAgentIdHandle(sourceAgentId) : null;
   if (!router || !invocationQueue || !queueProcessor) {
     const enrichedFallback = enrichWithParentThreadHeader(
       rawInitialMessage,
@@ -114,7 +117,7 @@ export async function appendApprovedInitialMessage({
       preferredAgents,
       rawInitialMessage,
       null,
-      primaryMentionHandleForAgentId,
+      canonicalAgentIdHandle,
       reportingMode,
       sourceAgentHandle,
     );
@@ -185,14 +188,13 @@ export async function appendApprovedInitialMessage({
 
   // Round-9 plan-based reporter resolution: compute canonical reporter
   // handle from the router-resolved agentId (not raw token regex). This
-  // closes the round-7/8 補锅匠 trap — primaryMentionHandleForAgentId
-  // returns the agentRegistry-configured primary handle regardless of how
-  // the user wrote the raw mention (CJK / dotted / hyphenated all work).
+  // closes the round-7/8 補锅匠 trap — the router has already resolved aliases
+  // (CJK / dotted / hyphenated) to canonical agentIds.
   let parallelReporterHandle: string | null = null;
   if (parsed.explicit && parsed.intent === 'ideate') {
     const reporterAgentId = preferredAgents?.[0] ?? resolved.targetAgents[0];
     if (reporterAgentId) {
-      parallelReporterHandle = primaryMentionHandleForAgentId(reporterAgentId) ?? `@${reporterAgentId}`;
+      parallelReporterHandle = canonicalAgentIdHandle(reporterAgentId);
     }
   }
 
@@ -206,7 +208,7 @@ export async function appendApprovedInitialMessage({
     preferredAgents,
     rawInitialMessage,
     parallelReporterHandle,
-    primaryMentionHandleForAgentId,
+    canonicalAgentIdHandle,
     reportingMode,
     sourceAgentHandle, // Phase AA (AC-AA6): routing credentials
   );

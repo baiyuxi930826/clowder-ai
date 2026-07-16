@@ -137,10 +137,10 @@ describe('env-registry', () => {
     assert.equal(previewPort.runtimeEditable, true);
   });
 
-  it('marks CAT_TEMPLATE_PATH and REDIS_URL as bootstrap-only in hub env editor', () => {
-    const templatePath = ENV_VARS.find((v) => v.name === 'CAT_TEMPLATE_PATH');
+  it('marks AGENT_TEMPLATE_PATH and REDIS_URL as bootstrap-only in hub env editor', () => {
+    const templatePath = ENV_VARS.find((v) => v.name === 'AGENT_TEMPLATE_PATH');
     const redisUrl = ENV_VARS.find((v) => v.name === 'REDIS_URL');
-    assert.ok(templatePath, 'CAT_TEMPLATE_PATH should be in registry');
+    assert.ok(templatePath, 'AGENT_TEMPLATE_PATH should be in registry');
     assert.ok(redisUrl, 'REDIS_URL should be in registry');
     assert.equal(templatePath.runtimeEditable, false);
     assert.equal(redisUrl.runtimeEditable, false);
@@ -276,12 +276,12 @@ describe('buildEnvSummary', () => {
 });
 
 describe('GET /api/config/env-summary (route)', () => {
-  it('projectRoot follows CAT_TEMPLATE_PATH directory when set', async () => {
+  it('projectRoot follows AGENT_TEMPLATE_PATH directory when set', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
     const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-summary-'));
     const templatePath = resolve(tempRoot, 'agent-template.json');
     writeFileSync(templatePath, '{}', 'utf8');
-    setEnv('CAT_TEMPLATE_PATH', templatePath);
+    setEnv('AGENT_TEMPLATE_PATH', templatePath);
     const app = Fastify({ logger: false });
     try {
       await configRoutes(app);

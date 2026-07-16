@@ -639,7 +639,9 @@ describe('F148 Phase C: formatAnchors', () => {
     assert.equal(lines.length, 2);
     assert.ok(lines[0].includes('co-creator'), `user anchor should show 'co-creator', got: ${lines[0]}`);
     assert.ok(
-      lines[1].includes('opus') || lines[1].includes('宪宪') || lines[1].includes('Lead Architect'),
+      lines[1].includes('opus') ||
+        lines[1].includes('Ethan') ||
+        lines[1].includes('Ethan（任务主控与实现）'),
       `agent anchor should include speaker name, got: ${lines[1]}`,
     );
   });

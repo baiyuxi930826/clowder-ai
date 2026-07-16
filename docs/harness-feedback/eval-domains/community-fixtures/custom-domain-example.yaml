@@ -12,8 +12,8 @@
 domainId: eval:code-review-quality
 displayName: Code Review Quality Eval
 systemThreadId: thread_eval_code_review
-evalCat:
-  catId: reviewer-bot
+evalAgent:
+  agentId: reviewer-bot
   handle: "@reviewer-bot"
   model: community-model-v1
 frequency: weekly

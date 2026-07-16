@@ -140,13 +140,13 @@ describe('F167 C2 — eval:a2a 2026-06-16 verdict-without-pass slot-scope tuning
   // Final form after R6 P1 narrowing: `[name/model]` OR `[name]` — body
   // tokens like `[Phase B]` / `[LGTM]` / `[P1: SQL injection]` are NOT
   // signatures and remain in slot. See verdict-detect.ts:45 for the regex.
-  test('R3 P2: slashless signature [Spark] (Owen Spark) → still TRUE', () => {
-    const text = 'LGTM\n\n[Spark]';
+  test('public signature [Owen/gpt-5.5◆] → still TRUE', () => {
+    const text = 'LGTM\n\n[Owen/gpt-5.5◆]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 
-  test('R3 P2: slashless signature [烁烁] (Andy Gemini) → still TRUE', () => {
-    const text = '修改建议：rename foo → bar\n\n[烁烁]';
+  test('public signature [Andy/gemini-2.5-pro◆] → still TRUE', () => {
+    const text = '修改建议：rename foo → bar\n\n[Andy/gemini-2.5-pro◆]';
     assert.equal(shouldWarnVerdictWithoutPass({ ...baseInput, text }), true);
   });
 

@@ -84,7 +84,7 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
     await app.close();
   });
 
-  test('C1-a: disabled explicit target includes routing_warnings in 200 response', async () => {
+  test('C1-a: unknown explicit target includes routing_warnings in 200 response', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -100,8 +100,8 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
     assert.ok(body.routing_warnings, 'should have routing_warnings field');
     assert.ok(Array.isArray(body.routing_warnings), 'routing_warnings should be array');
     assert.ok(body.routing_warnings.length > 0, 'should have at least one warning');
-    assert.equal(body.routing_warnings[0].kind, 'agent_disabled');
-    assert.equal(body.routing_warnings[0].agentId, 'antigravity');
+    assert.equal(body.routing_warnings[0].kind, 'agent_not_found');
+    assert.equal(body.routing_warnings[0].mention, 'antigravity');
     assert.ok(Array.isArray(body.routing_warnings[0].alternatives));
   });
 
@@ -244,7 +244,7 @@ describe('F182 C2 - B class: create_task disabled ownerAgentId → 400', () => {
     await app.close();
   });
 
-  test('C2-a: disabled ownerAgentId returns 400 agent_disabled', async () => {
+  test('C2-a: unknown ownerAgentId returns 400 agent_not_found', async () => {
     const { invocationId, callbackToken } = await registry.create('u1', 'opus');
 
     const res = await app.inject({
@@ -256,8 +256,8 @@ describe('F182 C2 - B class: create_task disabled ownerAgentId → 400', () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.agentId, 'antigravity');
+    assert.equal(body.kind, 'agent_not_found', `expected agent_not_found, got: ${JSON.stringify(body)}`);
+    assert.equal(body.mention, 'antigravity');
     assert.ok(Array.isArray(body.alternatives));
   });
 
@@ -325,7 +325,7 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
     await app.close();
   });
 
-  test('C2-c: disabled voter returns 400 agent_disabled', async () => {
+  test('C2-c: unknown voter returns 400 agent_not_found', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -342,8 +342,8 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.agentId, 'antigravity');
+    assert.equal(body.kind, 'agent_not_found', `expected agent_not_found, got: ${JSON.stringify(body)}`);
+    assert.equal(body.mention, 'antigravity');
   });
 
   test('C2-d: unknown voter returns 400 agent_not_found', async () => {
@@ -441,7 +441,7 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
     await app.close();
   });
 
-  test('C2-e: disabled target returns 400 agent_disabled', async () => {
+  test('C2-e: unknown target returns 400 unknown agent', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
@@ -456,12 +456,10 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.agentId, 'antigravity');
-    assert.ok(Array.isArray(body.alternatives));
+    assert.equal(body.error, 'Unknown agent: antigravity');
   });
 
-  test('C2-f: disabled callbackTo returns 400 agent_disabled', async () => {
+  test('C2-f: unknown callbackTo returns 400 unknown callback target', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
@@ -476,7 +474,7 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'agent_disabled');
+    assert.equal(body.error, 'Unknown callbackTo agent: antigravity');
   });
 
   test('C2-g: available targets proceed normally', async () => {

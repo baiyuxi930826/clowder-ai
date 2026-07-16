@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-// F225 B2/B4: catHandoffNote always-keep injection + stale-note isolation.
-describe('SessionBootstrap catHandoffNote injection (F225 B2/B4)', () => {
+// F225 B2/B4: agentHandoffNote always-keep injection + stale-note isolation.
+describe('SessionBootstrap agentHandoffNote injection (F225 B2/B4)', () => {
   let buildSessionBootstrap;
   let chainStore;
   const transcriptReader = { readDigest: async () => null, readHandoffDigest: async () => null };
@@ -28,7 +28,7 @@ describe('SessionBootstrap catHandoffNote injection (F225 B2/B4)', () => {
   // Seal a prev session with given reason/note, then open a current active continuation.
   const setupPrev = (sealReason, note) => {
     const s1 = chainStore.create({ cliSessionId: 'c1', threadId: 't1', agentId: 'opus-45', userId: 'u1' });
-    chainStore.update(s1.id, { status: 'sealed', sealReason, catHandoffNote: note });
+    chainStore.update(s1.id, { status: 'sealed', sealReason, agentHandoffNote: note });
     chainStore.create({ cliSessionId: 'c2', threadId: 't1', agentId: 'opus-45', userId: 'u1' });
     return s1;
   };

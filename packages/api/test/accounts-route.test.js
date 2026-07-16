@@ -330,7 +330,7 @@ describe('accounts routes', () => {
     }
   });
 
-  it('defaults projectPath to CAT_TEMPLATE_PATH directory when query omits projectPath', async () => {
+  it('defaults projectPath to AGENT_TEMPLATE_PATH directory when query omits projectPath', async () => {
     const Fastify = (await import('fastify')).default;
     const { accountsRoutes } = await import('../dist/routes/accounts.js');
     const app = Fastify();
@@ -341,8 +341,8 @@ describe('accounts routes', () => {
     setGlobalRoot(projectDir);
     const templatePath = join(projectDir, 'agent-template.json');
     await writeFile(templatePath, '{}\n', 'utf-8');
-    const prevTemplate = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const prevTemplate = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
 
     try {
       const res = await app.inject({
@@ -354,8 +354,8 @@ describe('accounts routes', () => {
       assert.equal(res.json().projectPath, await realpath(projectDir));
     } finally {
       restoreGlobalRoot();
-      if (prevTemplate === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = prevTemplate;
+      if (prevTemplate === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = prevTemplate;
       await rm(projectDir, { recursive: true, force: true });
       await app.close();
     }

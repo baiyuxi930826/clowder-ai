@@ -143,14 +143,14 @@ export function createRoleResolver(
  *家里 default bindings (deployment-config seam). Together with agent ids in deployment config, this
  * is the ONE place agent names appear — allowlisted by the C1.3 engine-zero-catname grep guard.
  *
- * - narrator → gemini25 (资料卡 handle @gemini35, Andy（界面与视觉）). Model pinned to gemini-3.5-flash (cheap,
+ * - narrator → gemini (资料卡 handle @andy, Andy（界面与视觉）). Model pinned to gemini-3.5-flash (cheap,
  *   fast — narration is high-volume triage). Capabilities exclude code/merge/worktree (INV-2): the
  *   narrator triages, recommends a route, and replies — it never owns case state or touches code.
  * - case-owner / reconciler are reserved (Phase C is narrator-first); they are bound in later phases.
  */
 export const DEFAULT_COMMUNITY_ROLE_BINDINGS: CommunityRoleBindings = {
   narrator: {
-    agentId: 'gemini25',
+    agentId: 'gemini',
     model: 'gemini-3.5-flash',
     promptTemplateId: 'community-narrator-v1',
     capabilities: ['triage', 'route-recommend', 'public-reply'],

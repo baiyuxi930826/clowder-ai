@@ -71,8 +71,8 @@ describe('agent-config-loader', () => {
     });
 
     it('loads default project config when no path/env provided', () => {
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      delete process.env.CAT_TEMPLATE_PATH;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      delete process.env.AGENT_TEMPLATE_PATH;
       try {
         const config = loadAgentConfig();
         // F032: version can be 1 or 2 now
@@ -81,9 +81,9 @@ describe('agent-config-loader', () => {
         assert.ok(Array.isArray(config.roles));
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -98,16 +98,16 @@ describe('agent-config-loader', () => {
       runtimeConfig.roles[0].displayName = '运行时Lead Architect';
       writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(runtimeConfig));
 
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = templatePath;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
       try {
         const config = loadAgentConfig();
         assert.equal(config.roles[0].displayName, '运行时Lead Architect');
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -290,8 +290,8 @@ describe('agent-config-loader', () => {
       delete catalog.roles[0].caution;
       writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(catalog));
 
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = templatePath;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
       try {
         const config = loadAgentConfig();
         // Catalog override: displayName comes from catalog
@@ -305,9 +305,9 @@ describe('agent-config-loader', () => {
         assert.equal(config.roles[0].caution, 'base-only-caution', 'base caution preserved when catalog lacks it');
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -336,8 +336,8 @@ describe('agent-config-loader', () => {
       };
       writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(catalog));
 
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = templatePath;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
       try {
         const config = loadAgentConfig();
         const variant = config.roles[0].variants[0];
@@ -350,9 +350,9 @@ describe('agent-config-loader', () => {
         assert.equal('defaultArgs' in variant.cli, false, 'base cli.defaultArgs must not leak across provider switch');
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -383,8 +383,8 @@ describe('agent-config-loader', () => {
       };
       writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(catalog));
 
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = templatePath;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
       try {
         const config = loadAgentConfig();
         const variant = config.roles[0].variants[0];
@@ -400,9 +400,9 @@ describe('agent-config-loader', () => {
         assert.equal('defaultArgs' in variant.cli, false, 'base cli.defaultArgs must not leak back to anthropic');
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -434,8 +434,8 @@ describe('agent-config-loader', () => {
       };
       writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(catalog));
 
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = templatePath;
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
       try {
         const config = loadAgentConfig();
         const variant = config.roles[0].variants[0];
@@ -453,9 +453,9 @@ describe('agent-config-loader', () => {
         });
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -718,8 +718,8 @@ describe('agent-config-loader', () => {
     });
 
     it('Cloud P1: gracefully returns true when config file is missing (no throw)', () => {
-      const saved = process.env.CAT_TEMPLATE_PATH;
-      process.env.CAT_TEMPLATE_PATH = '/tmp/nonexistent-agent-template-12345.json';
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = '/tmp/nonexistent-agent-template-12345.json';
       _resetCachedConfig();
       try {
         // Should NOT throw — should fallback to default (true)
@@ -727,9 +727,9 @@ describe('agent-config-loader', () => {
         assert.equal(result, true, 'should return true (default) when config is unreadable');
       } finally {
         if (saved === undefined) {
-          delete process.env.CAT_TEMPLATE_PATH;
+          delete process.env.AGENT_TEMPLATE_PATH;
         } else {
-          process.env.CAT_TEMPLATE_PATH = saved;
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
         _resetCachedConfig();
       }
@@ -945,18 +945,18 @@ describe('F32-b: isSessionChainEnabled (variant resolution)', () => {
 
 describe('F32-b: getDefaultAgentId', () => {
   it('returns first role default variant agentId', () => {
-    const saved = process.env.CAT_TEMPLATE_PATH;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
     const path = writeTempConfig(multiVariantConfig());
-    process.env.CAT_TEMPLATE_PATH = path;
+    process.env.AGENT_TEMPLATE_PATH = path;
     _resetCachedConfig();
     try {
       const id = getDefaultAgentId();
       assert.equal(id, 'opus');
     } finally {
       if (saved === undefined) {
-        delete process.env.CAT_TEMPLATE_PATH;
+        delete process.env.AGENT_TEMPLATE_PATH;
       } else {
-        process.env.CAT_TEMPLATE_PATH = saved;
+        process.env.AGENT_TEMPLATE_PATH = saved;
       }
       _resetCachedConfig();
     }
@@ -966,18 +966,18 @@ describe('F32-b: getDefaultAgentId', () => {
     const cfg = multiVariantConfig();
     // Make opus-45 the default and give it a custom agentId
     cfg.roles[0].defaultVariantId = 'opus-45';
-    const saved = process.env.CAT_TEMPLATE_PATH;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
     const path = writeTempConfig(cfg);
-    process.env.CAT_TEMPLATE_PATH = path;
+    process.env.AGENT_TEMPLATE_PATH = path;
     _resetCachedConfig();
     try {
       const id = getDefaultAgentId();
       assert.equal(id, 'opus-45');
     } finally {
       if (saved === undefined) {
-        delete process.env.CAT_TEMPLATE_PATH;
+        delete process.env.AGENT_TEMPLATE_PATH;
       } else {
-        process.env.CAT_TEMPLATE_PATH = saved;
+        process.env.AGENT_TEMPLATE_PATH = saved;
       }
       _resetCachedConfig();
     }
@@ -1341,8 +1341,8 @@ describe('#772: template roles must not leak into runtime', () => {
     const catalogBreeds = [makeBreed('user-kimi', 'kimi', ['@kimi'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1352,8 +1352,8 @@ describe('#772: template roles must not leak into runtime', () => {
       const kimiCount = Object.values(all).filter((agent) => agent.id === 'kimi').length;
       assert.equal(kimiCount, 1, 'exactly one kimi entry');
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1372,8 +1372,8 @@ describe('#772: template roles must not leak into runtime', () => {
       },
     );
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1384,8 +1384,8 @@ describe('#772: template roles must not leak into runtime', () => {
         'family should resolve from the catalog roster entry',
       );
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1475,8 +1475,8 @@ describe('#772: template roles must not leak into runtime', () => {
       },
     );
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1493,8 +1493,8 @@ describe('#772: template roles must not leak into runtime', () => {
         'family should resolve from the catalog-owned variant roster entry',
       );
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1603,16 +1603,16 @@ describe('#772: template roles must not leak into runtime', () => {
       },
     );
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
       assert.equal(config.roster.shadow, undefined, 'template-only role roster entry must be pruned');
       assert.equal(config.roster['shadow-sonnet'], undefined, 'template-only variant roster entry must be pruned');
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1625,8 +1625,8 @@ describe('#772: template roles must not leak into runtime', () => {
     const catalogBreeds = [makeBreed('lead-architect', 'opus', ['@opus'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1634,8 +1634,8 @@ describe('#772: template roles must not leak into runtime', () => {
       assert.ok(all.opus, 'opus should exist');
       assert.equal(all.kimi, undefined, 'template-only kimi must not appear as runtime agent');
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1650,8 +1650,8 @@ describe('#772: template roles must not leak into runtime', () => {
     const catalogBreeds = [makeBreed('lead-architect', 'opus', ['@opus'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1662,8 +1662,8 @@ describe('#772: template roles must not leak into runtime', () => {
         'catalog role should inherit template fields via merge',
       );
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1705,8 +1705,8 @@ describe('#772: template roles must not leak into runtime', () => {
       }),
     );
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const config = loadAgentConfig();
@@ -1716,8 +1716,8 @@ describe('#772: template roles must not leak into runtime', () => {
       assert.ok(!rosterKeys.includes('opus'), 'template-only opus must be pruned from roster');
       assert.ok(!rosterKeys.includes('kimi'), 'template-only kimi must be pruned from roster');
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });
@@ -1741,15 +1741,15 @@ describe('#772: template roles must not leak into runtime', () => {
     const catalogBreeds = [makeBreed('lead-architect', 'opus', ['@opus'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = templatePath;
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = templatePath;
     _resetCachedConfig();
     try {
       const acp = getAcpConfig('gemini');
       assert.equal(acp, undefined, 'template-only role ACP must not leak into runtime');
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       _resetCachedConfig();
     }
   });

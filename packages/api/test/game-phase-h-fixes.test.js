@@ -9,6 +9,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
 import './helpers/setup-agent-registry.js';
+import { GAME_TEST_AGENT_IDS, ensureGameTestAgents } from './helpers/game-agent-registry.js';
+
+ensureGameTestAgents();
 
 // GameAutoPlayer not needed for these orchestrator-level tests
 
@@ -122,10 +125,10 @@ function makeSeats() {
     { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
     { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
     { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-    { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'guard', alive: true, properties: {} },
-    { seatId: 'P5', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P6', actorType: 'agent', actorId: 'dare', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P7', actorType: 'agent', actorId: 'spark', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P4', actorType: 'agent', actorId: 'kimi', role: 'guard', alive: true, properties: {} },
+    { seatId: 'P5', actorType: 'agent', actorId: 'game-test-a', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P6', actorType: 'agent', actorId: 'game-test-b', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P7', actorType: 'agent', actorId: 'game-test-c', role: 'villager', alive: true, properties: {} },
   ];
 }
 
@@ -252,7 +255,7 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
         playerCount: 7,
         humanRole: 'player',
         voiceMode: false,
-        agentIds: ['opus', 'codex', 'gemini', 'gpt52', 'sonnet', 'dare'],
+        agentIds: GAME_TEST_AGENT_IDS.slice(0, 6),
       },
     });
 
@@ -479,8 +482,8 @@ describe('Phase H P1 Fixes', () => {
       assert.ok(lw.payload.text.length > 0, 'last_words should have text content');
 
       // Verify messageStore got the speech
-      const speechMessages = msgStore.messages.filter((m) => m.agentId === 'dare');
-      assert.ok(speechMessages.length > 0, 'messageStore should have speech message from exiled player (dare)');
+      const speechMessages = msgStore.messages.filter((m) => m.agentId === 'game-test-b');
+      assert.ok(speechMessages.length > 0, 'messageStore should have speech message from exiled player (game-test-b)');
     });
   });
 

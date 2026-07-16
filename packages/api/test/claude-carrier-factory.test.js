@@ -52,10 +52,10 @@ describe('canary factory — env-based tier selection', () => {
   });
 
   test('agentId is passed through to wrapper', () => {
-    const sonnetPrint = createClaudeAgentServiceForCanary('sonnet', {});
-    assert.equal(sonnetPrint.agentId, 'sonnet');
-    const sonnetBg = createClaudeAgentServiceForCanary('sonnet', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
-    assert.equal(sonnetBg.agentId, 'sonnet');
+    const opusPrint = createClaudeAgentServiceForCanary('opus', {});
+    assert.equal(opusPrint.agentId, 'opus');
+    const opusBg = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
+    assert.equal(opusBg.agentId, 'opus');
   });
 
   test('interactive_pty → interactive_pty tier (F230 B-hook, no pin)', () => {

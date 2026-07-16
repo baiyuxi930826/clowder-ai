@@ -47,11 +47,11 @@ function createMockMessageStore() {
 }
 
 describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
-  test('complete A2A chain: opus → @Code Reviewer → codex invoked with previous context', async () => {
+  test('complete A2A chain: opus → @owen → codex invoked with previous context', async () => {
     const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    // opus responds with line-start @Code Reviewer mention
-    const mockOpus = createMockService('opus', '代码写好了\n@Code Reviewer 请 review 这段代码');
+    // opus responds with line-start public roster mention for the review agent.
+    const mockOpus = createMockService('opus', '代码写好了\n@owen 请 review 这段代码');
     const mockCodex = createMockService('codex', 'LGTM，代码没问题');
     const mockGemini = createMockService('gemini', 'unused');
     const messageStore = createMockMessageStore();
@@ -80,8 +80,8 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     const codexPrompt = mockCodex.invoke.mock.calls[0]?.arguments?.[0];
     assert.equal(typeof codexPrompt, 'string', 'codex invocation should receive a prompt string');
     assert.ok(
-      codexPrompt.includes('Direct message from Lead Architect(opus)'),
-      'codex prompt should instruct replying to Lead Architect(opus) (not the user)',
+      /Direct message from .*\(opus\)/.test(codexPrompt),
+      'codex prompt should instruct replying to the source agent (not the user)',
     );
 
     // Should have a2a_handoff event
@@ -117,12 +117,12 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
       invoke: mock.fn(async function* () {
         _opusCalls++;
         yield { type: 'session_init', agentId: 'opus', sessionId: 'opus-s', timestamp: Date.now() };
-        yield { type: 'text', agentId: 'opus', content: '开始\n@Code Reviewer 帮忙review', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: '开始\n@owen 帮忙review', timestamp: Date.now() };
         yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
-    const mockCodex = createMockService('codex', '需要设计配合\n@Frontend Designer 帮忙设计 UI');
-    const mockGemini = createMockService('gemini', '还需要调整\n@Lead Architect 请修复');
+    const mockCodex = createMockService('codex', '需要设计配合\n@andy 帮忙设计 UI');
+    const mockGemini = createMockService('gemini', '还需要调整\n@ethan 请修复');
     const messageStore = createMockMessageStore();
 
     // Set MAX_A2A_DEPTH=2 via env (will be read by route-strategies)
@@ -165,7 +165,7 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
   test('P1: original pending target keeps replying to user (no direct-message override)', async () => {
     const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const mockOpus = createMockService('opus', '我先看一下\n@Code Reviewer 你也看看');
+    const mockOpus = createMockService('opus', '我先看一下\n@owen 你也看看');
     const mockCodex = createMockService('codex', '我来补充结论');
     const mockGemini = createMockService('gemini', 'unused');
 
@@ -203,7 +203,7 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // opus mentions itself and mentions codex mid-line (not at line start)
-    const mockOpus = createMockService('opus', '我是Lead Architect @Lead Architect\n之前Code Reviewer说的 @Code Reviewer 方案不错');
+    const mockOpus = createMockService('opus', '我是Ethan @ethan\n之前Owen说的 @owen 方案不错');
     const mockCodex = createMockService('codex', 'should not be called');
     const mockGemini = createMockService('gemini', 'should not be called');
 

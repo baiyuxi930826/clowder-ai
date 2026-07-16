@@ -223,8 +223,8 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
     const r1 = await router.resolveTargetsAndIntent('@codex）', 'test-thread');
     assert.deepEqual(r1.targetAgents.map(String), ['codex']);
 
-    // @Code Reviewer】 — fullwidth square bracket
-    const r2 = await router.resolveTargetsAndIntent('@Code Reviewer】', 'test-thread');
+    // @Owen】 — fullwidth square bracket
+    const r2 = await router.resolveTargetsAndIntent('@Owen】', 'test-thread');
     assert.deepEqual(r2.targetAgents.map(String), ['codex']);
 
     // @opus》 — fullwidth angle bracket

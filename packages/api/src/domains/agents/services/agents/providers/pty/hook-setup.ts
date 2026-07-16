@@ -73,7 +73,7 @@ export async function setupHookInfrastructure(cwd: string, sidecarPath: string):
 # enriches with CLAUDE_CODE_ENTRYPOINT env (AC-B1 billing identity),
 # appends to sidecar jsonl. POSIX sh for zero-dependency instant start.
 # AGENT_STUDIO_HOOK_SIDECAR env var set by PtyDriver.
-input=$(agent)
+input=$(cat)
 if [ -n "$input" ] && [ -n "$AGENT_STUDIO_HOOK_SIDECAR" ]; then
   if [ -n "$CLAUDE_CODE_ENTRYPOINT" ]; then
     input=$(printf '%s' "$input" | sed 's/}$/,"_cc_entrypoint":"'"$CLAUDE_CODE_ENTRYPOINT"'"}/')

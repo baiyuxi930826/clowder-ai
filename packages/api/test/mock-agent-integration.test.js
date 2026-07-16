@@ -244,10 +244,10 @@ describe('F32-a Mock Agent Integration', () => {
   describe('/api/agents route includes mock-agent', () => {
     test('GET /api/agents returns mock-agent in list', async () => {
       const Fastify = (await import('fastify')).default;
-      const { catsRoutes } = await import('../dist/routes/agents.js');
+      const { agentsRoutes } = await import('../dist/routes/agents.js');
 
       const app = Fastify();
-      await app.register(catsRoutes);
+      await app.register(agentsRoutes);
 
       const res = await app.inject({ method: 'GET', url: '/api/agents' });
       assert.equal(res.statusCode, 200);
@@ -259,10 +259,10 @@ describe('F32-a Mock Agent Integration', () => {
 
     test('GET /api/agents/:id/status returns mock-agent status', async () => {
       const Fastify = (await import('fastify')).default;
-      const { catsRoutes } = await import('../dist/routes/agents.js');
+      const { agentsRoutes } = await import('../dist/routes/agents.js');
 
       const app = Fastify();
-      await app.register(catsRoutes);
+      await app.register(agentsRoutes);
 
       const res = await app.inject({ method: 'GET', url: '/api/agents/mock-agent/status' });
       assert.equal(res.statusCode, 200);

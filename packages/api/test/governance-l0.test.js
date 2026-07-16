@@ -111,8 +111,8 @@ describe('governance-l0 compiler (#747)', () => {
 
   it('accepts public-sanitized family labels in governance protocol headings (outbound sync)', () => {
     const sanitizedSharedRules = sharedRules
-      .replace('### Code Reviewer fallback 层数检测协议', '### Owen fallback 层数检测协议')
-      .replace('### Frontend Designer 创意-实现解耦协议', '### Andy 创意-实现解耦协议');
+      .replace('### QA审查智能体 fallback 层数检测协议', '### Owen fallback 层数检测协议')
+      .replace('### 视觉把关智能体 创意-实现解耦协议', '### Andy 创意-实现解耦协议');
 
     const l0 = compileGovernanceL0FromMarkdown(sanitizedSharedRules);
 

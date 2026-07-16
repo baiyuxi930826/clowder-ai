@@ -12,7 +12,7 @@
  *   - INV-5: unbound role / agent-not-in-roster / agent-unavailable → null + observable reason
  *   - INV-2: resolved narrator capabilities exclude code/merge/worktree
  *   - adversarial: resolve reads a single consistent roster snapshot (config hot-reload safety)
- *   - 家里 default: DEFAULT_COMMUNITY_ROLE_BINDINGS binds narrator → gemini25, cheap pinned model
+ *   - 家里 default: DEFAULT_COMMUNITY_ROLE_BINDINGS binds narrator → gemini, cheap pinned model
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -22,9 +22,9 @@ const RESOLVER = '../../dist/domains/community/RoleResolver.js';
 const CAT_CONFIG_LOADER = '../../dist/config/agent-config-loader.js';
 const CAT_TEMPLATE_PATH = fileURLToPath(new URL('../../../../agent-template.json', import.meta.url));
 
-const validRoster = () => ({ gemini25: { available: true }, 'opus-48': { available: true } });
+const validRoster = () => ({ gemini: { available: true }, opus: { available: true } });
 const narratorBinding = {
-  agentId: 'gemini25',
+  agentId: 'gemini',
   model: 'gemini-3.5-flash',
   promptTemplateId: 'community-narrator-v1',
   capabilities: ['triage', 'route-recommend', 'public-reply'],
@@ -40,7 +40,7 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
     const resolver = createRoleResolver(validRoster, { narrator: narratorBinding });
     const ex = resolver.resolve('narrator');
     assert.ok(ex, 'expected a RoleExecutor');
-    assert.equal(ex.agentId, 'gemini25');
+    assert.equal(ex.agentId, 'gemini');
     assert.equal(ex.model, 'gemini-3.5-flash');
     assert.equal(ex.promptTemplateId, 'community-narrator-v1');
     assert.deepEqual([...ex.capabilities].sort(), ['public-reply', 'route-recommend', 'triage']);
@@ -74,7 +74,7 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
     const { createRoleResolver } = await import(RESOLVER);
     const { warnings, onUnresolved } = recordWarnings();
     const resolver = createRoleResolver(
-      () => ({ gemini25: { available: false } }),
+      () => ({ gemini: { available: false } }),
       { narrator: narratorBinding },
       { onUnresolved },
     );
@@ -130,7 +130,7 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
     let calls = 0;
     const getRoster = () => {
       calls++;
-      return { gemini25: { available: true } };
+      return { gemini: { available: true } };
     };
     const resolver = createRoleResolver(getRoster, { narrator: narratorBinding });
     resolver.resolve('narrator');
@@ -138,11 +138,11 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
   });
 
   describe('DEFAULT_COMMUNITY_ROLE_BINDINGS (家里 default config)', () => {
-    it('binds narrator → gemini25 with a cheap pinned model + restricted capabilities', async () => {
+    it('binds narrator → gemini with a cheap pinned model + restricted capabilities', async () => {
       const { DEFAULT_COMMUNITY_ROLE_BINDINGS } = await import(RESOLVER);
       const n = DEFAULT_COMMUNITY_ROLE_BINDINGS.narrator;
       assert.ok(n, 'narrator must have a default binding');
-      assert.equal(n.agentId, 'gemini25', 'default narrator binding uses gemini25 agentId');
+      assert.equal(n.agentId, 'gemini', 'default narrator binding uses gemini agentId');
       assert.equal(n.model, 'gemini-3.5-flash');
       for (const forbidden of ['code', 'merge', 'worktree']) {
         assert.equal(
@@ -153,12 +153,12 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
       }
     });
 
-    it('default bindings resolve against a roster where gemini25 is available', async () => {
+    it('default bindings resolve against a roster where gemini is available', async () => {
       const { createRoleResolver, DEFAULT_COMMUNITY_ROLE_BINDINGS } = await import(RESOLVER);
       const resolver = createRoleResolver(validRoster, DEFAULT_COMMUNITY_ROLE_BINDINGS);
       const ex = resolver.resolve('narrator');
-      assert.ok(ex, 'default narrator binding should resolve when gemini25 is available');
-      assert.equal(ex.agentId, 'gemini25');
+      assert.ok(ex, 'default narrator binding should resolve when gemini is available');
+      assert.equal(ex.agentId, 'gemini');
     });
 
     it('default bindings resolve against the repo template roster (production wiring shape)', async () => {
@@ -170,7 +170,7 @@ describe('F168 Phase C C1.2: createRoleResolver (家里 roster binding)', () => 
       );
       const ex = resolver.resolve('narrator');
       assert.ok(ex, 'default narrator binding must resolve against agent-template.json roster');
-      assert.equal(ex.agentId, 'gemini25');
+      assert.equal(ex.agentId, 'gemini');
     });
   });
 });

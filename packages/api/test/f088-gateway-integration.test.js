@@ -196,7 +196,7 @@ describe('F088 Gateway Integration', () => {
       await h.outboundHook.deliver(result.threadId, '智能体回复！');
       assert.equal(h.feishuSent.length, 1);
       assert.equal(h.feishuSent[0].chatId, 'oc_chat_1');
-      assertFeishuCardContains(h.feishuSent[0].content, '▶ Agent', '智能体回复！');
+      assertFeishuCardContains(h.feishuSent[0].content, 'Agent Agent', '智能体回复！');
     });
   });
 
@@ -257,7 +257,7 @@ describe('F088 Gateway Integration', () => {
       assert.equal(h.telegramSent.length, 1);
       assert.equal(h.feishuSent.length, 1);
       assert.equal(h.telegramSent[0].text, 'Reply to both!');
-      assertFeishuCardContains(h.feishuSent[0].content, '▶ Agent', 'Reply to both!');
+      assertFeishuCardContains(h.feishuSent[0].content, 'Agent Agent', 'Reply to both!');
     });
 
     it('prefixes reply with agent identity when agentId provided', async () => {
@@ -267,7 +267,7 @@ describe('F088 Gateway Integration', () => {
       await h.outboundHook.deliver(r.threadId, 'Hello!', 'opus');
 
       assert.equal(h.telegramSent.length, 1);
-      assert.match(h.telegramSent[0].text, /^【Lead Architect▶】\nHello!$/);
+      assert.match(h.telegramSent[0].text, /^【Agent Ethan（任务主控与实现）】\nHello!$/);
     });
   });
 
@@ -289,19 +289,19 @@ describe('F088 Gateway Integration', () => {
       // 4. Simulate outbound with codex identity
       await h.outboundHook.deliver(r.threadId, 'LGTM!', 'codex');
       assert.equal(h.telegramSent.length, 1);
-      assert.match(h.telegramSent[0].text, /^【Code Reviewer▶】\nLGTM!$/);
+      assert.match(h.telegramSent[0].text, /^【Agent Owen（验证与审查）】\nLGTM!$/);
     });
 
-    it('@Lead Architect in Feishu → triggers opus + prefixed reply', async () => {
+    it('@opus in Feishu → triggers opus + prefixed reply', async () => {
       const h = buildTestHarness();
 
-      const r = await h.router.route('feishu', 'fs-chat', '@Lead Architect 帮我看看这个', 'fs-mention-1');
+      const r = await h.router.route('feishu', 'fs-chat', '@opus 帮我看看这个', 'fs-mention-1');
       assert.equal(r.kind, 'routed');
       assert.equal(h.triggerCalls[0].agentId, 'opus');
       assert.deepEqual(h.messageStore.messages[0].mentions, ['opus']);
 
       await h.outboundHook.deliver(r.threadId, '好的！', 'opus');
-      assertFeishuCardContains(h.feishuSent[0].content, '▶ Lead Architect', '好的！');
+      assertFeishuCardContains(h.feishuSent[0].content, 'Agent Ethan（任务主控与实现）', '好的！');
     });
 
     it('no mention → default agent (opus) invoked', async () => {

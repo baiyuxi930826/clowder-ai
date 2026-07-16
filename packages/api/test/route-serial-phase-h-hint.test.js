@@ -73,6 +73,7 @@ function createMockDeps(services, appendedMessages) {
         verify: async () => ({ ok: false, reason: 'unknown_invocation' }),
       },
       sessionManager: {
+        get: async () => undefined,
         getOrCreate: async () => ({}),
         resolveWorkingDirectory: () => '/tmp/test',
       },
@@ -163,7 +164,7 @@ async function runRouteWithTool(text, threadId, toolName, toolInput) {
 
 describe('F167 Phase H AC-H3: route-serial routing-syntax-hint emission', () => {
   test('inline @ in final slot + no legitimate exit → emits routing-syntax-hint', async () => {
-    const { appended } = await runRoute('我让 @codex 看了下', 'thread-ph-1');
+    const { appended } = await runRoute('我让 @codex 看一下', 'thread-ph-1');
     const hint = appended.find((m) => m.source?.connector === 'routing-syntax-hint');
     assert.ok(hint, 'must append routing-syntax-hint when slot has inline @ with no exit');
     assert.equal(hint.userId, 'system');
@@ -202,7 +203,7 @@ describe('F167 Phase H AC-H3: route-serial routing-syntax-hint emission', () => 
   });
 
   test('structured MCP routing (post_message.targetAgents) suppresses routing-syntax-hint', async () => {
-    const { appended } = await runRouteWithTool('让 @codex 看了下', 'thread-ph-6', 'agent_studio_post_message', {
+    const { appended } = await runRouteWithTool('让 @codex 看一下', 'thread-ph-6', 'agent_studio_post_message', {
       content: 'review needed',
       targetAgents: ['codex'],
     });
@@ -213,7 +214,7 @@ describe('F167 Phase H AC-H3: route-serial routing-syntax-hint emission', () => 
 
 describe('F167 Phase H AC-H5: AC-C7 verdict-no-pass suppression when Phase H hits', () => {
   test('inline @ + LGTM (verdict) in slot → only routing-syntax-hint, NOT verdict-no-pass-hint', async () => {
-    const { appended } = await runRoute('LGTM, 我让 @codex 看了下', 'thread-ph-7');
+    const { appended } = await runRoute('LGTM, 我让 @codex 看一下', 'thread-ph-7');
     const phaseH = appended.find((m) => m.source?.connector === 'routing-syntax-hint');
     const verdictHint = appended.find((m) => m.source?.connector === 'verdict-no-pass-hint');
     assert.ok(phaseH, 'Phase H hint must emit (root cause)');

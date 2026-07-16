@@ -23,7 +23,7 @@ function makeMetricsText({ errorRate = 0, p95 = null, activeInvocations = null }
     `agent_studio_invocation_completed{status="error"} ${error}`,
   ];
   if (p95 !== null) {
-    lines.push(`agent_studio_cat_response_duration{quantile="0.95"} ${p95}`);
+    lines.push(`agent_studio_agent_response_duration{quantile="0.95"} ${p95}`);
   }
   if (activeInvocations !== null) {
     lines.push(`agent_studio_active_invocations ${activeInvocations}`);

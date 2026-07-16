@@ -2,19 +2,20 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 describe('F087: Bootcamp Interactive Rich Block definitions', () => {
-  it('catSelectionBlock has valid structure', async () => {
-    const { catSelectionBlock } = await import('../dist/domains/agents/services/bootcamp/bootcamp-blocks.js');
-    assert.strictEqual(catSelectionBlock.kind, 'interactive');
-    assert.strictEqual(catSelectionBlock.v, 1);
-    assert.strictEqual(catSelectionBlock.interactiveType, 'card-grid');
-    assert.strictEqual(catSelectionBlock.options.length, 3);
-    assert.ok(catSelectionBlock.allowRandom);
+  it('agentSelectionBlock has valid structure', async () => {
+    const { agentSelectionBlock } = await import('../dist/domains/agents/services/bootcamp/bootcamp-blocks.js');
+    assert.strictEqual(agentSelectionBlock.kind, 'interactive');
+    assert.strictEqual(agentSelectionBlock.v, 1);
+    assert.strictEqual(agentSelectionBlock.interactiveType, 'card-grid');
+    assert.strictEqual(agentSelectionBlock.options.length, 4);
+    assert.ok(agentSelectionBlock.allowRandom);
 
-    // All three agents present
-    const ids = catSelectionBlock.options.map((o) => o.id);
+    // All four public capability channels present
+    const ids = agentSelectionBlock.options.map((o) => o.id);
     assert.ok(ids.includes('opus'));
     assert.ok(ids.includes('codex'));
     assert.ok(ids.includes('gemini'));
+    assert.ok(ids.includes('kimi'));
   });
 
   it('taskSelectionBlock has valid structure', async () => {
@@ -34,10 +35,10 @@ describe('F087: Bootcamp Interactive Rich Block definitions', () => {
   });
 
   it('uses icon keys instead of emoji for all bootcamp options', async () => {
-    const { taskSelectionBlock, catSelectionBlock } = await import(
+    const { taskSelectionBlock, agentSelectionBlock } = await import(
       '../dist/domains/agents/services/bootcamp/bootcamp-blocks.js'
     );
-    const allOptions = [...catSelectionBlock.options, ...taskSelectionBlock.options];
+    const allOptions = [...agentSelectionBlock.options, ...taskSelectionBlock.options];
 
     for (const option of allOptions) {
       assert.ok(typeof option.icon === 'string' && option.icon.length > 0, `${option.id} should define icon`);
@@ -49,10 +50,10 @@ describe('F087: Bootcamp Interactive Rich Block definitions', () => {
   });
 
   it('all block IDs are unique', async () => {
-    const { taskSelectionBlock, catSelectionBlock } = await import(
+    const { taskSelectionBlock, agentSelectionBlock } = await import(
       '../dist/domains/agents/services/bootcamp/bootcamp-blocks.js'
     );
-    const allOptions = [...catSelectionBlock.options, ...taskSelectionBlock.options];
+    const allOptions = [...agentSelectionBlock.options, ...taskSelectionBlock.options];
     const ids = allOptions.map((o) => o.id);
     const uniqueIds = new Set(ids);
     assert.strictEqual(uniqueIds.size, ids.length, 'Option IDs should be unique');
@@ -66,10 +67,10 @@ describe('F087: Bootcamp Interactive Rich Block definitions', () => {
   });
 
   it('messageTemplate contains {selection} placeholder', async () => {
-    const { catSelectionBlock, taskSelectionBlock } = await import(
+    const { agentSelectionBlock, taskSelectionBlock } = await import(
       '../dist/domains/agents/services/bootcamp/bootcamp-blocks.js'
     );
-    assert.ok(catSelectionBlock.messageTemplate?.includes('{selection}'));
+    assert.ok(agentSelectionBlock.messageTemplate?.includes('{selection}'));
     assert.ok(taskSelectionBlock.messageTemplate?.includes('{selection}'));
   });
 });

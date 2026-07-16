@@ -27,7 +27,7 @@ describe('ConnectorMessageFormatter', () => {
 
     const envelope = formatter.format({
       agentDisplayName: 'Lead Architect/宪宪',
-      catEmoji: '▶',
+      agentBadge: '▶',
       threadShortId: 'T12',
       threadTitle: '飞书登录bug排查',
       featId: 'F088',

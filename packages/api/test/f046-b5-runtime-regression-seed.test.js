@@ -48,8 +48,11 @@ function createMockDeps(services, threadStore = null) {
         verify: async () => ({ ok: false, reason: 'unknown_invocation' }),
       },
       sessionManager: {
+        get: async () => null,
         getOrCreate: async () => ({}),
         resolveWorkingDirectory: () => '/tmp/test',
+        store: async () => {},
+        delete: async () => {},
       },
       threadStore,
       apiUrl: 'http://127.0.0.1:3004',
@@ -79,7 +82,7 @@ describe('F046 B5 runtime regression scenarios', () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '已审查');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@Code Reviewer 请review'),
+      opus: createMockService('opus', '代码完成\n@codex 请review'),
       codex: codexService,
     });
 
@@ -94,7 +97,7 @@ describe('F046 B5 runtime regression scenarios', () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '已审查');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@Code Reviewer 请review'),
+      opus: createMockService('opus', '代码完成\n@codex 请review'),
       codex: codexService,
     });
 
@@ -119,8 +122,7 @@ describe('F046 B5 runtime regression scenarios', () => {
 
       const opusService = createCapturingService('opus', '收到，继续处理');
       const deps = createMockDeps({
-        codex: createMockService('codex', '代码完成\n@gpt52 请 review'),
-        gpt52: createMockService('gpt52', '我看过了，先给结论\n@opus 请继续'),
+        codex: createMockService('codex', '代码完成\n@opus 请 review'),
         opus: opusService,
       });
 
@@ -131,8 +133,8 @@ describe('F046 B5 runtime regression scenarios', () => {
 
       assert.equal(opusService.calls.length, 1, 'downstream opus should be called once');
       assert.ok(
-        opusService.calls[0].includes('我看过了，先给结论'),
-        'downstream prompt should still include upstream review text in debug mode',
+        opusService.calls[0].includes('代码完成'),
+        'downstream prompt should still include upstream response text in debug mode',
       );
       assert.ok(
         !opusService.calls[0].includes('⚠️ Review 无效：同族 reviewer identity check 未通过'),
@@ -149,7 +151,7 @@ describe('F046 B5 runtime regression scenarios', () => {
   it('line-start @mention always routes (no keyword gate)', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '@Code Reviewer 收到，我在等'),
+      opus: createMockService('opus', '@codex 收到，我在等'),
       codex: createMockService('codex', '收到'),
     });
 
@@ -167,7 +169,7 @@ describe('F046 B5 runtime regression scenarios', () => {
   it('D1 actionable mention in same paragraph: should route', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '@Code Reviewer 请 review 这个改动'),
+      opus: createMockService('opus', '@codex 请 review 这个改动'),
       codex: createMockService('codex', '收到，开始 review'),
     });
 
@@ -187,7 +189,7 @@ describe('F046 B5 runtime regression scenarios', () => {
   it('D1 CJK actionable mention: should route', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '@Code Reviewer 请确认这个变更'),
+      opus: createMockService('opus', '@codex 请确认这个变更'),
       codex: createMockService('codex', '已确认'),
     });
 
@@ -207,7 +209,7 @@ describe('F046 B5 runtime regression scenarios', () => {
     const thread = threadStore.create('user1', 'no keyword gate');
     const deps = createMockDeps(
       {
-        opus: createMockService('opus', '@Code Reviewer\n\n这是交接文档'),
+        opus: createMockService('opus', '@codex\n\n这是交接文档'),
         codex: createMockService('codex', '收到，开始 review'),
       },
       threadStore,
@@ -229,7 +231,7 @@ describe('F046 B5 runtime regression scenarios', () => {
   it('line-start @mention with arbitrary text routes (no keyword matching)', async () => {
     const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '@Code Reviewer prefix issue'),
+      opus: createMockService('opus', '@codex prefix issue'),
       codex: createMockService('codex', '收到'),
     });
 
@@ -255,8 +257,8 @@ describe('F046 B5 runtime regression scenarios', () => {
       activeParticipants: [{ agentId: 'opus', lastMessageAt: 1710000000000, messageCount: 3 }],
     });
 
-    assert.match(ctx, /^Direct message from Lead Architect\(opus\)/m);
-    assert.match(ctx, /最近活跃：Lead Architect\(opus\)/);
+    assert.match(ctx, /^Direct message from Ethan（任务主控与实现）\(opus\)/m);
+    assert.match(ctx, /最近活跃：Ethan（任务主控与实现）\(opus\)/);
     assert.ok(!ctx.includes('Direct message from @opus'), 'metadata should not use @handle');
     assert.ok(!ctx.includes('最近活跃：@opus'), 'activity should not use @handle');
   });
@@ -267,7 +269,7 @@ describe('F046 B5 runtime regression scenarios', () => {
     const threadStore = new ThreadStore();
     const thread = threadStore.create('user1', 'no suppression');
     const opusService = createCapturingService('opus', '收到');
-    const codexService = createSequentialCapturingService('codex', ['@Lead Architect', '第二次调用']);
+    const codexService = createSequentialCapturingService('codex', ['@opus', '第二次调用']);
     const deps = createMockDeps({ codex: codexService, opus: opusService }, threadStore);
 
     for await (const _ of routeSerial(deps, ['codex'], 'first', 'user1', thread.id, { thinkingMode: 'debug' })) {
@@ -275,7 +277,7 @@ describe('F046 B5 runtime regression scenarios', () => {
     for await (const _ of routeSerial(deps, ['codex'], 'second', 'user1', thread.id, { thinkingMode: 'debug' })) {
     }
 
-    // Bare @Lead Architect now routes, and no feedback is injected
+    // Bare @opus now routes, and no feedback is injected
     assert.ok(
       !codexService.calls[1].includes('Routing feedback(one-shot):'),
       'routing suppression feedback should never appear (system removed)',

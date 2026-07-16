@@ -35,15 +35,15 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     const agentStudioDir = join(root, '.agent-studio');
     const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     const previousHome = process.env.HOME;
-    const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
+    const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
     await mkdir(apiDir, { recursive: true });
     await mkdir(agentStudioDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
     // Write a minimal agent-template.json so resolveActiveProjectRoot() picks up `root`
-    // via CAT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
-    // setup-agent-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
+    // via AGENT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
+    // setup-agent-registry.js's AGENT_TEMPLATE_PATH points to a tmp dir that has no accounts.
     await writeFile(join(root, 'agent-template.json'), JSON.stringify({ version: 2, roles: [], roster: {} }), 'utf-8');
-    process.env.CAT_TEMPLATE_PATH = join(root, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(root, 'agent-template.json');
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
@@ -128,8 +128,8 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+      if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
       if (previousProxyEnabled === undefined) delete process.env.ANTHROPIC_PROXY_ENABLED;
       else process.env.ANTHROPIC_PROXY_ENABLED = previousProxyEnabled;
       if (previousProxyPort === undefined) delete process.env.ANTHROPIC_PROXY_PORT;
@@ -154,15 +154,15 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     const agentStudioDir = join(root, '.agent-studio');
     const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     const previousHome2 = process.env.HOME;
-    const previousTemplatePath2 = process.env.CAT_TEMPLATE_PATH;
+    const previousTemplatePath2 = process.env.AGENT_TEMPLATE_PATH;
     await mkdir(apiDir, { recursive: true });
     await mkdir(agentStudioDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
     // Write a minimal agent-template.json so resolveActiveProjectRoot() picks up `root`
-    // via CAT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
-    // setup-agent-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
+    // via AGENT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
+    // setup-agent-registry.js's AGENT_TEMPLATE_PATH points to a tmp dir that has no accounts.
     await writeFile(join(root, 'agent-template.json'), JSON.stringify({ version: 2, roles: [], roster: {} }), 'utf-8');
-    process.env.CAT_TEMPLATE_PATH = join(root, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(root, 'agent-template.json');
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
@@ -245,8 +245,8 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
       if (previousHome2 === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome2;
-      if (previousTemplatePath2 === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath2;
+      if (previousTemplatePath2 === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath2;
       if (previousProxyEnabled === undefined) delete process.env.ANTHROPIC_PROXY_ENABLED;
       else process.env.ANTHROPIC_PROXY_ENABLED = previousProxyEnabled;
       if (previousProxyPort === undefined) delete process.env.ANTHROPIC_PROXY_PORT;

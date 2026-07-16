@@ -109,8 +109,8 @@ describe('formatThreadAsMarkdown', () => {
     const md = formatThreadAsMarkdown(thread, messages);
 
     assert.ok(md.includes('co-creator'));
-    assert.ok(md.includes('Lead Architect'));
-    assert.ok(md.includes('Code Reviewer'));
+    assert.ok(md.includes('Ethan（任务主控与实现）'));
+    assert.ok(md.includes('Owen（验证与审查）'));
     assert.ok(md.includes('请问一下'));
     assert.ok(md.includes('我来回答'));
     assert.ok(md.includes('我也来'));

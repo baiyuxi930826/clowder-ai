@@ -308,7 +308,7 @@ describe('TaskRunnerV2', () => {
     assert.equal(skipRows.length, 1, 'second trigger should get SKIP_OVERLAP');
   });
 
-  it('actor resolver sets assigned_cat_id in ledger when task has actor spec', async () => {
+  it('actor resolver sets assigned_agent_id in ledger when task has actor spec', async () => {
     const { TaskRunnerV2 } = await import('../../dist/infrastructure/scheduler/TaskRunnerV2.js');
     const runnerWithResolver = new TaskRunnerV2({
       logger: silentLogger,
@@ -334,11 +334,11 @@ describe('TaskRunnerV2', () => {
     await runnerWithResolver.triggerNow('actor-test');
     const rows = ledger.query('actor-test', 10);
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].assigned_cat_id, 'codex');
+    assert.equal(rows[0].assigned_agent_id, 'codex');
     runnerWithResolver.stop();
   });
 
-  it('no actor spec → assigned_cat_id is null', async () => {
+  it('no actor spec → assigned_agent_id is null', async () => {
     const { TaskRunnerV2 } = await import('../../dist/infrastructure/scheduler/TaskRunnerV2.js');
     const runnerWithResolver = new TaskRunnerV2({
       logger: silentLogger,
@@ -361,7 +361,7 @@ describe('TaskRunnerV2', () => {
     await runnerWithResolver.triggerNow('no-actor-test');
     const rows = ledger.query('no-actor-test', 10);
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].assigned_cat_id, null);
+    assert.equal(rows[0].assigned_agent_id, null);
     runnerWithResolver.stop();
   });
 });

@@ -12,7 +12,10 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import './helpers/setup-agent-registry.js';
+import { GAME_TEST_AGENT_IDS, ensureGameTestAgents } from './helpers/game-agent-registry.js';
 import { gameRoutes } from '../dist/routes/games.js';
+
+ensureGameTestAgents();
 
 /** In-memory GameStore stub */
 function createStubGameStore() {
@@ -302,7 +305,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: GAME_TEST_AGENT_IDS.slice(0, 6),
           voiceMode: false,
         },
       });
@@ -391,7 +394,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: GAME_TEST_AGENT_IDS.slice(0, 6),
           voiceMode: false,
         },
       });
@@ -411,7 +414,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: GAME_TEST_AGENT_IDS,
           voiceMode: false,
           detectiveAgentId: 'codex',
         },
@@ -458,7 +461,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: GAME_TEST_AGENT_IDS,
           voiceMode: false,
           detectiveAgentId: 'nonexistent-agent',
         },
@@ -481,7 +484,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'detective',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark', 'antigravity'],
+          agentIds: GAME_TEST_AGENT_IDS,
           voiceMode: false,
         },
       });
@@ -511,7 +514,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: GAME_TEST_AGENT_IDS.slice(0, 6),
           voiceMode: false,
         },
       });
@@ -553,7 +556,7 @@ describe('Game API Routes', () => {
           gameType: 'werewolf',
           humanRole: 'player',
           playerCount: 7,
-          agentIds: ['opus', 'sonnet', 'codex', 'gpt52', 'gemini', 'spark'],
+          agentIds: GAME_TEST_AGENT_IDS.slice(0, 6),
           voiceMode: false,
         },
       });

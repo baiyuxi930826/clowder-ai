@@ -12,17 +12,17 @@ describe('getAgentContextBudget', () => {
     // Clear cache before each test
     clearBudgetCache();
     // Clear relevant env vars
-    delete process.env.CAT_OPUS_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_CODEX_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_GEMINI_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_OPUS_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_CODEX_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_GEMINI_MAX_PROMPT_TOKENS;
     delete process.env.MAX_PROMPT_TOKENS;
   });
 
   afterEach(() => {
     // Cleanup
-    delete process.env.CAT_OPUS_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_CODEX_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_GEMINI_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_OPUS_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_CODEX_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_GEMINI_MAX_PROMPT_TOKENS;
     delete process.env.MAX_PROMPT_TOKENS;
     clearBudgetCache();
   });
@@ -51,30 +51,30 @@ describe('getAgentContextBudget', () => {
     assert.strictEqual(budget.maxContentLengthPerMsg, 100000);
   });
 
-  it('variant budgets from runtime agent config', () => {
+  it('legacy variant ids use fallbacks when absent from public runtime agent config', () => {
     const sonnet = getAgentContextBudget('sonnet');
-    assert.strictEqual(sonnet.maxPromptTokens, 180000);
-    assert.strictEqual(sonnet.maxContextTokens, 160000);
+    assert.strictEqual(sonnet.maxPromptTokens, 100000);
+    assert.strictEqual(sonnet.maxContextTokens, 60000);
 
     const opus45 = getAgentContextBudget('opus-45');
-    assert.strictEqual(opus45.maxPromptTokens, 180000);
-    assert.strictEqual(opus45.maxContextTokens, 160000);
+    assert.strictEqual(opus45.maxPromptTokens, 100000);
+    assert.strictEqual(opus45.maxContextTokens, 60000);
 
     const gpt52 = getAgentContextBudget('gpt52');
-    assert.strictEqual(gpt52.maxPromptTokens, 240000);
-    assert.strictEqual(gpt52.maxContextTokens, 216000);
+    assert.strictEqual(gpt52.maxPromptTokens, 100000);
+    assert.strictEqual(gpt52.maxContextTokens, 60000);
 
     const spark = getAgentContextBudget('spark');
     assert.strictEqual(spark.maxPromptTokens, 64000);
     assert.strictEqual(spark.maxContextTokens, 40000);
 
     const gemini25 = getAgentContextBudget('gemini25');
-    assert.strictEqual(gemini25.maxPromptTokens, 350000);
-    assert.strictEqual(gemini25.maxContextTokens, 300000);
+    assert.strictEqual(gemini25.maxPromptTokens, 100000);
+    assert.strictEqual(gemini25.maxContextTokens, 60000);
   });
 
   it('per-agent env var overrides maxPromptTokens', () => {
-    process.env.CAT_OPUS_MAX_PROMPT_TOKENS = '200000';
+    process.env.AGENT_OPUS_MAX_PROMPT_TOKENS = '200000';
     clearBudgetCache();
     const budget = getAgentContextBudget('opus');
     assert.strictEqual(budget.maxPromptTokens, 200000);
@@ -90,7 +90,7 @@ describe('getAgentContextBudget', () => {
   });
 
   it('per-agent env var takes priority over global MAX_PROMPT_TOKENS', () => {
-    process.env.CAT_OPUS_MAX_PROMPT_TOKENS = '180000';
+    process.env.AGENT_OPUS_MAX_PROMPT_TOKENS = '180000';
     process.env.MAX_PROMPT_TOKENS = '100000';
     clearBudgetCache();
     const budget = getAgentContextBudget('opus');
@@ -122,8 +122,8 @@ describe('getAgentContextBudget', () => {
   });
 
   it('keeps Spark fallback budget when runtime config loading fails', () => {
-    const saved = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = '/tmp/nonexistent-agent-template-for-budget-test.json';
+    const saved = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = '/tmp/nonexistent-agent-template-for-budget-test.json';
     clearBudgetCache();
     try {
       const spark = getAgentContextBudget('spark');
@@ -131,8 +131,8 @@ describe('getAgentContextBudget', () => {
       assert.strictEqual(spark.maxContextTokens, 40000);
       assert.strictEqual(spark.maxMessages, 100);
     } finally {
-      if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = saved;
+      if (saved === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = saved;
       clearBudgetCache();
     }
   });
@@ -141,9 +141,9 @@ describe('getAgentContextBudget', () => {
 describe('getAllAgentBudgets', () => {
   beforeEach(() => {
     clearBudgetCache();
-    delete process.env.CAT_OPUS_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_CODEX_MAX_PROMPT_TOKENS;
-    delete process.env.CAT_GEMINI_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_OPUS_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_CODEX_MAX_PROMPT_TOKENS;
+    delete process.env.AGENT_GEMINI_MAX_PROMPT_TOKENS;
     delete process.env.MAX_PROMPT_TOKENS;
   });
 

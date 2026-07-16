@@ -140,7 +140,7 @@ describe('cancel route: no slot, no record → 404', () => {
 
     assert.equal(res.statusCode, 404);
     const body = JSON.parse(res.body);
-    assert.equal(body.code, 'CAT_NOT_ACTIVE');
+    assert.equal(body.code, 'AGENT_NOT_ACTIVE');
   });
 });
 

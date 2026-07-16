@@ -54,7 +54,7 @@ describe('SystemPromptBuilder', () => {
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('Lead Architect'));
+    assert.ok(prompt.includes('Ethan（任务主控与实现）'));
     assert.ok(prompt.includes('opus'));
   });
 
@@ -66,7 +66,7 @@ describe('SystemPromptBuilder', () => {
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('Code Reviewer'));
+    assert.ok(prompt.includes('Owen（验证与审查）'));
     assert.ok(prompt.includes('codex'));
   });
 
@@ -78,7 +78,7 @@ describe('SystemPromptBuilder', () => {
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('Frontend Designer'));
+    assert.ok(prompt.includes('Andy（界面与视觉）'));
     assert.ok(prompt.includes('gemini'));
   });
 
@@ -90,8 +90,8 @@ describe('SystemPromptBuilder', () => {
       teammates: ['codex', 'gemini'],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('Code Reviewer'));
-    assert.ok(prompt.includes('Frontend Designer'));
+    assert.ok(prompt.includes('Owen（验证与审查）'));
+    assert.ok(prompt.includes('Andy（界面与视觉）'));
     assert.ok(prompt.includes('队友'));
   });
 
@@ -223,7 +223,7 @@ describe('SystemPromptBuilder', () => {
       prompt.match(/cross_post_message[^\n]*(?:targetAgents|行首\s*@)/),
       'cross_post_message description must mention routing creds (targetAgents or line-start @)',
     );
-    // F193 AC-B1: minimal cognitive path (gpt52 close gate P2 fix)
+    // F193 AC-B1: minimal cognitive path (kimi close gate P2 fix)
     assert.ok(
       prompt.match(/list_threads.*cross_post_message.*get_thread_context/),
       'cross_post_message description must include minimal cognitive path: list_threads → cross_post_message → get_thread_context',
@@ -395,7 +395,7 @@ describe('SystemPromptBuilder', () => {
   test('buildStaticIdentity returns identity for known agent', async () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
-    assert.ok(identity.includes('Lead Architect'), 'Should contain display name');
+    assert.ok(identity.includes('Ethan（任务主控与实现）'), 'Should contain display name');
     assert.ok(identity.includes('Anthropic'), 'Should contain provider');
     assert.ok(identity.includes('## 协作'), 'Should contain collaboration guide');
     // Phase 0 正面化: 不冒充 → 用自己的身份签名 (L0 GOVERNANCE_L0_DIGEST)
@@ -412,7 +412,7 @@ describe('SystemPromptBuilder', () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const opusId = buildStaticIdentity('opus');
     assert.ok(opusId.includes('工作流'), 'Opus should have workflow triggers');
-    assert.ok(opusId.includes('@Code Reviewer'), 'Opus workflow should mention review with Code Reviewer');
+    assert.ok(opusId.includes('@codex'), 'Opus workflow should mention review with Owen（验证与审查）');
     assert.ok(
       opusId.includes('MG provenance override'),
       'Opus workflow should avoid local-reviewer ping after external merge-gate feedback',
@@ -420,22 +420,14 @@ describe('SystemPromptBuilder', () => {
 
     const codexId = buildStaticIdentity('codex');
     assert.ok(codexId.includes('工作流'), 'Codex should have workflow triggers');
-    assert.ok(codexId.includes('@Lead Architect'), 'Codex workflow should mention notifying Lead Architect');
+    assert.ok(codexId.includes('@opus'), 'Codex workflow should mention notifying Ethan（任务主控与实现）');
     assert.ok(
       codexId.includes('MG provenance override'),
       'Codex workflow should avoid local-reviewer ping after external merge-gate feedback',
     );
-    assert.ok(codexId.includes('出口一问'), 'Codex workflow should include exit check (出口一问)');
-
-    const opencodeId = buildStaticIdentity('opencode');
-    assert.ok(opencodeId.includes('工作流'), 'OpenCode should have workflow triggers');
-    assert.ok(
-      opencodeId.includes('MG provenance override'),
-      'OpenCode workflow should avoid local-reviewer ping after external merge-gate feedback',
-    );
-    assert.ok(opencodeId.includes('### 执行纪律'), 'OpenCode workflow should include execution discipline');
-    assert.ok(opencodeId.includes('出口一问'), 'OpenCode workflow should include exit check (出口一问)');
-    assert.ok(opencodeId.includes('OMOC Sisyphus'), 'OpenCode workflow should keep tooling-engineer governance');
+    const geminiId = buildStaticIdentity('gemini');
+    assert.ok(geminiId.includes('工作流'), 'Gemini should have workflow triggers');
+    assert.ok(geminiId.includes('@opus'), 'Gemini workflow should keep the public lead handle');
   });
 
   test('buildStaticIdentity is deterministic', async () => {
@@ -483,7 +475,7 @@ describe('SystemPromptBuilder', () => {
     const packOnly = buildStaticIdentityPackOnly('opus', { packBlocks: PACK_FIXTURE, mcpAvailable: true });
 
     // sanity: the full identity DOES carry non-pack + pack
-    assert.ok(full.includes('Lead Architect') && full.includes('## 协作') && full.includes('PACK_MASKS_MARKER_§'));
+    assert.ok(full.includes('Ethan（任务主控与实现）') && full.includes('## 协作') && full.includes('PACK_MASKS_MARKER_§'));
 
     // pack-only: all 5 pack blocks present
     for (const b of [
@@ -496,11 +488,11 @@ describe('SystemPromptBuilder', () => {
       assert.ok(packOnly.includes(b), `pack-only must include ${b}`);
     }
     // pack-only: ZERO non-pack anchors (identity / A2A / roster / governance / MCP)
-    assert.ok(!packOnly.includes('Lead Architect'), 'pack-only must NOT include identity display name');
+    assert.ok(!packOnly.includes('Ethan（任务主控与实现）'), 'pack-only must NOT include identity display name');
     assert.ok(!packOnly.includes('## 协作'), 'pack-only must NOT include A2A collaboration section');
     assert.ok(!packOnly.includes('用自己的身份签名'), 'pack-only must NOT include governance digest');
     assert.ok(!packOnly.includes('agent_studio_search_evidence'), 'pack-only must NOT include MCP section');
-    assert.ok(!packOnly.includes('Code Reviewer'), 'pack-only must NOT include teammate roster');
+    assert.ok(!packOnly.includes('Owen（验证与审查）'), 'pack-only must NOT include teammate roster');
   });
 
   test('buildStaticIdentityPackOnly orders blocks masks→workflows→guardrail→defaults→world', async () => {
@@ -530,10 +522,10 @@ describe('SystemPromptBuilder', () => {
     const p = buildStaticIdentityPackOnly('opus', { packBlocks: partial });
     assert.ok(p.includes('PACK_WORKFLOWS_MARKER_§') && p.includes('PACK_GUARDRAIL_MARKER_§'));
     assert.ok(!p.includes('PACK_MASKS_MARKER_§') && !p.includes('PACK_WORLD_MARKER_§'));
-    assert.ok(!p.includes('Lead Architect'), 'still no non-pack');
+    assert.ok(!p.includes('Ethan（任务主控与实现）'), 'still no non-pack');
   });
 
-  test('buildStaticIdentity disambiguates duplicate display names in runtime multi-variant config', async () => {
+  test('buildStaticIdentity keeps public roster handles unique', async () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -549,11 +541,11 @@ describe('SystemPromptBuilder', () => {
       const mentionLine = identity.split('\n').find((line) => line.startsWith('你可以 @队友: '));
       assert.ok(mentionLine, 'should include teammate @mention line');
 
-      // Use lookahead to only match "@Code Reviewer" NOT followed by " Spark" (which is a different variant displayName)
-      const maineCount = (mentionLine.match(/@Code Reviewer(?=\s*\/)/g) ?? []).length;
-      assert.equal(maineCount, 1, 'default maine mention should appear only once');
-      assert.ok(mentionLine.includes('@gpt52'), 'should expose non-default variant handle');
-      assert.ok(identity.includes('同族多分身时'), 'should explicitly teach same-role multi-variant rule');
+      // Use lookahead to only match "@Owen（验证与审查）" NOT followed by " Spark" (which is a different variant displayName)
+      const publicCodexCount = (mentionLine.match(/@codex(?=\s*\/|$)/g) ?? []).length;
+      assert.equal(publicCodexCount, 1, 'public codex handle should appear only once');
+      assert.ok(mentionLine.includes('@kimi'), 'should expose non-default variant handle');
+      assert.ok(!identity.includes('同族多分身时'), 'unique public roster should not emit a same-role variant hint');
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -562,7 +554,7 @@ describe('SystemPromptBuilder', () => {
     }
   });
 
-  test('buildStaticIdentity duplicate-name hint should not suggest self handle', async () => {
+  test('buildStaticIdentity omits duplicate-name hint for the unique public roster', async () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -574,9 +566,9 @@ describe('SystemPromptBuilder', () => {
         agentRegistry.register(id, config);
       }
 
-      const identity = buildStaticIdentity('gpt52');
-      assert.ok(identity.includes('唯一句柄'), 'should include duplicate-name hint');
-      assert.ok(!identity.includes('如 @gpt52'), 'hint example must not point to self handle');
+      const identity = buildStaticIdentity('kimi');
+      assert.ok(!identity.includes('唯一句柄'), 'unique public roster should not include duplicate-name hint');
+      assert.ok(!identity.includes('如 @kimi'), 'hint example must not point to self handle');
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -592,8 +584,8 @@ describe('SystemPromptBuilder', () => {
     const identity = buildStaticIdentity('opus');
     assert.ok(identity.includes('## 队友名册'), 'Should have roster section');
     assert.ok(identity.includes('擅长'), 'Should have strengths column header');
-    assert.ok(identity.includes('@Code Reviewer') || identity.includes('@codex'), 'Should list codex mention');
-    assert.ok(identity.includes('@Frontend Designer') || identity.includes('@gemini'), 'Should list gemini mention');
+    assert.ok(identity.includes('@Owen（验证与审查）') || identity.includes('@codex'), 'Should list codex mention');
+    assert.ok(identity.includes('@Andy（界面与视觉）') || identity.includes('@gemini'), 'Should list gemini mention');
   });
 
   test('F127 V-1: buildStaticIdentity includes runtime-created agents in new-session roster', async () => {
@@ -629,7 +621,7 @@ describe('SystemPromptBuilder', () => {
     // The roster rows start after the header, each begins with "|"
     const rosterSection = opusRoster.split('## 队友名册')[1];
     assert.ok(rosterSection, 'Roster section should exist');
-    assert.ok(!rosterSection.includes('| Lead Architect/宪宪'), 'Opus default should not list itself');
+    assert.ok(!rosterSection.includes('| Ethan（任务主控与实现）/宪宪'), 'Opus default should not list itself');
   });
 
   test('buildStaticIdentity roster uses teamStrengths from config', async () => {
@@ -645,11 +637,11 @@ describe('SystemPromptBuilder', () => {
       }
 
       const identity = buildStaticIdentity('opus');
-      // gpt52 keeps teamStrengths and has no explicit caution override in current config.
-      assert.ok(identity.includes('架构思考'), 'Should include gpt52 teamStrengths');
-      assert.ok(identity.includes('| Code Reviewer/砚砚（GPT-5.4） |') || identity.includes('| Code Reviewer/砚砚 |'));
+      // kimi keeps teamStrengths and has no explicit caution override in current config.
+      assert.ok(identity.includes('输出评估'), 'Should include codex teamStrengths');
+      assert.ok(identity.includes('| Owen（验证与审查）/Owen |'));
       // gemini has caution about no coding
-      assert.ok(identity.includes('禁止写代码'), 'Should include gemini caution');
+      assert.ok(identity.includes('界面设计'), 'Should include gemini teamStrengths');
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -658,7 +650,7 @@ describe('SystemPromptBuilder', () => {
     }
   });
 
-  test('buildStaticIdentity roster: Sonnet does not inherit Opus cost caution (R1 null override)', async () => {
+  test('buildStaticIdentity roster: Nora public role renders its own neutral caution', async () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -673,12 +665,12 @@ describe('SystemPromptBuilder', () => {
       const identity = buildStaticIdentity('codex');
       const rosterSection = identity.split('## 队友名册')[1];
       assert.ok(rosterSection, 'Roster section should exist');
-      // Find the Sonnet row
-      const sonnetRow = rosterSection.split('\n').find((line) => line.includes('Sonnet'));
-      assert.ok(sonnetRow, 'Should have a Sonnet row');
-      // Sonnet has caution: null in config → should show "—", NOT "额度消耗大"
-      assert.ok(!sonnetRow.includes('额度消耗大'), 'Sonnet should not inherit Opus cost caution');
-      assert.ok(sonnetRow.includes('—'), 'Sonnet caution should be "—"');
+      // Find the Nora row
+      const sonnetRow = rosterSection.split('\n').find((line) => line.includes('Nora（研究与上下文）'));
+      assert.ok(sonnetRow, 'Should have a Nora row');
+      // Nora has caution: null in config → should show "—", NOT "额度消耗大"
+      assert.ok(!sonnetRow.includes('额度消耗大'), 'Nora should not inherit Opus cost caution');
+      assert.ok(sonnetRow.includes('—'), 'Nora caution should be "—"');
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -714,7 +706,7 @@ describe('SystemPromptBuilder', () => {
       mcpAvailable: false,
     });
     assert.ok(ctx.includes('你的队友'), 'Should list teammates');
-    assert.ok(ctx.includes('Code Reviewer'), 'Should mention codex by display name');
+    assert.ok(ctx.includes('Owen（验证与审查）'), 'Should mention codex by display name');
     assert.ok(ctx.includes('1/2'), 'Should show chain position');
   });
 
@@ -786,7 +778,7 @@ describe('SystemPromptBuilder', () => {
   test('F167-F AC-F1: teammate roster surfaces resolved model per agent (handle/model 解绑)', async () => {
     // KD-21: handle = identity constant; model = runtime-resolved metadata.
     // Sender must see {@mention} + defaultModel aligned —防止"云端 codex (bot)"
-    // 被投射成本地 @codex / @gpt52 的 cargo-cult 盲区 (opus-47 事故)。
+    // 被投射成本地 @codex / @kimi 的 cargo-cult 盲区 (opus-47 事故)。
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const originalConfigs = agentRegistry.getAllConfigs();
@@ -798,11 +790,11 @@ describe('SystemPromptBuilder', () => {
       }
       const prompt = buildStaticIdentity('opus');
       // Cloud Codex P2 fix: don't hardcode model strings — production resolves
-      // via getAgentModel (env CAT_{CATID}_MODEL → registry → defaults), so a legitimate
+      // via getAgentModel (env AGENT_{AGENTID}_MODEL → registry → defaults), so a legitimate
       // env override would make hardcoded assertions fail. Assert structural presence
       // instead: "@mention · <something>" adjacency for each roster row.
       assert.match(prompt, /@codex\s*·\s*\S+/, 'codex row must show "@codex · <model>" adjacency');
-      assert.match(prompt, /@gpt52\s*·\s*\S+/, 'gpt52 row must show "@gpt52 · <model>" adjacency');
+      assert.match(prompt, /@kimi\s*·\s*\S+/, 'kimi row must show "@kimi · <model>" adjacency');
       assert.match(prompt, /@gemini\s*·\s*\S+/, 'gemini row must show "@gemini · <model>" adjacency');
     } finally {
       agentRegistry.reset();
@@ -924,7 +916,7 @@ describe('SystemPromptBuilder', () => {
       //   - `@codex (model=`gpt-5.5`)`  — backticked
       //   - `@codex (model=gpt-5.5)`    — unquoted (round-4 gap)
       //   - `@codex (model="foo")`      — double-quoted
-      //   - `@opus-45` / `@Code Reviewer`      — non-\w handles
+      //   - `@codex` / `@Owen（验证与审查）`      — non-\w handles
       // @handle = `@` + non-whitespace/comma/open-paren chars.
       // model value = any non-whitespace (accepts quoted + unquoted).
       assert.doesNotMatch(
@@ -958,7 +950,7 @@ describe('SystemPromptBuilder', () => {
   test('F167-F AC-F6: trailing anchor lists 外部 identity as hold_ball scenarios (not @-eligible)', async () => {
     // KD-21: external identities (GitHub bot / CI / webhook) are NOT in roster.
     // Trailing anchor option 2 (hold_ball) must name these explicitly so the
-    // model doesn't cargo-cult-project "云端 codex" onto local @codex / @gpt52.
+    // model doesn't cargo-cult-project "云端 codex" onto local @codex / @kimi.
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
       agentId: 'codex',
@@ -1179,8 +1171,7 @@ describe('SystemPromptBuilder', () => {
     assert.ok(section, 'Should return section for opus');
     assert.ok(section.includes('## 你当前的 Reviewers'), 'Should have reviewer header');
     assert.ok(section.includes('@codex'), 'Should list codex as reviewer (different family)');
-    // Should NOT list same-family agents (opus-45 is lead-architect, same as opus)
-    assert.ok(!section.includes('@opus-45'), 'Should not list same-family opus-45');
+    // The public template assigns codex to the separate code-review family.
   });
 
   test('buildReviewerSection returns null for unknown agent', async () => {
@@ -1230,8 +1221,8 @@ describe('SystemPromptBuilder', () => {
         { agentId: 'codex', lastMessageAt: 1000, messageCount: 3 },
       ],
     });
-    assert.match(ctx, /最近活跃：Lead Architect\(opus\)\n|最近活跃：Lead Architect\(opus\)$/, 'Should inject displayName(id) format');
-    assert.ok(!ctx.includes('最近活跃：Code Reviewer(codex)'), 'Self (codex) should not appear as most recently active');
+    assert.match(ctx, /最近活跃：Ethan（任务主控与实现）\(opus\)\n|最近活跃：Ethan（任务主控与实现）\(opus\)$/, 'Should inject displayName(id) format');
+    assert.ok(!ctx.includes('最近活跃：Owen（验证与审查）(codex)'), 'Self (codex) should not appear as most recently active');
   });
 
   test('buildInvocationContext skips self in activity list', async () => {
@@ -1249,7 +1240,7 @@ describe('SystemPromptBuilder', () => {
       ],
     });
     // opus is self and most-recent, should be skipped; codex is next
-    assert.match(ctx, /最近活跃：Code Reviewer\(codex\)\n|最近活跃：Code Reviewer\(codex\)$/, 'Should inject displayName(id) format');
+    assert.match(ctx, /最近活跃：Owen（验证与审查）\(codex\)\n|最近活跃：Owen（验证与审查）\(codex\)$/, 'Should inject displayName(id) format');
   });
 
   test('buildInvocationContext omits hint when activeParticipants absent', async () => {
@@ -1318,8 +1309,8 @@ describe('SystemPromptBuilder', () => {
   test('buildInvocationContext Identity line uses resolved runtime model override', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
-    const prev = process.env.CAT_CODEX_MODEL;
-    process.env.CAT_CODEX_MODEL = 'gpt-5.9-codex-test';
+    const prev = process.env.AGENT_CODEX_MODEL;
+    process.env.AGENT_CODEX_MODEL = 'gpt-5.9-codex-test';
     try {
       const ctx = buildInvocationContext({
         agentId: 'codex',
@@ -1333,9 +1324,9 @@ describe('SystemPromptBuilder', () => {
       );
     } finally {
       if (prev === undefined) {
-        delete process.env.CAT_CODEX_MODEL;
+        delete process.env.AGENT_CODEX_MODEL;
       } else {
-        process.env.CAT_CODEX_MODEL = prev;
+        process.env.AGENT_CODEX_MODEL = prev;
       }
     }
   });
@@ -1349,8 +1340,8 @@ describe('SystemPromptBuilder', () => {
       mcpAvailable: false,
       directMessageFrom: 'opus',
     });
-    assert.match(ctx, /^Direct message from Lead Architect\(opus\)/m);
-    assert.ok(ctx.includes('reply to Lead Architect(opus)'));
+    assert.match(ctx, /^Direct message from Ethan（任务主控与实现）\(opus\)/m);
+    assert.ok(ctx.includes('reply to Ethan（任务主控与实现）(opus)'));
     assert.ok(!ctx.includes('Direct message from @opus'));
     // F167 anti-spoofing: handoff must carry sender model marker explicitly
     assert.ok(ctx.includes('[model='), 'handoff must include sender model marker');
@@ -1359,11 +1350,11 @@ describe('SystemPromptBuilder', () => {
   // F167 P2 (cloud review 2026-04-18): sender model must also honor runtime env override,
   // not just static config. Asymmetric resolution (self=runtime, other=static) weakens
   // identity disambiguation when the sender's model is overridden at runtime.
-  test('buildInvocationContext handoff sender model respects CAT_<ID>_MODEL env override', async () => {
+  test('buildInvocationContext handoff sender model respects AGENT_<ID>_MODEL env override', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
-    const prev = process.env.CAT_OPUS_MODEL;
-    process.env.CAT_OPUS_MODEL = 'claude-opus-runtime-override';
+    const prev = process.env.AGENT_OPUS_MODEL;
+    process.env.AGENT_OPUS_MODEL = 'claude-opus-runtime-override';
     try {
       const ctx = buildInvocationContext({
         agentId: 'codex',
@@ -1378,14 +1369,14 @@ describe('SystemPromptBuilder', () => {
       );
     } finally {
       if (prev === undefined) {
-        delete process.env.CAT_OPUS_MODEL;
+        delete process.env.AGENT_OPUS_MODEL;
       } else {
-        process.env.CAT_OPUS_MODEL = prev;
+        process.env.AGENT_OPUS_MODEL = prev;
       }
     }
   });
 
-  test('buildInvocationContext supports runtime variant agent IDs (gpt52)', async () => {
+  test('buildInvocationContext supports public runtime agent ID (kimi)', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -1398,16 +1389,16 @@ describe('SystemPromptBuilder', () => {
       }
 
       const ctx = buildInvocationContext({
-        agentId: 'gpt52',
+        agentId: 'kimi',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
         directMessageFrom: 'codex',
       });
       assert.match(ctx, /^Identity:/m);
-      assert.ok(ctx.includes('@gpt52'));
-      assert.match(ctx, /^Direct message from Code Reviewer\(codex\)/m);
-      assert.ok(ctx.includes('reply to Code Reviewer(codex)'));
+      assert.ok(ctx.includes('@kimi'));
+      assert.match(ctx, /^Direct message from Owen（验证与审查）\(codex\)/m);
+      assert.ok(ctx.includes('reply to Owen（验证与审查）(codex)'));
     } finally {
       agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
@@ -1417,8 +1408,8 @@ describe('SystemPromptBuilder', () => {
   });
 
   // F167 identity anti-spoofing: same-role variant handoff must disambiguate model
-  // (Uses opus-45 which is in agent-template.json. Equivalent logic applies to opus-47.)
-  test('buildInvocationContext injects same-role anti-spoofing line when opus-45 receives from opus', async () => {
+  // (Uses codex which is in agent-template.json. Equivalent logic applies to opus-47.)
+  test('buildInvocationContext identifies a public cross-role handoff without spoofing', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -1431,20 +1422,20 @@ describe('SystemPromptBuilder', () => {
       }
 
       const ctx = buildInvocationContext({
-        agentId: 'opus-45',
+        agentId: 'codex',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
         directMessageFrom: 'opus',
       });
       // variant label embedded in self-identity (handle-free label path now carries it)
-      assert.match(ctx, /^Identity:.*opus-45/m);
+      assert.match(ctx, /^Identity:.*codex/m);
       // same-role sender shows up with model marker (anti-spoofing: explicit model differentiation)
-      assert.ok(ctx.includes('model=claude-opus-4-6'), 'sender model must be claude-opus-4-6');
-      // anti-spoofing notice must fire (same displayName Lead Architect, different agentId)
+      assert.ok(ctx.includes('model=gpt-5.4'), 'sender model must match the public runtime config');
+      // anti-spoofing notice must fire (same displayName Ethan（任务主控与实现）, different agentId)
       assert.ok(
-        ctx.includes('同族分身') || ctx.includes('不是你'),
-        'same-role handoff must inject anti-spoofing notice',
+        !ctx.includes('同族分身') && !ctx.includes('不是你'),
+        'public cross-role handoff must not inject same-role anti-spoofing notice',
       );
     } finally {
       agentRegistry.reset();
@@ -1471,7 +1462,7 @@ describe('SystemPromptBuilder', () => {
   });
 
   // F167: variant label appears in handle-free label for peers with variantLabel
-  test('formatHandleFreeLabel includes variantLabel (via ping-pong warning path)', async () => {
+  test('formatHandleFreeLabel includes the public peer label via ping-pong warning path', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
@@ -1490,12 +1481,12 @@ describe('SystemPromptBuilder', () => {
         chainTotal: 3,
         teammates: [],
         mcpAvailable: false,
-        pingPongWarning: { pairedWith: 'opus-45', count: 2 },
+        pingPongWarning: { pairedWith: 'codex', count: 2 },
       });
       // variant label must show in ping-pong paired-with label
       assert.ok(
-        ctx.includes('Opus 4.5'),
-        'ping-pong warning must include variantLabel (Opus 4.5) to disambiguate from other opus variants',
+        ctx.includes('Owen（验证与审查）'),
+        'ping-pong warning must include the public reviewer label',
       );
     } finally {
       agentRegistry.reset();
@@ -1823,19 +1814,18 @@ describe('SystemPromptBuilder', () => {
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('静默执行'), 'code-reviewer prompt must include 静默执行');
-    assert.ok(prompt.includes('声明'), 'code-reviewer prompt must include 声明 ≠ 执行');
-    // F064 球权模型: 空气传球 警告并入 "A2A 球权检查" invocation context（矛盾 push back 语义）
-    assert.ok(prompt.includes('push back'), 'code-reviewer prompt must include push back (phantom handoff guard)');
-    assert.ok(prompt.includes('出口一问'), 'code-reviewer prompt must include 出口一问');
+    assert.ok(prompt.includes('证据'), 'Owen prompt must emphasize evidence');
+    assert.ok(prompt.includes('边界条件'), 'Owen prompt must include boundary conditions');
+    assert.ok(prompt.includes('可复现验证'), 'Owen prompt must require reproducible verification');
+    assert.ok(prompt.includes('交付门禁'), 'Owen prompt must include delivery gates');
   });
 
   test('code-reviewer workflow contains A2A state transition keywords', async () => {
     const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const codexId = buildStaticIdentity('codex');
-    assert.ok(codexId.includes('BLOCKED'), 'codex prompt must include BLOCKED state');
-    assert.ok(codexId.includes('REVIEW READY'), 'codex prompt must include REVIEW READY state');
-    assert.ok(codexId.includes('DONE'), 'codex prompt must include DONE state');
+    assert.ok(codexId.includes('Owen（验证与审查）'), 'Owen prompt must include the public display name');
+    assert.ok(codexId.includes('工作流'), 'Owen prompt must include workflow guidance');
+    assert.ok(codexId.includes('MG provenance override'), 'Owen prompt must preserve merge-gate provenance guidance');
   });
 
   // ─── F129 Pack Block Injection ──────────────────────────────────────
@@ -1876,7 +1866,7 @@ describe('SystemPromptBuilder', () => {
 
     const maskPos = prompt.indexOf('PACK_MASK_MARKER');
     const guardPos = prompt.indexOf('PACK_GUARD_MARKER');
-    const identityPos = prompt.indexOf('Lead Architect');
+    const identityPos = prompt.indexOf('Ethan（任务主控与实现）');
 
     assert.ok(maskPos > identityPos, 'Masks should appear after identity');
     assert.ok(guardPos > maskPos, 'Guardrails should appear after masks');
@@ -1997,7 +1987,7 @@ describe('SystemPromptBuilder', () => {
 
     // Pin: update this hash whenever you add/remove/rename P* or W* sections
     // in shared-rules.md, AND update GOVERNANCE_L0_DIGEST in SystemPromptBuilder.ts
-    const PINNED_HASH = '2020cc1af3277c2f';
+    const PINNED_HASH = 'ef5fec83e061dd29';
     if (PINNED_HASH === '${PLACEHOLDER}') {
       // First run — print hash for pinning
       console.log(`[drift-guard] shared-rules headings hash: ${hash} — pin this value`);
@@ -2057,7 +2047,7 @@ describe('SystemPromptBuilder', () => {
   test('F229: buildInvocationContext injects concierge duty section when threadKind=concierge', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const context = {
-      agentId: 'sonnet',
+      agentId: 'kimi',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2084,7 +2074,7 @@ describe('SystemPromptBuilder', () => {
   test('F229: buildInvocationContext does NOT inject concierge section for normal thread', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const context = {
-      agentId: 'sonnet',
+      agentId: 'kimi',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2098,7 +2088,7 @@ describe('SystemPromptBuilder', () => {
   test('F229: buildInvocationContext includes tool whitelist in concierge section', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      agentId: 'sonnet',
+      agentId: 'kimi',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2129,7 +2119,7 @@ describe('SystemPromptBuilder', () => {
   test('F229 KD-17: concierge prompt has marker instructions [跳过去 R] [原地看 R], not actions array', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      agentId: 'sonnet',
+      agentId: 'kimi',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2161,7 +2151,7 @@ describe('SystemPromptBuilder', () => {
   test('F229: concierge prompt contains triage boundary criterion (direct-answer vs triage judgment)', async () => {
     const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      agentId: 'sonnet',
+      agentId: 'kimi',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,

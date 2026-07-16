@@ -599,7 +599,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         threadId: threadB.id,
-        content: '@Code Reviewer\n\n请 review 这个改动',
+        content: '@codex\n\n请 review 这个改动',
       },
     });
 
@@ -623,7 +623,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'Review 结果通知',
-        targetAgents: ['codex', 'gpt52'],
+        targetAgents: ['codex', 'kimi'],
       },
     });
 
@@ -632,9 +632,9 @@ describe('Callback Routes', () => {
     const recent = messageStore.getRecent(10);
     assert.equal(recent.length, 1);
     // targetAgents should be used as mentions
-    assert.deepEqual(recent[0].mentions, ['codex', 'gpt52']);
+    assert.deepEqual(recent[0].mentions, ['codex', 'kimi']);
     // targetAgents should be stored in extra for frontend direction rendering
-    assert.deepEqual(recent[0].extra?.targetAgents, ['codex', 'gpt52']);
+    assert.deepEqual(recent[0].extra?.targetAgents, ['codex', 'kimi']);
   });
 
   test('POST post-message broadcasts targetAgents in real-time socket event (cloud P2)', async () => {
@@ -647,7 +647,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'Direction test',
-        targetAgents: ['codex', 'gpt52'],
+        targetAgents: ['codex', 'kimi'],
       },
     });
 
@@ -655,7 +655,7 @@ describe('Callback Routes', () => {
     assert.equal(broadcasted.length, 1);
     assert.deepEqual(
       broadcasted[0].extra?.targetAgents,
-      ['codex', 'gpt52'],
+      ['codex', 'kimi'],
       'real-time broadcast must include extra.targetAgents for immediate direction pill rendering',
     );
   });
@@ -670,7 +670,7 @@ describe('Callback Routes', () => {
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
         content: 'FYI\n@codex',
-        targetAgents: ['gpt52'],
+        targetAgents: ['kimi'],
       },
     });
 
@@ -681,8 +681,8 @@ describe('Callback Routes', () => {
     // Single content mention should win; extras from explicit targetAgents are pruned.
     const mentions = recent[0].mentions;
     assert.ok(mentions.includes('codex'), 'content @mention should be included');
-    assert.equal(mentions.includes('gpt52'), false, 'extra explicit targetAgents should be pruned');
-    assert.deepEqual(recent[0].extra?.targetAgents, ['gpt52']);
+    assert.equal(mentions.includes('kimi'), false, 'extra explicit targetAgents should be pruned');
+    assert.deepEqual(recent[0].extra?.targetAgents, ['kimi']);
   });
 
   test('POST post-message keeps merged targets when content has multiple @mentions', async () => {
@@ -694,7 +694,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        content: '同步一下\n@codex\n@gpt52',
+        content: '同步一下\n@codex\n@kimi',
         targetAgents: ['gemini'],
       },
     });
@@ -704,7 +704,7 @@ describe('Callback Routes', () => {
     assert.equal(recent.length, 1);
     const mentions = recent[0].mentions;
     assert.ok(mentions.includes('codex'));
-    assert.ok(mentions.includes('gpt52'));
+    assert.ok(mentions.includes('kimi'));
     assert.ok(mentions.includes('gemini'), 'multi-mention content should still merge explicit targetAgents');
   });
 
@@ -1640,9 +1640,7 @@ describe('Callback Routes', () => {
   });
 
   test('GET feat-index returns owner-derived suggested cross-post action when feature has a thread', async () => {
-    featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
-    ];
+    featIndexProvider = async () => [{ featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' }];
 
     const backlogF193 = await backlogStore.create({
       userId: 'user-1',
@@ -1670,7 +1668,7 @@ describe('Callback Routes', () => {
       featId: 'F193',
       name: 'Cross Thread Comm',
       status: 'in-progress',
-      owner: 'Lead Architect',
+      owner: 'Ethan',
       ownerAgentId: 'opus',
       threadIds: [owningThread.id],
       suggestedAction: {
@@ -1686,9 +1684,7 @@ describe('Callback Routes', () => {
   });
 
   test('GET feat-index suppresses suggested cross-post action for the current thread', async () => {
-    featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
-    ];
+    featIndexProvider = async () => [{ featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' }];
 
     const backlogF193 = await backlogStore.create({
       userId: 'user-1',
@@ -1716,14 +1712,14 @@ describe('Callback Routes', () => {
       featId: 'F193',
       name: 'Cross Thread Comm',
       status: 'in-progress',
-      owner: 'Lead Architect',
+      owner: 'Ethan',
       ownerAgentId: 'opus',
       threadIds: [currentThread.id],
     });
   });
 
   test('GET feat-index keeps owner-derived suggested action metadata when no feature thread is known', async () => {
-    featIndexProvider = async () => [{ featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: 'Lead Architect' }];
+    featIndexProvider = async () => [{ featId: 'F194', name: 'Owner Only Feature', status: 'spec', owner: 'Ethan' }];
 
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
@@ -1740,7 +1736,7 @@ describe('Callback Routes', () => {
       featId: 'F194',
       name: 'Owner Only Feature',
       status: 'spec',
-      owner: 'Lead Architect',
+      owner: 'Ethan',
       ownerAgentId: 'opus',
       threadIds: [],
       suggestedAction: {
@@ -1756,7 +1752,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index keeps single owner metadata when owner annotations contain separators', async () => {
     featIndexProvider = async () => [
-      { featId: 'F195', name: 'Annotated Owner Feature', status: 'spec', owner: 'Lead Architect (Opus 4.6, leader)' },
+      { featId: 'F195', name: 'Annotated Owner Feature', status: 'spec', owner: 'Ethan (gpt-5.5, leader)' },
     ];
 
     const app = await createApp();
@@ -1774,7 +1770,7 @@ describe('Callback Routes', () => {
       featId: 'F195',
       name: 'Annotated Owner Feature',
       status: 'spec',
-      owner: 'Lead Architect (Opus 4.6, leader)',
+      owner: 'Ethan (gpt-5.5, leader)',
       ownerAgentId: 'opus',
       threadIds: [],
       suggestedAction: {
@@ -1790,7 +1786,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index resolves slash-separated single owner aliases', async () => {
     featIndexProvider = async () => [
-      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Code Reviewer/砚砚' },
+      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Owen/@owen' },
     ];
 
     const app = await createApp();
@@ -1808,7 +1804,7 @@ describe('Callback Routes', () => {
       featId: 'F191',
       name: 'Architecture Governance',
       status: 'done',
-      owner: 'Code Reviewer/砚砚',
+      owner: 'Owen/@owen',
       ownerAgentId: 'codex',
       threadIds: [],
       suggestedAction: {
@@ -1824,7 +1820,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index does not route slash-separated different owners to one agent', async () => {
     featIndexProvider = async () => [
-      { featId: 'F127', name: 'Slash Pair Feature', status: 'spec', owner: 'Lead Architect/Code Reviewer' },
+      { featId: 'F127', name: 'Slash Pair Feature', status: 'spec', owner: 'Ethan/Owen' },
     ];
 
     const app = await createApp();
@@ -1842,7 +1838,7 @@ describe('Callback Routes', () => {
       featId: 'F127',
       name: 'Slash Pair Feature',
       status: 'spec',
-      owner: 'Lead Architect/Code Reviewer',
+      owner: 'Ethan/Owen',
       threadIds: [],
     });
   });
@@ -1853,7 +1849,7 @@ describe('Callback Routes', () => {
         featId: 'F125',
         name: 'Alpha Test Channel',
         status: 'in-progress',
-        owner: 'Code Reviewer(gpt52) + Lead Architect(opus)',
+        owner: 'Owen(codex) + Ethan(opus)',
       },
     ];
 
@@ -1883,7 +1879,7 @@ describe('Callback Routes', () => {
       featId: 'F125',
       name: 'Alpha Test Channel',
       status: 'in-progress',
-      owner: 'Code Reviewer(gpt52) + Lead Architect(opus)',
+      owner: 'Owen(codex) + Ethan(opus)',
       threadIds: [owningThread.id],
       suggestedAction: {
         type: 'cross_post',
@@ -1897,7 +1893,7 @@ describe('Callback Routes', () => {
 
   test('GET feat-index skips owner-only suggested action for multi-owner features without a known thread', async () => {
     featIndexProvider = async () => [
-      { featId: 'F126', name: 'Owner Pair Feature', status: 'spec', owner: 'Lead Architect + Code Reviewer' },
+      { featId: 'F126', name: 'Owner Pair Feature', status: 'spec', owner: 'Ethan + Owen' },
     ];
 
     const app = await createApp();
@@ -1915,7 +1911,7 @@ describe('Callback Routes', () => {
       featId: 'F126',
       name: 'Owner Pair Feature',
       status: 'spec',
-      owner: 'Lead Architect + Code Reviewer',
+      owner: 'Ethan + Owen',
       threadIds: [],
     });
   });
@@ -2000,15 +1996,15 @@ describe('Callback Routes', () => {
 
   test('GET feat-index supports query fuzzy match over owner metadata', async () => {
     featIndexProvider = async () => [
-      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Lead Architect' },
-      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Code Reviewer/砚砚' },
+      { featId: 'F193', name: 'Cross Thread Comm', status: 'in-progress', owner: 'Ethan' },
+      { featId: 'F191', name: 'Architecture Governance', status: 'done', owner: 'Owen/@owen' },
     ];
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
 
     const byOwner = await app.inject({
       method: 'GET',
-      url: `/api/callbacks/feat-index?query=${encodeURIComponent('Lead Architect')}`,
+      url: `/api/callbacks/feat-index?query=${encodeURIComponent('Ethan')}`,
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
     });
 

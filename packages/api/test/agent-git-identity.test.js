@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { resolveAgentGitAuthorName, buildCatGitIdentityEnv, prettifyModel } = await import(
+const { resolveAgentGitAuthorName, buildAgentGitIdentityEnv, prettifyModel } = await import(
   '../dist/config/agent-git-identity.js'
 );
 
@@ -33,26 +33,35 @@ describe('prettifyModel', () => {
 describe('resolveAgentGitAuthorName', () => {
   it('combines English role (PascalCase) with the REAL model from getAgentModel', () => {
     // model arg is what getAgentModel(agentId) returns at runtime — NOT the agentId, NOT a stale catalog copy
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-8'), 'Ethan-Opus-4.8');
-    assert.equal(resolveAgentGitAuthorName('sonnet', 'lead-architect', 'claude-sonnet-4-6'), 'Ethan-Sonnet-4.6');
+    assert.equal(
+      resolveAgentGitAuthorName('opus', 'architecture-development', 'claude-opus-4-8'),
+      'ArchitectureDevelopment-Opus-4.8',
+    );
+    assert.equal(
+      resolveAgentGitAuthorName('codex', 'code-review', 'gpt-5.4'),
+      'CodeReview-GPT-5.4',
+    );
   });
 
   it('PascalCases kebab-case multi-word roles', () => {
-    assert.equal(resolveAgentGitAuthorName('gpt52', 'code-reviewer', 'gpt-5.4'), 'MaineCoon-GPT-5.4');
+    assert.equal(resolveAgentGitAuthorName('gpt52', 'code-reviewer', 'gpt-5.4'), 'CodeReviewer-GPT-5.4');
     assert.equal(
       resolveAgentGitAuthorName('opencode', 'tooling-engineer', 'anthropic/claude-opus-4-6'),
-      'GoldenChinchilla-Opus-4.6',
+      'ToolingEngineer-Opus-4.6',
     );
-    assert.equal(resolveAgentGitAuthorName('dare', 'runtime-engineer', 'z-ai/glm-4.7'), 'DragonLi-GLM-4.7');
+    assert.equal(resolveAgentGitAuthorName('dare', 'runtime-engineer', 'z-ai/glm-4.7'), 'RuntimeEngineer-GLM-4.7');
   });
 
-  it('overrides the opus-47 dirty family (catalog family === own agentId) back to Ethan', () => {
-    assert.equal(resolveAgentGitAuthorName('opus-47', 'opus-47', 'claude-opus-4-7'), 'Ethan-Opus-4.7');
+  it('overrides the opus-47 dirty family (catalog family === own agentId) back to architecture-development', () => {
+    assert.equal(
+      resolveAgentGitAuthorName('opus-47', 'opus-47', 'claude-opus-4-7'),
+      'ArchitectureDevelopment-Opus-4.7',
+    );
   });
 
   it('falls back to the agentId when model is missing (still prefixed by role)', () => {
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', undefined), 'Ethan-opus-45');
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', ''), 'Ethan-opus-45');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', undefined), 'LeadArchitect-opus-45');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', ''), 'LeadArchitect-opus-45');
   });
 
   it('returns the model alone when role is unknown', () => {
@@ -66,7 +75,10 @@ describe('resolveAgentGitAuthorName', () => {
 
   it('preserves valid git-author chars incl. model tags like [1m] and the dash separator (砚砚 P2)', () => {
     // git author names legally hold [ ] and - ; must NOT mangle claude-opus-4-6[1m] → 4.61m
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-6[1m]'), 'Ethan-Opus-4.6[1m]');
+    assert.equal(
+      resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-6[1m]'),
+      'LeadArchitect-Opus-4.6[1m]',
+    );
   });
 
   it('de-dups provider-named roles against the model label (砚砚 P1, runtime roster)', () => {
@@ -80,17 +92,17 @@ describe('resolveAgentGitAuthorName', () => {
   });
 });
 
-describe('buildCatGitIdentityEnv', () => {
+describe('buildAgentGitIdentityEnv', () => {
   it('sets GIT_AUTHOR_NAME and GIT_COMMITTER_NAME to the resolved per-agent name', () => {
-    const env = buildCatGitIdentityEnv('opus-45', 'lead-architect', 'claude-opus-4-8');
+    const env = buildAgentGitIdentityEnv('opus', 'architecture-development', 'claude-opus-4-8');
     assert.deepEqual(env, {
-      GIT_AUTHOR_NAME: 'Ethan-Opus-4.8',
-      GIT_COMMITTER_NAME: 'Ethan-Opus-4.8',
+      GIT_AUTHOR_NAME: 'ArchitectureDevelopment-Opus-4.8',
+      GIT_COMMITTER_NAME: 'ArchitectureDevelopment-Opus-4.8',
     });
   });
 
   it('does NOT set any email var — email is inherited from git config (baiyuxi930826) by design', () => {
-    const env = buildCatGitIdentityEnv('gpt52', 'code-reviewer', 'gpt-5.4');
+    const env = buildAgentGitIdentityEnv('codex', 'code-review', 'gpt-5.4');
     assert.equal('GIT_AUTHOR_EMAIL' in env, false);
     assert.equal('GIT_COMMITTER_EMAIL' in env, false);
   });

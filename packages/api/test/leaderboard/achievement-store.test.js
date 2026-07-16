@@ -45,7 +45,7 @@ describe('AchievementStore', () => {
     const store = new AchievementStore();
     const lvl = store.getCvoLevel('user1');
     assert.equal(lvl.level, 1);
-    assert.equal(lvl.title, '实习智能体');
+    assert.equal(lvl.title, '实习 Agent');
     assert.ok(lvl.nextTitle);
     assert.ok(lvl.needed);
   });

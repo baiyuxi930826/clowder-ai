@@ -45,7 +45,7 @@ describe('recoverStaleHandoffProposal (crash-window backfill)', () => {
     chainStore.update(session.id, {
       status: 'sealing',
       sealReason: 'agent_initiated_handoff',
-      catHandoffNote: { ...prop.note },
+      agentHandoffNote: { ...prop.note },
     });
     let enqueueCount = 0;
     const res = await recover(

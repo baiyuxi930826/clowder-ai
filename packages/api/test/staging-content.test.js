@@ -27,7 +27,7 @@ const hasSourceStagingContent = existsSync(
 const sourceOnlyTest = hasSourceStagingContent ? test : test.skip;
 const publicExportOnlyTest = hasSourceStagingContent ? test.skip : test;
 
-// Bootstrap agent-config so SystemPromptBuilder's getConfig() resolves opus-47 et al.
+// Bootstrap agent-config so SystemPromptBuilder's getConfig() resolves opus et al.
 // Pattern mirrors scripts/compile-system-prompt-l0.mjs bootstrapAgentRegistry.
 before(() => {
   const loaded = loadAgentConfig();
@@ -40,7 +40,7 @@ before(() => {
 describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
   describe('Public sync missing-file boundary', () => {
     publicExportOnlyTest('raw internal staging content can be absent from public export', () => {
-      assert.equal(buildStagingPrepend('opus-47'), '');
+      assert.equal(buildStagingPrepend('opus'), '');
       const manifest = loadStagingManifest();
       assert.equal(manifest.hard_cap_tokens, 2000);
       assert.deepEqual(manifest.items, []);
@@ -151,7 +151,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // validation in PR #2237 R1). For each agent, render the prepend, measure
       // tokens, assert against hard cap.
       const m = loadStagingManifest();
-      const agents = ['opus-47', 'codex', 'gemini25', 'sonnet', 'gpt52', 'opus'];
+      const agents = ['opus', 'codex', 'gemini', 'kimi'];
       for (const agentId of agents) {
         const rendered = buildStagingPrepend(agentId);
         const measured = tok(rendered);
@@ -164,7 +164,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
 
     sourceOnlyTest('砚砚 R1 P1#1: ACTUAL rendered + soft_margin ≤ hard_cap_tokens (实测贴线预警)', () => {
       const m = loadStagingManifest();
-      const agents = ['opus-47', 'codex', 'gemini25', 'sonnet', 'gpt52', 'opus'];
+      const agents = ['opus', 'codex', 'gemini', 'kimi'];
       for (const agentId of agents) {
         const rendered = buildStagingPrepend(agentId);
         const measured = tok(rendered);
@@ -177,8 +177,8 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
   });
 
   describe('buildStagingPrepend (shared items apply to all agents)', () => {
-    sourceOnlyTest('wipers content rendered for lead-architect agent (opus-47)', () => {
-      const out = buildStagingPrepend('opus-47');
+    sourceOnlyTest('wipers content rendered for lead-architect agent (opus)', () => {
+      const out = buildStagingPrepend('opus');
       assert.ok(out.length > 0, 'staging prepend must be non-empty when shared items exist');
       assert.ok(out.includes('摩擦上报'), 'must include wipers clause core trigger');
       assert.ok(out.includes('[手感差:'), 'must include wipers reporting format');
@@ -190,14 +190,14 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       assert.ok(out.includes('[手感差:'));
     });
 
-    sourceOnlyTest('wipers content rendered for frontend-designer agent (gemini25)', () => {
-      const out = buildStagingPrepend('gemini25');
+    sourceOnlyTest('wipers content rendered for frontend-designer agent (gemini)', () => {
+      const out = buildStagingPrepend('gemini');
       assert.ok(out.includes('摩擦上报'));
       assert.ok(out.includes('[手感差:'));
     });
 
     sourceOnlyTest('header indicates ADR-038 + outside L0 cap', () => {
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       assert.ok(out.includes('ADR-038'));
       assert.match(out, /outside L0\s+\d+-cap/);
     });
@@ -208,7 +208,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // override. Verify staging body does NOT carry source-audit content,
       // and compile-system-prompt-l0.test.mjs has the inverse assertion that
       // L0 retains it.
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       assert.ok(
         !out.includes('搜索结果只是候选线索'),
         'F218 trigger phrase must NOT be in staging — see compile-system-prompt-l0.test.mjs for L0 presence',
@@ -221,7 +221,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       () => {
         // Same hole-plugging: ensure co-creator重复不满 → code-as-harness reflex
         // is actually injected, not just declared in manifest.
-        const out = buildStagingPrepend('opus-47');
+        const out = buildStagingPrepend('opus');
         assert.ok(
           out.includes('co-creator重复不满'),
           '摩擦检测反射 trigger "co-creator重复不满" must be rendered (demoted from L0 §2)',
@@ -238,7 +238,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // 对象适用性 restored in L0; harness 三层 disentangled into its own
       // staging reflex (always-injected per turn, non-security-class so no
       // user-override concern per cloud R2 L33 boundary).
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       assert.ok(out.includes('harness 三层反射'), 'harness 三层反射 title must be rendered (R5 disentangle from F218)');
       assert.ok(out.includes('软+硬+eval'), 'harness 三层 methodology "软+硬+eval" must be rendered');
       assert.ok(out.includes('ADR-031'), 'harness 三层 reflex must reference ADR-031');
@@ -248,7 +248,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // runtime-sync 48 -p 3-times-wrong root cause: agents KNOW their mode but
       // guess capability boundaries wrong. Static matrix injected via staging
       // (F203/staging 增量, not a new feat — operator 终裁 2026-06-13).
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       assert.ok(out.includes('运行模式能力'), 'EXECUTION_CONTEXT title must be rendered');
       assert.ok(out.includes('-p') && out.includes('bg-cron'), 'must list the run modes');
       assert.ok(
@@ -281,7 +281,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // buildSystemPrompt (dead-code helper) still doesn't include staging
       // (preserves system-prompt-builder.test.js budget guard).
       const sp = buildSystemPrompt({
-        agentId: 'opus-47',
+        agentId: 'opus',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
@@ -297,7 +297,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // Architectural invariant: only buildStagingPrepend produces staging
       // text. invoke-single-agent calls it per turn, regardless of
       // injectSystemPrompt. ADR-038 "每轮注入生效" contract delivered.
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       assert.ok(out.includes('摩擦上报'), 'buildStagingPrepend must produce wipers for known agent');
     });
   });
@@ -314,7 +314,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
     test('wipers content NOT present in compile-system-prompt-l0 output (compiled L0)', async () => {
       // This is the critical proof of the砚砚 P2 boundary: staging is NOT in native L0.
       const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
-      const l0 = await compileL0({ agentId: 'opus-47' });
+      const l0 = await compileL0({ agentId: 'opus' });
       // L0 contains "摩擦检测反射" (existing) but must NOT contain "摩擦上报反射 (雨刮器条款)"
       // (which lives in staging body) — check the staging body marker text.
       assert.ok(
@@ -326,7 +326,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
     sourceOnlyTest('staging tokens (measured) match manifest declared (within ±20% slack)', () => {
       const m = loadStagingManifest();
       const declared = m.items.reduce((sum, it) => sum + it.estimated_tokens, 0);
-      const out = buildStagingPrepend('opus-47');
+      const out = buildStagingPrepend('opus');
       const measured = tok(out);
       // Manifest is the source-of-truth for budget tracking; allow slack for headers/markdown.
       // If drift exceeds 50%, the manifest should be updated.

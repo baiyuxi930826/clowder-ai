@@ -10,7 +10,7 @@ const agentKeyPrincipal = {
   kind: 'agent_key',
   agentKeyId: 'ak_test',
   userId: 'user-1',
-  agentId: 'antig-opus',
+  agentId: 'opus',
   scope: 'user-bound',
 };
 
@@ -19,7 +19,7 @@ const invocationPrincipal = {
   invocationId: 'inv-1',
   threadId: 'thread-1',
   userId: 'user-1',
-  agentId: 'antig-opus',
+  agentId: 'opus',
 };
 
 function validInput(overrides = {}) {
@@ -27,7 +27,7 @@ function validInput(overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-1',
     runtimeConversationId: 'conversation-1',
-    agentId: 'antig-opus',
+    agentId: 'opus',
     model: 'claude-opus-4-6',
     title: 'IDE direct debugging',
     startedAt: 1000,
@@ -57,7 +57,7 @@ describe('External runtime session registration', () => {
     assert.equal(normalized.runtime, 'antigravity-desktop');
     assert.equal(normalized.runtimeSessionId, 'cascade-1');
     assert.equal(normalized.runtimeConversationId, 'conversation-1');
-    assert.equal(normalized.agentId, 'antig-opus');
+    assert.equal(normalized.agentId, 'opus');
     assert.equal(normalized.model, 'claude-opus-4-6');
     assert.equal(normalized.startedAt, 1000);
     assert.equal(normalized.lastObservedAt, 1000, 'omitted lastObservedAt should default to startedAt');
@@ -85,7 +85,7 @@ describe('External runtime session registration', () => {
 
     assert.throws(
       () =>
-        normalizeExternalRuntimeSessionRegistration(validInput({ agentId: 'antigravity' }), agentKeyPrincipal, {
+        normalizeExternalRuntimeSessionRegistration(validInput({ agentId: 'gemini' }), agentKeyPrincipal, {
           now: 2000,
         }),
       /payload agentId must match agent-key principal/,
@@ -180,7 +180,7 @@ describe('External runtime session registration', () => {
     assert.equal(metadata.runtimeConversationId, 'conversation-1');
     assert.deepEqual(metadata.identityHistory, [
       {
-        agentId: 'antig-opus',
+        agentId: 'opus',
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'external_registration',
@@ -324,7 +324,7 @@ describe('External runtime session registration', () => {
 
     assert.equal(second.status, 'updated');
     assert.equal(second.sessionId, first.sessionId);
-    assert.equal(sessionChainStore.getChain('antig-opus', first.threadId).length, 1);
+    assert.equal(sessionChainStore.getChain('opus', first.threadId).length, 1);
 
     const metadata = runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-1');
     assert.equal(metadata.runtimeConversationId, 'conversation-2');
@@ -335,14 +335,14 @@ describe('External runtime session registration', () => {
       metadata.identityHistory.map(({ agentId, model, from, to, source }) => ({ agentId, model, from, to, source })),
       [
         {
-          agentId: 'antig-opus',
+          agentId: 'opus',
           model: 'claude-opus-4-6',
           from: 1000,
           to: 3000,
           source: 'external_registration',
         },
         {
-          agentId: 'antig-opus',
+          agentId: 'opus',
           model: 'claude-opus-4-7',
           from: 3000,
           to: undefined,
@@ -478,7 +478,7 @@ describe('External runtime session registration', () => {
     ]);
 
     assert.equal(first.sessionId, second.sessionId);
-    assert.equal(sessionChainStore.getChain('antig-opus', first.threadId).length, 1);
+    assert.equal(sessionChainStore.getChain('opus', first.threadId).length, 1);
     const metadata = await runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-race');
     assert.equal(metadata.sessionId, first.sessionId);
     assert.equal(metadata.lifecycle.lastObservedAt, 3000);
@@ -539,7 +539,7 @@ describe('External runtime session registration', () => {
     assert.equal(reopenedRecord.status, 'active');
     assert.equal(reopenedRecord.sealReason, undefined);
     assert.equal(reopenedRecord.sealedAt, undefined);
-    assert.equal(sessionChainStore.getActive('antig-opus', retry.threadId)?.id, retry.sessionId);
+    assert.equal(sessionChainStore.getActive('opus', retry.threadId)?.id, retry.sessionId);
 
     const metadata = runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-retry');
     assert.equal(metadata.sessionId, retry.sessionId);
@@ -560,7 +560,7 @@ describe('External runtime session registration', () => {
     const antigravityPrincipal = {
       ...agentKeyPrincipal,
       agentKeyId: 'ak_gemini',
-      agentId: 'antigravity',
+      agentId: 'gemini',
     };
 
     const first = await registerExternalRuntimeSession(validInput(), agentKeyPrincipal, {
@@ -574,7 +574,7 @@ describe('External runtime session registration', () => {
       () =>
         registerExternalRuntimeSession(
           validInput({
-            agentId: 'antigravity',
+            agentId: 'gemini',
             model: 'gemini-3.1-pro',
             lastObservedAt: 3000,
           }),
@@ -586,17 +586,17 @@ describe('External runtime session registration', () => {
             now: () => 4000,
           },
         ),
-      /external_runtime_cat_immutable/,
+      /external_runtime_agent_immutable/,
     );
 
     const sessionRecord = sessionChainStore.get(first.sessionId);
-    assert.equal(sessionRecord.agentId, 'antig-opus');
+    assert.equal(sessionRecord.agentId, 'opus');
     const metadata = runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-1');
-    assert.equal(metadata.agentId, 'antig-opus');
+    assert.equal(metadata.agentId, 'opus');
     assert.equal(metadata.lifecycle.lastObservedAt, 1000);
     assert.deepEqual(
       metadata.identityHistory.map(({ agentId, model }) => ({ agentId, model })),
-      [{ agentId: 'antig-opus', model: 'claude-opus-4-6' }],
+      [{ agentId: 'opus', model: 'claude-opus-4-6' }],
     );
   });
 
@@ -674,6 +674,6 @@ describe('External runtime session registration', () => {
         ),
       /external_runtime_binding_immutable/,
     );
-    assert.equal(sessionChainStore.getChain('antig-opus', targetThread.id).length, 0);
+    assert.equal(sessionChainStore.getChain('opus', targetThread.id).length, 0);
   });
 });

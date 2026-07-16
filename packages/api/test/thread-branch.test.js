@@ -441,7 +441,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
   });
 
   it('reconciles orphan branch in background when rollback cleanup fails once', async () => {
-    process.env.CAT_BRANCH_ROLLBACK_RETRY_DELAYS_MS = '0';
+    process.env.AGENT_BRANCH_ROLLBACK_RETRY_DELAYS_MS = '0';
     try {
       const messageStore = new MessageStore();
       const threadStore = createMockThreadStore();
@@ -495,7 +495,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
 
       await app.close();
     } finally {
-      delete process.env.CAT_BRANCH_ROLLBACK_RETRY_DELAYS_MS;
+      delete process.env.AGENT_BRANCH_ROLLBACK_RETRY_DELAYS_MS;
     }
   });
 

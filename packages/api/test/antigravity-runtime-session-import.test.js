@@ -90,7 +90,7 @@ describe('Antigravity legacy runtime-session import', () => {
         sessionChainStore,
       });
       assert.equal(skipped.imported.length, 0);
-      assert.equal(skipped.diagnostics[0].code, 'missing_cat_id');
+      assert.equal(skipped.diagnostics[0].code, 'missing_agent_id');
 
       const importedStore = new RuntimeSessionStore();
       const imported = await importLegacyAntigravitySessions({

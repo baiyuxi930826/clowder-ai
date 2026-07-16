@@ -254,12 +254,12 @@ describe('Pack Routes', () => {
   });
 
   test('POST /api/packs/export falls back to agent-template.json when body omits agentConfig', async () => {
-    const catTemplatePath = join(await createTmpDir(), 'agent-template.json');
+    const agentTemplatePath = join(await createTmpDir(), 'agent-template.json');
     const sharedRulesPath = join(await createTmpDir(), 'shared-rules.md');
     const skillsManifestPath = join(await createTmpDir(), 'manifest.yaml');
 
     await writeFile(
-      catTemplatePath,
+      agentTemplatePath,
       JSON.stringify({
         roster: {
           opus: { family: 'lead-architect', roles: ['architect'], available: true },
@@ -283,7 +283,7 @@ describe('Pack Routes', () => {
       'utf-8',
     );
 
-    const app = await buildApp({ catTemplatePath, sharedRulesPath, skillsManifestPath });
+    const app = await buildApp({ agentTemplatePath, sharedRulesPath, skillsManifestPath });
     const res = await app.inject({
       method: 'POST',
       url: '/api/packs/export',

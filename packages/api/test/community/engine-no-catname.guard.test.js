@@ -125,7 +125,7 @@ describe('F168 Phase C C1.3: engine-zero-catname guard (INV-6)', () => {
 
   it('the binding layer (RoleResolver.ts) DOES hold the agent id — proves rule B scan is live', () => {
     assert.ok(
-      /['"]gemini25['"]/.test(read('RoleResolver.ts')),
+      /['"]gemini['"]/.test(read('RoleResolver.ts')),
       'RoleResolver should hold the narrator binding agentId; if it moved, update this guard',
     );
   });
@@ -134,8 +134,8 @@ describe('F168 Phase C C1.3: engine-zero-catname guard (INV-6)', () => {
   // not a hand-maintained list that drifts. Asserts the derived set covers catalog ids a stale
   // manual list missed (fable-5/antig-opus/dare/opencode/kimi were all absent before).
   it('rule B agent-id set is derived from the catalog (no manual drift)', () => {
-    assert.ok(KNOWN_CAT_IDS.length >= 10, `expected a populated derived agent-id set, got ${KNOWN_CAT_IDS.length}`);
-    for (const id of ['fable-5', 'antig-opus', 'dare', 'opencode', 'kimi', 'gemini25', 'sonnet']) {
+    assert.ok(KNOWN_CAT_IDS.length >= 4, `expected a populated derived agent-id set, got ${KNOWN_CAT_IDS.length}`);
+    for (const id of ['opus', 'codex', 'gemini', 'kimi']) {
       assert.ok(
         KNOWN_CAT_IDS.includes(id),
         `derived agent-id set must include catalog id '${id}' (drift would silently un-guard it)`,

@@ -14,8 +14,8 @@ function registrationPayload(overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-route-1',
     runtimeConversationId: 'conversation-route-1',
-    agentId: 'antig-opus',
-    model: 'claude-opus-4-6',
+    agentId: 'gemini',
+    model: 'gemini-3.1-pro',
     title: 'IDE direct route test',
     startedAt: 1000,
     lastObservedAt: 1000,
@@ -78,7 +78,7 @@ describe('Callback external runtime session registration routes', () => {
     return app;
   }
 
-  async function issueAgentKey(agentId = 'antig-opus', userId = 'user-1') {
+  async function issueAgentKey(agentId = 'gemini', userId = 'user-1') {
     return agentKeyRegistry.issue(agentId, userId);
   }
 
@@ -110,7 +110,7 @@ describe('Callback external runtime session registration routes', () => {
     assert.equal(secondBody.status, 'updated');
     assert.equal(secondBody.sessionId, firstBody.sessionId);
 
-    assert.equal(sessionChainStore.getChain('antig-opus', firstBody.threadId).length, 1);
+    assert.equal(sessionChainStore.getChain('gemini', firstBody.threadId).length, 1);
     assert.equal((await messageStore.getByThread(firstBody.threadId)).length, 0, 'route must not append chat messages');
 
     const metadata = runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-route-1');
@@ -126,8 +126,8 @@ describe('Callback external runtime session registration routes', () => {
 
   test('rejects re-registration from a different user for the same runtime session', async () => {
     const app = await createApp();
-    const { secret } = await issueAgentKey('antig-opus', 'user-1');
-    const { secret: otherUserSecret } = await issueAgentKey('antig-opus', 'user-2');
+    const { secret } = await issueAgentKey('gemini', 'user-1');
+    const { secret: otherUserSecret } = await issueAgentKey('gemini', 'user-2');
 
     const first = await app.inject({
       method: 'POST',
@@ -154,7 +154,7 @@ describe('Callback external runtime session registration routes', () => {
   test('requires agent-key auth and rejects invocation principals', async () => {
     const app = await createApp();
     const ownedThread = threadStore.create('user-1', 'Invocation thread');
-    const invocation = await invocationRegistry.create('user-1', 'antig-opus', ownedThread.id);
+    const invocation = await invocationRegistry.create('user-1', 'gemini', ownedThread.id);
 
     const missing = await app.inject({
       method: 'POST',
@@ -217,7 +217,7 @@ describe('Callback external runtime session registration routes', () => {
       method: 'POST',
       url: '/api/callbacks/external-runtime-sessions/register',
       headers: { 'x-agent-key-secret': secret },
-      payload: registrationPayload({ agentId: 'antigravity' }),
+      payload: registrationPayload({ agentId: 'codex' }),
     });
     assert.equal(spoof.statusCode, 403);
 

@@ -137,15 +137,15 @@ describe('StreamingOutboundHook', () => {
     assert.ok(text.includes('思考中'), `Non-Feishu adapter should get generic text, got: ${text}`);
   });
 
-  it('F157 P2: sender hint adds sender name to Feishu receipt prefix with ▶', async () => {
+  it('F157 P2: sender hint adds sender name to the bracketed Feishu route prefix', async () => {
     const { hook, adapter } = createHook();
     await hook.onStreamStart('thread-1', 'opus', undefined, { id: 'ou_abc', name: '小明' });
     assert.equal(adapter._calls.sendPlaceholder.length, 1);
     const text = adapter._calls.sendPlaceholder[0].text;
     // Sender name should appear in the prefix for group chat context
     assert.ok(text.includes('小明'), `Receipt should contain sender name, got: ${text}`);
-    // AC-A2: ▶ must always be present in prefix (R2 regression)
-    assert.ok(text.includes('▶'), `Receipt must contain ▶ emoji per AC-A2, got: ${text}`);
+    // Public receipt prefix identifies the runtime role and group sender.
+    assert.ok(text.includes('【Ethan（任务主控与实现）→小明】'), `Receipt must contain public route prefix, got: ${text}`);
   });
 
   it('onStreamStart is no-op when no bindings exist', async () => {

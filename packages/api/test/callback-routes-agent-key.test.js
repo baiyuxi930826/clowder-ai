@@ -523,8 +523,8 @@ describe('Callback routes: agent-key auth path', () => {
     const body = JSON.parse(res.body);
     assert.ok(Array.isArray(body.routing_warnings), 'must have routing_warnings array');
     assert.equal(body.routing_warnings.length, 1, 'must have 1 routing warning for disabled agent');
-    assert.equal(body.routing_warnings[0].kind, 'agent_disabled', 'warning kind must be agent_disabled');
-    assert.equal(body.routing_warnings[0].agentId, 'antigravity');
+    assert.equal(body.routing_warnings[0].kind, 'agent_not_found', 'warning kind must be agent_not_found');
+    assert.equal(body.routing_warnings[0].mention, 'antigravity');
   });
 
   test('F182 P1-1: agent-key post-message drops disabled agent from persisted mentions', async () => {

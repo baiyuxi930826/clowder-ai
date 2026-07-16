@@ -578,10 +578,10 @@ describe('AntigravityAgentService (Bridge)', () => {
     );
 
     const sentPrompt = bridge.sendMessage.mock.calls[0].arguments[1];
-    assert.ok(sentPrompt.includes('Baiyuxi Agent Studio callback fallback'), 'should describe fallback path');
+    assert.ok(sentPrompt.includes('Agent Studio callback fallback'), 'should describe fallback path');
     assert.match(
       sentPrompt,
-      /如果当前环境已挂载只读 Baiyuxi Agent Studio MCP/,
+      /如果当前环境已挂载只读 Agent Studio MCP/,
       'should describe native readonly MCP conditionally',
     );
     assert.ok(

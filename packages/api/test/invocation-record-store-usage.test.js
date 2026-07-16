@@ -96,7 +96,7 @@ describe('InvocationRecordStore usageRecordedAt semantics (#845)', () => {
     assert.equal(updated.usageRecordedAt, newAnchor);
   });
 
-  it('expectedUsageByCatAbsent rejects non-empty existing usageByAgent', () => {
+  it('expectedUsageByAgentAbsent rejects non-empty existing usageByAgent', () => {
     const store = newStore();
     const id = createAndRun(store);
     const originalAnchor = 1_700_000_000_000;
@@ -109,7 +109,7 @@ describe('InvocationRecordStore usageRecordedAt semantics (#845)', () => {
     const updated = store.update(id, {
       usageByAgent: { codex: { inputTokens: 20, outputTokens: 2 } },
       usageRecordedAt: originalAnchor + 24 * 60 * 60 * 1000,
-      expectedUsageByCatAbsent: true,
+      expectedUsageByAgentAbsent: true,
     });
 
     assert.equal(updated, null);
@@ -118,7 +118,7 @@ describe('InvocationRecordStore usageRecordedAt semantics (#845)', () => {
     assert.equal(record.usageRecordedAt, originalAnchor);
   });
 
-  it('expectedUsageByCatAbsent allows empty existing usageByAgent', () => {
+  it('expectedUsageByAgentAbsent allows empty existing usageByAgent', () => {
     const store = newStore();
     const id = createAndRun(store);
     store.update(id, {
@@ -130,7 +130,7 @@ describe('InvocationRecordStore usageRecordedAt semantics (#845)', () => {
     const updated = store.update(id, {
       usageByAgent: { opus: { inputTokens: 20, outputTokens: 2 } },
       usageRecordedAt: 1_700_000_001_000,
-      expectedUsageByCatAbsent: true,
+      expectedUsageByAgentAbsent: true,
     });
 
     assert.ok(updated);

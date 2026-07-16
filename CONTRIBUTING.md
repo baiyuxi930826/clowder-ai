@@ -16,8 +16,9 @@ pnpm dev
 - Keep changes scoped to the requested feature or fix.
 - Preserve runtime data and local configuration unless the task explicitly requires a migration.
 - Run focused verification before handing work back.
-- Prefer role-based review: Lead Architect for architecture, Code Reviewer for safety and regression risk, Frontend Designer for UI quality.
+- Prefer role-based review: Ethan for architecture and implementation, Owen for safety and regression risk, Andy for UI quality, Nora for research and context.
 - Keep public copy aligned with Baiyuxi Agent Studio and development-team agent roles.
+- Project-level skill mounts cover `.claude/skills`, `.codex/skills`, `.gemini/skills`, and `.kimi/skills`.
 
 ## Pull Requests
 

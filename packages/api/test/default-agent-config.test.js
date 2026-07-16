@@ -24,10 +24,10 @@ const testTemplatePath = join(testTemplateDir, 'agent-template.json');
 cpSync(REPO_TEMPLATE_PATH, testTemplatePath);
 
 function resetDefaultAgentTestState(ownerUserId) {
-  process.env.CAT_TEMPLATE_PATH = testTemplatePath;
+  process.env.AGENT_TEMPLATE_PATH = testTemplatePath;
   if (ownerUserId === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
   else process.env.DEFAULT_OWNER_USER_ID = ownerUserId;
-  delete process.env.DEFAULT_CAT_ID;
+  delete process.env.DEFAULT_AGENT_ID;
   clearRuntimeDefaultAgentId();
   _resetCachedConfig();
   agentRegistry.reset();
@@ -38,7 +38,7 @@ function resetDefaultAgentTestState(ownerUserId) {
 
 after(() => {
   clearRuntimeDefaultAgentId();
-  delete process.env.DEFAULT_CAT_ID;
+  delete process.env.DEFAULT_AGENT_ID;
   delete process.env.DEFAULT_OWNER_USER_ID;
   rmSync(testTemplateDir, { recursive: true, force: true });
 });
@@ -207,53 +207,52 @@ describe('PUT /api/config/default-agent network guard (#794)', () => {
   });
 });
 
-describe('getDefaultAgentId reads DEFAULT_CAT_ID env (baiyuxi-agent-studio#543)', () => {
+describe('getDefaultAgentId reads DEFAULT_AGENT_ID env (baiyuxi-agent-studio#543)', () => {
   before(() => {
     resetDefaultAgentTestState();
   });
 
   after(() => {
     clearRuntimeDefaultAgentId();
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
   });
 
-  it('returns DEFAULT_CAT_ID when set and no runtime override', () => {
+  it('returns DEFAULT_AGENT_ID when set and no runtime override', () => {
     clearRuntimeDefaultAgentId();
-    process.env.DEFAULT_CAT_ID = 'gemini';
+    process.env.DEFAULT_AGENT_ID = 'gemini';
     assert.equal(getDefaultAgentId(), 'gemini');
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
   });
 
-  it('runtime override takes priority over DEFAULT_CAT_ID env', () => {
-    process.env.DEFAULT_CAT_ID = 'gemini';
+  it('runtime override takes priority over DEFAULT_AGENT_ID env', () => {
+    process.env.DEFAULT_AGENT_ID = 'gemini';
     setRuntimeDefaultAgentId('codex');
     assert.equal(getDefaultAgentId(), 'codex');
     clearRuntimeDefaultAgentId();
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
   });
 
-  it('ignores DEFAULT_CAT_ID when it references an unknown agent', () => {
+  it('ignores DEFAULT_AGENT_ID when it references an unknown agent', () => {
     clearRuntimeDefaultAgentId();
     agentRegistry.reset();
     agentRegistry.register('opus', _allConfigs.opus);
     agentRegistry.register('codex', _allConfigs.codex);
-    process.env.DEFAULT_CAT_ID = 'not-a-agent';
+    process.env.DEFAULT_AGENT_ID = 'not-a-agent';
     const result = getDefaultAgentId();
     assert.notEqual(result, 'not-a-agent', 'should not return unknown agentId from env');
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
     agentRegistry.reset();
   });
 
-  it('ignores DEFAULT_CAT_ID when the agent is unavailable', () => {
+  it('ignores DEFAULT_AGENT_ID when the agent is unavailable or unknown', () => {
     clearRuntimeDefaultAgentId();
     agentRegistry.reset();
     agentRegistry.register('opus', _allConfigs.opus);
-    agentRegistry.register('antigravity', _allConfigs.antigravity);
-    process.env.DEFAULT_CAT_ID = 'antigravity';
+    process.env.DEFAULT_AGENT_ID = 'antigravity';
 
     assert.notEqual(getDefaultAgentId(), 'antigravity', 'should not use unavailable env default');
 
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
     agentRegistry.reset();
   });
 });
@@ -280,11 +279,11 @@ describe('PUT /api/config/default-agent persists to .env (baiyuxi-agent-studio#5
     clearRuntimeDefaultAgentId();
     agentRegistry.reset();
     delete process.env.DEFAULT_OWNER_USER_ID;
-    delete process.env.DEFAULT_CAT_ID;
+    delete process.env.DEFAULT_AGENT_ID;
     await app?.close();
   });
 
-  it('PUT writes DEFAULT_CAT_ID to .env file', async () => {
+  it('PUT writes DEFAULT_AGENT_ID to .env file', async () => {
     const { readFileSync } = await import('node:fs');
     const res = await app.inject({
       method: 'PUT',
@@ -294,10 +293,10 @@ describe('PUT /api/config/default-agent persists to .env (baiyuxi-agent-studio#5
     });
     assert.equal(res.statusCode, 200);
     const envContent = readFileSync(tmpEnvPath, 'utf8');
-    assert.ok(envContent.includes('DEFAULT_CAT_ID=codex'), `expected DEFAULT_CAT_ID=codex in .env, got: ${envContent}`);
+    assert.ok(envContent.includes('DEFAULT_AGENT_ID=codex'), `expected DEFAULT_AGENT_ID=codex in .env, got: ${envContent}`);
   });
 
-  it('PUT with null removes DEFAULT_CAT_ID from .env', async () => {
+  it('PUT with null removes DEFAULT_AGENT_ID from .env', async () => {
     const { readFileSync } = await import('node:fs');
     await app.inject({
       method: 'PUT',
@@ -313,7 +312,7 @@ describe('PUT /api/config/default-agent persists to .env (baiyuxi-agent-studio#5
     });
     assert.equal(res.statusCode, 200);
     const envContent = readFileSync(tmpEnvPath, 'utf8');
-    assert.ok(!envContent.includes('DEFAULT_CAT_ID'), `expected no DEFAULT_CAT_ID in .env, got: ${envContent}`);
+    assert.ok(!envContent.includes('DEFAULT_AGENT_ID'), `expected no DEFAULT_AGENT_ID in .env, got: ${envContent}`);
   });
 });
 
@@ -438,7 +437,7 @@ describe('GET/PUT /api/config/default-agent (F154 AC-A4)', () => {
       payload: { agentId: 'antigravity' },
     });
     assert.equal(res.statusCode, 400);
-    assert.match(res.payload, /unavailable/i);
+    assert.match(res.payload, /unknown|unavailable/i);
     assert.notEqual(getDefaultAgentId(), 'antigravity');
   });
 

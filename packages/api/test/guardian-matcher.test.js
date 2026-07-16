@@ -29,15 +29,16 @@ describe('GuardianMatcher', () => {
   });
 
   test('does not require peer-reviewer role', async () => {
-    // All eligible agents should be candidates, not just peer-reviewers
+    // All eligible agents should be candidates, not just peer-reviewers.
+    // In the public roster, gemini/kimi do not carry peer-reviewer roles.
     const result = await resolveGuardian({ author: 'opus', reviewer: 'codex', roster: FULL_ROSTER });
-    assert.ok(result.candidates.length > 2);
+    assert.deepEqual([...result.candidates].sort(), ['gemini', 'kimi']);
   });
 
   test('excludes reviewer even from different family', async () => {
-    // opus=lead-architect, gpt52=code-reviewer → gpt52 excluded despite cross-family
-    const result = await resolveGuardian({ author: 'opus', reviewer: 'gpt52', roster: FULL_ROSTER });
-    assert.notEqual(result.guardian, 'gpt52');
+    // opus=architecture-development, gemini=frontend-visual → gemini excluded despite cross-family
+    const result = await resolveGuardian({ author: 'opus', reviewer: 'gemini', roster: FULL_ROSTER });
+    assert.notEqual(result.guardian, 'gemini');
     assert.notEqual(result.guardian, 'opus');
   });
 
@@ -67,14 +68,14 @@ describe('GuardianMatcher', () => {
   });
 
   // F211 flake regression: under the concurrent api test suite, another file can leave a
-  // bootstrap/empty (roles:[]) agent-catalog.json at the active CAT_TEMPLATE_PATH dir. The
+  // bootstrap/empty (roles:[]) agent-catalog.json at the active AGENT_TEMPLATE_PATH dir. The
   // #772 merge then prunes every role's roster entry, collapsing the roster to {owner} →
   // roster['opus'] is undefined → resolveGuardian returned candidates:[] → "candidates.length
   // > 0" flaked. Injecting the roster makes resolution hermetic to that ambient artifact.
   test('injected roster is hermetic to a roles:[] ambient catalog (flake regression)', async () => {
     // Build a self-contained polluted config root (unique temp dir, never a shared path)
-    // and point CAT_TEMPLATE_PATH at it, so this test cannot perturb concurrent test files.
-    const savedTemplate = process.env.CAT_TEMPLATE_PATH;
+    // and point AGENT_TEMPLATE_PATH at it, so this test cannot perturb concurrent test files.
+    const savedTemplate = process.env.AGENT_TEMPLATE_PATH;
     const isoRoot = mkdtempSync(resolve(tmpdir(), 'guardian-flake-'));
     const tpl = JSON.parse(readFileSync(REPO_TEMPLATE, 'utf-8'));
     try {
@@ -89,7 +90,7 @@ describe('GuardianMatcher', () => {
           roster: { owner: { family: 'owner', roles: ['owner'], lead: false, available: true, evaluation: 'x' } },
         }),
       );
-      process.env.CAT_TEMPLATE_PATH = resolve(isoRoot, 'agent-template.json');
+      process.env.AGENT_TEMPLATE_PATH = resolve(isoRoot, 'agent-template.json');
       _resetCachedConfig();
       // Precondition: the polluted ambient really does collapse the roster (the flake trigger).
       assert.ok(
@@ -100,8 +101,8 @@ describe('GuardianMatcher', () => {
       const result = await resolveGuardian({ author: 'opus', reviewer: 'opus', roster: FULL_ROSTER });
       assert.ok(result.candidates.length > 0, 'injected roster yields candidates despite roles:[] ambient');
     } finally {
-      if (savedTemplate === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = savedTemplate;
+      if (savedTemplate === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = savedTemplate;
       rmSync(isoRoot, { recursive: true, force: true });
       _resetCachedConfig();
     }

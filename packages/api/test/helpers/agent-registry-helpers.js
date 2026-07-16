@@ -32,7 +32,7 @@ function ensureTestGlobalConfigRoot() {
  *
  * When the --import setup-agent-registry.js hook has already populated the
  * registry, this is a no-op.  Otherwise falls back to loadAgentConfig() using
- * the explicit CAT_TEMPLATE_PATH set by the hook (resolves via dirname to
+ * the explicit AGENT_TEMPLATE_PATH set by the hook (resolves via dirname to
  * avoid stale catalog overlays).
  */
 export async function ensureAgentRegistryPopulated() {
@@ -40,7 +40,7 @@ export async function ensureAgentRegistryPopulated() {
   // setup-agent-registry.js (--import hook) already registered all agents
   if (agentRegistry.has('opus')) return;
   const { loadAgentConfig, toAllAgentConfigs } = await import('../../dist/config/agent-config-loader.js');
-  const templatePath = process.env.CAT_TEMPLATE_PATH;
+  const templatePath = process.env.AGENT_TEMPLATE_PATH;
   const allConfigs = toAllAgentConfigs(loadAgentConfig(templatePath));
   for (const [id, config] of Object.entries(allConfigs)) {
     if (!agentRegistry.has(id)) {

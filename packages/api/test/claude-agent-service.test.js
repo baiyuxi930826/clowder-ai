@@ -934,7 +934,7 @@ test('passes correct model flag (default and custom)', async () => {
   const modelIdx1 = args1.indexOf('--model');
   assert.ok(modelIdx1 >= 0);
   // F32-b: getAgentModel('opus') resolves via agentRegistry (populated from runtime config).
-  assert.equal(args1[modelIdx1 + 1], 'claude-opus-4-6');
+  assert.equal(args1[modelIdx1 + 1], 'gpt-5.4');
 
   // Custom model (explicit constructor param)
   const proc2 = createMockProcess();
@@ -950,11 +950,11 @@ test('passes correct model flag (default and custom)', async () => {
   assert.equal(args2[modelIdx2 + 1], 'haiku');
 });
 
-test('F32-b P1 regression: env var CAT_*_MODEL overrides default when model not passed', async () => {
+test('F32-b P1 regression: env var AGENT_*_MODEL overrides default when model not passed', async () => {
   // Simulate index.ts pattern: pass agentId but NOT model → constructor resolves via getAgentModel()
   // getAgentModel() should respect env var > agentRegistry
-  const saved = process.env.CAT_OPUS_MODEL;
-  process.env.CAT_OPUS_MODEL = 'env-override-model';
+  const saved = process.env.AGENT_OPUS_MODEL;
+  process.env.AGENT_OPUS_MODEL = 'env-override-model';
   try {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
@@ -971,11 +971,11 @@ test('F32-b P1 regression: env var CAT_*_MODEL overrides default when model not 
     assert.equal(
       args[modelIdx + 1],
       'env-override-model',
-      'CAT_OPUS_MODEL env var should take priority over config default',
+      'AGENT_OPUS_MODEL env var should take priority over config default',
     );
   } finally {
-    if (saved === undefined) delete process.env.CAT_OPUS_MODEL;
-    else process.env.CAT_OPUS_MODEL = saved;
+    if (saved === undefined) delete process.env.AGENT_OPUS_MODEL;
+    else process.env.AGENT_OPUS_MODEL = saved;
   }
 });
 

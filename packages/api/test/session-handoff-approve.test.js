@@ -50,8 +50,8 @@ describe('approveSessionHandoff (commit-point model)', () => {
     assert.equal(res.proposal.continuationEntryId, 'entry-1');
     assert.equal(res.proposal.handoffNotePersistedAt > 0, true);
     // note persisted to session (pre-commit, KD-9 reverse-lookup anchor)
-    assert.equal(chainStore.get(session.id).catHandoffNote.done, 'wrote B1');
-    assert.equal(chainStore.get(session.id).catHandoffNote.proposalId, prop.proposalId);
+    assert.equal(chainStore.get(session.id).agentHandoffNote.done, 'wrote B1');
+    assert.equal(chainStore.get(session.id).agentHandoffNote.proposalId, prop.proposalId);
     assert.equal(enqueued.sourceSessionId, session.id);
   });
 

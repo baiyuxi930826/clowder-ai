@@ -27,7 +27,7 @@ describe('extractBatonContext', () => {
   it('identifies agent speaker by agentId', () => {
     const baton = extractBatonContext(messages.slice(0, 2), 'opus');
     assert.equal(baton.fromSpeaker, 'codex');
-    assert.equal(baton.fromSpeakerDisplay, 'Code Reviewer');
+    assert.equal(baton.fromSpeakerDisplay, 'Owen（验证与审查）');
   });
 
   it('identifies human speaker as "user"', () => {

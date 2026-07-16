@@ -58,7 +58,7 @@ collect_env "NEW_KEY" "new-value"
 clear_env "STALE_KEY"
 for key in "\${ENV_DELETE_KEYS[@]}"; do delete_env_key "$key"; done
 for i in "\${!ENV_KEYS[@]}"; do write_env_key "\${ENV_KEYS[$i]}" "\${ENV_VALUES[$i]}"; done
-agent .env
+cat .env
 `);
 
     assert.match(output, /^NEW_KEY='new-value'$/m);
@@ -311,7 +311,7 @@ cd "${envRoot}"
 ENV_CREATED=false
 docker_detected() { return 0; }
 maybe_write_docker_api_host
-agent .env
+cat .env
 `);
 
     assert.match(output, /API_SERVER_HOST='0\.0\.0\.0'/, 'Must auto-write API_SERVER_HOST when missing');
@@ -338,7 +338,7 @@ cd "${envRoot}"
 ENV_CREATED=false
 docker_detected() { return 0; }
 maybe_write_docker_api_host
-agent .env
+cat .env
 `);
 
     assert.match(output, /^API_SERVER_HOST='127.0.0.1'$/m);
@@ -437,7 +437,7 @@ test('append_to_profile adds newline before appending when file lacks trailing n
 
     const output = runSourceOnlySnippet(`
 append_to_profile 'export NEW_LINE=added' "${profile}"
-agent "${profile}"
+cat "${profile}"
 `);
 
     // The new line must be on its own line, not concatenated
@@ -459,7 +459,7 @@ test('append_to_profile skips extra newline when file already ends with newline'
 
     const output = runSourceOnlySnippet(`
 append_to_profile 'export NEW_LINE=added' "${profile}"
-agent "${profile}"
+cat "${profile}"
 `);
 
     // Should not add an extra blank line

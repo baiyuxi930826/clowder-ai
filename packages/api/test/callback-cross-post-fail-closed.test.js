@@ -175,7 +175,7 @@ describe('F193 AC-A4: cross-post fail-closed when no routing credentials', () =>
     assert.ok(Array.isArray(body.alternatives), 'must include alternatives[] for fixup');
     assert.ok(body.alternatives.length >= 2, 'alternatives should suggest both targetAgents and line-start @');
     assert.ok(
-      body.alternatives.some((a) => a.toLowerCase().includes('targetcats')),
+      body.alternatives.some((a) => a.toLowerCase().includes('targetagents')),
       'one alternative must mention targetAgents',
     );
   });

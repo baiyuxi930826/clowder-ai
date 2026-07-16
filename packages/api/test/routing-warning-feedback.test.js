@@ -89,12 +89,12 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ag
   it('returns agent_not_found routing_warning for an unknown line-start handle', async () => {
     const router = buildRouter();
 
-    // @ghostcat is NOT in agent-template.json → matches no registered agent pattern → unknown handle.
+    // @missing-agent is NOT in agent-template.json → matches no registered agent pattern → unknown handle.
     // (The earlier version used @kimi, but kimi IS in agent-template.json — so @kimi matched a real
     //  pattern via the main loop and never exercised the unknown path. Combined with the old
-    //  Array.isArray-only assertion, that was a double false-green. @ghostcat guarantees the
+    //  Array.isArray-only assertion, that was a double false-green. @missing-agent guarantees the
     //  unknown-handle path codex flagged in P2.)
-    const result = await router.resolveTargetsAndIntent('@ghostcat 你来做这个', 'thread-1');
+    const result = await router.resolveTargetsAndIntent('@missing-agent 你来做这个', 'thread-1');
 
     assert.ok('routing_warnings' in result, 'routing_warnings field must exist');
     assert.ok(
@@ -114,11 +114,11 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ag
     // the user should know @all-runtime-engineer did not route anywhere.
     const result = await router.resolveTargetsAndIntent('@thread\n@all-runtime-engineer hi', 'thread-1');
 
-    const dragonWarning = result.routing_warnings.find(
-      (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('dragon'),
+    const runtimeEngineerWarning = result.routing_warnings.find(
+      (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('all-runtime-engineer'),
     );
     assert.ok(
-      dragonWarning,
+      runtimeEngineerWarning,
       `expected agent_not_found warning for unroutable @all-runtime-engineer role handle, got warnings: ${JSON.stringify(result.routing_warnings)}`,
     );
   });
@@ -141,11 +141,11 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ag
     // @all-visual-qa should NOT be suppressed — user should know the role didn't route.
     const result = await router.resolveTargetsAndIntent('@thread\n@all-visual-qa hi', 'thread-1');
 
-    const visual-qaWarning = result.routing_warnings.find(
+    const visualQaWarning = result.routing_warnings.find(
       (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('visual-qa'),
     );
     assert.ok(
-      visual-qaWarning,
+      visualQaWarning,
       `expected agent_not_found warning for unavailable @all-visual-qa role, got warnings: ${JSON.stringify(result.routing_warnings)}`,
     );
   });

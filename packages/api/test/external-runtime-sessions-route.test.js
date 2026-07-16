@@ -7,7 +7,7 @@ const user1AntigOpusPrincipal = {
   kind: 'agent_key',
   agentKeyId: 'ak-user1-antig-opus',
   userId: 'user-1',
-  agentId: 'antig-opus',
+  agentId: 'opus',
   scope: 'user-bound',
 };
 
@@ -15,7 +15,7 @@ const user1AntigravityPrincipal = {
   kind: 'agent_key',
   agentKeyId: 'ak-user1-antigravity',
   userId: 'user-1',
-  agentId: 'antigravity',
+  agentId: 'gemini',
   scope: 'user-bound',
 };
 
@@ -23,7 +23,7 @@ const user2AntigOpusPrincipal = {
   kind: 'agent_key',
   agentKeyId: 'ak-user2-antig-opus',
   userId: 'user-2',
-  agentId: 'antig-opus',
+  agentId: 'opus',
   scope: 'user-bound',
 };
 
@@ -33,7 +33,7 @@ function payloadFor(runtimeSessionId, agentId, overrides = {}) {
     runtimeSessionId,
     runtimeConversationId: `conversation-${runtimeSessionId}`,
     agentId,
-    model: agentId === 'antigravity' ? 'gemini-3.1-pro' : 'claude-opus-4-6',
+    model: agentId === 'gemini' ? 'gemini-3.1-pro' : 'claude-opus-4-6',
     title: `IDE ${runtimeSessionId}`,
     startedAt: 1000,
     lastObservedAt: 1000,
@@ -67,17 +67,17 @@ describe('external runtime sessions API routes', () => {
     threadStore = new ThreadStore();
 
     user1Session = await registerExternalRuntimeSession(
-      payloadFor('cascade-user1-opus', 'antig-opus', { lastObservedAt: 3000 }),
+      payloadFor('cascade-user1-opus', 'opus', { lastObservedAt: 3000 }),
       user1AntigOpusPrincipal,
       { sessionChainStore, runtimeSessionStore, threadStore, now: () => 4000 },
     );
     user2Session = await registerExternalRuntimeSession(
-      payloadFor('cascade-user2-opus', 'antig-opus', { lastObservedAt: 5000 }),
+      payloadFor('cascade-user2-opus', 'opus', { lastObservedAt: 5000 }),
       user2AntigOpusPrincipal,
       { sessionChainStore, runtimeSessionStore, threadStore, now: () => 6000 },
     );
     user1OtherCatSession = await registerExternalRuntimeSession(
-      payloadFor('cascade-user1-gemini', 'antigravity', { lastObservedAt: 7000 }),
+      payloadFor('cascade-user1-gemini', 'gemini', { lastObservedAt: 7000 }),
       user1AntigravityPrincipal,
       { sessionChainStore, runtimeSessionStore, threadStore, now: () => 8000 },
     );
@@ -94,7 +94,7 @@ describe('external runtime sessions API routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/external-runtime-sessions?runtime=antigravity-desktop&limit=10',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -115,7 +115,7 @@ describe('external runtime sessions API routes', () => {
 
     for (let index = 0; index < 201; index += 1) {
       await registerExternalRuntimeSession(
-        payloadFor(`cascade-busy-user2-${index}`, 'antig-opus', {
+        payloadFor(`cascade-busy-user2-${index}`, 'opus', {
           lastObservedAt: 10000 + index,
         }),
         user2AntigOpusPrincipal,
@@ -140,8 +140,8 @@ describe('external runtime sessions API routes', () => {
   test('x-agent-id cannot enumerate another agent runtime sessions', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/api/external-runtime-sessions?runtime=antigravity-desktop&agentId=antigravity',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      url: '/api/external-runtime-sessions?runtime=antigravity-desktop&agentId=gemini',
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(res.statusCode, 403);
@@ -158,7 +158,7 @@ describe('external runtime sessions API routes', () => {
     const ok = await app.inject({
       method: 'GET',
       url: `/api/external-runtime-sessions/${user1OtherCatSession.sessionId}`,
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antigravity' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'gemini' },
     });
     assert.equal(ok.statusCode, 200);
     const body = JSON.parse(ok.body);
@@ -167,7 +167,7 @@ describe('external runtime sessions API routes', () => {
     assert.equal(body.model, 'gemini-3.1-pro');
     assert.deepEqual(body.identityHistory, [
       {
-        agentId: 'antigravity',
+        agentId: 'gemini',
         model: 'gemini-3.1-pro',
         from: 1000,
         source: 'external_registration',
@@ -183,14 +183,14 @@ describe('external runtime sessions API routes', () => {
     const denied = await app.inject({
       method: 'GET',
       url: `/api/external-runtime-sessions/${user1Session.sessionId}`,
-      headers: { 'x-agent-studio-user': 'user-2', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-2', 'x-agent-id': 'opus' },
     });
     assert.equal(denied.statusCode, 403);
 
     const otherUserOwn = await app.inject({
       method: 'GET',
       url: `/api/external-runtime-sessions/${user2Session.sessionId}`,
-      headers: { 'x-agent-studio-user': 'user-2', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-2', 'x-agent-id': 'opus' },
     });
     assert.equal(otherUserOwn.statusCode, 200);
   });
@@ -201,7 +201,7 @@ describe('external runtime sessions API routes', () => {
     );
     const { DEFAULT_THREAD_ID } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const defaultThreadSession = await registerExternalRuntimeSession(
-      payloadFor('cascade-user1-default-thread', 'antig-opus', {
+      payloadFor('cascade-user1-default-thread', 'opus', {
         lastObservedAt: 9000,
         binding: { mode: 'thread', threadId: DEFAULT_THREAD_ID },
       }),
@@ -212,7 +212,7 @@ describe('external runtime sessions API routes', () => {
     const listed = await app.inject({
       method: 'GET',
       url: '/api/external-runtime-sessions?runtime=antigravity-desktop&limit=5',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(listed.statusCode, 200);
@@ -231,7 +231,7 @@ describe('external runtime sessions API routes', () => {
     const read = await app.inject({
       method: 'GET',
       url: `/api/external-runtime-sessions/${defaultThreadSession.sessionId}`,
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(read.statusCode, 200);
@@ -250,7 +250,7 @@ describe('external runtime sessions API routes', () => {
     const rec = await sessionChainStore.create({
       cliSessionId: runtimeSessionId,
       threadId: thread.id,
-      agentId: 'antig-opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
     await runtimeSessionStore.upsert({
@@ -258,10 +258,10 @@ describe('external runtime sessions API routes', () => {
       runtime: 'antigravity-desktop',
       runtimeSessionId,
       threadId: thread.id,
-      agentId: 'antig-opus',
+      agentId: 'opus',
       userId: 'user-1',
       surface: 'agent-studio-dispatch',
-      identityHistory: [{ agentId: 'antig-opus', model: 'claude-opus-4-6', from: 1000, source: 'session_init' }],
+      identityHistory: [{ agentId: 'opus', model: 'claude-opus-4-6', from: 1000, source: 'session_init' }],
       lifecycle: { state: 'active', startedAt: 1000, lastObservedAt },
     });
     return { thread, rec };
@@ -277,7 +277,7 @@ describe('external runtime sessions API routes', () => {
     const listed = await app.inject({
       method: 'GET',
       url: '/api/external-runtime-sessions?runtime=antigravity-desktop&limit=10',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(listed.statusCode, 200);
@@ -298,7 +298,7 @@ describe('external runtime sessions API routes', () => {
     const read = await app.inject({
       method: 'GET',
       url: `/api/external-runtime-sessions/${rec.id}`,
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(read.statusCode, 200, 'dispatched session must be readable in detail');
@@ -324,7 +324,7 @@ describe('external runtime sessions API routes', () => {
     const rec = await chain.create({
       cliSessionId: 'cascade-diluted',
       threadId: thread.id,
-      agentId: 'antig-opus',
+      agentId: 'opus',
       userId: 'user-1',
     });
     const dispatchRecord = {
@@ -332,10 +332,10 @@ describe('external runtime sessions API routes', () => {
       runtime: 'antigravity-desktop',
       runtimeSessionId: 'cascade-diluted',
       threadId: thread.id,
-      agentId: 'antig-opus',
+      agentId: 'opus',
       userId: 'user-1',
       surface: 'agent-studio-dispatch',
-      identityHistory: [{ agentId: 'antig-opus', model: 'claude-opus-4-6', from: 1000, source: 'session_init' }],
+      identityHistory: [{ agentId: 'opus', model: 'claude-opus-4-6', from: 1000, source: 'session_init' }],
       lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 1000 },
     };
 
@@ -344,7 +344,7 @@ describe('external runtime sessions API routes', () => {
     const stubStore = {
       listRecent: async ({ surface, agentId }) => {
         if (!surface) return []; // global page diluted: agent's session is beyond offset 0
-        if (surface === 'agent-studio-dispatch' && agentId === 'antig-opus') return [dispatchRecord];
+        if (surface === 'agent-studio-dispatch' && agentId === 'opus') return [dispatchRecord];
         return [];
       },
       getBySessionId: async (id) => (id === dispatchRecord.sessionId ? dispatchRecord : null),
@@ -360,7 +360,7 @@ describe('external runtime sessions API routes', () => {
     const res = await dilutedApp.inject({
       method: 'GET',
       url: '/api/external-runtime-sessions?runtime=antigravity-desktop&limit=10',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -381,7 +381,7 @@ describe('external runtime sessions API routes', () => {
     const listed = await app.inject({
       method: 'GET',
       url: '/api/external-runtime-sessions?runtime=antigravity-desktop&surface=ide-direct&limit=10',
-      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'antig-opus' },
+      headers: { 'x-agent-studio-user': 'user-1', 'x-agent-id': 'opus' },
     });
 
     assert.equal(listed.statusCode, 200);

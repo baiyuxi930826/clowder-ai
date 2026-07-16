@@ -184,7 +184,7 @@ describe('ConciergeThreadService', () => {
   it('getOrCreate syncs preferredAgents to [dutyAgentProfileId] from config', async () => {
     const { service, threadStore, conciergeConfigStore } = makeService();
 
-    // Pre-configure the duty agent — use gemini25 (its agentId).
+    // Pre-configure the duty agent — use gemini35 (its agentId).
     // FIX-3 R2: ConciergeConfigStore.get() now validates dutyAgentProfileId against agentRegistry,
     // so using an alias would be re-resolved to the default.
     await conciergeConfigStore.put('user-6', {
@@ -192,7 +192,7 @@ describe('ConciergeThreadService', () => {
       skin: 'studio-mark-v1',
       displayName: '任务球',
       personaTone: '温暖',
-      dutyAgentProfileId: 'gemini25',
+      dutyAgentProfileId: 'gemini35',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
@@ -202,7 +202,7 @@ describe('ConciergeThreadService', () => {
 
     assert.ok(thread, 'thread should exist');
     assert.ok(Array.isArray(thread.preferredAgents), 'preferredAgents should be an array');
-    assert.deepStrictEqual(thread.preferredAgents, ['gemini25'], 'preferredAgents should contain dutyAgentProfileId');
+    assert.deepStrictEqual(thread.preferredAgents, ['gemini35'], 'preferredAgents should contain dutyAgentProfileId');
   });
 
   it('getOrCreate normalizes stale dutyAgentProfileId to valid agentId (FIX-3 R2)', async () => {

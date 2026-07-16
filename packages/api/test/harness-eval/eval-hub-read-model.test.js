@@ -246,9 +246,10 @@ Evidence:
 
     const memoryDomain = summary.domains.find((d) => d.domainId === 'eval:memory');
     assert.ok(memoryDomain, 'eval:memory must appear in domains');
-    // Updated 2026-06-10: PR #2187 merged the first eval:memory live verdict.
-    assert.equal(memoryDomain.hasVerdict, true);
-    assert.ok(memoryDomain.latestVerdictId, 'eval:memory should have latestVerdictId');
+    // Public fixture set keeps eval:memory registered even when no live verdict
+    // artifact is included in docs/harness-feedback/verdicts.
+    assert.equal(memoryDomain.hasVerdict, false);
+    assert.equal(memoryDomain.latestVerdictId, undefined);
     assert.equal(memoryDomain.evalAgentHandle, '@opus47');
 
     const sopDomain = summary.domains.find((d) => d.domainId === 'eval:sop');
@@ -258,9 +259,8 @@ Evidence:
 
     const capabilityWakeupDomain = summary.domains.find((d) => d.domainId === 'eval:capability-wakeup');
     assert.ok(capabilityWakeupDomain, 'eval:capability-wakeup must appear in domains');
-    // Updated 2026-06-06: PR #2129 merged cap-wakeup-c1-baseline-probe verdict to main
-    assert.equal(capabilityWakeupDomain.hasVerdict, true);
-    assert.ok(capabilityWakeupDomain.latestVerdictId, 'eval:capability-wakeup should have latestVerdictId');
+    assert.equal(capabilityWakeupDomain.hasVerdict, false);
+    assert.equal(capabilityWakeupDomain.latestVerdictId, undefined);
     assert.equal(capabilityWakeupDomain.evalAgentHandle, '@opus47');
   });
 

@@ -1223,8 +1223,8 @@ describe('WeComAgentAdapter', () => {
 
     it('chunkMessage with 4-byte emoji characters', () => {
       const adapter = makeAdapter();
-      // 4-byte emoji: ▶ = 4 bytes
-      const text = '▶'.repeat(600); // 600 * 4 = 2400 bytes > 2048
+      // 4-byte emoji: 🚀 = 4 bytes
+      const text = '🚀'.repeat(600); // 600 * 4 = 2400 bytes > 2048
       const result = adapter.chunkMessage(text, 2048);
       assert.ok(result.length >= 2);
       for (const chunk of result) {

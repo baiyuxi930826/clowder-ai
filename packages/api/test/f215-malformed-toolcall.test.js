@@ -983,7 +983,7 @@ describe('F215 AC-B6 (P1 7th): malformed after content output → honest notice,
       (m) =>
         m.type === 'text' &&
         typeof m.content === 'string' &&
-        m.content.includes('手抖') &&
+        m.content.includes('最后一步没完成') &&
         !m.content.includes('系统已触发恢复流程'),
     );
     assert.ok(

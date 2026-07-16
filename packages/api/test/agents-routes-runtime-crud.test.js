@@ -127,7 +127,7 @@ function createProjectRootFromRepoTemplate() {
   const repoTemplate = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'agent-template.json'), 'utf-8'));
   writeFileSync(templateDest, JSON.stringify(repoTemplate, null, 2));
   seedCatalogFromTemplate(projectRoot, templateDest);
-  process.env.CAT_TEMPLATE_PATH = templateDest;
+  process.env.AGENT_TEMPLATE_PATH = templateDest;
   return projectRoot;
 }
 
@@ -135,7 +135,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
   /** @type {string | undefined} */ let savedGlobalRoot;
 
   beforeEach(() => {
-    savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
+    savedTemplatePath = process.env.AGENT_TEMPLATE_PATH;
     savedGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     resetRegistryToBuiltins();
     _clearRuntimeOverrides();
@@ -145,9 +145,9 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     if (savedGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = savedGlobalRoot;
     if (savedTemplatePath === undefined) {
-      delete process.env.CAT_TEMPLATE_PATH;
+      delete process.env.AGENT_TEMPLATE_PATH;
     } else {
-      process.env.CAT_TEMPLATE_PATH = savedTemplatePath;
+      process.env.AGENT_TEMPLATE_PATH = savedTemplatePath;
     }
     resetRegistryToBuiltins();
     _clearRuntimeOverrides();
@@ -161,13 +161,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents creates a normal runtime member and PATCH updates aliases immediately', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -306,13 +306,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents persists structured cli.effort for Codex members', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -354,13 +354,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects illegal provider/effort combinations', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -390,13 +390,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents accepts kimi client with first-class default CLI commands', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     try {
       const kimiRes = await app.inject({
@@ -433,20 +433,20 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     }
   });
 
-  it('POST /api/agents falls back to the readable active project root when CAT_TEMPLATE_PATH is stale', async () => {
+  it('POST /api/agents falls back to the readable active project root when AGENT_TEMPLATE_PATH is stale', async () => {
     const projectRoot = createMonorepoProjectRoot();
     const staleRoot = mkdtempSync(join(tmpdir(), 'agents-route-crud-stale-'));
     tempDirs.push(staleRoot);
     const previousCwd = process.cwd();
     process.chdir(projectRoot);
-    process.env.CAT_TEMPLATE_PATH = join(staleRoot, 'missing-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(staleRoot, 'missing-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
     try {
-      await app.register(catsRoutes);
+      await app.register(agentsRoutes);
 
       const createRes = await app.inject({
         method: 'POST',
@@ -480,13 +480,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents creates Antigravity members without requiring provider selection', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({
       method: 'POST',
@@ -523,13 +523,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id allows clearing antigravity commandArgs with an empty array', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -572,13 +572,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents defaults mcpSupport=true for Codex/Gemini clients when omitted', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     for (const spec of [
       { agentId: 'runtime-openai', clientId: 'openai', accountRef: 'codex', model: 'gpt-5.4' },
@@ -614,13 +614,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id rejects provider bindings that do not resolve to an existing account', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -662,7 +662,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents allows api_key bindings with different protocol than client default', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const crossProtocolProfile = await createProviderProfile(projectRoot, {
@@ -675,10 +675,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -707,7 +707,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents allows cross-protocol binding after protocol retirement (#329)', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const openaiAccount = await createProviderProfile(projectRoot, {
@@ -720,10 +720,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     // Protocol validation removed (#329): protocol is provider-determined,
     // not an account attribute. Cross-protocol binding is now allowed.
@@ -753,7 +753,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents strips trailing slash from model name', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     await createProviderProfile(projectRoot, {
@@ -766,10 +766,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -799,7 +799,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects pure-slash model name', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     await createProviderProfile(projectRoot, {
@@ -812,10 +812,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -843,7 +843,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents opencode+api_key: provider/model is primary, provider is legacy fallback', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
@@ -857,10 +857,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     // Case 1a: bare model with recognizable prefix (gpt-*) → 201 (provider inferred)
     const bareInferred = await app.inject({
@@ -1217,7 +1217,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     // provider. Editing these members (e.g. changing defaultModel) must not
     // fail validation. The invoke path skips the baiyuxi-agent-studio#223 config block when absent.
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
@@ -1250,9 +1250,9 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     // PATCH with defaultModel change — triggers providerConfigTouched
     const patchRes = await app.inject({
@@ -1304,13 +1304,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects agentId values that are not lowercase-safe identifiers', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1349,13 +1349,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects builtin bindings from the wrong client family even when protocol matches', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const cases = [
       {
@@ -1402,7 +1402,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents allows third-party gateway bindings for google client', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const apiKeyProfile = await createProviderProfile(projectRoot, {
@@ -1415,10 +1415,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1446,7 +1446,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects official Google endpoints for google api_key bindings', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const apiKeyProfile = await createProviderProfile(projectRoot, {
@@ -1459,10 +1459,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1492,7 +1492,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents rejects malformed third-party gateway baseUrl for google client', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const apiKeyProfile = await createProviderProfile(projectRoot, {
@@ -1505,10 +1505,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1538,12 +1538,12 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id validates seed model edits against the active bootstrap account', async () => {
     const projectRoot = createProjectRootFromRepoTemplate();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const { bootstrapAgentCatalog } = await import('../dist/config/agent-catalog-store.js');
     const { writeCatalogAccount } = await import('../dist/config/catalog-accounts.js');
     const { writeCredential } = await import('../dist/config/credentials.js');
-    bootstrapAgentCatalog(projectRoot, process.env.CAT_TEMPLATE_PATH);
+    bootstrapAgentCatalog(projectRoot, process.env.AGENT_TEMPLATE_PATH);
     // baiyuxi-agent-studio#340: Overwrite the 'codex' well-known account with an api_key sponsor
     writeCatalogAccount(projectRoot, 'codex', {
       authType: 'api_key',
@@ -1554,10 +1554,10 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     writeCredential('codex', { apiKey: 'sk-codex-sponsor' });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const patchRes = await app.inject({
       method: 'PATCH',
@@ -1579,12 +1579,12 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id rebases inherited seed binding when switching client families', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const beforeRes = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(beforeRes.statusCode, 200);
@@ -1618,12 +1618,12 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id resets stale CLI config when switching client families', async () => {
     const projectRoot = createProjectRootFromRepoTemplate();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     // First, set a non-default CLI config (including effort) on opus (anthropic)
     const firstPatchRes = await app.inject({
@@ -1685,18 +1685,18 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     );
   });
 
-  it('PATCH /api/agents/:id allows non-provider edits for unbound opencode seed member', async () => {
+  it('PATCH /api/agents/:id allows non-provider edits for a seed research member', async () => {
     const projectRoot = createProjectRootFromRepoTemplate();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({
       method: 'PATCH',
-      url: '/api/agents/opencode',
+      url: '/api/agents/kimi',
       headers: {
         'content-type': 'application/json',
         'x-agent-studio-user': 'codex',
@@ -1710,13 +1710,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id returns 400 when runtime catalog validation rejects the update', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1758,13 +1758,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST /api/agents still requires a concrete provider binding for dare and opencode clients', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({
       method: 'POST',
@@ -1793,13 +1793,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('PATCH /api/agents/:id persists roster availability toggles for existing members', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const disableRes = await app.inject({
       method: 'PATCH',
@@ -1836,13 +1836,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('DELETE /api/agents/:id removes runtime session-strategy override for deleted agent', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1883,13 +1883,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('DELETE /api/agents/:id removes runtime members from subsequent reads', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1935,13 +1935,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('POST and PATCH /api/agents preserve editable variant labels', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const createRes = await app.inject({
       method: 'POST',
@@ -1997,13 +1997,13 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
 
   it('DELETE /api/agents/:id allows deletion of any member', async () => {
     const projectRoot = createProjectRoot();
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const deleteRes = await app.inject({
       method: 'DELETE',

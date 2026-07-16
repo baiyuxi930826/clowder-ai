@@ -89,8 +89,10 @@ describe('F156 D-1: SessionStore eviction', () => {
 
 describe('F156 D-1: GET /api/session — session establishment', () => {
   let app;
+  const previousOwnerUserId = process.env.DEFAULT_OWNER_USER_ID;
 
   before(async () => {
+    delete process.env.DEFAULT_OWNER_USER_ID;
     app = Fastify();
     await app.register(cookie);
     await app.register(sessionAuthPlugin);
@@ -103,6 +105,8 @@ describe('F156 D-1: GET /api/session — session establishment', () => {
 
   after(async () => {
     if (app) await app.close();
+    if (previousOwnerUserId === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
+    else process.env.DEFAULT_OWNER_USER_ID = previousOwnerUserId;
   });
 
   it('creates session and sets HttpOnly/SameSite=Strict cookie', async () => {

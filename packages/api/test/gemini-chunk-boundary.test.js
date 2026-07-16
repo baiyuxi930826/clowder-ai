@@ -156,7 +156,7 @@ describe('Gemini streaming delta — no synthetic \\n\\n', () => {
     assert.ok(!texts[1].content.startsWith('\n\n'));
   });
 
-  test('@ handle chunk boundary: @缅 + 因智能体 → @Code Reviewer intact for routing', async () => {
+  test('@ handle chunk boundary: @缅 + 因智能体 stays intact for routing', async () => {
     const { proc, service } = setup();
     const promise = collect(service.invoke('test'));
 
@@ -172,8 +172,8 @@ describe('Gemini streaming delta — no synthetic \\n\\n', () => {
     assert.equal(texts[1].content, '因智能体\n请帮忙', 'second chunk has no \\n\\n prefix');
 
     const combined = texts.map((m) => m.content).join('');
-    assert.equal(combined, '一些文字\n@Code Reviewer\n请帮忙');
-    assert.ok(combined.includes('\n@Code Reviewer\n'), '@ handle is intact on its own line');
+    assert.equal(combined, '一些文字\n@缅因智能体\n请帮忙');
+    assert.ok(combined.includes('\n@缅因智能体\n'), '@ handle is intact on its own line');
     assert.ok(!combined.includes('@缅\n\n因智能体'), 'no synthetic \\n\\n splitting the handle');
   });
 

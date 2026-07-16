@@ -405,7 +405,7 @@ describe('POST /api/callbacks/start-vote', () => {
     const thread = threadStore.create('user-1', 'Test');
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', thread.id);
 
-    // 7 voters: queue can hold 5, remaining 2 should fall back to direct dispatch
+    // Public roster voters: all should enqueue through the agent-source path.
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/start-vote',
@@ -413,15 +413,15 @@ describe('POST /api/callbacks/start-vote', () => {
       payload: {
         question: 'Overflow test?',
         options: ['A', 'B'],
-        voters: ['codex', 'gemini', 'sonnet', 'gpt52', 'spark', 'dare', 'antig-opus'],
+        voters: ['codex', 'gemini', 'kimi', 'opus'],
       },
     });
 
     assert.equal(res.statusCode, 200);
 
-    // F175: agent source bypasses MAX_QUEUE_DEPTH — all 7 voters should be enqueued
+    // F175: agent source path should enqueue every valid public voter.
     const queueEntries = invocationQueue.listAutoExecute?.(thread.id) ?? [];
-    assert.equal(queueEntries.length, 7, 'all 7 voters should be enqueued (agent bypasses depth limit)');
+    assert.equal(queueEntries.length, 4, 'all public voters should be enqueued');
 
     // No fallback needed — all fit in queue
     assert.equal(fallbackTargets.length, 0, 'no fallback needed when agent source bypasses depth limit');

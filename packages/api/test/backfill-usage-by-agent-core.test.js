@@ -486,6 +486,6 @@ describe('apply-time race-safe guard', () => {
     assert.equal(stats.failed, 0);
     assert.equal(updateCalls.length, 1);
     assert.equal(updateCalls[0].input.expectedStatus, 'succeeded');
-    assert.equal(updateCalls[0].input.expectedUsageByCatAbsent, true);
+    assert.equal(updateCalls[0].input.expectedUsageByAgentAbsent, true);
   });
 });

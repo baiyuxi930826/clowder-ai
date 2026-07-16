@@ -441,7 +441,7 @@ if [ "\${1:-}" = "-e" ]; then
     *) exit 2 ;;
   esac
   count=0
-  [ -f "${nodeProbeCount}" ] && count="$(agent "${nodeProbeCount}")"
+  [ -f "${nodeProbeCount}" ] && count="$(cat "${nodeProbeCount}")"
   count=$((count + 1))
   printf '%s\\n' "$count" > "${nodeProbeCount}"
   [ "$count" -ge 2 ]
@@ -882,13 +882,12 @@ test('redis snapshot archive failure warns and does not abort startup flow', () 
     mkdirSync(dataDir, { recursive: true });
     mkdirSync(backupDir, { recursive: true });
     writeFileSync(join(dataDir, 'dump.rdb'), 'stub');
-    chmodSync(backupDir, 0o500);
 
     const result = spawnSync(
       'bash',
       [
         '-lc',
-        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nREDIS_PORT=65432\nREDIS_STORAGE_KEY=test-65432\nREDIS_DATA_DIR="${dataDir}"\nREDIS_BACKUP_DIR="${backupDir}"\nREDIS_DBFILE=dump.rdb\narchive_redis_snapshot manual\nprintf 'ok'`,
+        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nREDIS_PORT=65432\nREDIS_STORAGE_KEY=test-65432\nREDIS_DATA_DIR="${dataDir}"\nREDIS_BACKUP_DIR="${backupDir}"\nREDIS_DBFILE=dump.rdb\ncp() { return 1; }\narchive_redis_snapshot manual\nprintf 'ok'`,
       ],
       { encoding: 'utf8' },
     );
@@ -1091,7 +1090,7 @@ test('wait_for_port_or_exit falls back when lsof probe fails but the port is act
     `
 tmp_dir=$(mktemp -d)
 trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; rm -rf "$tmp_dir"' RETURN
-agent > "$tmp_dir/server.js" <<'EOF'
+cat > "$tmp_dir/server.js" <<'EOF'
 const net = require('node:net');
 const server = net.createServer((socket) => {
   socket.on('error', () => {});

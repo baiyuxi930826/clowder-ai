@@ -2,8 +2,8 @@
 domainId: eval:memory
 displayName: Memory Recall & Library Health Eval
 systemThreadId: thread_eval_memory
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: gpt-5.4
 frequency: daily
@@ -19,7 +19,7 @@ legacyScheduledTaskIds:
   - memory-recall-digest
 handoffTargetResolver:
   featureId: F200
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48

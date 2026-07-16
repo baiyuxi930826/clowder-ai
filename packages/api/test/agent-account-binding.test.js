@@ -95,14 +95,14 @@ describe('agent account binding', () => {
     }
   });
 
-  it('backfills legacy accountRef-only seed bindings before suppressing inherited bootstrap refs', async () => {
+  it('preserves lead seed accountRef while pruning simplified non-lead siblings', async () => {
     const { bootstrapAgentCatalog, readAgentCatalog, resolveAgentCatalogPath } = await import(
       '../dist/config/agent-catalog-store.js'
     );
     const { toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
     const { resolveBoundAccountRefForAgent } = await import('../dist/config/agent-account-binding.js');
     const projectRoot = await mkdtemp(join(tmpdir(), 'agent-account-binding-legacy-seed-'));
-    const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
+    const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
     const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
 
     try {
@@ -119,9 +119,9 @@ describe('agent account binding', () => {
           cli: { command: 'codex', outputFormat: 'json' },
         });
       });
-      process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+      process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
       process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
-      bootstrapAgentCatalog(projectRoot, process.env.CAT_TEMPLATE_PATH);
+      bootstrapAgentCatalog(projectRoot, process.env.AGENT_TEMPLATE_PATH);
       await seedCatalogBreeds(projectRoot);
 
       const catalogPath = resolveAgentCatalogPath(projectRoot);
@@ -146,17 +146,17 @@ describe('agent account binding', () => {
       const migratedCodexBreed = migratedRaw.roles.find((role) => role.agentId === 'codex');
       const migratedSparkVariant = migratedCodexBreed?.variants.find((variant) => variant.agentId === 'test-spark');
       assert.equal(migratedCodexBreed?.variants[0]?.accountRef, 'codex-sponsor');
-      assert.equal(migratedSparkVariant?.accountRef, 'codex');
+      assert.equal(migratedSparkVariant, undefined);
     } finally {
-      if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+      if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
       if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
       else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
       await rm(projectRoot, { recursive: true, force: true });
     }
   });
 
-  it('keeps untouched seed siblings inherited after bootstrap switches to a new account', async () => {
+  it('keeps lead seed binding after bootstrap switches to a new account', async () => {
     const { bootstrapAgentCatalog, readAgentCatalog, resolveAgentCatalogPath } = await import(
       '../dist/config/agent-catalog-store.js'
     );
@@ -164,7 +164,7 @@ describe('agent account binding', () => {
     const { resolveBoundAccountRefForAgent } = await import('../dist/config/agent-account-binding.js');
     const { activateProviderProfile, createProviderProfile } = await import('./helpers/create-test-account.js');
     const projectRoot = await mkdtemp(join(tmpdir(), 'agent-account-binding-sibling-inherited-'));
-    const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
+    const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
     const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
 
@@ -182,8 +182,8 @@ describe('agent account binding', () => {
           cli: { command: 'codex', outputFormat: 'json' },
         });
       });
-      process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
-      bootstrapAgentCatalog(projectRoot, process.env.CAT_TEMPLATE_PATH);
+      process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+      bootstrapAgentCatalog(projectRoot, process.env.AGENT_TEMPLATE_PATH);
       await seedCatalogBreeds(projectRoot);
 
       const catalogPath = resolveAgentCatalogPath(projectRoot);
@@ -213,13 +213,12 @@ describe('agent account binding', () => {
       const migratedCatalog = readAgentCatalog(projectRoot);
       const allAgents = toAllAgentConfigs(migratedCatalog);
       assert.equal(resolveBoundAccountRefForAgent(projectRoot, 'codex', allAgents.codex), 'codex-sponsor');
-      // Authoritative model: test-spark's explicit 'codex' binding is returned directly
-      assert.equal(resolveBoundAccountRefForAgent(projectRoot, 'test-spark', allAgents['test-spark']), 'codex');
+      assert.equal(allAgents['test-spark'], undefined);
     } finally {
       if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
       else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
-      if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+      if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
       await rm(projectRoot, { recursive: true, force: true });
     }
   });

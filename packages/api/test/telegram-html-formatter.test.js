@@ -5,8 +5,8 @@ import { formatTelegramHtml } from '../dist/infrastructure/connectors/adapters/t
 describe('formatTelegramHtml', () => {
   it('formats card with title and body', () => {
     const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'All good' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
-    assert.ok(html.includes('<b>【Lead Architect▶】</b>'));
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
+    assert.ok(html.includes('<b>【Agent Ethan（任务主控与实现）】</b>'));
     assert.ok(html.includes('<b>Review</b>'));
     assert.ok(html.includes('All good'));
   });
@@ -23,21 +23,21 @@ describe('formatTelegramHtml', () => {
         ],
       },
     ];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(html.includes('✅ Done'));
     assert.ok(html.includes('☐ Pending'));
   });
 
   it('formats diff as pre/code block', () => {
     const blocks = [{ id: 'b3', kind: 'diff', v: 1, filePath: 'src/a.ts', diff: '+line' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(html.includes('<pre>'));
     assert.ok(html.includes('+line'));
   });
 
   it('escapes HTML special chars in content', () => {
     const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Test <script>', bodyMarkdown: 'a & b' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(!html.includes('<script>'));
     assert.ok(html.includes('&amp;'));
   });
@@ -45,14 +45,14 @@ describe('formatTelegramHtml', () => {
   it('returns full HTML without truncation (adapter splits long content)', () => {
     const longBody = 'x'.repeat(5000);
     const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Big', bodyMarkdown: longBody }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(html.length > 4096, 'formatter must not truncate — adapter handles splitting');
     assert.ok(html.includes('x'.repeat(100)), 'full body content must be present');
   });
 
   it('formats audio block with text', () => {
     const blocks = [{ id: 'b4', kind: 'audio', v: 1, url: 'https://x.mp3', text: 'Hello' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(html.includes('🔊 Hello'));
   });
 
@@ -66,7 +66,7 @@ describe('formatTelegramHtml', () => {
         items: [{ url: 'https://img.png', caption: 'UI' }],
       },
     ];
-    const html = formatTelegramHtml(blocks, 'Lead Architect');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）');
     assert.ok(html.includes('Screenshots'));
     assert.ok(html.includes('UI'));
   });
@@ -74,14 +74,14 @@ describe('formatTelegramHtml', () => {
   // P1-2: textContent must not be discarded
   it('includes textContent in output when provided', () => {
     const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect', 'Here is my summary');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）', 'Here is my summary');
     assert.ok(html.includes('Here is my summary'));
     assert.ok(html.includes('Review'));
   });
 
   it('omits textContent when empty string', () => {
     const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-    const html = formatTelegramHtml(blocks, 'Lead Architect', '');
+    const html = formatTelegramHtml(blocks, 'Ethan（任务主控与实现）', '');
     assert.ok(html.includes('Review'));
     // Should not have double blank lines from empty textContent
     assert.ok(!html.includes('\n\n\n'));

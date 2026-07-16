@@ -16,25 +16,25 @@ describe('F32-b: getAgentModel dynamic env key', () => {
     assert.ok(model.length > 0);
   });
 
-  it('env var takes highest priority (CAT_OPUS_MODEL)', () => {
-    const saved = process.env.CAT_OPUS_MODEL;
-    process.env.CAT_OPUS_MODEL = 'test-model-override';
+  it('env var takes highest priority (AGENT_OPUS_MODEL)', () => {
+    const saved = process.env.AGENT_OPUS_MODEL;
+    process.env.AGENT_OPUS_MODEL = 'test-model-override';
     try {
       assert.equal(getAgentModel('opus'), 'test-model-override');
     } finally {
-      if (saved === undefined) delete process.env.CAT_OPUS_MODEL;
-      else process.env.CAT_OPUS_MODEL = saved;
+      if (saved === undefined) delete process.env.AGENT_OPUS_MODEL;
+      else process.env.AGENT_OPUS_MODEL = saved;
     }
   });
 
-  it('hyphenated agentId generates correct env key (CAT_OPUS_45_MODEL)', () => {
-    const saved = process.env.CAT_OPUS_45_MODEL;
-    process.env.CAT_OPUS_45_MODEL = 'sonnet-override';
+  it('hyphenated agentId generates correct env key (AGENT_OPUS_45_MODEL)', () => {
+    const saved = process.env.AGENT_OPUS_45_MODEL;
+    process.env.AGENT_OPUS_45_MODEL = 'sonnet-override';
     try {
       assert.equal(getAgentModel('opus-45'), 'sonnet-override');
     } finally {
-      if (saved === undefined) delete process.env.CAT_OPUS_45_MODEL;
-      else process.env.CAT_OPUS_45_MODEL = saved;
+      if (saved === undefined) delete process.env.AGENT_OPUS_45_MODEL;
+      else process.env.AGENT_OPUS_45_MODEL = saved;
     }
   });
 

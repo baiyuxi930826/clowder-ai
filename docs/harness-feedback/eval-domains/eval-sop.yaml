@@ -16,8 +16,8 @@
 domainId: eval:sop
 displayName: SOP Compliance Eval
 systemThreadId: thread_eval_sop
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: gpt-5.4
 frequency: weekly
@@ -32,7 +32,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F192
-  ownerCatId: opus
+  ownerAgentId: opus
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48

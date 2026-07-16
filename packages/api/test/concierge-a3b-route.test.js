@@ -162,18 +162,18 @@ describe('POST /api/concierge/relay', () => {
 
     // Simulate what buildRelayContent produces
     const ZWNJ = '‌';
-    const userText = '@codex 帮我看看\n这行没有at\n@sonnet 也帮忙';
+    const userText = '@codex 帮我看看\n这行没有at\n@kimi 也帮忙';
     const quotedText = userText
       .split('\n')
       .map((line) => `> ${ZWNJ}${line}`)
       .join('\n');
     const relayContent = `@opus\n\n---\n**前台智能体转达的消息：**\n\n${quotedText}\n\n---\n*footer*`;
 
-    // Parse: only @opus (the real target) should be detected, NOT @codex or @sonnet
+    // Parse: only @opus (the real target) should be detected, NOT @codex or @kimi
     const mentions = parseA2AMentions(relayContent);
     assert.ok(mentions.includes('opus'), 'target @opus should be routed');
     assert.ok(!mentions.includes('codex'), '@codex in user text must NOT be routed');
-    assert.ok(!mentions.includes('sonnet'), '@sonnet in user text must NOT be routed');
+    assert.ok(!mentions.includes('kimi'), '@kimi in user text must NOT be routed');
   });
 
   it('R3: receipt has clientMessageId for idempotent dispatch', async () => {
@@ -183,7 +183,7 @@ describe('POST /api/concierge/relay', () => {
       headers: USER_HEADER,
       payload: {
         targetThreadId: 'thread-t2',
-        targetAgents: ['sonnet'],
+        targetAgents: ['opus'],
         originalText: 'test relay',
         sourceMessageId: 'msg-src-2',
         conciergeThreadId: 'thread-c2',

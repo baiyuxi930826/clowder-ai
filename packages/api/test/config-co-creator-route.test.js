@@ -75,9 +75,9 @@ describe('PATCH /api/config/co-creator', () => {
 
   afterEach(async () => {
     if (savedTemplatePath === undefined) {
-      delete process.env.CAT_TEMPLATE_PATH;
+      delete process.env.AGENT_TEMPLATE_PATH;
     } else {
-      process.env.CAT_TEMPLATE_PATH = savedTemplatePath;
+      process.env.AGENT_TEMPLATE_PATH = savedTemplatePath;
     }
     if (app) await app.close();
   });
@@ -90,8 +90,8 @@ describe('PATCH /api/config/co-creator', () => {
 
   it('persists owner identity fields into the runtime catalog and returns updated snapshot', async () => {
     const projectRoot = createProjectRoot();
-    savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    savedTemplatePath = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     app = Fastify();
     await app.register(configRoutes, { projectRoot });

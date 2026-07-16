@@ -261,8 +261,8 @@ test('F153 behavioral: child spans survive after parent span ends (OTel contract
 test('F153 P1: genai-semconv exports route aggregate constants', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/genai-semconv.ts'), 'utf8');
   assert.ok(
-    src.includes("ROUTE_TOTAL_CATS_INVOKED = 'route.total_cats_invoked'"),
-    'Should export ROUTE_TOTAL_CATS_INVOKED',
+    src.includes("ROUTE_TOTAL_AGENTS_INVOKED = 'route.total_agents_invoked'"),
+    'Should export ROUTE_TOTAL_AGENTS_INVOKED',
   );
   assert.ok(src.includes("ROUTE_TOTAL_TOKENS = 'route.total_tokens'"), 'Should export ROUTE_TOTAL_TOKENS');
   assert.ok(src.includes("ROUTE_HAS_A2A_HANDOFF = 'route.has_a2a_handoff'"), 'Should export ROUTE_HAS_A2A_HANDOFF');
@@ -273,11 +273,11 @@ test('F153 P1: route-serial sets aggregate attributes on routeSpan in finally', 
     resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
-  assert.ok(src.includes('ROUTE_TOTAL_CATS_INVOKED'), 'Should import ROUTE_TOTAL_CATS_INVOKED');
+  assert.ok(src.includes('ROUTE_TOTAL_AGENTS_INVOKED'), 'Should import ROUTE_TOTAL_AGENTS_INVOKED');
   assert.ok(src.includes('ROUTE_TOTAL_TOKENS'), 'Should import ROUTE_TOTAL_TOKENS');
   assert.ok(src.includes('ROUTE_HAS_A2A_HANDOFF'), 'Should import ROUTE_HAS_A2A_HANDOFF');
   const finallyIdx = src.indexOf('} finally {');
-  const setAttrIdx = src.indexOf('routeSpan.setAttribute(ROUTE_TOTAL_CATS_INVOKED');
+  const setAttrIdx = src.indexOf('routeSpan.setAttribute(ROUTE_TOTAL_AGENTS_INVOKED');
   assert.ok(finallyIdx > 0 && setAttrIdx > finallyIdx, 'Aggregate attributes must be set inside finally block');
 });
 
@@ -298,11 +298,11 @@ test('F153 P1: route-parallel sets aggregate attributes on routeSpan', () => {
     resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-parallel.ts'),
     'utf8',
   );
-  assert.ok(src.includes('ROUTE_TOTAL_CATS_INVOKED'), 'Should import ROUTE_TOTAL_CATS_INVOKED');
+  assert.ok(src.includes('ROUTE_TOTAL_AGENTS_INVOKED'), 'Should import ROUTE_TOTAL_AGENTS_INVOKED');
   assert.ok(src.includes('ROUTE_TOTAL_TOKENS'), 'Should import ROUTE_TOTAL_TOKENS');
   assert.ok(
-    src.includes('routeSpan.setAttribute(ROUTE_TOTAL_CATS_INVOKED'),
-    'Should set ROUTE_TOTAL_CATS_INVOKED on routeSpan',
+    src.includes('routeSpan.setAttribute(ROUTE_TOTAL_AGENTS_INVOKED'),
+    'Should set ROUTE_TOTAL_AGENTS_INVOKED on routeSpan',
   );
 });
 

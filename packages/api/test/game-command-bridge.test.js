@@ -7,7 +7,11 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
+import './helpers/setup-agent-registry.js';
+import { ensureGameTestAgents } from './helpers/game-agent-registry.js';
 import { messagesRoutes } from '../dist/routes/messages.js';
+
+ensureGameTestAgents();
 
 /** In-memory GameStore stub */
 function createStubGameStore() {

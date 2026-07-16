@@ -744,7 +744,7 @@ describe('Queue Management API', () => {
     });
     assert.equal(res.statusCode, 404);
     const body = JSON.parse(res.body);
-    assert.equal(body.code, 'CAT_NOT_ACTIVE');
+    assert.equal(body.code, 'AGENT_NOT_ACTIVE');
   });
 
   // ── F175 Task 6: PATCH /queue/reorder ──

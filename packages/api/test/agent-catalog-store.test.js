@@ -689,7 +689,7 @@ describe('agent-catalog-store', () => {
     );
   });
 
-  it('ignores sibling CAT_TEMPLATE_PATH prefixes during runtime agent operations', async () => {
+  it('ignores sibling AGENT_TEMPLATE_PATH prefixes during runtime agent operations', async () => {
     const parentRoot = mkdtempSync(join(tmpdir(), 'agent-catalog-store-boundary-'));
     const projectRoot = join(parentRoot, 'baiyuxi-agent-studio');
     const siblingRoot = join(parentRoot, 'baiyuxi-agent-studio-old');
@@ -702,8 +702,8 @@ describe('agent-catalog-store', () => {
     writeFileSync(siblingTemplatePath, JSON.stringify(makeSiblingTemplate('shadow-seed'), null, 2));
     writeAgentCatalog(projectRoot, validConfig());
 
-    const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = siblingTemplatePath;
+    const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = siblingTemplatePath;
     try {
       await createRuntimeAgent(projectRoot, {
         agentId: 'temp-agent',
@@ -721,8 +721,8 @@ describe('agent-catalog-store', () => {
         cli: { command: 'dare', outputFormat: 'json' },
       });
     } finally {
-      if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+      if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
     }
 
     const catalog = readRuntimeAgentCatalog(projectRoot);
@@ -766,13 +766,13 @@ describe('agent-catalog-store', () => {
       cli: { command: 'dare', outputFormat: 'json' },
     });
 
-    const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
-    process.env.CAT_TEMPLATE_PATH = siblingTemplatePath;
+    const previousTemplatePath = process.env.AGENT_TEMPLATE_PATH;
+    process.env.AGENT_TEMPLATE_PATH = siblingTemplatePath;
     try {
       await deleteRuntimeAgent(projectRoot, 'shadow-seed');
     } finally {
-      if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
-      else process.env.CAT_TEMPLATE_PATH = previousTemplatePath;
+      if (previousTemplatePath === undefined) delete process.env.AGENT_TEMPLATE_PATH;
+      else process.env.AGENT_TEMPLATE_PATH = previousTemplatePath;
     }
 
     const catalog = readRuntimeAgentCatalog(projectRoot);
@@ -838,15 +838,15 @@ describe('agent-catalog-store', () => {
     bootstrapAgentCatalog(projectRoot, templatePath);
     const hydrated = JSON.parse(readFileSync(resolveAgentCatalogPath(projectRoot), 'utf-8'));
 
-    const lead-architect = hydrated.roles.find((b) => b.id === 'lead-architect');
+    const leadArchitect = hydrated.roles.find((b) => b.id === 'lead-architect');
     assert.equal(
-      lead-architect.variants.find((v) => v.agentId === 'opus-47'),
+      leadArchitect.variants.find((v) => v.agentId === 'opus-47'),
       undefined,
       'legacy lead-architect/variants[opus-47] should be removed because template promoted opus-47 to its own role',
     );
     // Default variant whose agentId matches its own role must NOT be dropped
     assert.ok(
-      lead-architect.variants.find((v) => v.id === 'opus-default'),
+      leadArchitect.variants.find((v) => v.id === 'opus-default'),
       'opus-default (agentId matches own role) should be preserved',
     );
     // Catalog itself does NOT need to grow the standalone role — deep merge with

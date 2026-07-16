@@ -121,11 +121,11 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     // Second agent: append=true, with separator prefix
     assert.equal(artifacts[1].result.append, true, 'second agent: append=true');
-    assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nCat B');
+    assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nAgent B');
 
     // Third agent: append=true, with separator prefix
     assert.equal(artifacts[2].result.append, true, 'third agent: append=true');
-    assert.equal(artifacts[2].result.artifact.parts[0].text, '\n\n---\n\nCat C');
+    assert.equal(artifacts[2].result.artifact.parts[0].text, '\n\n---\n\nAgent C');
 
     await adapter.stopStream();
   });
@@ -297,7 +297,7 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     // Agent B: append=true, with separator
     assert.equal(artifacts[1].result.append, true, 'second agent: append=true');
-    assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nCat B response');
+    assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nAgent B response');
 
     // Both have final=false
     assert.equal(artifacts[0].result.final, false);

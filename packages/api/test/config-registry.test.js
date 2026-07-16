@@ -46,8 +46,10 @@ describe('ConfigRegistry', () => {
     setEnv('CONTEXT_HISTORY_LIMIT', undefined);
     setEnv('MAX_CONTEXT_MSG_CHARS', undefined);
     setEnv('MAX_PROMPT_TOKENS', undefined);
-    setEnv('CAT_CODEX_SANDBOX_MODE', undefined);
-    setEnv('CAT_CODEX_APPROVAL_POLICY', undefined);
+    setEnv('AGENT_CODEX_SANDBOX_MODE', undefined);
+    setEnv('AGENT_CODEX_APPROVAL_POLICY', undefined);
+    setEnv('CODEX_AUTH_MODE', undefined);
+    setEnv('AGENT_CODEX_PASS_MODEL_ARG', undefined);
 
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
@@ -61,8 +63,8 @@ describe('ConfigRegistry', () => {
   });
 
   it('reads codex sandbox/approval env overrides', async () => {
-    setEnv('CAT_CODEX_SANDBOX_MODE', 'workspace-write');
-    setEnv('CAT_CODEX_APPROVAL_POLICY', 'never');
+    setEnv('AGENT_CODEX_SANDBOX_MODE', 'workspace-write');
+    setEnv('AGENT_CODEX_APPROVAL_POLICY', 'never');
 
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
@@ -243,6 +245,9 @@ describe('ConfigRegistry', () => {
   });
 
   it('codexExecution defaults are visible for runtime alignment', async () => {
+    setEnv('CODEX_AUTH_MODE', undefined);
+    setEnv('AGENT_CODEX_PASS_MODEL_ARG', undefined);
+
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
@@ -253,7 +258,7 @@ describe('ConfigRegistry', () => {
 
   it('reads env overrides for codex execution mode', async () => {
     setEnv('CODEX_AUTH_MODE', 'api_key');
-    setEnv('CAT_CODEX_PASS_MODEL_ARG', 'false');
+    setEnv('AGENT_CODEX_PASS_MODEL_ARG', 'false');
 
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();

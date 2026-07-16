@@ -7,6 +7,13 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
+async function waitForCalls(calls, expected, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (calls.length < expected && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 const { buildCapsuleFromRouteState, completeCapsuleForSeal } = await import(
@@ -1065,10 +1072,11 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
   let magicWordCalls;
 
   beforeEach(async () => {
-    magicWordCalls = [];
+    const calls = [];
+    magicWordCalls = calls;
     deps = buildDeps({
       onMagicWordDetected: (hits, threadId, agentId, messageId, ownerUserId, messageExcerpt) => {
-        magicWordCalls.push({ hits, threadId, agentId, messageId, ownerUserId, messageExcerpt });
+        calls.push({ hits, threadId, agentId, messageId, ownerUserId, messageExcerpt });
       },
     });
     const { messagesRoutes } = await import('../dist/routes/messages.js');
@@ -1093,8 +1101,7 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
     assert.equal(res.statusCode, 202);
     const persistedMessageId = JSON.parse(res.body).userMessageId;
 
-    // tryDetectMagicWords is fire-and-forget (async dynamic import) — let it settle.
-    await new Promise((r) => setTimeout(r, 80));
+    await waitForCalls(magicWordCalls, 1);
 
     assert.equal(magicWordCalls.length, 1, 'callback should fire exactly once');
     const call = magicWordCalls[0];
@@ -1116,8 +1123,17 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
       payload: { content: '普通消息，没有触发词', threadId: 'thread-1', deliveryMode: 'queue' },
     });
     assert.equal(res.statusCode, 202);
-    await new Promise((r) => setTimeout(r, 80));
-    assert.equal(magicWordCalls.length, 0);
+
+    const sentinelRes = await app.inject({
+      method: 'POST',
+      url: '/api/messages',
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
+      payload: { content: '脚手架检测完成探针', threadId: 'thread-1', deliveryMode: 'queue' },
+    });
+    assert.equal(sentinelRes.statusCode, 202);
+    await waitForCalls(magicWordCalls, 1);
+    assert.equal(magicWordCalls.length, 1, 'only the sentinel message should trigger the callback');
+    assert.ok(magicWordCalls[0].messageExcerpt?.includes('检测完成探针'));
   });
 
   it('fires on the IMMEDIATE path too with the persisted messageId (砚砚 R2 P1: both paths)', async () => {
@@ -1132,7 +1148,7 @@ describe('POST /api/messages magic word instrumentation (F227 砚砚 P1 — dete
     assert.equal(res.statusCode, 200);
     const persistedMessageId = JSON.parse(res.body).userMessageId;
 
-    await new Promise((r) => setTimeout(r, 80));
+    await waitForCalls(magicWordCalls, 1);
 
     assert.equal(magicWordCalls.length, 1, 'immediate path should also fire the callback');
     assert.equal(magicWordCalls[0].hits[0].word, '脚手架');

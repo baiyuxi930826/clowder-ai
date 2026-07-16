@@ -94,14 +94,14 @@ describe('#699: isEligibleReplyParent', () => {
     assert.ok(isEligibleReplyParent(parent, defaultOpts));
   });
 
-  test('rejects other-agent stream message when hideOtherCatStreams=true', () => {
+  test('rejects other-agent stream message when hideOtherAgentStreams=true', () => {
     const parent = mockMsg({ agentId: 'codex', origin: 'stream' });
-    assert.ok(!isEligibleReplyParent(parent, { ...defaultOpts, hideOtherCatStreams: true }));
+    assert.ok(!isEligibleReplyParent(parent, { ...defaultOpts, hideOtherAgentStreams: true }));
   });
 
-  test('accepts other-agent stream message when hideOtherCatStreams=false', () => {
+  test('accepts other-agent stream message when hideOtherAgentStreams=false', () => {
     const parent = mockMsg({ agentId: 'codex', origin: 'stream' });
-    assert.ok(isEligibleReplyParent(parent, { ...defaultOpts, hideOtherCatStreams: false }));
+    assert.ok(isEligibleReplyParent(parent, { ...defaultOpts, hideOtherAgentStreams: false }));
   });
 
   test('user viewer sees all whispers', () => {

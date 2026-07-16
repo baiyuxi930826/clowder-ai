@@ -275,7 +275,7 @@ describe('WeComBotAdapter', () => {
       const frame = makeTextFrame({
         chattype: 'group',
         chatid: 'grp_002',
-        content: '@Lead Architect hello world',
+        content: '@任务主控与实现 hello world',
       });
       const result = makeAdapter().parseEvent(frame);
       assert.ok(result);

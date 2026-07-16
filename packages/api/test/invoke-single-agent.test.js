@@ -68,6 +68,24 @@ const BUILTIN_ACCOUNT_IDS = {
   opencode: 'opencode',
 };
 
+function getOpenCodeTestConfig() {
+  const existing = agentRegistry.tryGet('opencode')?.config;
+  if (existing) return existing;
+  return {
+    id: 'opencode',
+    name: 'OpenCode Test Agent',
+    displayName: 'OpenCode Test Agent',
+    avatar: '/avatars/opencode.png',
+    color: { primary: '#0f172a', secondary: '#e2e8f0' },
+    mentionPatterns: ['@opencode'],
+    roleDescription: 'OpenCode runtime behavior test fixture',
+    clientId: 'opencode',
+    accountRef: 'opencode',
+    defaultModel: 'anthropic/claude-opus-4-6',
+    cli: { command: 'opencode', outputFormat: 'text' },
+  };
+}
+
 async function seedCatalogBreeds(projectRoot) {
   const templatePath = join(projectRoot, 'agent-template.json');
   const template = JSON.parse(await readFile(templatePath, 'utf-8'));
@@ -250,9 +268,9 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     );
 
     const callbackEnv = optionsSeen[0]?.callbackEnv ?? {};
-    // codex = code-reviewer role; model comes from getAgentModel('codex') (gpt-5.x family).
+    // codex = public review role; model comes from getAgentModel('codex') (gpt-5.x family).
     // Proves the wiring: role + the REAL model (not the agentId) land in the spawn env author name.
-    assert.match(callbackEnv.GIT_AUTHOR_NAME, /^MaineCoon-GPT-/);
+    assert.match(callbackEnv.GIT_AUTHOR_NAME, /^CodeReview-GPT-/);
     assert.equal(callbackEnv.GIT_COMMITTER_NAME, callbackEnv.GIT_AUTHOR_NAME);
     // Email is intentionally NOT set — it inherits git config (contribution graph stays on one account).
     assert.equal('GIT_AUTHOR_EMAIL' in callbackEnv, false);
@@ -2902,8 +2920,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
     const registrySnapshot = agentRegistry.getAllConfigs();
     const baselineConfigs = toAllAgentConfigs(loadAgentConfig(join(__dirname, '..', '..', '..', 'agent-template.json')));
-    const baselineOpencodeConfig = baselineConfigs.opencode;
-    assert.ok(baselineOpencodeConfig, 'opencode config should exist in baseline catalog');
+    const baselineOpencodeConfig = baselineConfigs.opencode ?? getOpenCodeTestConfig();
 
     const { accountRef: _ignoredAccountRef, ...sanitizedOpencodeConfig } = baselineOpencodeConfig;
     sanitizedOpencodeConfig.defaultModel = 'anthropic/claude-opus-4-6';
@@ -2915,6 +2932,9 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       } else {
         agentRegistry.register(id, config);
       }
+    }
+    if (!baselineConfigs.opencode) {
+      agentRegistry.register('opencode', sanitizedOpencodeConfig);
     }
 
     try {
@@ -2933,6 +2953,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       const sessionDeletes = [];
       const optionsSeen = [];
       const service = {
+        l0CompilerFn: dummyL0CompilerFn,
         async *invoke(_prompt, options) {
           optionsSeen.push(options);
           invokeCount++;
@@ -2997,6 +3018,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       let invokeCount = 0;
       const sessionDeletes = [];
       const service = {
+        l0CompilerFn: dummyL0CompilerFn,
         async *invoke() {
           invokeCount++;
           yield { type: 'text', agentId: 'opencode', content: 'partial-output', timestamp: Date.now() };
@@ -3048,6 +3070,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       let invokeCount = 0;
       const sessionDeletes = [];
       const service = {
+        l0CompilerFn: dummyL0CompilerFn,
         async *invoke() {
           invokeCount++;
           yield {
@@ -5061,8 +5084,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-bound-mismatch-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5133,8 +5155,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-no-key-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5203,8 +5224,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-openrouter-bound-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5279,8 +5299,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-maas-bound-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5361,8 +5380,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-minimax-bare';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5444,8 +5462,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-minimax-builtin-oc';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5525,8 +5542,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-anthropic-builtin-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5616,8 +5632,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-mcp-known-model-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5719,8 +5734,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       });
 
       const registrySnapshot = agentRegistry.getAllConfigs();
-      const originalConfig = agentRegistry.tryGet('opencode')?.config;
-      assert.ok(originalConfig, 'opencode config should exist in registry');
+      const originalConfig = getOpenCodeTestConfig();
       const boundAgentId = 'opencode-mcp-env-known-model-test';
       agentRegistry.register(boundAgentId, {
         ...originalConfig,
@@ -5821,8 +5835,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig);
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-subscription-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -5924,8 +5937,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig);
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-fail-closed-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -6009,8 +6021,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-known-legacy-model-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -6097,8 +6108,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig, 'opencode config should exist in registry');
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-or-namespace';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -6181,8 +6191,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig);
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-double-prefix-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,
@@ -6710,8 +6719,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     });
 
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const originalConfig = agentRegistry.tryGet('opencode')?.config;
-    assert.ok(originalConfig);
+    const originalConfig = getOpenCodeTestConfig();
     const boundAgentId = 'opencode-divergent-path-test';
     agentRegistry.register(boundAgentId, {
       ...originalConfig,

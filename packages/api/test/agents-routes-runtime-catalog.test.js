@@ -146,15 +146,15 @@ function seedCatalogFromTemplate(projectRoot, templateObj) {
 
 describe('agents routes read runtime catalog', { concurrency: false }, () => {
   beforeEach(() => {
-    savedTemplatePath = process.env.CAT_TEMPLATE_PATH;
+    savedTemplatePath = process.env.AGENT_TEMPLATE_PATH;
     savedGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   });
 
   afterEach(() => {
     if (savedTemplatePath === undefined) {
-      delete process.env.CAT_TEMPLATE_PATH;
+      delete process.env.AGENT_TEMPLATE_PATH;
     } else {
-      process.env.CAT_TEMPLATE_PATH = savedTemplatePath;
+      process.env.AGENT_TEMPLATE_PATH = savedTemplatePath;
     }
     if (savedGlobalRoot === undefined) {
       delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
@@ -171,13 +171,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
 
   it('GET /api/agents returns agents from runtime catalog even when not in agentRegistry', async () => {
     const projectRoot = createRuntimeAgentalogProject(makeAgentalog('runtime-agent', '运行时智能体'));
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(res.statusCode, 200);
@@ -202,13 +202,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
       roles: [...templateConfig.roles, ...makeAgentalog('runtime-agent', '运行时智能体').roles],
     };
     const projectRoot = createRuntimeAgentalogProject(runtimeCatalog, templateConfig);
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agent-templates' });
     assert.equal(res.statusCode, 200);
@@ -238,13 +238,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
       roles: [...templateConfig.roles, ...makeAgentalog('runtime-agent', '运行时智能体').roles],
     };
     const projectRoot = createRuntimeAgentalogProject(runtimeCatalog, templateConfig);
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(res.statusCode, 200);
@@ -282,34 +282,34 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
       ],
     };
     const projectRoot = createTemplateOnlyProject(template);
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    const { _resetCachedConfig } = await import('../dist/config/agent-config-loader.js');
+    _resetCachedConfig();
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
-    // GET /api/agents merges agentRegistry (seeded from the global test template) with the
-    // project-local runtime catalog — so the response may include agents beyond the
-    // local template.  Assert that the four locally-bootstrapped agents ARE present.
+    // F171: bootstrapAgentCatalog creates an empty first-run runtime catalog.
+    // GET /api/agents then falls back to the public test registry rather than
+    // promoting every local template role into a runtime member.
     const agentIds = body.agents.map((agent) => agent.id);
-    for (const expected of ['codex', 'dare', 'antigravity', 'opencode']) {
-      assert.ok(agentIds.includes(expected), `first read should include bootstrapped agent "${expected}"`);
-    }
+    assert.ok(agentIds.includes('codex'), 'first read should include registered public seed agent "codex"');
+    assert.equal(agentIds.includes('dare'), false, 'template-only dare must not become a runtime member');
+    assert.equal(agentIds.includes('opencode'), false, 'template-only opencode must not become a runtime member');
 
-    // F171: bootstrapAgentCatalog now creates an EMPTY catalog (first-run quest).
-    // The catalog file has roles: [] — agents are served from agentRegistry + lazy first-run setup.
     const runtimeCatalog = JSON.parse(readFileSync(join(projectRoot, '.agent-studio', 'agent-catalog.json'), 'utf-8'));
     assert.ok(Array.isArray(runtimeCatalog.roles), 'bootstrapped runtime catalog should have a roles array');
 
     await app.close();
   });
 
-  it('GET /api/agents falls back to the readable active project root when CAT_TEMPLATE_PATH is stale', async () => {
+  it('GET /api/agents falls back to the readable active project root when AGENT_TEMPLATE_PATH is stale', async () => {
     const localTemplate = makeAgentalog('local-template', '本地模板智能体');
     const projectRoot = createMonorepoTemplateOnlyProject(localTemplate);
     // F171: bootstrap now creates empty catalogs — pre-seed so the local agent is visible.
@@ -318,14 +318,14 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     tempDirs.push(staleRoot);
     const previousCwd = process.cwd();
     process.chdir(projectRoot);
-    process.env.CAT_TEMPLATE_PATH = join(staleRoot, 'missing-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(staleRoot, 'missing-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
     try {
-      await app.register(catsRoutes);
+      await app.register(agentsRoutes);
 
       const res = await app.inject({ method: 'GET', url: '/api/agents' });
       assert.equal(res.statusCode, 200);
@@ -333,7 +333,7 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
       const localTemplateCat = body.agents.find((agent) => agent.id === 'local-template');
       assert.ok(
         localTemplateCat,
-        'GET /api/agents should read the local project template when CAT_TEMPLATE_PATH is stale',
+        'GET /api/agents should read the local project template when AGENT_TEMPLATE_PATH is stale',
       );
       assert.equal(localTemplateCat.source, undefined);
       assert.equal(
@@ -349,13 +349,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
   it('GET /api/agents resolves seed accountRef from well-known account ID', async () => {
     const repoTemplate = loadRepoTemplate();
     const projectRoot = createTemplateOnlyProject(repoTemplate);
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
 
     const { bootstrapAgentCatalog } = await import('../dist/config/agent-catalog-store.js');
     const { writeCatalogAccount } = await import('../dist/config/catalog-accounts.js');
     const { writeCredential } = await import('../dist/config/credentials.js');
-    bootstrapAgentCatalog(projectRoot, process.env.CAT_TEMPLATE_PATH);
+    bootstrapAgentCatalog(projectRoot, process.env.AGENT_TEMPLATE_PATH);
     // F171: bootstrap creates empty catalog — seed roles so codex appears as 'seed'.
     seedCatalogFromTemplate(projectRoot, repoTemplate);
     // baiyuxi-agent-studio#340: Custom accounts require well-known ID or explicit accountRef binding.
@@ -369,10 +369,10 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     writeCredential('codex', { apiKey: 'sk-codex-sponsor' });
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(res.statusCode, 200);
@@ -389,13 +389,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     const projectRoot = createRuntimeAgentalogProject(
       makeAgentalog('runtime-antigravity', '运行时桥接智能体', 'antigravity', 'gemini-bridge'),
     );
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents/runtime-antigravity/status' });
     assert.equal(res.statusCode, 200);
@@ -416,13 +416,13 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
       temperature: 0.4,
     };
     const projectRoot = createRuntimeAgentalogProject(catalog);
-    process.env.CAT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
 
     const Fastify = (await import('fastify')).default;
-    const { catsRoutes } = await import('../dist/routes/agents.js');
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
 
     const app = Fastify();
-    await app.register(catsRoutes);
+    await app.register(agentsRoutes);
 
     const res = await app.inject({ method: 'GET', url: '/api/agents' });
     assert.equal(res.statusCode, 200);

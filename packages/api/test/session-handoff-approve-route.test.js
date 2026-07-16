@@ -133,7 +133,7 @@ describe('session-handoff approve/reject route (F225 ②b)', () => {
     assert.equal(deps.enqueueCalls[0].idempotencyKey, p.proposalId, 'idempotency keyed by proposalId (B5)');
     assert.deepEqual(deps.enqueueCalls[0].targetAgents, ['opus'], 'same agentId continuation');
     assert.equal(deps.processNextCalls.length, 1, 'processNext kicked (KD-6)');
-    assert.ok(deps.session.catHandoffNote, 'note persisted to session before seal');
+    assert.ok(deps.session.agentHandoffNote, 'note persisted to session before seal');
     assert.equal(deps.finalizeCalls.length, 1, 'session finalized — not left in sealing for the reaper (砚砚 P1-1)');
     assert.equal(deps.finalizeCalls[0].sessionId, 'sess_1', 'finalized the sealed session');
   });
