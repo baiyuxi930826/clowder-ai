@@ -84,6 +84,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   // Shared seq maps — created once, cross-referenced between pin/fav toggle instances
   const pinSeqMap = useRef(new Map<string, number>());
   const favSeqMap = useRef(new Map<string, number>());
+  const autoTitleRequestSeq = useRef(0);
 
   // Stable toggle-with-reconcile instances (lazy-init in ref, survive re-renders)
   const pinToggle = useRef<ReturnType<typeof createToggleWithReconcile>>();
@@ -329,12 +330,14 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   );
 
   const handleAutoRename = useCallback(async (threadId: string, prompt: string) => {
+    const requestSeq = (autoTitleRequestSeq.current += 1);
     try {
       const res = await apiFetch(`/api/threads/${threadId}/auto-title`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
       });
+      if (requestSeq !== autoTitleRequestSeq.current) return;
       if (!res.ok) {
         useToastStore
           .getState()
@@ -342,10 +345,12 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
         return;
       }
       const updated = await res.json();
+      if (requestSeq !== autoTitleRequestSeq.current) return;
       if (typeof updated.title === 'string' && updated.title.trim()) {
         setAutoTitleCandidate({ threadId, title: updated.title.trim() });
       }
     } catch {
+      if (requestSeq !== autoTitleRequestSeq.current) return;
       useToastStore
         .getState()
         .addToast({ type: 'error', title: '自动重命名失败', message: '请求没有完成，请稍后重试。', duration: 5000 });

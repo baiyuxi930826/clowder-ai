@@ -265,6 +265,72 @@ describe('ThreadSidebar auto title confirmation', () => {
     expect(mockStore.updateThreadTitle).not.toHaveBeenCalled();
   });
 
+  it('ignores stale auto-title response bodies when a newer request finishes first', async () => {
+    const firstThread = { ...thread, id: 'thread-first', title: 'First Thread' };
+    const secondThread = { ...thread, id: 'thread-second', title: 'Second Thread' };
+    let resolveFirstJson: ((value: { title: string }) => void) | undefined;
+    mockStore.threads = [firstThread, secondThread];
+    mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (path === '/api/threads') return jsonOk({ threads: [firstThread, secondThread] });
+      if (path === '/api/governance/health') return jsonOk({ projects: [] });
+      if (path === '/api/threads/thread-first/auto-title' && init?.method === 'POST') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            new Promise((resolve) => {
+              resolveFirstJson = resolve;
+            }),
+        } as Response);
+      }
+      if (path === '/api/threads/thread-second/auto-title' && init?.method === 'POST') {
+        return jsonOk({ title: 'Second Candidate' });
+      }
+      return jsonOk({});
+    });
+
+    await harness.render();
+    const expandBtn = harness.container.querySelector('[data-testid="expand-all-btn"]') as HTMLButtonElement | null;
+    if (expandBtn) {
+      await act(async () => {
+        expandBtn.click();
+      });
+    }
+
+    async function startAutoRename(threadId: string) {
+      const threadNode = harness.container.querySelector(`[data-thread-id="${threadId}"]`) as HTMLElement | null;
+      expect(threadNode).toBeTruthy();
+      const moreButton = threadNode?.querySelector('button[title="更多操作"]') as HTMLButtonElement | null;
+      expect(moreButton).toBeTruthy();
+      await act(async () => {
+        moreButton?.click();
+      });
+
+      const autoTitleButton = Array.from(threadNode?.querySelectorAll('button') ?? []).find((button) =>
+        button.textContent?.includes('自动重命名'),
+      ) as HTMLButtonElement | undefined;
+      expect(autoTitleButton).toBeTruthy();
+      await act(async () => {
+        autoTitleButton?.click();
+      });
+    }
+
+    await startAutoRename('thread-first');
+    await startAutoRename('thread-second');
+    await harness.flush();
+
+    const candidateInput = harness.container.querySelector(
+      '[data-testid="auto-title-candidate-input"]',
+    ) as HTMLInputElement | null;
+    expect(candidateInput?.value).toBe('Second Candidate');
+
+    await act(async () => {
+      resolveFirstJson?.({ title: 'First Candidate' });
+    });
+    await harness.flush();
+
+    expect(candidateInput?.value).toBe('Second Candidate');
+  });
+
   it('does not show auto rename for system-owned threads', async () => {
     const systemThread = {
       ...thread,
