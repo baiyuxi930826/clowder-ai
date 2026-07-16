@@ -19,13 +19,13 @@ import type {
 // Re-export for backward compatibility — external code imports KIND_DIRS from IndexBuilder
 export { KIND_DIRS } from './AgentStudioScanner.js';
 
+import { decodeTranscriptPathSegment } from '../agents/services/session/transcript-paths.js';
 import { extractDocLinkEdges, extractFeatureRefEdges, extractWikiLinkEdges } from './edge-extractors.js';
 import { embedIndexedItems, embedPassages, type PassageEmbeddingRow } from './embed-utils.js';
 import { type PassageVectorStore, passageVectorKey } from './PassageVectorStore.js';
 import type { SqliteEvidenceStore } from './SqliteEvidenceStore.js';
 import { SIGNAL_FLAGS } from './summary-config.js';
 import type { VectorStore } from './VectorStore.js';
-import { decodeTranscriptPathSegment } from '../agents/services/session/transcript-paths.js';
 
 /**
  * Bump when scanner extraction logic changes (e.g., new fields derived from

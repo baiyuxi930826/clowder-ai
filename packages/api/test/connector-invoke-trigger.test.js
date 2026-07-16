@@ -557,7 +557,8 @@ describe('ConnectorInvokeTrigger', () => {
       async ackCollectedCursors() {},
     });
 
-    const deliverCalls = /** @type {Array<{threadId: string, content: string, agentId: string, richBlocks: any}>} */ ([]);
+    const deliverCalls =
+      /** @type {Array<{threadId: string, content: string, agentId: string, richBlocks: any}>} */ ([]);
     const outboundHook = {
       deliver: async (threadId, content, agentId, richBlocks) => {
         deliverCalls.push({ threadId, content, agentId, richBlocks });

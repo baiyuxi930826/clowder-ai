@@ -73,7 +73,9 @@ export function ThreadAgentStatus({
 }
 
 /** Aggregate agent status for a given set of agentStatuses */
-export function getAgentStatusType(agentStatuses: Record<string, AgentStatusType>): 'idle' | 'working' | 'done' | 'error' {
+export function getAgentStatusType(
+  agentStatuses: Record<string, AgentStatusType>,
+): 'idle' | 'working' | 'done' | 'error' {
   const statuses = Object.values(agentStatuses);
   if (statuses.length === 0) return 'idle';
   if (statuses.some((s) => s === 'error')) return 'error';

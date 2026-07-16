@@ -11,8 +11,6 @@ import { resolve } from 'node:path';
 import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { collectConfigSnapshot } from '../config/ConfigRegistry.js';
-import { configStore } from '../config/ConfigStore.js';
 import {
   clearRuntimeDefaultAgentId,
   getDefaultAgentId,
@@ -20,6 +18,8 @@ import {
   isAgentAvailable,
   setRuntimeDefaultAgentId,
 } from '../config/agent-config-loader.js';
+import { collectConfigSnapshot } from '../config/ConfigRegistry.js';
+import { configStore } from '../config/ConfigStore.js';
 import { configEventBus, createChangeSetId } from '../config/config-event-bus.js';
 import type { ConfigSnapshot } from '../config/config-snapshot.js';
 import {

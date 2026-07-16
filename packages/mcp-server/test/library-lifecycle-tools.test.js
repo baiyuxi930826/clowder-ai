@@ -93,7 +93,12 @@ describe('MCP Library Lifecycle Tools (AC-I4)', () => {
       json: async () => ({
         collections: [
           {
-            manifest: { id: 'project:agent-studio', displayName: 'Baiyuxi Agent Studio', sensitivity: 'private', kind: 'project' },
+            manifest: {
+              id: 'project:agent-studio',
+              displayName: 'Baiyuxi Agent Studio',
+              sensitivity: 'private',
+              kind: 'project',
+            },
             overview: { docCount: 50 },
           },
           {

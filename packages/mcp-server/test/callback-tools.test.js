@@ -473,7 +473,10 @@ describe('MCP Callback Tools', () => {
     const text = result.content[0].text;
     assert.ok(text.includes('F194 — Owner Only Feature'));
     assert.ok(text.includes('owner: Lead Architect (opus)'));
-    assert.ok(text.includes('agent_studio_cross_post_message(threadId="<feature-thread-id>", targetAgents=["opus"]'), text);
+    assert.ok(
+      text.includes('agent_studio_cross_post_message(threadId="<feature-thread-id>", targetAgents=["opus"]'),
+      text,
+    );
     assert.ok(text.includes('routing: find the feature thread before sending'));
     assert.ok(text.includes('reason: F194 is owned by opus'));
   });

@@ -18,7 +18,11 @@ vi.mock('@/utils/api-client', () => ({
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     agents: [
-      { id: 'opus', displayName: 'Ethan（任务主控与实现）', mentionPatterns: ['@opus', '@Ethan（任务主控与实现）', '@Ethan'] },
+      {
+        id: 'opus',
+        displayName: 'Ethan（任务主控与实现）',
+        mentionPatterns: ['@opus', '@Ethan（任务主控与实现）', '@Ethan'],
+      },
       { id: 'codex', displayName: 'Owen（验证与审查）', mentionPatterns: ['@codex', '@Owen（验证与审查）', '@Owen'] },
       { id: 'gemini', displayName: 'Andy（界面与视觉）', mentionPatterns: ['@gemini', '@Andy（界面与视觉）', '@Andy'] },
     ],

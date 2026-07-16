@@ -76,7 +76,12 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/routes/invocations.ts',
       'packages/shared/src/registry/AgentRegistry.ts',
     ],
-    capabilitySignals: ['Agent orchestration', 'tool calling', 'multi-turn decision loops', 'human-agent collaboration'],
+    capabilitySignals: [
+      'Agent orchestration',
+      'tool calling',
+      'multi-turn decision loops',
+      'human-agent collaboration',
+    ],
   },
   {
     id: 'model-runtime-integration',
@@ -131,7 +136,12 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/routes/usage.ts',
       'packages/api/src/domains/agents/services/usage-aggregator.ts',
     ],
-    capabilitySignals: ['workflow observability', 'latency monitoring', 'token cost tracking', 'degraded health states'],
+    capabilitySignals: [
+      'workflow observability',
+      'latency monitoring',
+      'token cost tracking',
+      'degraded health states',
+    ],
   },
   {
     id: 'guarded-review-gates',

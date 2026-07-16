@@ -42,7 +42,12 @@ export interface SessionHandoffApproveRoutesOptions {
    */
   approveStaleMs?: number;
   /** F192: Record proposal rejection as task outcome A2 signal. */
-  onProposalReject?: (input: { proposalId: string; agentId: string; threadId: string; rejectionReason?: string }) => void;
+  onProposalReject?: (input: {
+    proposalId: string;
+    agentId: string;
+    threadId: string;
+    rejectionReason?: string;
+  }) => void;
 }
 
 const paramsSchema = z.object({ proposalId: z.string().min(1).max(200) });
@@ -64,7 +69,11 @@ async function resolveOwnedProposal(
   if (!params.success) return { ok: false, status: 400, body: { error: 'Invalid proposalId' } };
   const userId = resolveUserId(request);
   if (!userId) {
-    return { ok: false, status: 401, body: { error: 'Identity required (X-Agent-Studio-User header or userId query)' } };
+    return {
+      ok: false,
+      status: 401,
+      body: { error: 'Identity required (X-Agent-Studio-User header or userId query)' },
+    };
   }
   const proposal = await store.get(params.data.proposalId);
   if (!proposal) return { ok: false, status: 404, body: { error: 'Proposal not found' } };

@@ -605,7 +605,11 @@ describe('Queue Management API', () => {
     deps.invocationQueue.markProcessing('t1', 'user-a');
     const old = deps.invocationQueue.findProcessingByAgent('t1', 'opus');
     old.processingStartedAt = Date.now() - 60 * 60_000; // 1h old — still must NOT force-release
-    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetAgents: ['opus'] });
+    const steered = enqueueEntry(deps.invocationQueue, {
+      userId: 'user-a',
+      content: 'steered',
+      targetAgents: ['opus'],
+    });
 
     deps.invocationTracker.has = mock.fn(() => false);
 
@@ -630,7 +634,11 @@ describe('Queue Management API', () => {
     deps.invocationQueue.markProcessing('t1', 'user-a');
     const inflight = deps.invocationQueue.findProcessingByAgent('t1', 'opus');
     inflight.messageId = 'msg-inflight'; // user message backing the in-flight entry
-    const steered = enqueueEntry(deps.invocationQueue, { userId: 'user-a', content: 'steered', targetAgents: ['opus'] });
+    const steered = enqueueEntry(deps.invocationQueue, {
+      userId: 'user-a',
+      content: 'steered',
+      targetAgents: ['opus'],
+    });
 
     deps.invocationTracker.has = mock.fn(() => false);
 

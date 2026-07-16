@@ -8,7 +8,10 @@ import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // Static import for tests that don't need a custom timeout
-import { PREFLIGHT_TIMEOUT_MS, preflightRace } from '../dist/domains/agents/services/agents/invocation/invoke-helpers.js';
+import {
+  PREFLIGHT_TIMEOUT_MS,
+  preflightRace,
+} from '../dist/domains/agents/services/agents/invocation/invoke-helpers.js';
 
 describe('preflightRace', () => {
   it('resolves when promise completes before timeout', async () => {

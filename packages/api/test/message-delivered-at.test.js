@@ -8,7 +8,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { MessageStore, generateSortableId } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { MessageStore, generateSortableId } = await import(
+  '../dist/domains/agents/services/stores/ports/MessageStore.js'
+);
 
 describe('MessageStore.markDelivered', () => {
   test('sets deliveredAt on a queued message', () => {

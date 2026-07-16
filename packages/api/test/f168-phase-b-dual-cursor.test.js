@@ -586,7 +586,13 @@ describe('IssueCommentTaskSpec: with eventLog — dual-cursor', () => {
         body: 'triage note',
         createdAt: '2026-01-01T00:00:00Z',
       },
-      { id: 20, author: 'owner-agent', authorAssociation: 'OWNER', body: 'follow up', createdAt: '2026-01-01T01:00:00Z' },
+      {
+        id: 20,
+        author: 'owner-agent',
+        authorAssociation: 'OWNER',
+        body: 'follow up',
+        createdAt: '2026-01-01T01:00:00Z',
+      },
     ];
     const { spec } = makeBaseSpec({ taskStore, router, comments, extra: { eventLog: deduplicatingEventLog } });
 

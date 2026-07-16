@@ -258,7 +258,9 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
   const t0 = Date.now();
   const shell = resolveShellForExec();
   if (!shell) {
-    return errorResult('Refused: no POSIX-compatible shell found. Install Git for Windows or set AGENT_STUDIO_READONLY_SHELL.');
+    return errorResult(
+      'Refused: no POSIX-compatible shell found. Install Git for Windows or set AGENT_STUDIO_READONLY_SHELL.',
+    );
   }
 
   try {

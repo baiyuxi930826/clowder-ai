@@ -9,7 +9,9 @@ const ORIGINAL_OWNER_ID = 'you';
 process.env.DEFAULT_OWNER_USER_ID = ORIGINAL_OWNER_ID;
 
 function buildIsolatedTestEnv(baseEnv = process.env) {
-  const env = Object.fromEntries(Object.entries(baseEnv).filter(([key]) => !/^AGENT_STUDIO_SERVICE_.*_ENABLED$/.test(key)));
+  const env = Object.fromEntries(
+    Object.entries(baseEnv).filter(([key]) => !/^AGENT_STUDIO_SERVICE_.*_ENABLED$/.test(key)),
+  );
   for (const key of [
     'ASR_ENABLED',
     'TTS_ENABLED',

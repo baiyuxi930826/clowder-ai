@@ -54,7 +54,12 @@ function runScript(args, tmpHome) {
   return spawnSync(shell, [SCRIPT, ...args], {
     cwd: PROJECT_ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, HOME: tmpHome, NO_COLOR: '1', PATH: [shellDir, gitUsrBin, process.env.PATH].join(delimiter) },
+    env: {
+      ...process.env,
+      HOME: tmpHome,
+      NO_COLOR: '1',
+      PATH: [shellDir, gitUsrBin, process.env.PATH].join(delimiter),
+    },
     // 4 providers × N worktrees × ~46 skills produces thousands of sync_link calls;
     // each readlink/stat round-trip is small but adds up. Allow up to 120s in CI.
     timeout: 120_000,

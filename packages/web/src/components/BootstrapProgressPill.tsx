@@ -47,7 +47,11 @@ export function BootstrapProgressPill({ progress, expanded: defaultExpanded }: B
                   </span>
                   <span
                     className={
-                      isDone ? 'text-studio-interactive' : isActive ? 'text-studio-black font-medium' : 'text-studio-muted'
+                      isDone
+                        ? 'text-studio-interactive'
+                        : isActive
+                          ? 'text-studio-black font-medium'
+                          : 'text-studio-muted'
                     }
                   >
                     {label}

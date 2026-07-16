@@ -101,7 +101,16 @@ describe('parseGameCommand', () => {
   it('parses player count + agent IDs', () => {
     const result = parseGameCommand('/game werewolf player 9 opus,sonnet,codex,gpt52,spark,gemini,gemini25,dare');
     assert.equal(result?.playerCount, 9);
-    assert.deepStrictEqual(result?.agentIds, ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini', 'gemini25', 'dare']);
+    assert.deepStrictEqual(result?.agentIds, [
+      'opus',
+      'sonnet',
+      'codex',
+      'gpt52',
+      'spark',
+      'gemini',
+      'gemini25',
+      'dare',
+    ]);
   });
 
   it('parses player count + agent IDs + voice', () => {

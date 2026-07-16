@@ -16,7 +16,7 @@ function reorderIds(ids: string[], srcId: string, targetId: string): string[] {
   return [...withoutSrc.slice(0, targetIdx), srcId, ...withoutSrc.slice(targetIdx)];
 }
 
-export type { Capabilities, AgentConfig, ConfigData, ContextBudget } from './config-viewer-types';
+export type { AgentConfig, Capabilities, ConfigData, ContextBudget } from './config-viewer-types';
 
 function KV({ label, value }: { label: string; value: string | number | boolean }) {
   const display = typeof value === 'boolean' ? (value ? '是' : '否') : String(value);
@@ -60,9 +60,18 @@ export function AgentOverviewTab({
   const draggingIdRef = useRef<string | null>(null);
   const saveSeqRef = useRef(0);
 
-  const allDisplayAgents = useMemo(() => (localOrder ? sortAgentsByOrder(agents, localOrder) : agents), [agents, localOrder]);
-  const displayAgents = useMemo(() => allDisplayAgents.filter((c) => c.roster?.available !== false), [allDisplayAgents]);
-  const disabledAgents = useMemo(() => allDisplayAgents.filter((c) => c.roster?.available === false), [allDisplayAgents]);
+  const allDisplayAgents = useMemo(
+    () => (localOrder ? sortAgentsByOrder(agents, localOrder) : agents),
+    [agents, localOrder],
+  );
+  const displayAgents = useMemo(
+    () => allDisplayAgents.filter((c) => c.roster?.available !== false),
+    [allDisplayAgents],
+  );
+  const disabledAgents = useMemo(
+    () => allDisplayAgents.filter((c) => c.roster?.available === false),
+    [allDisplayAgents],
+  );
 
   const handleDragStart = useCallback((agent: AgentData, event: ReactDragEvent<HTMLElement>) => {
     draggingIdRef.current = agent.id;

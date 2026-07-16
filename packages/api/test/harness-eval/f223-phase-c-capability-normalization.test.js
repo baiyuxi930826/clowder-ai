@@ -14,7 +14,11 @@ const TIER_1_CAPABILITIES = [
   { label: 'pencil-design', wakeup: /pencil-design/i, inventory: /pencil-design/i },
   { label: 'guide-interaction', wakeup: /guide-interaction/i, inventory: /guide-interaction/i },
   { label: 'expert-panel', wakeup: /expert-panel/i, inventory: /expert-panel/i },
-  { label: 'agent_studio_propose_thread', wakeup: /agent_studio_propose_thread/i, inventory: /agent_studio_propose_thread/i },
+  {
+    label: 'agent_studio_propose_thread',
+    wakeup: /agent_studio_propose_thread/i,
+    inventory: /agent_studio_propose_thread/i,
+  },
   {
     label: 'F211 external runtime sessions',
     wakeup: /F211[\s\S]*agent_studio_list_external_runtime_sessions/i,
@@ -27,7 +31,11 @@ const TIER_1_CAPABILITIES = [
     inventory: /F192 Eval Hub \/ Verdict Handoff/i,
   },
   { label: 'search_evidence', wakeup: /search_evidence/i, inventory: /search_evidence/i },
-  { label: 'agent_studio_update_workflow', wakeup: /agent_studio_update_workflow/i, inventory: /agent_studio_update_workflow/i },
+  {
+    label: 'agent_studio_update_workflow',
+    wakeup: /agent_studio_update_workflow/i,
+    inventory: /agent_studio_update_workflow/i,
+  },
 ];
 
 const F192_TIER_1_CAPABILITY_SPLIT_THRESHOLD = TIER_1_CAPABILITIES.length;

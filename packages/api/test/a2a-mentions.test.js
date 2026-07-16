@@ -348,7 +348,9 @@ describe('F052: cross-thread self-reference exemption', () => {
 
 describe('#417: detectInlineActionMentions', () => {
   it('detects inline @mention with action word (Ready for @codex review)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '217 tests pass. Ready for @codex review on lifecycle completeness.';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.equal(result.length, 1);
@@ -356,7 +358,9 @@ describe('#417: detectInlineActionMentions', () => {
   });
 
   it('detects Chinese action word with inline @mention', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '这个方案 @codex 请帮忙看一下';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.equal(result.length, 1);
@@ -364,63 +368,81 @@ describe('#417: detectInlineActionMentions', () => {
   });
 
   it('ignores inline @mention WITHOUT action word (pure narrative)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '之前 @codex 提出的方案不错';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, []);
   });
 
   it('skips agents already routed via line-start mention', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = 'Ready for @codex review';
     const result = detectInlineActionMentions(text, 'opus', ['codex']);
     assert.deepEqual(result, []);
   });
 
   it('ignores line-start @mention (those are handled by parseA2AMentions)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '@codex 请 review';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, []);
   });
 
   it('ignores @mention inside code blocks', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '看看代码：\n```\nReady for @codex review\n```';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, []);
   });
 
   it('ignores @mention inside blockquotes', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '> Ready for @codex review';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, []);
   });
 
   it('filters self-mention', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = 'Ready for @opus review';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, []);
   });
 
   it('returns empty for empty text', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('', 'opus', []), []);
   });
 
   // --- P1 regression: gpt52 review repro cases (proximity-based matching) ---
 
   it('P1-repro: "请按 @codex 之前的建议" is narrative, not handoff', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '请按 @codex 之前的建议继续处理这个问题。';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, [], 'should not trigger: "请按" is not a handoff directive to @codex');
   });
 
   it('P1-repro: multi-mention line targets the right agent', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '之前 @codex 讨论过，Ready for @gemini review on this patch.';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.equal(result.length, 1, 'should detect exactly one inline action mention');
@@ -428,7 +450,9 @@ describe('#417: detectInlineActionMentions', () => {
   });
 
   it('proximity: "帮 @codex review" triggers (adjacent action)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '这个问题帮 @codex review 一下';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.equal(result.length, 1);
@@ -436,7 +460,9 @@ describe('#417: detectInlineActionMentions', () => {
   });
 
   it('proximity: distant action word does not trigger', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '请参考 @codex 提出的方案并继续处理';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.deepEqual(result, [], 'action words "请" and "处理" are not adjacent to @codex');
@@ -445,22 +471,30 @@ describe('#417: detectInlineActionMentions', () => {
   // --- R2 P1 regression: completion suffixes turn commands into narrative ---
 
   it('R2-P1: "@codex 处理过" is narrative (completion suffix 过)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('之前 @codex 处理过这个问题', 'opus', []), []);
   });
 
   it('R2-P1: "@codex 确认了" is narrative (completion suffix 了)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('之前 @codex 确认了这个方案', 'opus', []), []);
   });
 
   it('R2-P1: "@codex 来看过" is narrative (completion suffix 过)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('之前 @codex 来看过一次', 'opus', []), []);
   });
 
   it('R2-P1: "@codex 处理一下" is still handoff (no completion suffix)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const result = detectInlineActionMentions('这个问题 @codex 处理一下', 'opus', []);
     assert.equal(result.length, 1);
     assert.equal(result[0].agentId, 'codex');
@@ -469,7 +503,9 @@ describe('#417: detectInlineActionMentions', () => {
   // --- R2 P2 regression: same agent appears twice, second occurrence is handoff ---
 
   it('R2-P2: same agent twice — first narrative, second handoff', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '之前 @codex 提过意见，现在 Ready for @codex review';
     const result = detectInlineActionMentions(text, 'opus', []);
     assert.equal(result.length, 1, 'should detect the second occurrence as handoff');
@@ -479,7 +515,9 @@ describe('#417: detectInlineActionMentions', () => {
   // --- Codex review: routed agent on same line must not block other agents ---
 
   it('routed agent does not block other agents on same line', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = 'Ready for @codex and @gemini review';
     // codex already routed via line-start, gemini is not
     const result = detectInlineActionMentions(text, 'opus', ['codex']);
@@ -490,23 +528,31 @@ describe('#417: detectInlineActionMentions', () => {
   // --- Codex R3: 请 compound exclusion + left boundary ---
 
   it('"@codex 请教过" is narrative (请教 = consult, not imperative)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('之前 @codex 请教过这个问题', 'opus', []), []);
   });
 
   it('"@codex 请看" is still handoff (请 + action verb)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const result = detectInlineActionMentions('这个 @codex 请看一下', 'opus', []);
     assert.equal(result.length, 1);
   });
 
   it('ignores embedded @mention without left boundary (foo@codex)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('contact foo@codex review', 'opus', []), []);
   });
 
   it('detects @mention with left boundary (space before @)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const result = detectInlineActionMentions('contact @codex review', 'opus', []);
     assert.equal(result.length, 1);
   });
@@ -514,29 +560,39 @@ describe('#417: detectInlineActionMentions', () => {
   // --- Codex R4: English verb boundary ---
 
   it('"@codex reviewed" is narrative (past tense, not imperative)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('之前 @codex reviewed this', 'opus', []), []);
   });
 
   it('"@codex checklist" is narrative (compound word)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('@codex checklist 已更新', 'opus', []), []);
   });
 
   // --- Codex R5: 请 as compound suffix (邀请/申请) ---
 
   it('"邀请 @codex 参加评审" is narrative (邀请 = invite, not imperative 请)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('邀请 @codex 参加评审', 'opus', []), []);
   });
 
   it('"申请 @codex 权限" is narrative (申请 = apply, not imperative 请)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     assert.deepEqual(detectInlineActionMentions('申请 @codex 权限', 'opus', []), []);
   });
 
   it('"请 @codex review" still triggers (standalone 请 is imperative)', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const result = detectInlineActionMentions('这个问题请 @codex review 一下', 'opus', []);
     assert.equal(result.length, 1);
   });
@@ -544,7 +600,9 @@ describe('#417: detectInlineActionMentions', () => {
   // --- Codex R6: already-seen agent must not block fresh agents on later lines ---
 
   it('already-seen agent (longer pattern, scanned first) does not block fresh agent on same line', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     // @gemini (7 chars) is longer than @codex (6 chars), so entries sort puts gemini first.
     // Line 1 adds gemini to seen. Line 2: gemini scanned first → already seen → must NOT set lineMatched.
     const text = 'Ready for @gemini review\nReady for @gemini and @codex review';
@@ -557,7 +615,9 @@ describe('#417: detectInlineActionMentions', () => {
   // --- Codex review P1: line-start @ + inline @ on same line ---
 
   it('P1-fix: "@codex and @gemini review" — codex routed, gemini should still get feedback', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '@codex and @gemini review this patch';
     // codex is already routed via line-start, gemini is inline with action word
     const result = detectInlineActionMentions(text, 'opus', ['codex']);
@@ -566,7 +626,9 @@ describe('#417: detectInlineActionMentions', () => {
   });
 
   it('P1-fix: pure line-start @codex with no other mentions — no false positive', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const text = '@codex 请 review 一下这个 patch';
     const result = detectInlineActionMentions(text, 'opus', ['codex']);
     assert.deepEqual(result, [], 'codex is already routed, no other mentions');
@@ -575,7 +637,9 @@ describe('#417: detectInlineActionMentions', () => {
 
 describe('#1063: detectInlineActionMentions → ThreadStore integration', () => {
   it('writes inline_action feedback to ThreadStore and consumes it one-shot', async () => {
-    const { detectInlineActionMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+    const { detectInlineActionMentions } = await import(
+      '../dist/domains/agents/services/agents/routing/a2a-mentions.js'
+    );
     const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();

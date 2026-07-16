@@ -333,7 +333,11 @@ export const getThreadContextInputSchema = {
     .max(50)
     .optional()
     .describe('When messageId is set, number of messages after the target to include (default: 3).'),
-  agentId: z.string().min(1).optional().describe("Optional: filter by speaker agentId, or pass 'user' for human messages."),
+  agentId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Optional: filter by speaker agentId, or pass 'user' for human messages."),
   keyword: z
     .string()
     .min(1)
@@ -1144,7 +1148,10 @@ export async function handleGetGitHubPermission(input: { repoFullName: string })
 
 // TD091: PR tracking registration — server resolves threadId from invocation record
 export const registerPrTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
+  repoFullName: z
+    .string()
+    .min(1)
+    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
   prNumber: z.number().int().positive().describe('PR number'),
   // F202 Phase 2C (AC-C1): tracking instructions appended to trigger messages
   instructions: z
@@ -1194,7 +1201,10 @@ export async function handleRegisterPrTracking(input: {
 
 // F202 Phase 2D (AC-D3): Register issue tracking
 export const registerIssueTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
+  repoFullName: z
+    .string()
+    .min(1)
+    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
   issueNumber: z.number().int().positive().describe('Issue number'),
   instructions: z
     .string()

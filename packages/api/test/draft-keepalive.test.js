@@ -48,7 +48,14 @@ function createMockDeps(services) {
       apiUrl: 'http://127.0.0.1:3004',
     },
     messageStore: {
-      append: async () => ({ id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 }),
+      append: async () => ({
+        id: `msg-${counter}`,
+        userId: '',
+        agentId: null,
+        content: '',
+        mentions: [],
+        timestamp: 0,
+      }),
       getById: () => null,
       getRecent: () => [],
       getMentionsFor: () => [],
@@ -260,7 +267,9 @@ describe('Issue #83: Draft keepalive timer', () => {
 
 describe('Issue #83: /queue activeInvocations', () => {
   it('InvocationTracker.getActiveSlots returns {agentId, startedAt} for active slots', async () => {
-    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationTracker.js'
+    );
     const tracker = new InvocationTracker();
     const agentIds = (slots) => slots.map((s) => s.agentId);
 

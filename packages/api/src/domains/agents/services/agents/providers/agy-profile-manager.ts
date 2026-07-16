@@ -141,7 +141,9 @@ export function resolveAgyProfile(input: ResolveAgyProfileInput): AgyProfile | n
   const profileId = sanitizeProfileId(config.profileId ?? input.agentId);
   const homeRoot = resolve(
     expandHomePath(
-      config.homeRoot ?? process.env.AGENT_STUDIO_AGY_PROFILE_ROOT ?? join(activeHomeDir(), '.agent-studio', 'agy-profiles'),
+      config.homeRoot ??
+        process.env.AGENT_STUDIO_AGY_PROFILE_ROOT ??
+        join(activeHomeDir(), '.agent-studio', 'agy-profiles'),
     ),
   );
   const homePath = resolveUnder(homeRoot, profileId);
@@ -209,7 +211,9 @@ export function resolveAgySpawnCwd(agyProfile: AgyProfile | null, agentId: strin
   const base = agyProfile
     ? agyProfile.cwdPath
     : resolveUnder(
-        resolve(expandHomePath(process.env.AGENT_STUDIO_AGY_CWD_ROOT ?? join(activeHomeDir(), '.agent-studio', 'agy-cwd'))),
+        resolve(
+          expandHomePath(process.env.AGENT_STUDIO_AGY_CWD_ROOT ?? join(activeHomeDir(), '.agent-studio', 'agy-cwd')),
+        ),
         sanitizeProfileId(agentId),
       );
   const sandbox = join(base, workspaceKey);

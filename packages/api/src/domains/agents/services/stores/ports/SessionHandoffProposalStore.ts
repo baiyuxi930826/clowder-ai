@@ -204,7 +204,11 @@ export class InMemorySessionHandoffProposalStore implements ISessionHandoffPropo
     return result;
   }
 
-  getMostRecentByAgentThread(userId: string, sourceAgentId: AgentId, sourceThreadId: string): SessionHandoffProposal | null {
+  getMostRecentByAgentThread(
+    userId: string,
+    sourceAgentId: AgentId,
+    sourceThreadId: string,
+  ): SessionHandoffProposal | null {
     let latest: SessionHandoffProposal | null = null;
     for (const p of this.proposals.values()) {
       if (p.userId === userId && p.sourceAgentId === sourceAgentId && p.sourceThreadId === sourceThreadId) {

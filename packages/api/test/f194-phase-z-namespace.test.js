@@ -88,7 +88,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-1';
     const childCreatedAt = now - 50_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({
+      invocationId: childId,
+      agentId: 'opus',
+      updatedAt: now - 100,
+      createdAt: childCreatedAt,
+    });
     const slot = { agentId: 'opus', startedAt: now - 40_000 };
     const deps = makeDeps({
       records: [record],
@@ -130,7 +135,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-2';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({
+      invocationId: childId,
+      agentId: 'opus',
+      updatedAt: now - 100,
+      createdAt: childCreatedAt,
+    });
     const deps = makeDeps({
       records: [record],
       drafts: [draft],
@@ -293,7 +303,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-cross-tracker';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({
+      invocationId: childId,
+      agentId: 'opus',
+      updatedAt: now - 100,
+      createdAt: childCreatedAt,
+    });
     const deps = makeDeps({
       records: [record],
       drafts: [draft],
@@ -473,7 +488,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-emit';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({
+      invocationId: childId,
+      agentId: 'opus',
+      updatedAt: now - 100,
+      createdAt: childCreatedAt,
+    });
     const deps = {
       ...makeDeps({
         records: [record],
@@ -520,7 +540,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-cross-user-emit';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({
+      invocationId: childId,
+      agentId: 'opus',
+      updatedAt: now - 100,
+      createdAt: childCreatedAt,
+    });
     const deps = {
       ...makeDeps({
         records: [record],
@@ -889,7 +914,11 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.equal(result.active.length, 2, 'must keep both winning live entries (new-opus + old-codex)');
     const byAgentId = new Map(result.active.map((a) => [a.agentId, a]));
     assert.equal(byAgentId.get('opus')?.invocationId, newOpusChildId, 'opus winner = new (latest pointer)');
-    assert.equal(byAgentId.get('codex')?.invocationId, oldCodexChildId, 'codex winner = old (latest pointer for codex)');
+    assert.equal(
+      byAgentId.get('codex')?.invocationId,
+      oldCodexChildId,
+      'codex winner = old (latest pointer for codex)',
+    );
 
     // oldParent 不能被 zombie 因为它的 codex child 仍然 active
     assert.equal(

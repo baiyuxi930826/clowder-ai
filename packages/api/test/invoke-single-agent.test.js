@@ -2541,7 +2541,9 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
   });
 
   it('resume failure classification: maps missing session / cli exit / auth / invalid thinking signature / unknown', async () => {
-    const { classifyResumeFailure } = await import('../dist/domains/agents/services/agents/invocation/invoke-helpers.js');
+    const { classifyResumeFailure } = await import(
+      '../dist/domains/agents/services/agents/invocation/invoke-helpers.js'
+    );
 
     assert.equal(classifyResumeFailure('No conversation found with session ID: stale-123'), 'missing_session');
     assert.equal(
@@ -2919,7 +2921,9 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
   async function withSanitizedOpencodeConfig(run) {
     const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
     const registrySnapshot = agentRegistry.getAllConfigs();
-    const baselineConfigs = toAllAgentConfigs(loadAgentConfig(join(__dirname, '..', '..', '..', 'agent-template.json')));
+    const baselineConfigs = toAllAgentConfigs(
+      loadAgentConfig(join(__dirname, '..', '..', '..', 'agent-template.json')),
+    );
     const baselineOpencodeConfig = baselineConfigs.opencode ?? getOpenCodeTestConfig();
 
     const { accountRef: _ignoredAccountRef, ...sanitizedOpencodeConfig } = baselineOpencodeConfig;
@@ -4210,7 +4214,8 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
       assert.match(promptsSeen[0], /Roster includes @runtime-spark/, 'new dynamic agent sessions must receive roster');
       assert.ok(
         msgs.some(
-          (message) => message.type === 'text' && message.agentId === 'runtime-spark' && message.content === 'runtime ok',
+          (message) =>
+            message.type === 'text' && message.agentId === 'runtime-spark' && message.content === 'runtime ok',
         ),
         'runtime-created agent should invoke and stream a normal response',
       );

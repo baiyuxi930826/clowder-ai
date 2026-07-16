@@ -2,9 +2,9 @@
  * (xterm vendor + app-level token/control styles) is served as static stylesheets to
  * bypass Next dev's flight CSS loader which chokes on class selectors and non-root CSS. */
 import type { Metadata, Viewport } from 'next';
+import { AgentHueInjector } from '@/components/AgentHueInjector';
 import { AppShell } from '@/components/AppShell';
 import { BrakeModal } from '@/components/BrakeModal';
-import { AgentHueInjector } from '@/components/AgentHueInjector';
 import { GuideOverlay } from '@/components/GuideOverlay';
 import { SessionBootstrap } from '@/components/SessionBootstrap';
 import { ThemeApplier } from '@/components/ThemeApplier';

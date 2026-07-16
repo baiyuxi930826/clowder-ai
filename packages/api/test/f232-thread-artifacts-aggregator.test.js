@@ -153,7 +153,14 @@ test('collectAllThreadMessages paginates a REAL store with no overlap (oldest→
   const base = Date.now();
   // 250 > THREAD_SCAN_PAGE(200) → 强制多页
   for (let i = 0; i < 250; i++) {
-    store.append({ userId: 'u', agentId: 'opus-48', content: `m${i}`, mentions: [], timestamp: base + i, threadId: 'T' });
+    store.append({
+      userId: 'u',
+      agentId: 'opus-48',
+      content: `m${i}`,
+      mentions: [],
+      timestamp: base + i,
+      threadId: 'T',
+    });
   }
   const all = await collectAllThreadMessages(store, 'T');
   const uniqueIds = new Set(all.map((m) => m.id));

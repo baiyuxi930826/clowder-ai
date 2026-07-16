@@ -110,7 +110,13 @@ function stubRouter(kind = 'notified') {
 describe('#949: MR review thread rotation', () => {
   it('increments completedReviewCount after successful delivery', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
-    const task = mockTask({ repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-1', userId: 'u-1' });
+    const task = mockTask({
+      repoFullName: 'owner/repo',
+      prNumber: 42,
+      agentId: 'opus',
+      threadId: 'th-1',
+      userId: 'u-1',
+    });
     const store = mockTaskStore([task]);
     const { router } = stubRouter();
     const spec = createReviewFeedbackTaskSpec({

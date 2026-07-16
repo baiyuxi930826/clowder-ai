@@ -74,7 +74,9 @@ function emitAgentTextSnapshot(
 
   if (previous === text) return null;
 
-  const delta = text.startsWith(previous) ? text.slice(previous.length) : text.slice(longestPrefixSuffixOverlap(previous, text));
+  const delta = text.startsWith(previous)
+    ? text.slice(previous.length)
+    : text.slice(longestPrefixSuffixOverlap(previous, text));
   if (delta.length === 0) {
     emittedByItemId.set(itemId, text);
     return null;
@@ -261,7 +263,8 @@ export function transformCodexEvent(
     if (typeof message !== 'string') return null;
     const text = message.trim();
     // Reconnecting… lines stream to UI as progress
-    if (text.startsWith('Reconnecting...')) return { type: 'system_info', agentId, content: text, timestamp: Date.now() };
+    if (text.startsWith('Reconnecting...'))
+      return { type: 'system_info', agentId, content: text, timestamp: Date.now() };
     // Non-Reconnecting errors: return null — CodexAgentService collects them via
     // collectCodexStreamError() and surfaces them as diagnostics in the exit error.
     return null;

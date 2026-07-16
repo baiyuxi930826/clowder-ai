@@ -223,7 +223,8 @@ export function PersistenceBanner() {
     <div className="rounded-[16px] bg-[var(--console-persistence-bg)] p-4 shadow-[0_6px_18px_rgba(198,95,61,0.09)]">
       <p className="text-compact font-extrabold text-[var(--studio-accent)]">运行时持久化</p>
       <p className="mt-1.5 text-xs font-bold leading-5 text-[var(--studio-accent)]">
-        所有配置修改在运行时即时生效，并自动持久化到 `.agent-studio/agent-catalog.json` 文件。重启后自动恢复，无需手动保存。
+        所有配置修改在运行时即时生效，并自动持久化到 `.agent-studio/agent-catalog.json`
+        文件。重启后自动恢复，无需手动保存。
       </p>
     </div>
   );

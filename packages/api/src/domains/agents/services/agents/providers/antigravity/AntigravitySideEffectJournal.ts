@@ -147,9 +147,13 @@ function idempotencyKeyFor(input: {
   const effectType = input.effectType ?? 'unknown';
   const stableMaterial =
     scope === 'done'
-      ? [input.context.threadId, input.context.agentId, effectType, input.operation, input.target ?? input.stepType].join(
-          '|',
-        )
+      ? [
+          input.context.threadId,
+          input.context.agentId,
+          effectType,
+          input.operation,
+          input.target ?? input.stepType,
+        ].join('|')
       : [
           input.context.threadId,
           input.context.agentId,

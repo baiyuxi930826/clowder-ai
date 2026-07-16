@@ -445,8 +445,16 @@ describe('ToolEventLog (AC-F10)', () => {
     // Pre-fix (no serialization): both promises read the same zrange snapshot,
     // both pick "oldest unmerged" event (F1), second overwrites first; F2 never
     // gets its summary. With serialization: F1 merges first, F2 merges second.
-    const p1 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 10 });
-    const p2 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 20 });
+    const p1 = eventLog.updateSummary(
+      'thread-A',
+      { toolName: 'graph_resolve', agentId: 'opus-47' },
+      { resultCount: 10 },
+    );
+    const p2 = eventLog.updateSummary(
+      'thread-A',
+      { toolName: 'graph_resolve', agentId: 'opus-47' },
+      { resultCount: 20 },
+    );
     await Promise.all([p1, p2]);
 
     const events = await eventLog.readByThread('thread-A');

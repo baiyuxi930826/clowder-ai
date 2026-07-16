@@ -4,7 +4,7 @@
  * Part of 4-A feature for Phase 4.0.
  */
 
-import { type AgentId, type CreateTaskInput, agentRegistry } from '@agent-studio/shared';
+import { type AgentId, agentRegistry, type CreateTaskInput } from '@agent-studio/shared';
 import type { StoredMessage } from '../stores/ports/MessageStore.js';
 import type { AgentService } from '../types.js';
 

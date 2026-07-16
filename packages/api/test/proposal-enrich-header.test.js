@@ -189,7 +189,10 @@ describe('F128 Phase AA — routing credentials in report-back headers', () => {
         `P1-3: ${mode} output must not contain non-copyable ["..."] placeholder; got:\n${out}`,
       );
       // When sourceAgentHandle is provided, the actual agentId must appear
-      assert.ok(out.includes('source-agent'), `P1-3: ${mode} output must reference actual source agentId "source-agent"`);
+      assert.ok(
+        out.includes('source-agent'),
+        `P1-3: ${mode} output must reference actual source agentId "source-agent"`,
+      );
     }
   });
 });

@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import './helpers/setup-agent-registry.js';
-import { GAME_TEST_AGENT_IDS, ensureGameTestAgents } from './helpers/game-agent-registry.js';
 import { gameRoutes } from '../dist/routes/games.js';
+import { ensureGameTestAgents, GAME_TEST_AGENT_IDS } from './helpers/game-agent-registry.js';
 
 ensureGameTestAgents();
 

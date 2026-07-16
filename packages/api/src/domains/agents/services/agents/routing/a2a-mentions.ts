@@ -95,7 +95,11 @@ export interface A2AMentionParseOptions {
  *
  * Line-start @mention = always actionable. No keyword gate.
  */
-export function parseA2AMentions(text: string, currentAgentId?: AgentId, _options: A2AMentionParseOptions = {}): AgentId[] {
+export function parseA2AMentions(
+  text: string,
+  currentAgentId?: AgentId,
+  _options: A2AMentionParseOptions = {},
+): AgentId[] {
   return analyzeA2AMentions(text, currentAgentId, _options).mentions;
 }
 

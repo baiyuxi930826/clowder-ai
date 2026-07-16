@@ -3,7 +3,7 @@
  * POST /api/commands/extract-tasks - Extract tasks from conversation
  */
 
-import { type CommandSurface, agentRegistry } from '@agent-studio/shared';
+import { agentRegistry, type CommandSurface } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { extractTasks, toCreateTaskInputs } from '../domains/agents/services/orchestration/TaskExtractor.js';

@@ -499,7 +499,9 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
 
 describe('ThreadStoreFactory', () => {
   it('returns ThreadStore when no redis', async () => {
-    const { createThreadStore } = await import('../dist/domains/agents/services/stores/factories/ThreadStoreFactory.js');
+    const { createThreadStore } = await import(
+      '../dist/domains/agents/services/stores/factories/ThreadStoreFactory.js'
+    );
     const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = createThreadStore();
     assert.ok(store instanceof ThreadStore);

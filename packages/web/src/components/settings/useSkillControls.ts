@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Thread } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import type { CapabilityBoardItem, CapabilityBoardResponse, AgentFamily } from '../capability-board-ui';
+import type { AgentFamily, CapabilityBoardItem, CapabilityBoardResponse } from '../capability-board-ui';
 import { getProjectPaths, projectDisplayName } from '../ThreadSidebar/thread-utils';
 
 export { projectDisplayName };

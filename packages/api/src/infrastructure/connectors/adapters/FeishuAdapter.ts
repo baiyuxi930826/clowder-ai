@@ -785,7 +785,11 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
    * F157: Edit a streaming card to a minimal "✅ 已回复" completion state.
    * Preferred over deleteMessage to avoid Feishu's "recalled" notification.
    */
-  async finalizeStreamCard(_externalChatId: string, platformMessageId: string, agentDisplayName: string): Promise<void> {
+  async finalizeStreamCard(
+    _externalChatId: string,
+    platformMessageId: string,
+    agentDisplayName: string,
+  ): Promise<void> {
     const card = {
       config: { update_multi: true },
       header: {

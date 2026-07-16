@@ -13,7 +13,11 @@ export const webDigestTemplate: TaskTemplate = {
   paramSchema: {
     url: { type: 'string', required: true, description: '目标网页 URL' },
     topic: { type: 'string', required: false, description: '关注的主题关键词' },
-    targetAgentId: { type: 'string', required: false, description: '唤醒哪个智能体处理浏览器抓取（默认当前注册的智能体）' },
+    targetAgentId: {
+      type: 'string',
+      required: false,
+      description: '唤醒哪个智能体处理浏览器抓取（默认当前注册的智能体）',
+    },
   },
   createSpec(instanceId: string, p: DynamicTaskParams): TaskSpec_P1 {
     const url = (p.params.url as string) || '';

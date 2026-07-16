@@ -1,4 +1,4 @@
-import type { BacklogLease, AgentId, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
+import type { AgentId, BacklogLease, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
 
 export interface MutableBacklogSuggestion {
   agentId: AgentId;

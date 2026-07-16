@@ -5,7 +5,7 @@
 
 import assert from 'node:assert';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { clearBudgetCache, getAllAgentBudgets, getAgentContextBudget } from '../dist/config/agent-budgets.js';
+import { clearBudgetCache, getAgentContextBudget, getAllAgentBudgets } from '../dist/config/agent-budgets.js';
 
 describe('getAgentContextBudget', () => {
   beforeEach(() => {

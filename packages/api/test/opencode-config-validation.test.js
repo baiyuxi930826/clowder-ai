@@ -42,6 +42,9 @@ describe('agent-template.json — public roster validation', () => {
     // loadAgentConfig reads from the repo root's agent-template.json
     const result = loadAgentConfig(configPath);
     assert.ok(result.roles.length > 0);
-    assert.equal(result.roles.some((b) => b.id === 'tooling-engineer'), false);
+    assert.equal(
+      result.roles.some((b) => b.id === 'tooling-engineer'),
+      false,
+    );
   });
 });

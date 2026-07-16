@@ -166,7 +166,11 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     // Per-agent releaseSlot must be called for each slot from cancelAll (NOT releaseThread — cross-user scope risk)
     // cancelAllReturn=['opus','codex'] → two releaseSlot calls expected
     const releaseSlotOps = qp.actions.filter((a) => a.op === 'releaseSlot' && a.tid === THREAD_ID);
-    assert.equal(releaseSlotOps.length, 2, 'releaseSlot should be called once per cancelledAgentId (not releaseThread)');
+    assert.equal(
+      releaseSlotOps.length,
+      2,
+      'releaseSlot should be called once per cancelledAgentId (not releaseThread)',
+    );
     assert.equal(
       qp.actions.find((a) => a.op === 'releaseThread'),
       undefined,

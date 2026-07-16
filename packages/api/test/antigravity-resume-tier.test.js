@@ -334,7 +334,10 @@ describe('F201 Antigravity resume tier classifier', () => {
       ['git pull --rebase origin main', {}],
       ['gh pr edit 1743 --title Task4', {}],
       ['gh pr create --title Task4 --body ready', {}],
-      ['/workspace/agent-studio/packages/api/src/domains/agents/CatRouter.ts', { effectType: 'code', operation: 'write' }],
+      [
+        '/workspace/agent-studio/packages/api/src/domains/agents/CatRouter.ts',
+        { effectType: 'code', operation: 'write' },
+      ],
     ];
 
     for (const [target, overrides] of probedManualTargets) {

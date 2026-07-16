@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
 import './helpers/setup-agent-registry.js';
-import { GAME_TEST_AGENT_IDS, ensureGameTestAgents } from './helpers/game-agent-registry.js';
+import { ensureGameTestAgents, GAME_TEST_AGENT_IDS } from './helpers/game-agent-registry.js';
 
 ensureGameTestAgents();
 

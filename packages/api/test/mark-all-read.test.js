@@ -105,7 +105,11 @@ describe('POST /api/threads/read/mark-all', () => {
     });
 
     // First call
-    await app.inject({ method: 'POST', url: '/api/threads/read/mark-all', headers: { 'x-agent-studio-user': 'alice' } });
+    await app.inject({
+      method: 'POST',
+      url: '/api/threads/read/mark-all',
+      headers: { 'x-agent-studio-user': 'alice' },
+    });
 
     // Second call — should be no-op
     const res = await app.inject({

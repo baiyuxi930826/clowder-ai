@@ -247,7 +247,9 @@ function DomainCard({ domain, onAgentUpdated }: { domain: EvalDomainSummary; onA
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [availableAgents, setAvailableAgents] = useState<Array<{ agentId: string; handle: string; family: string }>>([]);
+  const [availableAgents, setAvailableAgents] = useState<Array<{ agentId: string; handle: string; family: string }>>(
+    [],
+  );
 
   const startEditing = useCallback(async () => {
     setEditing(true);
@@ -467,7 +469,10 @@ function EvidenceList({ refs }: { refs: string[] }) {
   return (
     <ul className="space-y-1">
       {refs.map((ref) => (
-        <li key={ref} className="break-all rounded-md bg-studio-surface px-2 py-1 font-mono text-xs text-studio-secondary">
+        <li
+          key={ref}
+          className="break-all rounded-md bg-studio-surface px-2 py-1 font-mono text-xs text-studio-secondary"
+        >
           {ref}
         </li>
       ))}

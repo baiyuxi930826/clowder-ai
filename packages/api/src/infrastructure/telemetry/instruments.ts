@@ -48,7 +48,9 @@ export const agentLiveness = lazy(() =>
 );
 
 export const activeInvocations = lazy(() =>
-  meter().createUpDownCounter('agent_studio.invocation.active', { description: 'Number of currently active invocations' }),
+  meter().createUpDownCounter('agent_studio.invocation.active', {
+    description: 'Number of currently active invocations',
+  }),
 );
 
 export const tokenUsage = lazy(() =>

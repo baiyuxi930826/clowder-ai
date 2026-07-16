@@ -670,7 +670,9 @@ function StepSummaryPanel({ traceId, routeSpanId }: { traceId: string; routeSpan
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-medium text-studio">Step Summary</span>
         {data.is_restored && (
-          <span className="rounded bg-studio-surface px-1.5 py-0.5 text-micro text-studio-muted">Restored (history)</span>
+          <span className="rounded bg-studio-surface px-1.5 py-0.5 text-micro text-studio-muted">
+            Restored (history)
+          </span>
         )}
       </div>
       <div className="grid grid-cols-3 gap-2">

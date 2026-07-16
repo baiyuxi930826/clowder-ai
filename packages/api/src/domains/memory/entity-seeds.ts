@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AgentStudioConfig, AgentConfig } from '@agent-studio/shared';
+import type { AgentConfig, AgentStudioConfig } from '@agent-studio/shared';
 import { loadAgentConfig, toAllAgentConfigs } from '../../config/agent-config-loader.js';
 import { normalizeEntityAlias } from './EntityRegistry.js';
 import type { EntityProvenance, EntityRecord, EntityType } from './interfaces.js';
@@ -149,11 +149,17 @@ function buildAgentAliases(agentId: string, agent: AgentConfig, sharedNicknames:
 
 function buildAgentCanonicalName(agentId: string, agent: AgentConfig, sharedNicknames: Set<string>): string {
   return (
-    agentSpecificAlias(agent.name, agent, sharedNicknames) ?? agentSpecificAlias(agent.displayName, agent, sharedNicknames) ?? agentId
+    agentSpecificAlias(agent.name, agent, sharedNicknames) ??
+    agentSpecificAlias(agent.displayName, agent, sharedNicknames) ??
+    agentId
   );
 }
 
-function agentSpecificAlias(value: string | undefined, agent: AgentConfig, sharedNicknames: Set<string>): string | undefined {
+function agentSpecificAlias(
+  value: string | undefined,
+  agent: AgentConfig,
+  sharedNicknames: Set<string>,
+): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
   if (trimmed === agent.roleId || trimmed === agent.roleDisplayName || trimmed === agent.variantLabel) return undefined;

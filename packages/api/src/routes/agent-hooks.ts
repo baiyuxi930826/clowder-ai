@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
-import { getAgentHookStatus, syncAgentHooks, type AgentHookStatusResponse } from '../agent-hooks/index.js';
+import { type AgentHookStatusResponse, getAgentHookStatus, syncAgentHooks } from '../agent-hooks/index.js';
 import { findMonorepoRoot } from '../utils/monorepo-root.js';
 
 export interface AgentHooksRouteOptions {

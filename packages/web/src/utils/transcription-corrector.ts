@@ -62,9 +62,9 @@ let _speechMentionPattern = buildSpeechMentionPattern([]);
 
 /** Refresh speech mention aliases from dynamic agent data (called by useAgentData) */
 export function refreshSpeechAliases(agents: Array<{ mentionPatterns: string[] }>): void {
-  const aliases = Array.from(new Set(agents.flatMap((agent) => agent.mentionPatterns.map((p) => p.replace(/^@/, ''))))).sort(
-    (a, b) => b.length - a.length,
-  );
+  const aliases = Array.from(
+    new Set(agents.flatMap((agent) => agent.mentionPatterns.map((p) => p.replace(/^@/, '')))),
+  ).sort((a, b) => b.length - a.length);
   _speechMentionPattern = buildSpeechMentionPattern(aliases);
 }
 

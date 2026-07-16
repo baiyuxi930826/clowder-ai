@@ -55,7 +55,9 @@ function blockToElements(block: RichBlock): LarkCardElement[] {
 export function formatFeishuCard(blocks: RichBlock[], agentDisplayName: string, textContent?: string): LarkCard {
   const firstCard = blocks.find((b) => b.kind === 'card');
   const title =
-    firstCard && firstCard.kind === 'card' ? `【Agent ${agentDisplayName}】${firstCard.title}` : `【Agent ${agentDisplayName}】`;
+    firstCard && firstCard.kind === 'card'
+      ? `【Agent ${agentDisplayName}】${firstCard.title}`
+      : `【Agent ${agentDisplayName}】`;
   const tone = (firstCard?.kind === 'card' && firstCard.tone) || 'info';
   const template = TONE_TO_COLOR[tone] || 'blue';
 

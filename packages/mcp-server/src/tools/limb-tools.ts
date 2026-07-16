@@ -113,7 +113,10 @@ export async function handleLimbPairList(args: { agentKeyAgentId?: string } = {}
   return callbackPost('/api/callback/limb/pair/list', {}, { agentKeyAgentId: args.agentKeyAgentId });
 }
 
-export async function handleLimbPairApprove(args: { requestId: string; agentKeyAgentId?: string }): Promise<ToolResult> {
+export async function handleLimbPairApprove(args: {
+  requestId: string;
+  agentKeyAgentId?: string;
+}): Promise<ToolResult> {
   const config = getCallbackConfig({ agentKeyAgentId: args.agentKeyAgentId });
   if (!config) return errorResult(NO_CONFIG_ERROR);
   return callbackPost(

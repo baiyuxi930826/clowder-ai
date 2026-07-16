@@ -142,7 +142,9 @@ describe('RedisRuntimeSessionStore', { skip: redisIsolationSkipReason(REDIS_URL)
     );
     assert.equal(await store.getActiveByThreadAgent('antigravity-desktop', 'missing-thread', 'antig-opus'), null);
 
-    const activeRaw = await redis.get(RuntimeSessionKeys.byThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus'));
+    const activeRaw = await redis.get(
+      RuntimeSessionKeys.byThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus'),
+    );
     assert.equal(activeRaw, 'session-newer', 'active binding index should point at newest active metadata');
   });
 

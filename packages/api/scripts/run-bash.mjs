@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter } from 'node:path';
-import { spawnSync } from 'node:child_process';
 
 const command = process.argv.slice(2).join(' ');
 

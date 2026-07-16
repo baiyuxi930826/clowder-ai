@@ -83,7 +83,9 @@ interface SkillsDriftRouteOptions {
 }
 
 /** @internal Exported for unit testing only. */
-export function readAgentStudioSkillMountPolicy(config: CapabilitiesConfig | null | undefined): ProjectSkillMountPolicy {
+export function readAgentStudioSkillMountPolicy(
+  config: CapabilitiesConfig | null | undefined,
+): ProjectSkillMountPolicy {
   if (!config) return { disabledSkills: [], skillMountPaths: {}, configuredSkills: new Set() };
 
   const disabledSkills: string[] = [];

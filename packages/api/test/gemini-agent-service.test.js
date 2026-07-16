@@ -1448,10 +1448,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       // service agentId 默认 'gemini' → base = <root>/gemini，spawn cwd = base 下 per-worktree 子目录（cloud P1）
       const base = join(cwdRoot, 'gemini');
       const spawnCwd = call.arguments[2].cwd;
-      assert.ok(
-        isChildPath(base, spawnCwd),
-        `no-profile spawn cwd 应是 base 下 per-worktree 子目录，实际 ${spawnCwd}`,
-      );
+      assert.ok(isChildPath(base, spawnCwd), `no-profile spawn cwd 应是 base 下 per-worktree 子目录，实际 ${spawnCwd}`);
       const done = collected.find((m) => m.type === 'done');
       assert.equal(
         done?.metadata?.diagnostics?.antigravityCli?.spawnCwd,
@@ -2346,10 +2343,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       assert.equal(spawnFn.mock.callCount(), 1);
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
-      assert.ok(
-        cliCommandName(spawnedCommand) === 'agy',
-        `Expected agy command, got: ${spawnedCommand}`,
-      );
+      assert.ok(cliCommandName(spawnedCommand) === 'agy', `Expected agy command, got: ${spawnedCommand}`);
       assert.ok(call.arguments[1].includes('--print'));
       assert.equal(call.arguments[1].includes('--model'), false, 'default antigravity-cli must not pass --model');
     } finally {
@@ -2374,10 +2368,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       assert.equal(spawnFn.mock.callCount(), 1);
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
-      assert.ok(
-        cliCommandName(spawnedCommand) === 'gemini',
-        `Expected gemini command, got: ${spawnedCommand}`,
-      );
+      assert.ok(cliCommandName(spawnedCommand) === 'gemini', `Expected gemini command, got: ${spawnedCommand}`);
       assert.ok(call.arguments[1].includes('stream-json'), 'gemini-cli fallback should keep NDJSON output');
       assert.equal(call.arguments[1].includes('--print'), false);
     } finally {

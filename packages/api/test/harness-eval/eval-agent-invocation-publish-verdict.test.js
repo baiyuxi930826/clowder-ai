@@ -251,7 +251,11 @@ describe('Phase H AC-H4: eval agent instructions point to publish_verdict MCP to
       },
       { wiredPublishDomains: new Set(['eval:a2a', 'eval:memory']) },
     );
-    assert.match(memWired.instructions, /agent_studio_publish_verdict/, 'memory with runtime wire must see publish path');
+    assert.match(
+      memWired.instructions,
+      /agent_studio_publish_verdict/,
+      'memory with runtime wire must see publish path',
+    );
     assert.match(memWired.instructions, /memory-recall-snapshot/, 'memory with runtime wire must see selector docs');
   });
 

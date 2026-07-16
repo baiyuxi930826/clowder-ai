@@ -154,7 +154,15 @@ export function DailyUsageSection() {
   );
 }
 
-function AgentUsageRow({ agentId, usage, agent }: { agentId: string; usage: AgentDailyUsage; agent: AgentData | undefined }) {
+function AgentUsageRow({
+  agentId,
+  usage,
+  agent,
+}: {
+  agentId: string;
+  usage: AgentDailyUsage;
+  agent: AgentData | undefined;
+}) {
   const label = buildAgentLabel(agentId, agent);
   // Issue #845 (砚砚 P2 fix): show the agentId's *current* defaultModel as a hint,
   // NOT as a historical attribution. The aggregated TokenUsage has no per-record

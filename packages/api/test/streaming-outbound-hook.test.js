@@ -145,7 +145,10 @@ describe('StreamingOutboundHook', () => {
     // Sender name should appear in the prefix for group chat context
     assert.ok(text.includes('小明'), `Receipt should contain sender name, got: ${text}`);
     // Public receipt prefix identifies the runtime role and group sender.
-    assert.ok(text.includes('【Ethan（任务主控与实现）→小明】'), `Receipt must contain public route prefix, got: ${text}`);
+    assert.ok(
+      text.includes('【Ethan（任务主控与实现）→小明】'),
+      `Receipt must contain public route prefix, got: ${text}`,
+    );
   });
 
   it('onStreamStart is no-op when no bindings exist', async () => {

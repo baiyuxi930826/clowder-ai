@@ -274,7 +274,9 @@ export function registerCallbackHoldBallRoutes(app: FastifyInstance, deps: HoldB
         // explicit `Hash` suffix in the attr keys, mirroring PerFireSample
         // schema's messageIdHash convention.
         try {
-          const sampleSpan = trace.getTracer('agent-studio-api', '0.1.0').startSpan('agent_studio.a2a.c1.zombie_hold_sample');
+          const sampleSpan = trace
+            .getTracer('agent-studio-api', '0.1.0')
+            .startSpan('agent_studio.a2a.c1.zombie_hold_sample');
           sampleSpan.addEvent(C1_ZOMBIE_HOLD_EVENT_NAME, {
             // Class C — redactor HMACs on event end:
             messageId: prior.id, // semantically "what got cancelled" — duplicate of priorTaskIdHash post-redaction

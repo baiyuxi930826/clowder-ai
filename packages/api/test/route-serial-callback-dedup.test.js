@@ -49,8 +49,19 @@ function createServiceWithPostMessageAndStreamMetadata(agentId) {
         content: JSON.stringify({ type: 'rich_block', block: richBlock }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', agentId, content: '@co-creator\nCallback body with stream metadata.', timestamp: Date.now() };
-      yield { type: 'tool_use', agentId, toolName: 'agent_studio_post_message', toolInput: '{}', timestamp: Date.now() };
+      yield {
+        type: 'text',
+        agentId,
+        content: '@co-creator\nCallback body with stream metadata.',
+        timestamp: Date.now(),
+      };
+      yield {
+        type: 'tool_use',
+        agentId,
+        toolName: 'agent_studio_post_message',
+        toolInput: '{}',
+        timestamp: Date.now(),
+      };
       yield {
         type: 'tool_result',
         agentId,
@@ -84,7 +95,13 @@ function createServiceWithPrefixedPostMessageResult(agentId) {
         timestamp: Date.now(),
       };
       yield { type: 'text', agentId, content: 'Posting via prefixed callback result.', timestamp: Date.now() };
-      yield { type: 'tool_use', agentId, toolName: 'agent_studio_post_message', toolInput: '{}', timestamp: Date.now() };
+      yield {
+        type: 'tool_use',
+        agentId,
+        toolName: 'agent_studio_post_message',
+        toolInput: '{}',
+        timestamp: Date.now(),
+      };
       yield {
         type: 'tool_result',
         agentId,

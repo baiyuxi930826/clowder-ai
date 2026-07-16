@@ -108,7 +108,12 @@ describe('AgentAvatar callback-auth status dot (F174 D2b-2)', () => {
     await act(async () => {
       root.render(
         <div data-testid="parent-row" onClick={() => parentClicks.push(1)}>
-          <AgentAvatar agentId="opus" size={48} callbackAuthStatus="broken" onCallbackAuthClick={() => dotClicks.push(1)} />
+          <AgentAvatar
+            agentId="opus"
+            size={48}
+            callbackAuthStatus="broken"
+            onCallbackAuthClick={() => dotClicks.push(1)}
+          />
         </div>,
       );
     });

@@ -78,7 +78,11 @@ describe('GovernanceBootstrapService', () => {
         assert.ok(st.isSymbolicLink(), `${dir}/${skill} should be a symlink`);
         const target = await readlink(linkPath);
         const resolved = resolve(dirname(linkPath), target);
-        assert.equal(resolved, resolve(skillsRoot, skill), `${dir}/${skill} should point to agent-studio-skills/${skill}`);
+        assert.equal(
+          resolved,
+          resolve(skillsRoot, skill),
+          `${dir}/${skill} should point to agent-studio-skills/${skill}`,
+        );
       }
       // refs/ dir (no SKILL.md) should not be symlinked
       await assert.rejects(lstat(join(targetProject, dir, 'refs')), { code: 'ENOENT' });
@@ -279,7 +283,10 @@ describe('GovernanceBootstrapService', () => {
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const content = await readFile(join(targetProject, 'CLAUDE.md'), 'utf-8');
-    assert.ok(content.includes('Baiyuxi Agent Studio runtime ports'), 'external project should see reserved runtime ports');
+    assert.ok(
+      content.includes('Baiyuxi Agent Studio runtime ports'),
+      'external project should see reserved runtime ports',
+    );
     assert.ok(content.includes(`${expectedRuntimePortsText} are reserved by Baiyuxi Agent Studio`));
     assert.ok(content.includes("Avoid using these ports for this project's dev servers."));
     assert.ok(!content.includes('Public local defaults'), 'external project should not receive self-context defaults');
@@ -383,7 +390,10 @@ describe('GovernanceBootstrapService', () => {
   it('tolerates concurrent bootstrap creating the same skill symlinks', async () => {
     const svc = new GovernanceBootstrapService(agentStudioRoot);
 
-    await Promise.all([svc.bootstrap(targetProject, { dryRun: false }), svc.bootstrap(targetProject, { dryRun: false })]);
+    await Promise.all([
+      svc.bootstrap(targetProject, { dryRun: false }),
+      svc.bootstrap(targetProject, { dryRun: false }),
+    ]);
 
     const linkPath = join(targetProject, '.claude', 'skills', 'tdd');
     const stat = await lstat(linkPath);
@@ -408,7 +418,10 @@ describe('GovernanceBootstrapService', () => {
     await mkdir(join(agentStudioRoot, '.claude', 'hooks'), { recursive: true });
     const svc = new GovernanceBootstrapService(agentStudioRoot);
 
-    await Promise.all([svc.bootstrap(targetProject, { dryRun: false }), svc.bootstrap(targetProject, { dryRun: false })]);
+    await Promise.all([
+      svc.bootstrap(targetProject, { dryRun: false }),
+      svc.bootstrap(targetProject, { dryRun: false }),
+    ]);
 
     const hooksPath = join(targetProject, '.claude', 'hooks');
     const stat = await lstat(hooksPath);

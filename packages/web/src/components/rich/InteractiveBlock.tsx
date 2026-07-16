@@ -6,13 +6,13 @@ import type { InteractiveOption, RichInteractiveBlock } from '@/stores/chat-type
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 import { getUserId } from '@/utils/userId';
-import { StudioIcon } from './StudioIcons';
 import {
   dispatchGuideStartIfNeeded,
   GUIDE_PREVIEW_CALLBACK_PATH,
   resolveSafeInteractiveCallbackEndpoint,
   shouldKeepGuideOfferInteractive,
 } from './guideClientActions';
+import { StudioIcon } from './StudioIcons';
 
 // ── Pure function (exported for testing) ────────────────────
 

@@ -7,7 +7,9 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, it, mock } from 'node:test';
 
-const { GeminiAcpAdapter } = await import('../../dist/domains/agents/services/agents/providers/acp/GeminiAcpAdapter.js');
+const { GeminiAcpAdapter } = await import(
+  '../../dist/domains/agents/services/agents/providers/acp/GeminiAcpAdapter.js'
+);
 const { AcpProcessPool } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js');
 const { AcpClient } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
@@ -289,7 +291,10 @@ describe('GeminiAcpAdapter', () => {
               JSON.stringify({
                 jsonrpc: '2.0',
                 id: msg.id,
-                error: { code: -32002, message: 'MCP server agent-studio-collab failed to initialize: timeout after 30s' },
+                error: {
+                  code: -32002,
+                  message: 'MCP server agent-studio-collab failed to initialize: timeout after 30s',
+                },
               }) + '\n',
             ),
           );

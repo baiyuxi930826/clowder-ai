@@ -199,7 +199,9 @@ describe('F192 D — C1 zombie-hold per-fire sample span event (eval:a2a 2026-06
     });
     assert.equal(r.statusCode, 200);
 
-    const sampleSpans = otelExporter.getFinishedSpans().filter((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
+    const sampleSpans = otelExporter
+      .getFinishedSpans()
+      .filter((s) => s.name === 'agent_studio.a2a.c1.zombie_hold_sample');
     assert.equal(sampleSpans.length, 0, 'no sample span on first hold (no prior to cancel)');
   });
 

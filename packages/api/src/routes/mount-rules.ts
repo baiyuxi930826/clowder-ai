@@ -161,7 +161,8 @@ export const mountRulesRoutes: FastifyPluginAsync<MountRulesRouteOptions> = asyn
       if (projectRoot !== globalRoot) {
         const globalConfig = await readCapabilitiesConfig(globalRoot);
         const globalManagedCaps =
-          globalConfig?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId) ?? [];
+          globalConfig?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId) ??
+          [];
         for (const cap of globalManagedCaps) {
           if (!(cap.globalEnabled ?? cap.enabled)) cascadeDisabled.add(cap.id);
         }

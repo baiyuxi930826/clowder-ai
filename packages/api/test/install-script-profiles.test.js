@@ -13,9 +13,9 @@ import {
   runSourceOnlySnippet,
   spawnSync,
   symlinkSync,
+  tmpdir,
   toBashPath,
   toComparablePath,
-  tmpdir,
   writeFileSync,
 } from './install-script-test-helpers.js';
 

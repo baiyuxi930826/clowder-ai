@@ -80,7 +80,12 @@ describe('SessionContinuationCoordinator', () => {
           },
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({
+        threadId: 't1',
+        agentId: 'opus',
+        userId: 'u1',
+        content: 'hello',
+      });
       assert.equal(r.content, 'hello');
       assert.equal(r.sessionPolicy, 'reborn');
       assert.equal(r.consumedContinuation, undefined);
@@ -95,7 +100,12 @@ describe('SessionContinuationCoordinator', () => {
           consumePendingContinuation: () => Promise.resolve(capsule), // async store
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({
+        threadId: 't1',
+        agentId: 'opus',
+        userId: 'u1',
+        content: 'hello',
+      });
       assert.match(r.content, /System Continuation/, 'must inject continuation prompt');
       assert.ok(r.consumedContinuation, 'must return token so commit can restore-on-failure');
       assert.equal(r.sessionPolicy, 'resume');
@@ -108,7 +118,12 @@ describe('SessionContinuationCoordinator', () => {
           consumePendingContinuation: () => null,
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({
+        threadId: 't1',
+        agentId: 'opus',
+        userId: 'u1',
+        content: 'hello',
+      });
       assert.equal(r.content, 'hello');
       assert.equal(r.consumedContinuation, undefined);
     });

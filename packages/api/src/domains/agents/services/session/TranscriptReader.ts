@@ -12,11 +12,7 @@ import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import {
-  decodeTranscriptPathSegment,
-  transcriptSessionDir,
-  transcriptThreadDir,
-} from './transcript-paths.js';
+import { decodeTranscriptPathSegment, transcriptSessionDir, transcriptThreadDir } from './transcript-paths.js';
 
 export interface TranscriptEvent {
   v: number;

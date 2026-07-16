@@ -20,7 +20,9 @@ import Fastify from 'fastify';
 import { migrateRouterOpts } from '../helpers/agent-registry-helpers.js';
 
 const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
-const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { InvocationRegistry } = await import(
+  '../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
+);
 const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
 const { ThreadStore } = await import('../../dist/domains/agents/services/stores/ports/ThreadStore.js');
 const { threadsRoutes } = await import('../../dist/routes/threads.js');

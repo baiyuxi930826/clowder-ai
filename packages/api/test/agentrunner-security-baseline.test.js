@@ -67,7 +67,9 @@ test('resolveApiCredentials does not scan credentials.json even when key exists 
 // -- Sandbox (delegates to shared resolveWorkspacePath) --
 // Error patterns match upstream WorkspaceSecurityError directly (no translation layer).
 
-const { resolveSecurePath } = await import('../dist/domains/agents/services/agents/providers/agentrunner/agentrunner-tools.js');
+const { resolveSecurePath } = await import(
+  '../dist/domains/agents/services/agents/providers/agentrunner/agentrunner-tools.js'
+);
 
 test('resolveSecurePath allows paths within working directory', async () => {
   const tmpDir = realpathSync(mkdtempSync(join(tmpdir(), 'agentrunner-sec-')));

@@ -208,7 +208,9 @@ describe('F173 Phase A — ThreadRuntimeWriter mirror invariant', () => {
         messages: [{ id: 'active-msg', type: 'user', content: 'active', timestamp: 0 }],
         hasMore: true,
       });
-      const bgMsgs = [{ id: 'bg-1', type: 'assistant' as const, agentId: 'opus', content: 'bg hydrated', timestamp: 1 }];
+      const bgMsgs = [
+        { id: 'bg-1', type: 'assistant' as const, agentId: 'opus', content: 'bg hydrated', timestamp: 1 },
+      ];
       useChatStore.getState().hydrateThread(BG_TID, bgMsgs, false);
 
       const s = useChatStore.getState();

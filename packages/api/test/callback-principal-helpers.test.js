@@ -41,7 +41,13 @@ describe('CallbackPrincipal helpers', () => {
 
   test('resolvePrincipalThread() requires explicit threadId for agent_key', async () => {
     const { resolvePrincipalThread } = await import('../dist/routes/callback-scope-helpers.js');
-    const principal = { kind: 'agent_key', agentKeyId: 'ak_1', userId: 'u1', agentId: 'visual-qa', scope: 'user-bound' };
+    const principal = {
+      kind: 'agent_key',
+      agentKeyId: 'ak_1',
+      userId: 'u1',
+      agentId: 'visual-qa',
+      scope: 'user-bound',
+    };
     const noThread = await resolvePrincipalThread(principal, undefined, {});
     assert.equal(noThread.ok, false);
     assert.equal(noThread.statusCode, 400);

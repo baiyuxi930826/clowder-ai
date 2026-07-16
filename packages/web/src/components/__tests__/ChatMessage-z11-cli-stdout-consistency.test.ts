@@ -19,7 +19,12 @@ vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 vi.mock('@/hooks/useAgentData', () => ({
-  useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
+  useAgentData: () => ({
+    agents: [],
+    isLoading: false,
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
+  }),
 }));
 
 const { ChatMessage } = await import('../ChatMessage');
