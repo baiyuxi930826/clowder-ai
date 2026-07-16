@@ -707,7 +707,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       return { error: 'Message store not available' };
     }
 
-    const messages = await messageStore.getByThread(id, 200, userId);
+    const messages = await collectAllThreadMessages(messageStore, id, userId);
     if (messages.length === 0) {
       reply.status(400);
       return { error: 'Thread has no messages to summarize' };

@@ -243,4 +243,40 @@ describe('ThreadSidebar auto title confirmation', () => {
       expect.objectContaining({ type: 'success', title: '已更新会话名称', message: '编辑后的会话名称' }),
     );
   });
+
+  it('does not show auto rename for system-owned threads', async () => {
+    const systemThread = {
+      ...thread,
+      id: 'thread-system',
+      title: '系统线程',
+      createdBy: 'system',
+    };
+    mockStore.threads = [systemThread];
+    mockApiFetch.mockImplementation((path: string) => {
+      if (path === '/api/threads') return jsonOk({ threads: [systemThread] });
+      if (path === '/api/governance/health') return jsonOk({ projects: [] });
+      return jsonOk({});
+    });
+    await harness.render();
+
+    const expandBtn = harness.container.querySelector('[data-testid="expand-all-btn"]') as HTMLButtonElement | null;
+    if (expandBtn) {
+      await act(async () => {
+        expandBtn.click();
+      });
+    }
+
+    const threadNode = harness.container.querySelector('[data-thread-id="thread-system"]') as HTMLElement | null;
+    expect(threadNode).toBeTruthy();
+    const moreButton = threadNode?.querySelector('button[title="更多操作"]') as HTMLButtonElement | null;
+    expect(moreButton).toBeTruthy();
+    await act(async () => {
+      moreButton?.click();
+    });
+
+    const autoTitleButton = Array.from(threadNode?.querySelectorAll('button') ?? []).find((button) =>
+      button.textContent?.includes('自动重命名'),
+    );
+    expect(autoTitleButton).toBeUndefined();
+  });
 });

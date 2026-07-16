@@ -571,6 +571,60 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title sends all thread messages to the title generator', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let receivedMessages = [];
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator(input) {
+        receivedMessages = input.messages;
+        return input.messages.some((message) => message.content.includes('最早的会话命名需求'))
+          ? '最早的会话命名需求'
+          : '截断后的命名';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    const startedAt = Date.now();
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '最早的会话命名需求：标题必须保留原始任务背景。',
+      mentions: [],
+      timestamp: startedAt,
+    });
+    for (let i = 1; i <= 200; i += 1) {
+      localMessageStore.append({
+        threadId: thread.id,
+        userId: 'alice',
+        agentId: 'opus',
+        content: `后续执行消息 ${i}`,
+        mentions: [],
+        timestamp: startedAt + i,
+      });
+    }
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '根据整个任务内容生成一个简洁标题' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, '最早的会话命名需求');
+    assert.equal(receivedMessages.length, 201);
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title uses prompt terms to choose the title source', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');

@@ -41,6 +41,10 @@ function notifyThreadCreateFailure(message: string) {
   });
 }
 
+function canAutoRenameThread(thread: Thread): boolean {
+  return thread.id !== 'default' && thread.createdBy !== 'system' && !thread.systemKind && !thread.connectorHubState;
+}
+
 export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
   const [showBootcampList, setShowBootcampList] = useState(false);
   const {
@@ -944,7 +948,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                             onSelect={handleSelect}
                             onDelete={handleDeleteRequest}
                             onRename={handleRename}
-                            onAutoRename={handleAutoRename}
+                            onAutoRename={canAutoRenameThread(t) ? handleAutoRename : undefined}
                             onTogglePin={handleTogglePin}
                             onToggleFavorite={handleToggleFavorite}
                             onUpdatePreferredAgents={handleUpdatePreferredAgents}
@@ -1017,7 +1021,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
                     onSelect={handleSelect}
                     onDelete={handleDeleteRequest}
                     onRename={handleRename}
-                    onAutoRename={handleAutoRename}
+                    onAutoRename={canAutoRenameThread(t) ? handleAutoRename : undefined}
                     onTogglePin={handleTogglePin}
                     onToggleFavorite={handleToggleFavorite}
                     onUpdatePreferredAgents={handleUpdatePreferredAgents}
