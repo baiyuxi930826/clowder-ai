@@ -8,7 +8,7 @@ created: 2026-07-18
 
 # F240: Atlas — Grok 4.5 开源共建 Agent
 
-> **Status**: in-progress | **Owner**: Codex + Atlas | **Priority**: P1
+> **Status**: shipped | **Owner**: Codex + Atlas | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -64,7 +64,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | R2 | “不要总找小 bug，要做更重要的贡献” | AC-B2, AC-B3 | skill pressure fixtures | [x] |
 | R3 | “单独 agent，跟目前 agent 不冲突” | AC-B1, AC-B4 | registry/roster tests | [x] |
 | R4 | “模型使用 Grok CLI 下的 Grok 4.5” | AC-A1~A6, AC-C2 | unit + real probe | [x] |
-| R5 | “最终线上部署和落地” | AC-C1~C4 | systemd/local/public checks | [ ] |
+| R5 | “最终线上部署和落地” | AC-C1~C4 | systemd/local/public checks | [x] |
 
 ### 覆盖检查
 
@@ -81,7 +81,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - [x] AC-A3: service 测试证明 prompt 正文不在 argv，只通过 mode `0600` 临时文件传递，并在成功、异常两条路径清理。
 - [x] AC-A4: service 测试证明新会话、`--resume <sessionId>`、模型 override、abort/timeout/CLI error、缺少 `end` 都有确定行为，且每条路径最终只发一个 `done`。
 - [x] AC-A5: `thought` 不按 token 刷屏，而是合并成 bounded thinking 事件；`text` 保持增量语义；`sessionId` 写入 metadata。
-- [ ] AC-A6: `pnpm test`、`pnpm lint`、`pnpm check`、monorepo build 全绿。
+- [x] AC-A6: `pnpm test`、`pnpm lint`、`pnpm check`、monorepo build 全绿。
 
 ### Phase B（Atlas + Harness）
 
@@ -92,10 +92,10 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 
 ### Phase C（生产落地）
 
-- [ ] AC-C1: 生产 catalog 有且仅有一个 `oss-maintainer`，现有 agent/catalog 私有字段不丢失，API roster 显示可用。
-- [ ] AC-C2: 以 `clowder` service user 对 `luccc-grok-4.5` 做真实 `GROK45_OK` 探针成功，凭据不进入 repo/release bundle/log。
-- [ ] AC-C3: 线上真实 Atlas invocation 返回 text + session ID，第二轮 resume 沿用同一 session；失败探针在 Hub 显示安全诊断。
-- [ ] AC-C4: systemd、Redis、API health、登录页和公网 redirect 全部验证；rollback 指针与上一 release 保留。
+- [x] AC-C1: 生产 catalog 有且仅有一个 `oss-maintainer`，现有 agent/catalog 私有字段不丢失，API roster 显示可用。
+- [x] AC-C2: 以 `clowder` service user 对 `luccc-grok-4.5` 做真实 `GROK45_OK` 探针成功，凭据不进入 repo/release bundle/log。
+- [x] AC-C3: 线上真实 Atlas invocation 返回 text + session ID，第二轮 resume 沿用同一 session；失败探针在 Hub 显示安全诊断。
+- [x] AC-C4: systemd、Redis、API health、登录页和公网 redirect 全部验证；rollback 指针与上一 release 保留。
 
 ## Eval / Tracking Contract
 
@@ -160,6 +160,8 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 |------|------|
 | 2026-07-18 | operator 批准实现并要求线上部署；F240 立项 |
 | 2026-07-18 | provider、Atlas identity、Skill、UI preset 与 release contract 完成；Grok 4.5 独立审查发现并关闭四个 CLI/terminal 边缘缺陷，终审 LGTM |
+| 2026-07-18 | 修复简化角色迁移误删自定义 agent/roster 的数据丢失问题；Linux 全量检查与可信发布门禁通过 |
+| 2026-07-18 | `73178c40a` 部署到 `jd.luccc.uk`；真实 Atlas 两轮调用通过，同一 Grok CLI session 从 messageCount 1 续接到 2 |
 
 ## Review Gate
 
