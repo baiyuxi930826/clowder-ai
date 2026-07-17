@@ -793,7 +793,10 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
 
   return (
     <>
-      <aside className={`console-sidebar ${sidebarWidthClass} bg-[var(--console-panel-bg)] flex flex-col h-full`}>
+      <aside
+        className={`console-sidebar stitch-mission-list ${sidebarWidthClass} flex flex-col h-full`}
+        data-studio-sidebar="mission-list"
+      >
         <div className="console-sidebar-header px-3 pt-3 pb-2 flex items-center justify-between">
           <span className="text-sm font-semibold text-studio-black">对话</span>
           <div className="flex items-center gap-1.5">

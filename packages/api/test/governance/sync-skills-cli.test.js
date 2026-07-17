@@ -164,6 +164,20 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
    * runs and works under any worktree fs state.
    */
   describe('project-level coverage (F239 AC-A1)', () => {
+    it('writes the legacy sync state with the shell cat builtin', async () => {
+      const content = await readFile(SCRIPT, 'utf-8');
+      assert.match(
+        content,
+        /\bcat\s+>\s+"\$STATE_FILE"\s+<<EOJSON/,
+        'the non-dry-run path must write skills-state.json with cat',
+      );
+      assert.doesNotMatch(
+        content,
+        /\bagent\s+>\s+"\$STATE_FILE"/,
+        'brand replacement must never rewrite the shell cat command to agent',
+      );
+    });
+
     it('Part 1 worktree loop iterates over all 4 providers', async () => {
       const content = await readFile(SCRIPT, 'utf-8');
       // Extract Part 1 block between section delimiters.
@@ -187,9 +201,10 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
 
       // The loop body must use ${provider} expansion to construct provider paths
       // (otherwise the for-loop is decorative and only one provider gets synced).
+      const providerExpansion = '$' + '{provider}';
       assert.ok(
-        part1.includes('${provider}'),
-        'Part 1 for-loop body must use ${provider} expansion to construct provider paths',
+        part1.includes(providerExpansion),
+        `Part 1 for-loop body must use ${providerExpansion} expansion to construct provider paths`,
       );
     });
 

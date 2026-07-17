@@ -111,4 +111,25 @@ describe('SignalArticleList', () => {
     expect(onStatusChange).toHaveBeenCalledWith('article-1', 'read');
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  it('renders loading and empty as mutually exclusive states', async () => {
+    const baseProps = {
+      items: [],
+      selectedArticleId: null,
+      onSelect: vi.fn(),
+      onStatusChange: vi.fn<(id: string, s: SignalArticleStatus) => Promise<void>>().mockResolvedValue(undefined),
+    };
+
+    await act(async () => {
+      root.render(React.createElement(SignalArticleList, { ...baseProps, loading: true }));
+    });
+    expect(container.querySelector('[data-state="loading"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('当前筛选条件下没有文章');
+
+    await act(async () => {
+      root.render(React.createElement(SignalArticleList, { ...baseProps, loading: false }));
+    });
+    expect(container.querySelector('[data-state="loading"]')).toBeNull();
+    expect(container.querySelector('[data-state="empty"]')).not.toBeNull();
+  });
 });

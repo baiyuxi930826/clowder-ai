@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createEvalDomainDailySpec } from '../../dist/infrastructure/harness-eval/domain/eval-domain-daily.js';
+import { setupHarnessFeedback, setupRawArtifacts } from './eval-manual-trigger-fixtures.js';
 
 const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-feedback', import.meta.url));
 
@@ -20,8 +21,10 @@ const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-
  */
 describe('eval-domain-daily — Direction B publish-prereq gate (baiyuxi-agent-studio#923)', () => {
   it('probe omitted → backward compat (agent invoked as before)', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    setupRawArtifacts(harnessFeedbackRoot);
     const spec = createEvalDomainDailySpec({
-      harnessFeedbackRoot: repoHarnessFeedbackRoot,
+      harnessFeedbackRoot,
       defaultUserId: 'default-user',
       // publishPrereqProbe intentionally omitted
     });
@@ -86,8 +89,10 @@ describe('eval-domain-daily — Direction B publish-prereq gate (baiyuxi-agent-s
   });
 
   it('probe returns true → proceed (agent invoked as normal)', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    setupRawArtifacts(harnessFeedbackRoot);
     const spec = createEvalDomainDailySpec({
-      harnessFeedbackRoot: repoHarnessFeedbackRoot,
+      harnessFeedbackRoot,
       defaultUserId: 'default-user',
       publishPrereqProbe: () => true,
     });

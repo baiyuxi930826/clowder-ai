@@ -10,7 +10,7 @@
  * Weekly: 03:00 UTC every Sunday (eval:sop)
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { IThreadStore } from '../../../domains/agents/services/stores/ports/ThreadStore.js';
@@ -128,6 +128,110 @@ function buildPublishPrereqSkippedMessage(domain: EvalDomainRegistryEntry): stri
   ].join('\n');
 }
 
+interface A2aScheduledSourceRefs {
+  kind: 'a2a-snapshot-attribution';
+  snapshotName: string;
+  attributionName: string;
+}
+
+interface RawEvidenceInfo {
+  name: string;
+  featureId: string;
+  evalSnapshotId: string;
+  generatedAt: string;
+  sortMs: number;
+}
+
+function buildA2aSourceRefsSkippedMessage(domain: EvalDomainRegistryEntry, harnessFeedbackRoot: string): string {
+  return [
+    `## Eval Domain: ${domain.domainId} — SKIPPED (source refs missing)`,
+    '',
+    'The scheduled eval was skipped because eval:a2a publish requires pre-generated',
+    'raw evidence basenames, but no matching snapshot/attribution pair was found.',
+    '',
+    'Expected live inputs:',
+    `- ${harnessFeedbackRoot}/snapshots/*.yaml`,
+    `- ${harnessFeedbackRoot}/attributions/*.yaml`,
+    '',
+    'Why this matters: the publish tool will not fabricate A2A evidence. Invoking',
+    'the eval agent without sourceRefs forces it into a known publish blocker instead',
+    'of a valid harness verdict.',
+    '',
+    'Next action: generate a matching F167 eval snapshot + attribution pair, then',
+    'rerun the scheduled or manual eval so the trigger context can include sourceRefs.',
+  ].join('\n');
+}
+
+function shouldPreflightA2aSourceRefs(
+  domain: EvalDomainRegistryEntry,
+  wiredDomains?: ReadonlySet<EvalDomainRegistryEntry['domainId']>,
+): boolean {
+  return domain.domainId === 'eval:a2a' && (wiredDomains === undefined || wiredDomains.has('eval:a2a'));
+}
+
+function discoverLatestA2aSourceRefs(harnessFeedbackRoot: string, featureId: string): A2aScheduledSourceRefs | null {
+  const snapshots = readRawEvidenceInfos(join(harnessFeedbackRoot, 'snapshots'), featureId, false);
+  const attributions = readRawEvidenceInfos(join(harnessFeedbackRoot, 'attributions'), featureId, true);
+  if (snapshots.length === 0 || attributions.length === 0) return null;
+
+  const snapshotsById = new Map(snapshots.map((snapshot) => [snapshot.evalSnapshotId, snapshot]));
+  const pairs = attributions
+    .map((attribution) => ({ attribution, snapshot: snapshotsById.get(attribution.evalSnapshotId) }))
+    .filter((pair): pair is { attribution: RawEvidenceInfo; snapshot: RawEvidenceInfo } => Boolean(pair.snapshot));
+  if (pairs.length === 0) return null;
+
+  pairs.sort(
+    (a, b) => Math.max(b.attribution.sortMs, b.snapshot.sortMs) - Math.max(a.attribution.sortMs, a.snapshot.sortMs),
+  );
+  const latest = pairs[0];
+  return {
+    kind: 'a2a-snapshot-attribution',
+    snapshotName: latest.snapshot.name,
+    attributionName: latest.attribution.name,
+  };
+}
+
+function readRawEvidenceInfos(dir: string, featureId: string, requireEvalSnapshotId: boolean): RawEvidenceInfo[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(ya?ml)$/i.test(entry.name))
+    .flatMap((entry) => {
+      const path = join(dir, entry.name);
+      const info = parseRawEvidenceInfo(path, entry.name, requireEvalSnapshotId);
+      if (!info || info.featureId !== featureId) return [];
+      return [info];
+    });
+}
+
+function parseRawEvidenceInfo(path: string, name: string, requireEvalSnapshotId: boolean): RawEvidenceInfo | null {
+  try {
+    const raw = readFileSync(path, 'utf8');
+    const frontmatterMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+    if (!frontmatterMatch) return null;
+    const frontmatter = parseYaml(frontmatterMatch[1] ?? '') as Record<string, unknown> | null;
+    const featureId = stringField(frontmatter?.feature_id);
+    const generatedAt = stringField(frontmatter?.generated_at);
+    if (!featureId || !generatedAt) return null;
+    const evalSnapshotId =
+      stringField(frontmatter?.eval_snapshot_id) ?? snapshotIdFromGeneratedAt(featureId, generatedAt);
+    if (requireEvalSnapshotId && !stringField(frontmatter?.eval_snapshot_id)) return null;
+    const parsedMs = Date.parse(generatedAt);
+    const sortMs = Number.isFinite(parsedMs) ? parsedMs : statSync(path).mtimeMs;
+    return { name, featureId, evalSnapshotId, generatedAt, sortMs };
+  } catch {
+    return null;
+  }
+}
+
+function stringField(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function snapshotIdFromGeneratedAt(featureId: string, generatedAt: string): string {
+  const date = generatedAt.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  return date ? `eval-${featureId}-${date}` : '';
+}
+
 async function evaluatePublishPrereq(
   probe: NonNullable<EvalDomainScheduleOpts['publishPrereqProbe']>,
   domainId: EvalDomainRegistryEntry['domainId'],
@@ -221,6 +325,20 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
         const enabledLegacy = inventoryLegacyTasks(domain, activeTasks).filter((t) => t.enabled);
         const legacyStatus = enabledLegacy.length > 0 ? 'dry_run_ready' : 'disabled';
 
+        const sourceRefs = shouldPreflightA2aSourceRefs(domain, config.wiredPublishDomains)
+          ? discoverLatestA2aSourceRefs(config.harnessFeedbackRoot, domain.handoffTargetResolver.featureId)
+          : undefined;
+        if (shouldPreflightA2aSourceRefs(domain, config.wiredPublishDomains) && !sourceRefs) {
+          if (ctx.deliver) {
+            await ctx.deliver({
+              threadId: domain.systemThreadId,
+              content: buildA2aSourceRefsSkippedMessage(domain, config.harnessFeedbackRoot),
+              userId: 'scheduler',
+            });
+          }
+          return;
+        }
+
         // OQ-20: Apply Redis evalAgent override if community user assigned a different agent.
         let effectiveDomain = domain;
         if (config.redis) {
@@ -238,6 +356,7 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
             domain: effectiveDomain,
             trendRefs: [],
             verdictRefs: [],
+            ...(sourceRefs ? { sourceRefs } : {}),
             legacyCleanup: { status: legacyStatus },
           },
           // cloud R6 P2 (PR-2): gate scheduled invocation's publish instructions on

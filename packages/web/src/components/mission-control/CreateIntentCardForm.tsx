@@ -97,7 +97,7 @@ export function CreateIntentCardForm({ projectId, onCreated, onCancel }: CreateI
       </label>
 
       {/* Core slots */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[
           { label: 'Actor', value: actor, set: setActor, ph: '谁在操作？' },
           { label: 'Goal', value: goal, set: setGoal, ph: '想达成什么？' },
@@ -120,7 +120,7 @@ export function CreateIntentCardForm({ projectId, onCreated, onCancel }: CreateI
       </div>
 
       {/* Source tag + metadata */}
-      <div className="flex gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block flex-1">
           <span className="text-micro font-medium text-studio-secondary">Source Tag</span>
           <select
@@ -150,7 +150,7 @@ export function CreateIntentCardForm({ projectId, onCreated, onCancel }: CreateI
       </div>
 
       {/* Source detail + Decision owner */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-micro font-medium text-studio-secondary">Source Detail</span>
           <input

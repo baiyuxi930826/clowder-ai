@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Baiyuxi Agent Studio | Mission Control</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-fixed-variant": "#344a4e",
+                    "error": "#ba1a1a",
+                    "surface-container-high": "#e9e8e9",
+                    "primary-container": "#287d9b",
+                    "on-tertiary-fixed": "#1f1c00",
+                    "brand-emphasis": "#060708",
+                    "secondary-fixed": "#cfe7eb",
+                    "secondary-container": "#cce4e8",
+                    "outline-variant": "#bfc8cd",
+                    "on-surface-variant": "#3f484d",
+                    "tertiary-fixed": "#f4e559",
+                    "tertiary": "#686000",
+                    "muted-text": "#568C94",
+                    "surface-container-low": "#f4f3f4",
+                    "on-primary-fixed": "#001f29",
+                    "surface": "#faf9fa",
+                    "on-secondary-container": "#50666a",
+                    "on-tertiary": "#ffffff",
+                    "on-primary-container": "#fbfdff",
+                    "primary": "#00647f",
+                    "on-error-container": "#93000a",
+                    "inverse-surface": "#2f3032",
+                    "tertiary-container": "#bbae24",
+                    "inverse-primary": "#84d1f1",
+                    "on-error": "#ffffff",
+                    "secondary": "#4c6266",
+                    "on-secondary-fixed": "#071f22",
+                    "tertiary-fixed-dim": "#d7c93f",
+                    "background": "#faf9fa",
+                    "secondary-fixed-dim": "#b3cbcf",
+                    "outline": "#6f787d",
+                    "surface-dim": "#dbdadb",
+                    "surface-bright": "#faf9fa",
+                    "error-container": "#ffdad6",
+                    "primary-fixed-dim": "#84d1f1",
+                    "app-surface": "#EAF2ED",
+                    "inverse-on-surface": "#f2f0f2",
+                    "content-surface": "#FFFFFF",
+                    "on-background": "#1b1c1d",
+                    "status-success": "#A5BDB0",
+                    "on-primary": "#ffffff",
+                    "on-tertiary-container": "#464100",
+                    "on-surface": "#1b1c1d",
+                    "on-primary-fixed-variant": "#004d63",
+                    "surface-container": "#efedef",
+                    "canvas": "#B3CBCF",
+                    "on-tertiary-fixed-variant": "#4e4800",
+                    "on-secondary": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "primary-fixed": "#bbe9ff",
+                    "surface-variant": "#e3e2e3",
+                    "surface-tint": "#006782",
+                    "surface-container-highest": "#e3e2e3"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "sidebar-width": "280px",
+                    "gutter": "24px",
+                    "margin-page": "32px",
+                    "activity-bar-width": "60px",
+                    "detail-rail-width": "340px"
+            },
+            "fontFamily": {
+                    "meta": ["Noto Sans"],
+                    "card-title": ["Noto Sans"],
+                    "section-title": ["Noto Sans"],
+                    "body-mobile": ["Noto Sans"],
+                    "headline-lg": ["Noto Sans"],
+                    "body-default": ["Noto Sans"],
+                    "operational-mono": ["Noto Sans"],
+                    "headline-lg-mobile": ["Noto Sans"]
+            },
+            "fontSize": {
+                    "meta": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "card-title": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "section-title": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "body-mobile": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-default": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "operational-mono": ["13px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "1.2", "fontWeight": "700"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Noto Sans', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .activity-bar-active { @apply bg-primary-fixed text-on-primary-fixed-variant rounded-xl p-2; }
+        .sidebar-active { @apply text-primary font-bold border-l-4 border-primary pl-4; }
+
+        /* Custom scrollbar for high-density UI */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #bfc8cd; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6f787d; }
+
+        .canvas-shadow {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 10px -2px rgba(0, 0, 0, 0.02);
+        }
+    </style>
+</head>
+<body class="bg-canvas text-on-surface overflow-hidden h-screen flex">
+<!-- Activity Bar (60px) -->
+<aside class="w-[60px] h-full flex flex-col items-center py-4 bg-canvas border-r border-outline-variant z-50">
+<div class="mb-8">
+<div class="w-10 h-10 bg-brand-emphasis rounded-lg flex items-center justify-center text-white font-bold text-xl">B</div>
+</div>
+<nav class="flex flex-col gap-6 flex-1">
+<button class="bg-primary-fixed text-on-primary-fixed-variant rounded-xl p-2 scale-95 active:scale-90 transition-transform" title="Mission Control">
+<span class="material-symbols-outlined">dashboard</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 transition-colors" title="Agent Registry">
+<span class="material-symbols-outlined">smart_toy</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 transition-colors" title="Knowledge Base">
+<span class="material-symbols-outlined">database</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 transition-colors" title="System Logs">
+<span class="material-symbols-outlined">terminal</span>
+</button>
+</nav>
+<button class="mt-auto text-on-secondary-fixed-variant hover:text-primary p-2 transition-colors">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</aside>
+<!-- Contextual Sidebar (280px) -->
+<aside class="w-[280px] h-full flex flex-col bg-surface-container-low border-r border-outline-variant z-40">
+<header class="p-6">
+<h2 class="font-section-title text-section-title font-semibold text-on-surface">Conversations</h2>
+<p class="font-meta text-meta text-muted-text mt-1">Mission History</p>
+<button class="mt-6 w-full py-2.5 bg-brand-emphasis text-white rounded-xl font-medium text-body-default flex items-center justify-center gap-2 hover:opacity-90 transition-all">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                New Mission
+            </button>
+</header>
+<nav class="flex-1 overflow-y-auto py-2">
+<div class="px-5 mb-2">
+<p class="font-meta text-meta text-outline font-bold uppercase tracking-wider">Mission Workflow</p>
+</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 py-3 pl-5 text-on-surface-variant hover:bg-surface-container-highest transition-all group" href="#">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+<span class="font-body-default text-body-default">Active Sessions</span>
+</a>
+<a class="flex items-center gap-3 py-3 pl-5 text-on-surface-variant hover:bg-surface-container-highest transition-all group" href="#">
+<span class="material-symbols-outlined text-[20px]">architecture</span>
+<span class="font-body-default text-body-default">UI Reconstruction</span>
+</a>
+<a class="flex items-center gap-3 py-3 pl-5 text-on-surface-variant hover:bg-surface-container-highest transition-all group" href="#">
+<span class="material-symbols-outlined text-[20px]">draw</span>
+<span class="font-body-default text-body-default">Artifact Design</span>
+</a>
+<a class="flex items-center gap-3 py-3 pl-5 text-on-surface-variant hover:bg-surface-container-highest transition-all group" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="font-body-default text-body-default">System Audit</span>
+</a>
+</div>
+</nav>
+<footer class="p-4 bg-surface-container-lowest/50 border-t border-outline-variant">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-container"></div>
+<div class="flex-1 overflow-hidden">
+<p class="font-meta text-meta font-semibold truncate">Baiyuxi Admin</p>
+<p class="text-[10px] text-muted-text">Ready for Deployment</p>
+</div>
+</div>
+</footer>
+</aside>
+<!-- Main Workspace -->
+<main class="flex-1 flex flex-col relative bg-canvas overflow-hidden">
+<!-- Top App Bar -->
+<header class="h-16 flex items-center px-gutter bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/30 z-30">
+<div class="flex-1">
+<h1 class="font-section-title text-section-title font-bold text-on-surface">Baiyuxi Agent Studio UI System Reconstruction</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-[20px]">search</span>
+<input class="pl-10 pr-4 py-1.5 bg-surface-container-low border-none rounded-full text-body-default w-64 focus:ring-2 focus:ring-primary/20" placeholder="Search parameters..." type="text"/>
+</div>
+<div class="h-8 w-[1px] bg-outline-variant mx-2"></div>
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-colors"><span class="material-symbols-outlined">notifications</span></button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-colors"><span class="material-symbols-outlined">help</span></button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-colors"><span class="material-symbols-outlined">account_circle</span></button>
+</div>
+</div>
+</header>
+<!-- Main Canvas Content -->
+<div class="flex-1 p-gutter overflow-y-auto relative flex flex-col">
+<!-- Empty State Container -->
+<div class="flex-1 flex flex-col items-center justify-center max-w-4xl mx-auto w-full">
+<!-- Central Visual & CTA -->
+<div class="bg-surface-container-lowest rounded-[28px] p-12 w-full canvas-shadow flex flex-col items-center text-center">
+<div class="mb-8 relative">
+<div class="w-24 h-24 bg-primary-fixed/30 rounded-[20px] flex items-center justify-center animate-pulse">
+<span class="material-symbols-outlined text-primary text-[48px]" style="font-variation-settings: 'FILL' 1;">hub</span>
+</div>
+<!-- Background glow effect -->
+<div class="absolute -inset-4 bg-primary/5 blur-2xl -z-10 rounded-full"></div>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-4">构建您的协作空间</h2>
+<p class="font-body-default text-body-default text-on-surface-variant max-w-md mb-10 leading-relaxed">
+                        您可以将能力通道邀请至任务中，以启动高效的 AI 协同工作流程。定义边界、整合模型、建立您的核心执行中心。
+                    </p>
+<button class="px-10 py-4 bg-brand-emphasis text-white rounded-xl font-bold text-card-title shadow-lg hover:translate-y-[-2px] hover:shadow-xl active:translate-y-0 transition-all">
+                        创建第一个能力通道
+                    </button>
+<!-- Profile Previews -->
+<div class="mt-16 w-full border-t border-outline-variant/30 pt-10">
+<p class="font-meta text-meta text-muted-text uppercase tracking-widest font-bold mb-6">可用的代理角色预览</p>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+<!-- Ethan -->
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-transparent hover:border-outline-variant transition-colors group cursor-default">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-secondary-fixed flex-shrink-0">
+<img class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" data-alt="A portrait of a male professional named Ethan, wearing modern tech-casual clothing with a neutral expression. The style is clean, corporate photography with soft directional lighting against a pale misty green background. Professional avatar aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCACwoynVVJAT7sjQpEY9jH-vnDZk6LBsxbc06R6omASqRpPBJgSUMwRhQnhR8YowecCxYPTkqQX-12UYRwfmyEn0GVNy-UFNQDB4yEvc6Tgq-gS2X67NmRrLj_FOq-zocV5pakQTAab-QggsUE1zBZVdNoISz3jC0WmDa651sGrJw3PRrePipWHOydbosiH4mHNM_8U3pF_5jmNHj1cBb-hwfl0WGTB_1tYyMOmyVoUpD_zhZTOuKVR4L-7NKfJI15kSz0caZu"/>
+</div>
+<div class="text-left">
+<p class="font-body-default text-body-default font-semibold text-on-surface">Ethan</p>
+<p class="font-meta text-meta text-muted-text">Implementing</p>
+</div>
+</div>
+<!-- Owen -->
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-transparent hover:border-outline-variant transition-colors group cursor-default">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-secondary-fixed flex-shrink-0">
+<img class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" data-alt="A portrait of a male professional named Owen, appearing focused and analytical. He is wearing smart glasses and a dark sweater. The lighting is crisp, emphasizing detail in a high-end corporate studio style. Pale aqua environment background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-4cArcRSUGSoiSHYnBsmKyI8LL_8uw-MZlt4PErqwKWcAI82oq7ZnkPJB8su9sr8uyvXSYtQ56eHbUm8eT9KaAq1CwYR87VXyyZplm8QPhWJq2ES4Ji8otC5hd6Rrt1r-uYybpiVVImwHei8Xi6PkWFCMte0PltqDsLlHA7waRknh6rMbhtczsDn3KJjPGGmhNuZgAKzG5KzVgKYV4Ai0H2FXFTTQq7Ta1Mo-pYcqCxrERZkBMKKRJMFxkq2AUyEgEIWzDAVQ"/>
+</div>
+<div class="text-left">
+<p class="font-body-default text-body-default font-semibold text-on-surface">Owen</p>
+<p class="font-meta text-meta text-muted-text">Reviewing</p>
+</div>
+</div>
+<!-- Andy -->
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-transparent hover:border-outline-variant transition-colors group cursor-default">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-secondary-fixed flex-shrink-0">
+<img class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" data-alt="A portrait of a male professional named Andy, showing a creative and approachable personality. Artistic and minimalist visual style, clean lines, wearing a white turtleneck. Corporate modern aesthetic, soft shadows, pale misty background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9JPPITZ7rYe9hyXdJeM0bkTYrKuNx3Id03vMf5Cw4CE2mKPf0zq4SPZmNQrAY7XqfWwbs23JFQtHsEEaX7Ly6hBwTyYex1o-iAw8sBbSi7WFOMP_SulmEvsRKIMaMcdJP1WkQ670IWHOYDU3QRQmgxecp1XD4AyH6_LxTLceekoFvpheS1v_mXIvV_zw0acLt5Pixp1zo1VP4Tj3uS8N3dD2lZiccQ5n_fwsMVhk18cbJMY8jBVN_uD7V9YDzF0GRV9quuNra"/>
+</div>
+<div class="text-left">
+<p class="font-body-default text-body-default font-semibold text-on-surface">Andy</p>
+<p class="font-meta text-meta text-muted-text">Designing</p>
+</div>
+</div>
+<!-- Nora -->
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-transparent hover:border-outline-variant transition-colors group cursor-default">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-secondary-fixed flex-shrink-0">
+<img class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" data-alt="A portrait of a female professional named Nora, looking intelligent and inquisitive. Minimalist tech-style attire, professional lighting that creates a calm, decisive mood. Part of a cohesive team avatar set in a modern studio environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIuz9viSvizdNnIuVmw6m8bYlVQMy3oURq53CnGWWUHsjtQKwAP2dqN2vCl5CFF9Hqn8UO-_ESC6pycUgFez1mwUaJft4wE37J4Kn73ISRIARWqy2FkTDovKSoREYAMkWeX3i-PdpE0jK_RA_VB_NenzfEucIjIIcZu_dNTPrx-FOpU5XGkMfE4YG3IwOyLgrS1yWBEErjc2NPtvUd0Ri05tm-b82LbRBi4IdeqFltNzlwizeYyl8rUXXVh71qu1KSqL5gYoQe"/>
+</div>
+<div class="text-left">
+<p class="font-body-default text-body-default font-semibold text-on-surface">Nora</p>
+<p class="font-meta text-meta text-muted-text">Researching</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Composer (Disabled State) -->
+<div class="mt-auto pt-gutter">
+<div class="max-w-4xl mx-auto w-full bg-surface-container-low border border-outline-variant/50 rounded-2xl p-4 flex flex-col gap-3 opacity-60 pointer-events-none grayscale-[0.5]">
+<div class="flex items-center gap-2 text-muted-text mb-1">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span class="font-meta text-meta">请先创建能力通道以开启对话...</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-lg bg-surface-container-high text-outline transition-colors">
+<span class="material-symbols-outlined">attach_file</span>
+</button>
+<div class="flex-1 bg-surface-container-lowest rounded-xl h-10 border border-outline-variant/20"></div>
+<button class="p-2 rounded-lg bg-surface-container-high text-outline">
+<span class="material-symbols-outlined">send</span>
+</button>
+</div>
+<div class="flex gap-4">
+<div class="w-20 h-4 bg-outline-variant/20 rounded-full"></div>
+<div class="w-24 h-4 bg-outline-variant/20 rounded-full"></div>
+<div class="w-16 h-4 bg-outline-variant/20 rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Floating Atmosphere (Lightweight Interaction) -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden opacity-30" id="particle-container"></div>
+</main>
+<script>
+        // Atmospheric Micro-interaction: Subtle drifting "data particles"
+        const container = document.getElementById('particle-container');
+        const particleCount = 12;
+
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            const size = Math.random() * 4 + 2;
+            const x = Math.random() * 100;
+            const y = Math.random() * 100;
+            const duration = Math.random() * 20 + 10;
+            const delay = Math.random() * -20;
+
+            particle.className = 'absolute bg-primary rounded-full opacity-20';
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            particle.style.left = `${x}%`;
+            particle.style.top = `${y}%`;
+            particle.style.filter = 'blur(1px)';
+
+            particle.animate([
+                { transform: 'translate(0, 0)', opacity: 0.2 },
+                { transform: `translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px)`, opacity: 0.5 },
+                { transform: 'translate(0, 0)', opacity: 0.2 }
+            ], {
+                duration: duration * 1000,
+                delay: delay * 1000,
+                iterations: Infinity,
+                easing: 'ease-in-out'
+            });
+
+            container.appendChild(particle);
+        }
+    </script>
+</body></html>

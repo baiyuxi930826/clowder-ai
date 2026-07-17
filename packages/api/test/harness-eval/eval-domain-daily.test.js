@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   createEvalDomainDailySpec,
   createEvalDomainWeeklySpec,
 } from '../../dist/infrastructure/harness-eval/domain/eval-domain-daily.js';
+import { setupHarnessFeedback, setupRawArtifacts } from './eval-manual-trigger-fixtures.js';
 
 const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-feedback', import.meta.url));
 
@@ -100,8 +103,10 @@ describe('eval-domain-daily task spec', () => {
   });
 
   it('execute delivers message to system thread and triggers eval agent as the thread owner (#796)', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    const rawRefs = setupRawArtifacts(harnessFeedbackRoot);
     const spec = createEvalDomainDailySpec({
-      harnessFeedbackRoot: repoHarnessFeedbackRoot,
+      harnessFeedbackRoot,
       defaultUserId: 'default-user',
     });
 
@@ -132,6 +137,15 @@ describe('eval-domain-daily task spec', () => {
       deliverCall.content.includes('"status": "disabled"'),
       'legacyCleanup.status should be "disabled" (no active legacy tasks), not "not_checked"',
     );
+    assert.ok(deliverCall.content.includes('"sourceRefs"'), 'eval:a2a trigger should include preflighted sourceRefs');
+    assert.ok(
+      deliverCall.content.includes(`"snapshotName": "${rawRefs.snapshotName}"`),
+      'eval:a2a trigger should include snapshot basename',
+    );
+    assert.ok(
+      deliverCall.content.includes(`"attributionName": "${rawRefs.attributionName}"`),
+      'eval:a2a trigger should include attribution basename',
+    );
 
     // invokeTrigger was called with eval agent
     assert.equal(triggerMock.mock.callCount(), 1);
@@ -144,11 +158,13 @@ describe('eval-domain-daily task spec', () => {
   });
 
   it('execute reports "disabled" when legacy task exists but is disabled (P2 regression)', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    setupRawArtifacts(harnessFeedbackRoot);
     // DynamicTaskStore.getAll() returns disabled defs too — execute must not
     // misreport them as 'dry_run_ready' when they're already disabled.
     const disabledLegacy = [{ id: 'harness-fit-digest', templateId: 'harness-fit-digest', enabled: false }];
     const spec = createEvalDomainDailySpec({
-      harnessFeedbackRoot: repoHarnessFeedbackRoot,
+      harnessFeedbackRoot,
       listDynamicTasks: () => disabledLegacy,
     });
 
@@ -175,6 +191,8 @@ describe('eval-domain-daily task spec', () => {
   });
 
   it('execute ensures system thread exists before delivering (P1-1)', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    setupRawArtifacts(harnessFeedbackRoot);
     const ensureThreadMock = mock.fn(async () => {});
     const updateSystemKindMock = mock.fn(async () => {});
     const getMock = mock.fn(async () => null); // thread doesn't exist yet
@@ -186,7 +204,7 @@ describe('eval-domain-daily task spec', () => {
     };
 
     const spec = createEvalDomainDailySpec({
-      harnessFeedbackRoot: repoHarnessFeedbackRoot,
+      harnessFeedbackRoot,
       threadStore,
     });
 
@@ -215,6 +233,61 @@ describe('eval-domain-daily task spec', () => {
 
     // deliver still called
     assert.equal(deliverMock.mock.callCount(), 1);
+  });
+
+  it('execute skips eval:a2a without matching raw source refs', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    const spec = createEvalDomainDailySpec({
+      harnessFeedbackRoot,
+      defaultUserId: 'default-user',
+    });
+
+    const gateResult = await spec.admission.gate();
+    assert.equal(gateResult.run, true);
+    const a2aItem = gateResult.workItems.find((w) => w.subjectKey === 'eval:a2a');
+    assert.ok(a2aItem);
+
+    const deliverMock = mock.fn(async () => 'msg_skip');
+    const triggerMock = mock.fn();
+
+    await spec.run.execute(a2aItem.signal, a2aItem.subjectKey, {
+      assignedAgentId: null,
+      deliver: deliverMock,
+      invokeTrigger: { trigger: triggerMock },
+    });
+
+    assert.equal(deliverMock.mock.callCount(), 1);
+    const content = deliverMock.mock.calls[0].arguments[0].content;
+    assert.match(content, /SKIPPED \(source refs missing\)/);
+    assert.match(content, /snapshots\/\*\.yaml/);
+    assert.equal(triggerMock.mock.callCount(), 0, 'missing source refs must not wake the eval agent');
+  });
+
+  it('execute skips eval:a2a when snapshot and attribution IDs do not match', async () => {
+    const harnessFeedbackRoot = setupHarnessFeedback();
+    const rawRefs = setupRawArtifacts(harnessFeedbackRoot);
+    const attributionPath = join(harnessFeedbackRoot, 'attributions', rawRefs.attributionName);
+    const attribution = readFileSync(attributionPath, 'utf8').replace(
+      /eval_snapshot_id: "[^"]+"/,
+      'eval_snapshot_id: "eval-F167-mismatched"',
+    );
+    writeFileSync(attributionPath, attribution);
+
+    const spec = createEvalDomainDailySpec({ harnessFeedbackRoot });
+    const gateResult = await spec.admission.gate();
+    const a2aItem = gateResult.workItems.find((workItem) => workItem.subjectKey === 'eval:a2a');
+    assert.ok(a2aItem);
+    const deliverMock = mock.fn(async () => 'msg_skip_mismatch');
+    const triggerMock = mock.fn();
+
+    await spec.run.execute(a2aItem.signal, a2aItem.subjectKey, {
+      assignedAgentId: null,
+      deliver: deliverMock,
+      invokeTrigger: { trigger: triggerMock },
+    });
+
+    assert.match(deliverMock.mock.calls[0].arguments[0].content, /SKIPPED \(source refs missing\)/);
+    assert.equal(triggerMock.mock.callCount(), 0, 'mismatched source refs must fail closed');
   });
 
   it('execute is a no-op when ctx.deliver is not provided', async () => {

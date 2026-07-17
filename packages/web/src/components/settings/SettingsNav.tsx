@@ -2,7 +2,7 @@
 
 import { usePinnedSections } from '@/hooks/usePinnedSections';
 import { HubIcon } from '../hub-icons';
-import { SETTINGS_SECTIONS, type SettingsSection } from './settings-nav-config';
+import { SETTINGS_GROUPS, SETTINGS_SECTIONS, type SettingsSection } from './settings-nav-config';
 
 interface SettingsNavProps {
   activeSection: string;
@@ -54,6 +54,7 @@ function NavItem({
             : 'opacity-0 group-hover:opacity-60 focus-visible:opacity-80 text-studio-muted hover:text-studio-secondary'
         }`}
         title={pinned ? '取消固定到侧栏' : '固定到侧栏'}
+        aria-label={pinned ? `取消固定${section.label}到侧栏` : `固定${section.label}到侧栏`}
       >
         <svg
           aria-hidden="true"
@@ -102,16 +103,32 @@ export function SettingsNav({ activeSection, onSelect, searchQuery }: SettingsNa
       {filtered.length === 0 && q ? (
         <p className="console-card-soft rounded-xl px-4 py-3 text-xs text-studio-muted">没有匹配的设置分区</p>
       ) : (
-        filtered.map((section) => (
-          <NavItem
-            key={section.id}
-            section={section}
-            active={section.id === activeSection}
-            pinned={isPinned(section.id)}
-            onPin={() => (isPinned(section.id) ? unpin(section.id) : pin(section.id))}
-            onSelect={() => onSelect(section.id)}
-          />
-        ))
+        SETTINGS_GROUPS.map((group) => {
+          const sections = filtered.filter((section) => section.group === group.id);
+          if (sections.length === 0) return null;
+          return (
+            <section key={group.id} className="mt-3 first:mt-0" aria-labelledby={`settings-group-${group.id}`}>
+              <h2
+                id={`settings-group-${group.id}`}
+                className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-studio-muted"
+              >
+                {group.label}
+              </h2>
+              <div className="space-y-0.5">
+                {sections.map((section) => (
+                  <NavItem
+                    key={section.id}
+                    section={section}
+                    active={section.id === activeSection}
+                    pinned={isPinned(section.id)}
+                    onPin={() => (isPinned(section.id) ? unpin(section.id) : pin(section.id))}
+                    onSelect={() => onSelect(section.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })
       )}
     </nav>
   );

@@ -1179,6 +1179,16 @@ export const ENV_VARS: EnvDefinition[] = [
     allowedValues: ['responses', 'cli'],
   },
   {
+    name: 'CAT_CODEX_API_KEY_TRANSPORT',
+    defaultValue: 'responses',
+    description: '旧版 Codex API key 传输方式兼容别名；新配置应使用 AGENT_CODEX_API_KEY_TRANSPORT',
+    category: 'codex',
+    sensitive: false,
+    hubVisible: false,
+    allowedValues: ['responses', 'cli'],
+    runtimeEditable: false,
+  },
+  {
     name: 'AGENT_CODEX_CLI_COMMAND',
     defaultValue: '(未设置 → PATH 中的 codex)',
     description: 'Owen（验证与审查）Codex CLI 可执行文件覆盖路径（异常部署/调试用）',

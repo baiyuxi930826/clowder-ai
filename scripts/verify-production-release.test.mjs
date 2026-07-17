@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, it } from 'node:test';
+import { materializeReleaseSkills } from './materialize-release-skills.mjs';
+import { verifyProductionRelease } from './verify-production-release.mjs';
+
+const cleanups = [];
+
+afterEach(async () => {
+  await Promise.all(cleanups.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+});
+
+function git(cwd, ...args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+async function write(path, content) {
+  await mkdir(join(path, '..'), { recursive: true });
+  await writeFile(path, content);
+}
+
+async function createFixture() {
+  const sandbox = await mkdtemp(join(tmpdir(), 'agent-studio-production-gate-'));
+  cleanups.push(sandbox);
+  const currentRoot = join(sandbox, 'current-release');
+  const candidateRoot = join(sandbox, 'candidate-release');
+  const contractPath = join(sandbox, 'contract.json');
+  await mkdir(currentRoot, { recursive: true });
+  git(currentRoot, 'init');
+  git(currentRoot, 'config', 'user.name', 'Release Gate Test');
+  git(currentRoot, 'config', 'user.email', 'release-gate@example.com');
+  git(currentRoot, 'config', 'core.autocrlf', 'false');
+
+  await write(join(currentRoot, '.env'), 'PORT=3004\n');
+  await write(join(currentRoot, '.agent-studio', 'accounts.json'), '{"account":"grok"}\n');
+  await write(join(currentRoot, 'agent-studio-skills', 'alpha', 'SKILL.md'), '# alpha\n');
+  await write(join(currentRoot, 'agent-studio-skills', 'beta', 'SKILL.md'), '# beta\n');
+  await write(join(currentRoot, 'feature-marker.txt'), 'workbench auto-title grok sourceRefs\n');
+  git(currentRoot, 'add', '-f', '.');
+  git(currentRoot, 'commit', '-m', 'base production release');
+
+  git(currentRoot, 'worktree', 'add', '-b', 'candidate', candidateRoot);
+  await write(join(candidateRoot, 'candidate.txt'), 'new release\n');
+  git(candidateRoot, 'add', 'candidate.txt');
+  git(candidateRoot, 'commit', '-m', 'candidate release');
+
+  const contract = {
+    version: 1,
+    preservedPaths: ['.env', '.agent-studio/accounts.json'],
+    buildArtifacts: [{ path: 'dist/app.js', stamp: 'dist/.build-commit' }],
+    skillProviders: ['claude'],
+    requiredSkills: ['alpha', 'beta'],
+    sourceMarkers: [{ label: 'fixture features', path: 'feature-marker.txt', contains: ['auto-title', 'grok'] }],
+  };
+  const contractContent = `${JSON.stringify(contract, null, 2)}\n`;
+  await writeFile(contractPath, contractContent);
+  await write(join(candidateRoot, 'scripts', 'production-release-contract.json'), contractContent);
+
+  async function stageCandidate() {
+    const head = git(candidateRoot, 'rev-parse', 'HEAD');
+    await write(join(candidateRoot, 'dist', 'app.js'), 'built artifact\n');
+    await write(join(candidateRoot, 'dist', '.build-commit'), `${head}\n`);
+    await write(
+      join(candidateRoot, '.release-manifest'),
+      `git_sha=${head}\nsource_sha=${head}\nartifact_content=test\n`,
+    );
+    await writeFile(join(candidateRoot, '.stage-complete'), '');
+    await materializeReleaseSkills(candidateRoot, { providers: ['claude'] });
+    return head;
+  }
+
+  await stageCandidate();
+  return { sandbox, currentRoot, candidateRoot, contractPath, stageCandidate };
+}
+
+describe('verify-production-release', () => {
+  it('passes a clean descendant with preserved config, stamped builds, feature markers, and skills', async () => {
+    const fixture = await createFixture();
+    const result = await verifyProductionRelease(fixture);
+    assert.equal(result.preservedPaths, 2);
+    assert.equal(result.buildArtifacts, 1);
+    assert.equal(result.skills, 2);
+    assert.equal(result.skillProviders, 1);
+  });
+
+  it('rejects a candidate that does not contain the current production commit', async () => {
+    const fixture = await createFixture();
+    await write(join(fixture.currentRoot, 'production-hotfix.txt'), 'hotfix\n');
+    git(fixture.currentRoot, 'add', 'production-hotfix.txt');
+    git(fixture.currentRoot, 'commit', '-m', 'production-only hotfix');
+    await assert.rejects(verifyProductionRelease(fixture), /Release lineage check failed/);
+  });
+
+  it('rejects runtime configuration drift even when committed and fully stamped', async () => {
+    const fixture = await createFixture();
+    await write(join(fixture.candidateRoot, '.agent-studio', 'accounts.json'), '{"account":"not-grok"}\n');
+    git(fixture.candidateRoot, 'add', '-f', '.agent-studio/accounts.json');
+    git(fixture.candidateRoot, 'commit', '-m', 'change runtime account');
+    await fixture.stageCandidate();
+    await assert.rejects(verifyProductionRelease(fixture), /Runtime configuration drift detected/);
+  });
+
+  it('rejects a stale or missing build identity stamp', async () => {
+    const fixture = await createFixture();
+    await write(join(fixture.candidateRoot, 'dist', '.build-commit'), 'stale\n');
+    await assert.rejects(verifyProductionRelease(fixture), /Build stamp mismatch/);
+  });
+
+  it('rejects an incomplete release skill surface', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.claude', 'skills', 'alpha'));
+    await assert.rejects(verifyProductionRelease(fixture), /Release skill mounts are incomplete/);
+  });
+
+  it('rejects a candidate that deletes a required canonical skill', async () => {
+    const fixture = await createFixture();
+    git(fixture.candidateRoot, 'rm', 'agent-studio-skills/alpha/SKILL.md');
+    git(fixture.candidateRoot, 'commit', '-m', 'drop required skill');
+    await fixture.stageCandidate();
+    await assert.rejects(verifyProductionRelease(fixture), /required skill missing: alpha/);
+  });
+
+  it('rejects candidate policy drift from the trusted versioned release contract', async () => {
+    const fixture = await createFixture();
+    await write(
+      join(fixture.candidateRoot, 'scripts', 'production-release-contract.json'),
+      '{"version":1,"preservedPaths":[]}\n',
+    );
+    await assert.rejects(verifyProductionRelease(fixture), /Candidate release contract differs/);
+  });
+});
