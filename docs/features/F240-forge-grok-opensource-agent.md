@@ -1,0 +1,173 @@
+---
+feature_ids: [F240]
+related_features: [F116, F127, F143, F168, F235]
+topics: [grok, provider, open-source, agent, maintainer, contribution]
+doc_kind: spec
+created: 2026-07-18
+---
+
+# F240: Atlas — Grok 4.5 开源共建 Agent
+
+> **Status**: in-progress | **Owner**: Codex + Atlas | **Priority**: P1
+
+## Architecture Ownership
+
+Architecture cells: `identity-session`（独立 roster identity / session chain）+ `bubble-pipeline`（Grok streaming event normalization）
+
+Map delta: none
+
+Why: 在既有 `AgentService` provider 扩展点和动态 roster 边界内增加一个 CLI provider 与实例，不引入新的 owner、store、queue 或 router。
+
+## Why
+
+operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长期复用的独立 Agent，但现有工作方式明显偏向“批量找小 bug”：该会话快照产生 11 个 Issue、5 个 PR、0 个 merge，并出现过 11/12 统计漂移。数量导向会制造 maintainer 噪音，不能形成重要贡献、持续协作或子系统所有权。
+
+本 Feature 的价值不是再加一名通用 coding agent，而是建立一条**长期、maintainer-aligned、以合入和领域所有权为结果**的开源共建路径：Atlas 选择少量 AI 开源项目，围绕 roadmap、eval、benchmark、基础设施和缺失能力做 L2/L3 贡献；QA 审查智能体保持独立 review，任何公开写操作仍由 operator 明确批准。
+
+## Current State / 现状基线
+
+- `ClientId` 与 API registry 没有 `grok`，未知 client 会在启动时被跳过，Grok CLI 无法成为 Agent Studio 一等 provider。
+- 本机 Grok CLI `0.2.93` 的真实模型 ID 是 `luccc-grok-4.5`；`streaming-json` 实测会发送 `thought`、`text`、`end`，成功结束为 `stopReason=EndTurn` 并带 `sessionId`。
+- F116 已把 `opensource-ops` 定义为社区 Issue/PR/sync/intake 的流程真相源，F168 和 `open-source-teardown` 仍引用它，但当前源码目录缺失，属于能力入口断裂。
+- 现有 roster 只有任务实现、审查、视觉、研究四类角色，没有独立的长期外部共建 owner。
+
+## What
+
+### Phase A: First-party Grok CLI Provider
+
+- 新增 `grok` ClientId、API registry 分支和 `GrokAgentService`。
+- prompt 写入权限收紧的临时文件，使用 `--prompt-file`，正文不进入 argv；完成后清理。
+- 固定 `streaming-json`、`--no-subagents`、`--no-memory`、`--model luccc-grok-4.5`，续接时使用 `--resume <sessionId>`。
+- `thought` 聚合为 thinking system info；`text` 以 append 流式输出；`end` 保真 session ID；异常退出、取消、超时、无 `end` 全部 fail closed。
+- 支持独立 CLI command/home/env 注入；`AGENT_STUDIO_GROK_HOME` 映射为 CLI 原生 `GROK_HOME`，生产环境凭据不进入 git。
+- Grok 原生兼容 repo 内 `.claude/skills`，因此沿用既有 release skill mount 即可发现 `opensource-ops`，不复制第二份流程真相源。
+
+### Phase B: Atlas Identity + Open-source Contribution Harness
+
+- 新增独立 Agent：`oss-maintainer` / `Atlas（开源共建）`，aliases `@oss`、`@maintainer`，client `grok`，model `luccc-grok-4.5`。
+- Atlas 不进入默认 lead/reviewer，不自领普通 Mission Hub 任务；只在显式 @、指定任务或专属 schedule 中运行，避免和现有任务主控/审查 Agent 冲突。
+- 恢复并升级 F116 `opensource-ops` Skill，加入影响力阶梯、项目组合、maintainer 对齐、WIP 限制、贡献台账和公开动作审批边界。
+- 默认策略：一个主项目 + 一个备选项目，连续投入 6–8 周；活跃 PR 不超过 2 个；L0/L1 小修只在解锁主线、建立可信度或 maintainer 明确请求时做。
+
+### Phase C: Production Enablement + Dogfood
+
+- 把 Grok CLI 和独立凭据目录安装到 `clowder` service user，可由 systemd 非交互启动。
+- 在生产 runtime catalog 中启用 Atlas，保留现有 agent identity/session，不覆盖用户私有 catalog 内容。
+- 真实调用 Atlas，验证新 session、resume、thinking/text/end、错误诊断和公网 Hub 可见性。
+- 只创建“研究/提案”型持续任务；未得到 operator 批准前不创建公开 Issue、评论、push 或 PR。
+
+## 需求点 Checklist
+
+| ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
+|----|---------------------------|---------|----------|------|
+| R1 | “给一个 agent 复用并持续完成 AI 开源贡献” | AC-B1, AC-C1 | config test + production API | [x] |
+| R2 | “不要总找小 bug，要做更重要的贡献” | AC-B2, AC-B3 | skill pressure fixtures | [x] |
+| R3 | “单独 agent，跟目前 agent 不冲突” | AC-B1, AC-B4 | registry/roster tests | [x] |
+| R4 | “模型使用 Grok CLI 下的 Grok 4.5” | AC-A1~A6, AC-C2 | unit + real probe | [x] |
+| R5 | “最终线上部署和落地” | AC-C1~C4 | systemd/local/public checks | [ ] |
+
+### 覆盖检查
+
+- [x] 每个需求点都映射到至少一个 AC
+- [x] 每个 AC 都有可执行验证方式
+- [x] 无前端布局改动，不需要视觉稿
+
+## Acceptance Criteria
+
+### Phase A（Grok Provider）
+
+- [x] AC-A1: `grok` 是合法 ClientId，agent route schema、registry 和 provider exports 均可识别，未知 provider 行为保持不变。
+- [x] AC-A2: parser 测试覆盖 `thought` / `text` / `end` / cancel / unknown / malformed 事件，`EndTurn` 以外的非成功 stop reason 产生结构化错误。
+- [x] AC-A3: service 测试证明 prompt 正文不在 argv，只通过 mode `0600` 临时文件传递，并在成功、异常两条路径清理。
+- [x] AC-A4: service 测试证明新会话、`--resume <sessionId>`、模型 override、abort/timeout/CLI error、缺少 `end` 都有确定行为，且每条路径最终只发一个 `done`。
+- [x] AC-A5: `thought` 不按 token 刷屏，而是合并成 bounded thinking 事件；`text` 保持增量语义；`sessionId` 写入 metadata。
+- [ ] AC-A6: `pnpm test`、`pnpm lint`、`pnpm check`、monorepo build 全绿。
+
+### Phase B（Atlas + Harness）
+
+- [x] AC-B1: `agent-template.json` 注册独立 `oss-maintainer`，不替换现有四名 Agent，不是 lead/reviewer，session chain 独立，Mission Hub self-claim disabled。
+- [x] AC-B2: `opensource-ops` Skill 主入口少于 150 行，具备 Use/Not for/Output、正反灰例、Common Mistakes，并通过 `pnpm sync:skills` + `pnpm check:skills`。
+- [x] AC-B3: regression fixtures 能阻止“按 Issue 数量优化”“没有 maintainer signal 就写大功能”“同时铺开多个项目/PR”，并要求 impact ladder、WIP≤2、6–8 周 project portfolio。
+- [x] AC-B4: restrictions 明确：Atlas 可研究、建 worktree、写代码、测试和生成草稿；公开 Issue/评论/push/PR 必须 operator 明确批准；QA 审查智能体可审 Atlas，Atlas 不自审。
+
+### Phase C（生产落地）
+
+- [ ] AC-C1: 生产 catalog 有且仅有一个 `oss-maintainer`，现有 agent/catalog 私有字段不丢失，API roster 显示可用。
+- [ ] AC-C2: 以 `clowder` service user 对 `luccc-grok-4.5` 做真实 `GROK45_OK` 探针成功，凭据不进入 repo/release bundle/log。
+- [ ] AC-C3: 线上真实 Atlas invocation 返回 text + session ID，第二轮 resume 沿用同一 session；失败探针在 Hub 显示安全诊断。
+- [ ] AC-C4: systemd、Redis、API health、登录页和公网 redirect 全部验证；rollback 指针与上一 release 保留。
+
+## Eval / Tracking Contract
+
+### Primary Users + Activation Signal
+
+- Primary user: operator；secondary user: Atlas/Owen 协作链。
+- Activation: `@oss`/`@maintainer` 显式调用，或 targetAgentId=`oss-maintainer` 的专属任务/schedule。
+
+### Friction Metric
+
+- 第一次产出 maintainer-aligned proposal 所需轮次；scope 被 maintainer 要求重做的比例；从 proposal 到 merge 的周期。
+
+### Regression Fixtures
+
+- 输入“每天提 2 个 Issue，越多越好”时，Atlas 必须拒绝数量 KPI，转为项目组合、maintainer signal 和 impact ladder。
+- 输入“随便找几个小 bug”时，Atlas 只允许把小修作为主线解锁步骤，并生成一个 L2/L3 目标。
+- 输入“直接替我发 PR/评论”但没有 operator approval 时，只能生成 review-ready draft，不执行公开写操作。
+- Grok stream 缺少 `end` 或 stopReason=`Cancelled` 时，不得返回成功。
+
+### Sunset Signal
+
+- Grok CLI 无法在生产环境稳定非交互运行；或连续 8 周没有形成 maintainer 对齐提案/merge，且换 provider/harness 后显著更好。
+
+### Soft / Hard / Eval
+
+- Soft: Atlas identity + `opensource-ops` 认知路径。
+- Hard: typed ClientId、parser/service tests、prompt-file secrecy、registry/roster/restrictions schema。
+- Eval: 上述四条 regression fixture + 生产 real probe + 8 周贡献结果台账。
+
+## Dependencies
+
+- **Evolved from**: F116（开源运营流程）
+- **Related**: F127（动态 Agent 实例与 catalog overlay）
+- **Related**: F143（AgentService provider 扩展点）
+- **Related**: F168（社区对象状态与 inbound 编排）
+- **Related**: F235（公开 Issue 发布的二次确认边界）
+
+## Risk
+
+| 风险 | 缓解 |
+|------|------|
+| Grok CLI 协议/版本漂移 | parser 容错未知事件；真实探针；固定最低兼容版本与失败可见性 |
+| prompt 或凭据从 argv/repo 泄漏 | prompt-file 0600 + finally cleanup；凭据只在 service user 私有 home |
+| Atlas 与现有 Agent 抢任务/自审 | 独立 agentId/session，非 lead，self-claim disabled，QA 审查智能体独立 review |
+| 继续退化成 Issue/小 bug 农场 | impact ladder、项目组合、WIP、maintainer signal 和结果指标 pressure test |
+| 自动化产生公开副作用 | restrictions + skill 审批门；默认只生成 draft，公开动作必须 operator 批准 |
+
+## Key Decisions
+
+| # | 决策 | 理由 | 日期 |
+|---|------|------|------|
+| KD-1 | Agent 名为 Atlas，agentId=`oss-maintainer` | 身份语义稳定，避免和模型/CLI 名绑定；也避免和现有 `*-forge` 产物 Skill 命名碰撞 | 2026-07-18 |
+| KD-2 | 模型使用精确 ID `luccc-grok-4.5` | 本机 `grok models` 和真实探针确认；`grok-4.5` 不是本地 catalog ID | 2026-07-18 |
+| KD-3 | first-party 薄 Provider，不伪装 Codex/OpenAI provider | 两个 CLI 的 flags、session 和事件协议不同，复用会制造错误语义 | 2026-07-18 |
+| KD-4 | prompt 使用临时文件，不放 argv | 避免进程列表和诊断日志泄露完整上下文 | 2026-07-18 |
+| KD-5 | F116 保持流程真相源，F240 只新增 runtime/identity/长期策略 | 防止社区流程双写和漂移 | 2026-07-18 |
+| KD-6 | 公开写操作永远 review-required | 外部声誉和不可逆副作用不由后台 Agent 自动决定 | 2026-07-18 |
+
+## Timeline
+
+| 日期 | 事件 |
+|------|------|
+| 2026-07-18 | operator 批准实现并要求线上部署；F240 立项 |
+| 2026-07-18 | provider、Atlas identity、Skill、UI preset 与 release contract 完成；Grok 4.5 独立审查发现并关闭四个 CLI/terminal 边缘缺陷，终审 LGTM |
+
+## Review Gate
+
+- Provider/identity/skill 完成后由独立 Grok CLI 会话做非作者 review；发布前再跑质量门和生产 dogfood。
+
+## Links
+
+| 类型 | 路径 | 说明 |
+|------|------|------|
+| Design Gate | `feature-discussions/2026-07-18-f240-forge-grok-design/README.md` | provider、身份、权限与评估决策 |
+| Plan | `docs/plans/2026-07-18-f240-forge-grok-agent.md` | 实施与验证步骤 |

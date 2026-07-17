@@ -73,6 +73,7 @@ import {
   DareAgentService,
   DeliveryCursorStore,
   GeminiAgentService,
+  GrokAgentService,
   getEventAuditLog,
   KimiAgentService,
   MemoryGovernanceStore,
@@ -1235,6 +1236,9 @@ async function main(): Promise<void> {
           break;
         case 'dare':
           service = new DareAgentService({ agentId });
+          break;
+        case 'grok':
+          service = new GrokAgentService({ agentId });
           break;
         case 'antigravity':
           service = new AntigravityAgentService({

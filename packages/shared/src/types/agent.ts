@@ -21,7 +21,8 @@ export type ClientId =
   | 'antigravity'
   | 'opencode'
   | 'a2a'
-  | 'agentrunner';
+  | 'agentrunner'
+  | 'grok';
 
 /** @deprecated baiyuxi-agent-studio#340: Use {@link ClientId} instead. Kept as alias for backward compatibility. */
 export type AgentProvider = ClientId;

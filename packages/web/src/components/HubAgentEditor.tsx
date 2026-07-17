@@ -313,9 +313,12 @@ export function HubAgentEditor({ agent, draft, existingAgents, open, onClose, on
     }
     setSelectedTemplateId(t.id);
     const name = t.name;
-    const agentId = autoSlug(name);
+    const agentId = t.agentId ?? autoSlug(name);
     // Auto-suffix aliases that conflict with existing agents
-    const rawAliases = [t.nickname, name].filter((s): s is string => Boolean(s));
+    const rawAliases =
+      t.mentionPatterns && t.mentionPatterns.length > 0
+        ? t.mentionPatterns
+        : [t.nickname, name].filter((s): s is string => Boolean(s));
     const deduped = rawAliases.map((alias) => {
       const normalized = normalizeMentionPattern(alias);
       if (!reservedPatterns.has(normalized.toLowerCase())) return normalized;
@@ -335,8 +338,30 @@ export function HubAgentEditor({ agent, draft, existingAgents, open, onClose, on
       roleDescription: t.roleDescription,
       personality: t.personality,
       teamStrengths: t.teamStrengths ?? '',
+      caution: t.caution ?? '',
+      strengths: joinTags(t.strengths ?? []),
       agentId,
       mentionPatterns: joinTags(deduped),
+      ...(t.clientId
+        ? {
+            clientId: t.clientId,
+            accountRef: t.accountRef ?? '',
+            defaultModel: t.defaultModel ?? '',
+            commandArgs: (t.commandArgs ?? []).join(' '),
+            cliConfigArgs: t.cliConfigArgs ?? [],
+            cliEffort: t.cliEffort ?? '',
+            provider: t.provider ?? '',
+            sessionChain: t.sessionChain ?? 'true',
+          }
+        : {}),
+      ...(t.contextBudget
+        ? {
+            maxPromptTokens: String(t.contextBudget.maxPromptTokens),
+            maxContextTokens: String(t.contextBudget.maxContextTokens),
+            maxMessages: String(t.contextBudget.maxMessages),
+            maxContentLengthPerMsg: String(t.contextBudget.maxContentLengthPerMsg),
+          }
+        : {}),
     });
   };
 

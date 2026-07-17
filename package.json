@@ -72,7 +72,7 @@
     "audit:feature-docs": "node scripts/audit-feature-doc-template.mjs",
     "check:skills": "bash scripts/check-skills-mount.sh",
     "check:skills:manifest": "node scripts/check-skills-manifest.mjs",
-    "check:skills:surfaces": "node --test scripts/check-skill-first-party-surfaces.test.mjs && node scripts/check-skill-first-party-surfaces.mjs",
+    "check:skills:surfaces": "node --test scripts/check-skill-first-party-surfaces.test.mjs scripts/opensource-ops-contract.test.mjs && node scripts/check-skill-first-party-surfaces.mjs",
     "check:pre-merge-gate": "node --test scripts/pre-merge-check.test.mjs scripts/pre-merge-gate-guard.test.mjs scripts/test-bash-runtime.test.mjs",
     "mcp:doctor": "node scripts/mcp-doctor.mjs",
     "sync:skills": "bash scripts/sync-skills.sh",

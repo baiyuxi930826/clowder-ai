@@ -671,10 +671,16 @@ describe('agent-config-loader', () => {
       assert.equal(isSessionChainEnabled('unknown-agent', config), true);
     });
 
-    it('project config exposes the simplified four development-team agents', () => {
+    it('project config exposes the four development agents plus independent Atlas', () => {
       const repoTemplate = resolve(import.meta.dirname, '../../../agent-template.json');
       const config = loadAgentConfig(repoTemplate);
-      assert.deepEqual(Object.keys(toAllAgentConfigs(config)).sort(), ['codex', 'gemini', 'kimi', 'opus']);
+      assert.deepEqual(Object.keys(toAllAgentConfigs(config)).sort(), [
+        'codex',
+        'gemini',
+        'kimi',
+        'opus',
+        'oss-maintainer',
+      ]);
     });
 
     it('prefers variant.sessionChain override over role-level setting', () => {
@@ -1129,25 +1135,33 @@ describe('getAgentEffort', () => {
     assert.equal(getAgentEffort('opus', config), 'xhigh');
   });
 });
-describe('project agent-template simplified development team', () => {
-  it('project agent-template.json exposes four roles with one configurable model slot each', () => {
+describe('project agent-template development team with independent open-source agent', () => {
+  it('project agent-template.json exposes five roles with one configurable model slot each', () => {
     const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
     const config = loadAgentConfig(templatePath);
     assert.deepEqual(
       config.roles.map((role) => role.id),
-      ['architecture-development', 'code-review', 'frontend-visual', 'research-docs'],
+      ['architecture-development', 'code-review', 'frontend-visual', 'research-docs', 'open-source-maintenance'],
     );
     assert.deepEqual(
       config.roles.map((role) => role.variants.length),
-      [1, 1, 1, 1],
+      [1, 1, 1, 1, 1],
     );
   });
 
-  it('total agent count is 4 and retired model variants are not independent agents', () => {
+  it('adds Atlas as the fifth independent Grok agent without reviving retired model variants', () => {
     const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
     const config = loadAgentConfig(templatePath);
     const all = toAllAgentConfigs(config);
-    assert.deepEqual(Object.keys(all).sort(), ['codex', 'gemini', 'kimi', 'opus']);
+    assert.deepEqual(Object.keys(all).sort(), ['codex', 'gemini', 'kimi', 'opus', 'oss-maintainer']);
+    assert.equal(all['oss-maintainer'].roleId, 'open-source-maintenance');
+    assert.equal(all['oss-maintainer'].clientId, 'grok');
+    assert.equal(all['oss-maintainer'].defaultModel, 'luccc-grok-4.5');
+    assert.equal(config.roster['oss-maintainer'].lead, false);
+    assert.equal(
+      config.roles.find((role) => role.id === 'open-source-maintenance')?.features?.missionHub?.selfClaimScope,
+      'disabled',
+    );
     for (const retiredAgentId of [
       'sonnet',
       'opus-45',
@@ -1164,7 +1178,7 @@ describe('project agent-template simplified development team', () => {
     ]) {
       assert.equal(all[retiredAgentId], undefined, retiredAgentId + ' should not be a separate configurable agent');
     }
-    assert.equal(new Set(Object.values(all).map((agent) => agent.roleId)).size, 4);
+    assert.equal(new Set(Object.values(all).map((agent) => agent.roleId)).size, 5);
   });
 });
 

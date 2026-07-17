@@ -224,6 +224,64 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     await app.close();
   });
 
+  it('GET /api/agent-templates resolves the matching default variant into a create preset', async () => {
+    const templateConfig = makeVersion2Config('oss-maintainer', 'Atlas（开源共建）', {
+      family: 'open-source-maintenance',
+      roles: ['opensource', 'maintainer'],
+      provider: 'grok',
+      defaultModel: 'luccc-grok-4.5',
+    });
+    templateConfig.roleTemplates = [
+      {
+        id: 'oss-maintainer-role',
+        name: 'Atlas（开源共建）',
+        nickname: 'Atlas',
+        avatar: '/avatars/default.png',
+        color: { primary: '#C2410C', secondary: '#FFEDD5' },
+        roleDescription: '长期维护开源项目',
+        personality: '长期主义、重证据',
+        teamStrengths: 'maintainer 对齐',
+      },
+    ];
+    const role = templateConfig.roles[0];
+    role.mentionPatterns = ['@atlas', '@oss', '@maintainer'];
+    role.caution = '公开动作需 operator 批准';
+    role.variants[0].sessionChain = true;
+    role.variants[0].strengths = ['maintainer-alignment', 'evals'];
+    role.variants[0].contextBudget = {
+      maxPromptTokens: 180000,
+      maxContextTokens: 160000,
+      maxMessages: 200,
+      maxContentLengthPerMsg: 100000,
+    };
+
+    const projectRoot = createRuntimeAgentalogProject(templateConfig, templateConfig);
+    process.env.AGENT_TEMPLATE_PATH = join(projectRoot, 'agent-template.json');
+
+    const Fastify = (await import('fastify')).default;
+    const { agentsRoutes } = await import('../dist/routes/agents.js');
+    const app = Fastify();
+    await app.register(agentsRoutes);
+
+    const res = await app.inject({ method: 'GET', url: '/api/agent-templates' });
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.templates.length, 1);
+    assert.deepEqual(body.templates[0], {
+      ...templateConfig.roleTemplates[0],
+      agentId: 'oss-maintainer',
+      mentionPatterns: ['@atlas', '@oss', '@maintainer'],
+      clientId: 'grok',
+      defaultModel: 'luccc-grok-4.5',
+      sessionChain: 'true',
+      contextBudget: role.variants[0].contextBudget,
+      caution: '公开动作需 operator 批准',
+      strengths: ['maintainer-alignment', 'evals'],
+    });
+
+    await app.close();
+  });
+
   it('GET /api/agents returns roster metadata without source field', async () => {
     const templateConfig = makeVersion2Config('template-agent', '模板智能体', {
       family: 'lead-architect',
