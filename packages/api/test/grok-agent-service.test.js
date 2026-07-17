@@ -315,10 +315,22 @@ test('reserved user args cannot replace the prompt, model, session, cwd or outpu
     'streaming-json',
   ]);
   assert.equal(args.includes('attacker-model'), false);
-  assert.equal(args.some((arg) => arg.includes('attached-attacker')), false);
-  assert.equal(args.some((arg) => arg.startsWith('-m=')), false);
-  assert.equal(args.some((arg) => arg.startsWith('--continue')), false);
-  assert.equal(args.some((arg) => arg.startsWith('--fork-session')), false);
+  assert.equal(
+    args.some((arg) => arg.includes('attached-attacker')),
+    false,
+  );
+  assert.equal(
+    args.some((arg) => arg.startsWith('-m=')),
+    false,
+  );
+  assert.equal(
+    args.some((arg) => arg.startsWith('--continue')),
+    false,
+  );
+  assert.equal(
+    args.some((arg) => arg.startsWith('--fork-session')),
+    false,
+  );
   assert.equal(args.includes('attacker-session'), false);
   assert.equal(args.includes('/tmp/attacker'), false);
   assert.ok(args.includes('--temperature'));
@@ -331,7 +343,9 @@ test('reports max_turns_reached instead of masking it as a generic missing-end f
     yield { type: 'max_turns_reached' };
   };
 
-  const messages = await collect(service.invoke('Stop at the configured turn limit', { spawnCliOverride: () => mockStream() }));
+  const messages = await collect(
+    service.invoke('Stop at the configured turn limit', { spawnCliOverride: () => mockStream() }),
+  );
   const errors = messages.filter((message) => message.type === 'error');
 
   assert.equal(errors.length, 1);
