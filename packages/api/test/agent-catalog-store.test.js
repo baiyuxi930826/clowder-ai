@@ -329,6 +329,56 @@ describe('agent-catalog-store', () => {
     assert.equal(customBreed?.variants[0]?.accountRef, undefined);
   });
 
+  it('preserves custom runtime roles and roster entries during simplified-role migration', () => {
+    const projectRoot = mkdtempSync(join(tmpdir(), 'agent-catalog-store-simplified-custom-'));
+    const templatePath = join(projectRoot, 'agent-template.json');
+    const templateConfig = validConfig();
+    templateConfig.roles[0].id = 'architecture-development';
+    templateConfig.roster.opus.family = 'architecture-development';
+    writeFileSync(templatePath, JSON.stringify(templateConfig, null, 2));
+
+    const runtimeConfig = structuredClone(templateConfig);
+    runtimeConfig.roles.push({
+      id: 'open-source-maintenance',
+      agentId: 'oss-maintainer',
+      name: 'Atlas',
+      displayName: 'Atlas',
+      avatar: '/avatars/default.png',
+      color: { primary: '#c2410c', secondary: '#ffedd5' },
+      mentionPatterns: ['@atlas'],
+      roleDescription: 'Maintainer-aligned open-source contributions',
+      restrictions: ['Public writes require explicit operator approval'],
+      defaultVariantId: 'atlas-grok-45',
+      variants: [
+        {
+          id: 'atlas-grok-45',
+          clientId: 'grok',
+          defaultModel: 'luccc-grok-4.5',
+          mcpSupport: false,
+          cli: { command: 'grok', outputFormat: 'stream-json' },
+        },
+      ],
+    });
+    runtimeConfig.roster['oss-maintainer'] = {
+      family: 'open-source-maintenance',
+      roles: ['opensource', 'maintainer'],
+      lead: false,
+      available: true,
+      evaluation: 'Atlas open-source maintainer',
+    };
+
+    mkdirSync(join(projectRoot, '.agent-studio'), { recursive: true });
+    writeFileSync(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(runtimeConfig, null, 2));
+
+    const catalogPath = bootstrapAgentCatalog(projectRoot, templatePath);
+    const hydrated = JSON.parse(readFileSync(catalogPath, 'utf-8'));
+    const atlas = hydrated.roles.find((role) => role.agentId === 'oss-maintainer');
+
+    assert.ok(atlas, 'simplified-role migration must not drop custom roles');
+    assert.deepEqual(atlas.restrictions, ['Public writes require explicit operator approval']);
+    assert.deepEqual(hydrated.roster['oss-maintainer'], runtimeConfig.roster['oss-maintainer']);
+  });
+
   it('creates a new runtime member without corrupting v2 top-level fields', async () => {
     const projectRoot = mkdtempSync(join(tmpdir(), 'agent-catalog-store-'));
     const templatePath = join(projectRoot, 'agent-template.json');
