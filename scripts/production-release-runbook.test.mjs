@@ -12,14 +12,14 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v4"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v5"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
     assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v5`/);
+    assert.match(runbook, /newly versioned gate directory such as `v6`/);
     assert.match(runbook, /set -euo pipefail/);
     assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
     assert.match(runbook, /exit 1/);
@@ -42,7 +42,7 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /--external-env-file "grok=\$GROK_ENV_FILE"/);
     assert.match(runbook, /GROK_ENV_FILE=\/etc\/systemd\/system\/clowder-ai-jd\.service\.d\/25-grok\.conf/);
     assert.match(runbook, /TRANSCRIPT_DATA_DIR=\/opt\/ai-relay\/clowder-ai-jd\/data\/runtime\/transcripts/);
-    assert.match(runbook, /CONNECTOR_MEDIA_DIR=\$STAGE_RUNTIME\/connector-media/);
+    assert.match(runbook, /CONNECTOR_MEDIA_DIR="\$STAGE_RUNTIME\/connector-media"/);
   });
 
   it('keeps a stable rollback target that cleanup must preserve', async () => {
@@ -55,6 +55,50 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /Release cleanup must refuse to delete either directory/);
   });
 
+  it('shares every release-local config write across cutover and rollback', async () => {
+    const runbook = await readFile(
+      new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
+      'utf8',
+    );
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    assert.equal(contract.version, 4);
+    assert.deepEqual(contract.preservedPaths, []);
+    assert.deepEqual(contract.persistentReleaseState, {
+      rootPath: '/opt/ai-relay/clowder-ai-jd/data/runtime/release-config',
+      bindFilePaths: [
+        '/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf',
+        '/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf',
+      ],
+      mounts: [
+        {
+          statePath: '.env',
+          candidatePath: '.env',
+          targetPath: '/opt/ai-relay/clowder-ai-jd/current/.env',
+          kind: 'file',
+        },
+        {
+          statePath: '.agent-studio',
+          candidatePath: '.agent-studio',
+          targetPath: '/opt/ai-relay/clowder-ai-jd/current/.agent-studio',
+          kind: 'directory',
+        },
+      ],
+    });
+    assert.match(runbook, /PERSISTENT_CONFIG_ROOT="\$ROOT\/data\/runtime\/release-config"/);
+    assert.match(runbook, /BindPaths=\$PERSISTENT_CONFIG_ROOT\/\.env:\$ROOT\/current\/\.env/);
+    assert.match(runbook, /BindPaths=\$PERSISTENT_CONFIG_ROOT\/\.agent-studio:\$ROOT\/current\/\.agent-studio/);
+    assert.match(runbook, /PERSISTENT_BIND_MAIN=.*clowder-ai-jd\.service\.d\/35-persistent-release-state\.conf/);
+    assert.match(runbook, /PERSISTENT_BIND_AUTH=.*clowder-ai-jd-auth\.service\.d\/35-persistent-release-state\.conf/);
+    assert.match(runbook, /systemctl stop clowder-ai-jd\.service clowder-ai-jd-auth\.service/);
+    assert.match(runbook, /sync_persistent_release_state_to_candidate/);
+    assert.match(runbook, /rollback keeps the persistent BindPaths installed/);
+    assert.doesNotMatch(runbook, /rollback_release\(\)[\s\S]*rm -f[^\n]*PERSISTENT_BIND/);
+    assert.match(runbook, /verify_persistent_bind_namespace clowder-ai-jd\.service/);
+    assert.match(runbook, /verify_persistent_bind_namespace clowder-ai-jd-auth\.service/);
+    assert.match(runbook, /nsenter --target "\$PID" --mount/);
+    assert.match(runbook, /stat -Lc "%d:%i"/);
+  });
+
   it('binds restart and health failures to rollback evidence', async () => {
     const runbook = await readFile(
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
@@ -64,6 +108,8 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /failed_command=%s/);
     assert.match(runbook, /journalctl -u clowder-ai-jd\.service -u clowder-ai-jd-auth\.service/);
     assert.match(runbook, /rollback_release 'curl 127\.0\.0\.1:3004\/api\/health'/);
+    assert.match(runbook, /rollback_release\(\)[\s\S]*flock -u 9 \|\| true[\s\S]*exec 9>&-/);
+    assert.match(runbook, /release_lock_released=%s/);
   });
 
   it('pins every checked-in canonical skill as a required minimum', async () => {
@@ -102,6 +148,7 @@ describe('production release runbook trust boundary', () => {
     const capabilityIds = contract.protectedCapabilities.map((capability) => capability.id);
     assert.deepEqual(capabilityIds, [
       'atlas-grok-cli',
+      'atlas-bounded-continuation',
       'baiyuxi-brand',
       'scheduled-eval-source-refs',
       'session-auto-title',
@@ -112,6 +159,121 @@ describe('production release runbook trust boundary', () => {
       assert.ok(capability.sourceMarkers.length > 0, `${capability.id} must protect source`);
       assert.ok(capability.testMarkers.length > 0, `${capability.id} must protect regression tests`);
     }
+  });
+
+  it('protects the complete bounded Atlas continuation lifecycle across future releases', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    const capability = contract.protectedCapabilities.find((item) => item.id === 'atlas-bounded-continuation');
+    assert.ok(capability);
+
+    const sourcePaths = new Set(capability.sourceMarkers.map((marker) => marker.path));
+    for (const path of [
+      'packages/api/src/domains/agents/services/agents/continuation/AtlasContinuationController.ts',
+      'packages/api/src/domains/agents/services/agents/continuation/AtlasContinuationStore.ts',
+      'packages/api/src/routes/callback-atlas-continuation-routes.ts',
+      'packages/api/src/routes/callbacks.ts',
+      'packages/api/src/routes/messages.ts',
+      'packages/api/src/index.ts',
+      'packages/api/src/domains/agents/services/agents/invocation/McpPromptInjector.ts',
+      'packages/api/src/infrastructure/email/ConnectorInvokeTrigger.ts',
+      'packages/api/src/domains/memory/schema.ts',
+      'packages/api/src/infrastructure/scheduler/types.ts',
+      'packages/api/src/infrastructure/scheduler/templates/reminder.ts',
+      'agent-template.json',
+      'agent-studio-skills/opensource-ops/SKILL.md',
+      'agent-studio-skills/refs/mcp-callbacks.md',
+    ]) {
+      assert.ok(sourcePaths.has(path), `bounded Atlas continuation must protect ${path}`);
+    }
+
+    const sourceMarkers = capability.sourceMarkers.flatMap((marker) => marker.contains);
+    for (const marker of [
+      'cancelForUserMessage',
+      'pending wake missing during startup reconciliation',
+      '/api/callbacks/atlas-continuation',
+      'tryAutoCancelAtlasContinuation',
+      'atlasContinuationController.reconcile()',
+      'continuation settlement hook failed',
+      'if (currentVersion < 27)',
+      "instanceId.startsWith('atlas-continuation-')",
+      '每轮结束前必须调用 atlas-continuation 提交且只提交一次结构化 checkpoint',
+    ]) {
+      assert.ok(sourceMarkers.includes(marker), `bounded Atlas source contract must include ${marker}`);
+    }
+
+    const testPaths = new Set(capability.testMarkers.map((marker) => marker.path));
+    for (const path of [
+      'packages/api/test/atlas-continuation-controller.test.js',
+      'packages/api/test/atlas-continuation-store.test.js',
+      'packages/api/test/callback-atlas-continuation-route.test.js',
+      'packages/api/test/callback-docs-route.test.js',
+      'packages/api/test/memory/schema-v27-atlas-continuation.test.js',
+      'packages/api/test/mcp-prompt-injector.test.js',
+      'packages/api/test/reminder-template.test.js',
+      'packages/api/test/connector-invoke-trigger.test.js',
+      'scripts/opensource-ops-contract.test.mjs',
+    ]) {
+      assert.ok(testPaths.has(path), `bounded Atlas continuation must protect regression ${path}`);
+    }
+
+    const testMarkers = capability.testMarkers.flatMap((marker) => marker.contains);
+    for (const marker of [
+      'cancels a pending run when a new user message supersedes it',
+      'fails closed during startup reconciliation when the pending wake is missing',
+      'requires nextStep for continue/blocked/needs_approval checkpoints',
+      'should list Atlas continuation checkpoint callback',
+      'CURRENT_SCHEMA_VERSION >= 27',
+      'does not forward forged continuation metadata from dyn-* reminders',
+      'reports trusted scheduled continuation settlement',
+      'Atlas bounded continuation is typed, limited, and approval-safe',
+    ]) {
+      assert.ok(testMarkers.includes(marker), `bounded Atlas test contract must include ${marker}`);
+    }
+  });
+
+  it('serializes release ownership and uses a short isolated staging runner', async () => {
+    const runbook = await readFile(
+      new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
+      'utf8',
+    );
+    assert.match(runbook, /RELEASE_LOCK_FILE="\$ROOT\/data\/release\.lock"/);
+    assert.match(runbook, /set -Eeuo pipefail\nROOT=/);
+    assert.match(runbook, /exec 9>"\$RELEASE_LOCK_FILE"/);
+    assert.match(runbook, /flock -n 9/);
+    assert.match(runbook, /Keep file descriptor `9` open/);
+    assert.match(runbook, /STAGE_CODE="\$STAGE_RUNTIME\/code"/);
+    assert.match(runbook, /STAGE_ENV_LOCAL="\$STAGE_CODE\/\.env\.local"/);
+    assert.match(runbook, /cp -a --reflink=auto "\$NEW\/\." "\$STAGE_CODE\/"/);
+    assert.match(runbook, /AGENT_STUDIO_RESPECT_DOTENV_PORTS=0/);
+    assert.match(runbook, /cat > "\$STAGE_ENV_LOCAL" <<EOF[\s\S]*TRANSCRIPT_DATA_DIR=\$STAGE_RUNTIME\/transcripts/);
+    assert.match(
+      runbook,
+      /cat > "\$STAGE_ENV_LOCAL" <<EOF[\s\S]*EVENT_MEMORY_DB=\$STAGE_RUNTIME\/event-memory\.sqlite/,
+    );
+    assert.match(runbook, /PREVIEW_GATEWAY_PORT=4110/);
+    assert.match(runbook, /CONNECTOR_GATEWAY_AUTOSTART=0/);
+    assert.match(
+      runbook,
+      /env NODE_OPTIONS=--max-old-space-size=1536 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http:\/\/127\.0\.0\.1:3104/,
+    );
+    assert.match(runbook, /pnpm --dir "\$STAGE_CODE" --filter @agent-studio\/web build/);
+    assert.match(runbook, /grep -R -a -F 'http:\/\/127\.0\.0\.1:3104' "\$STAGE_CODE\/packages\/web\/\.next\/static"/);
+    assert.match(
+      runbook,
+      /grep -F 'http:\/\/localhost:3104' "\$STAGE_CODE\/packages\/web\/\.next\/routes-manifest\.json"/,
+    );
+    assert.match(runbook, /! grep -E '3004\|6399' "\$STAGE_CODE\/packages\/web\/\.next\/routes-manifest\.json"/);
+    assert.match(runbook, /STAGE_RUNNER="\$STAGE_RUNTIME\/run-stage\.sh"/);
+    assert.match(runbook, /tmux new-session[^\n]+"\$STAGE_RUNNER"/);
+    assert.match(runbook, /if \[ "\$ready" != 1 \]; then[\s\S]*stop_stage/);
+    assert.match(runbook, /redis-cli -p 6398 --raw CONFIG GET dir/);
+    assert.match(runbook, /trap cleanup_stage_exit EXIT/);
+    assert.match(runbook, /trap cleanup_stage_signal INT TERM/);
+    assert.match(runbook, /STAGE_ACTIVE=0\ntrap - EXIT INT TERM/);
+    assert.match(runbook, /rm -f -- "\$STAGE_ENV_LOCAL"/);
+    assert.match(runbook, /test ! -e "\$STAGE_ENV_LOCAL"/);
+    assert.doesNotMatch(runbook, /existing development session from Redis `6398` loads/);
+    assert.match(runbook, /Create a dedicated smoke session through `3104`\/`3103`, then refresh and reopen it/);
   });
 
   it('protects the complete Atlas Grok provider and its external CLI runtime', async () => {
@@ -187,7 +349,7 @@ describe('production release runbook trust boundary', () => {
 
   it('treats MCP and every mutable production path as release requirements', async () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
-    assert.equal(contract.version, 3);
+    assert.equal(contract.version, 4);
     assert.equal(contract.sourceOrigin, 'https://github.com/baiyuxi930826/clowder-ai.git');
     assert.equal(
       contract.runtimeEnvironmentFilePath,

@@ -2,7 +2,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkReleaseSkills } from './materialize-release-skills.mjs';
@@ -101,6 +101,56 @@ async function assertPreservedPath(currentRoot, candidateRoot, path) {
   }
 }
 
+async function snapshotMutableState(root, item, label) {
+  assertSafeRelativePath(item.path);
+  const absolutePath = join(root, item.path);
+  const pathState = await lstat(absolutePath).catch(() => null);
+  if (!pathState) return null;
+  if (pathState.isSymbolicLink()) {
+    throw new Error(`${label} must not be a symlink: ${item.path}`);
+  }
+  const resolvedPath = await realpath(absolutePath);
+  if (!isWithin(root, resolvedPath)) {
+    throw new Error(`${label} must remain inside the release: ${item.path}`);
+  }
+
+  if (item.kind === 'file') {
+    if (!pathState.isFile()) throw new Error(`${label} must be a regular file: ${item.path}`);
+    return hash(await readFile(absolutePath));
+  }
+  if (!pathState.isDirectory()) throw new Error(`${label} must be a directory: ${item.path}`);
+
+  const digest = createHash('sha256');
+  const walk = async (directory, relativeDirectory = '') => {
+    const entries = await readdir(directory, { withFileTypes: true });
+    entries.sort((left, right) => left.name.localeCompare(right.name, 'en'));
+    for (const entry of entries) {
+      const relativePath = relativeDirectory ? `${relativeDirectory}/${entry.name}` : entry.name;
+      const entryPath = join(directory, entry.name);
+      const entryState = await lstat(entryPath);
+      if (entryState.isSymbolicLink()) {
+        throw new Error(`${label} must not contain symlinks: ${item.path}/${relativePath}`);
+      }
+      const entryRealPath = await realpath(entryPath);
+      if (!isWithin(resolvedPath, entryRealPath)) {
+        throw new Error(`${label} child must remain inside ${item.path}: ${relativePath}`);
+      }
+      if (entryState.isDirectory()) {
+        digest.update(`directory\0${relativePath}\0`);
+        await walk(entryPath, relativePath);
+      } else if (entryState.isFile()) {
+        const content = await readFile(entryPath);
+        digest.update(`file\0${relativePath}\0${content.length}\0`);
+        digest.update(content);
+      } else {
+        throw new Error(`${label} contains an unsupported filesystem entry: ${item.path}/${relativePath}`);
+      }
+    }
+  };
+  await walk(absolutePath);
+  return digest.digest('hex');
+}
+
 async function readContract(candidateRoot, contractPath) {
   const resolvedContract = contractPath
     ? resolve(contractPath)
@@ -122,7 +172,7 @@ async function readContract(candidateRoot, contractPath) {
     );
   }
   const contract = JSON.parse(trustedContent);
-  if (contract.version !== 3) throw new Error(`Unsupported production release contract version: ${contract.version}`);
+  if (contract.version !== 4) throw new Error(`Unsupported production release contract version: ${contract.version}`);
   if (!contract.sourceOrigin || typeof contract.sourceOrigin !== 'string') {
     throw new Error('Production release contract must pin sourceOrigin');
   }
@@ -130,6 +180,27 @@ async function readContract(candidateRoot, contractPath) {
     throw new Error('Production release contract runtimeEnvironmentFilePath must be absolute');
   }
   for (const path of contract.preservedPaths ?? []) assertSafeRelativePath(path);
+  const persistentState = contract.persistentReleaseState;
+  if (!persistentState || !isAbsolute(persistentState.rootPath)) {
+    throw new Error('Production release contract must pin an absolute persistentReleaseState.rootPath');
+  }
+  if (!Array.isArray(persistentState.bindFilePaths) || persistentState.bindFilePaths.length === 0) {
+    throw new Error('Production release contract must pin persistent release bind files');
+  }
+  for (const bindFilePath of persistentState.bindFilePaths) {
+    if (!isAbsolute(bindFilePath))
+      throw new Error(`Persistent release bind file path must be absolute: ${bindFilePath}`);
+  }
+  if (!Array.isArray(persistentState.mounts) || persistentState.mounts.length === 0) {
+    throw new Error('Production release contract must declare persistent release mounts');
+  }
+  for (const mount of persistentState.mounts) {
+    assertSafeRelativePath(mount.statePath);
+    assertSafeRelativePath(mount.candidatePath);
+    if (!isAbsolute(mount.targetPath) || !['file', 'directory'].includes(mount.kind)) {
+      throw new Error(`Invalid persistent release mount: ${mount.candidatePath}`);
+    }
+  }
   for (const item of contract.buildArtifacts ?? []) {
     assertSafeRelativePath(item.path);
     assertSafeRelativePath(item.stamp);
@@ -299,6 +370,70 @@ function parseSystemdEnvironment(content, allowedKeys) {
   return values;
 }
 
+function parseSystemdBindPaths(content, bindFilePath) {
+  const bindings = [];
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line === '[Service]') continue;
+    const match = line.match(/^BindPaths=(\S+)$/);
+    if (!match) throw new Error(`Unsupported persistent release bind directive in ${bindFilePath}: ${line}`);
+    bindings.push(match[1]);
+  }
+  return bindings.sort();
+}
+
+async function assertPersistentReleaseState(currentRoot, candidateRoot, contract) {
+  const persistentState = contract.persistentReleaseState;
+  const rootState = await lstat(persistentState.rootPath).catch(() => null);
+  if (!rootState?.isDirectory() || rootState.isSymbolicLink()) {
+    throw new Error(`Persistent release state root must be a regular directory: ${persistentState.rootPath}`);
+  }
+  const persistentRoot = await realpath(persistentState.rootPath);
+  if (isWithin(currentRoot, persistentRoot) || isWithin(candidateRoot, persistentRoot)) {
+    throw new Error(`Persistent release state root must not live inside a release: ${persistentRoot}`);
+  }
+
+  const expectedBindings = persistentState.mounts
+    .map((mount) => `${resolve(persistentState.rootPath, mount.statePath)}:${mount.targetPath}`)
+    .sort();
+  for (const bindFilePath of persistentState.bindFilePaths) {
+    const bindFileState = await lstat(bindFilePath).catch(() => null);
+    if (!bindFileState?.isFile() || bindFileState.isSymbolicLink()) {
+      throw new Error(`Persistent release bind file must be a regular file: ${bindFilePath}`);
+    }
+    if (process.platform !== 'win32') {
+      if (bindFileState.uid !== 0) throw new Error(`Persistent release bind file must be root-owned: ${bindFilePath}`);
+      if ((bindFileState.mode & 0o022) !== 0) {
+        throw new Error(`Persistent release bind file must not be group/world writable: ${bindFilePath}`);
+      }
+    }
+    const actualBindings = parseSystemdBindPaths(await readFile(bindFilePath, 'utf8'), bindFilePath);
+    if (JSON.stringify(actualBindings) !== JSON.stringify(expectedBindings)) {
+      throw new Error(`Persistent release bind contract mismatch: ${bindFilePath}`);
+    }
+  }
+
+  for (const mount of persistentState.mounts) {
+    const [persistentDigest, candidateDigest] = await Promise.all([
+      snapshotMutableState(
+        persistentRoot,
+        { path: mount.statePath, kind: mount.kind },
+        'Persistent release state source',
+      ),
+      snapshotMutableState(
+        candidateRoot,
+        { path: mount.candidatePath, kind: mount.kind },
+        'Candidate persistent release state copy',
+      ),
+    ]);
+    if (persistentDigest === null || candidateDigest === null || persistentDigest !== candidateDigest) {
+      throw new Error(`Persistent release state drift detected: ${mount.candidatePath}`);
+    }
+  }
+
+  return persistentState.mounts.length;
+}
+
 async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, options) {
   const items = contract.runtimeState ?? [];
   if (items.length === 0) return { root: null, paths: 0 };
@@ -440,6 +575,7 @@ export async function verifyProductionRelease(options) {
   await Promise.all(
     (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
   );
+  const persistentReleaseState = await assertPersistentReleaseState(currentRoot, candidateRoot, contract);
   await Promise.all(
     (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
   );
@@ -471,6 +607,7 @@ export async function verifyProductionRelease(options) {
     currentHead,
     candidateHead,
     preservedPaths: contract.preservedPaths?.length ?? 0,
+    persistentReleaseState,
     buildArtifacts: contract.buildArtifacts?.length ?? 0,
     protectedCapabilities: contract.protectedCapabilities.length,
     contractMarkers: contractMarkers.length,
@@ -523,7 +660,7 @@ async function main() {
   console.log(`current=${result.currentRoot} (${result.currentHead})`);
   console.log(`candidate=${result.candidateRoot} (${result.candidateHead})`);
   console.log(
-    `verified=${result.preservedPaths} preserved paths, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.protectedCapabilities} protected capabilities (${result.contractMarkers} markers), ${result.externalEnvironmentRequirements} external environment requirements, ${result.skills} skills x ${result.skillProviders} providers`,
+    `verified=${result.preservedPaths} preserved paths, ${result.persistentReleaseState} persistent release mounts, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.protectedCapabilities} protected capabilities (${result.contractMarkers} markers), ${result.externalEnvironmentRequirements} external environment requirements, ${result.skills} skills x ${result.skillProviders} providers`,
   );
 }
 

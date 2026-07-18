@@ -32,6 +32,10 @@ async function createFixture() {
   const contractPath = join(sandbox, 'contract.json');
   const runtimeRoot = join(sandbox, 'runtime-state');
   const runtimeEnvFile = join(sandbox, 'runtime-state.conf');
+  const persistentRoot = join(sandbox, 'persistent-release-state');
+  const persistentBindFileMain = join(sandbox, '35-persistent-release-state-main.conf');
+  const persistentBindFileAuth = join(sandbox, '35-persistent-release-state-auth.conf');
+  const persistentMountRoot = join(sandbox, 'service-current');
   const grokEnvFile = join(sandbox, '25-grok.conf');
   const grokCli = join(sandbox, 'grok-bin', 'grok');
   const grokHome = join(sandbox, 'grok-home');
@@ -57,10 +61,32 @@ async function createFixture() {
   git(candidateRoot, 'add', 'candidate.txt');
   git(candidateRoot, 'commit', '-m', 'candidate release');
 
+  for (const root of [currentRoot, candidateRoot]) {
+    await write(join(root, '.agent-studio', 'tool-usage-archive.jsonl'), '{"tool":"fixture"}\n');
+    await write(join(root, '.agent-studio', 'packs', 'fixture', 'manifest.json'), '{"name":"fixture"}\n');
+  }
+  await write(join(persistentRoot, '.env'), 'PORT=3004\n');
+  await write(join(persistentRoot, '.agent-studio', 'accounts.json'), '{"account":"grok"}\n');
+  await write(join(persistentRoot, '.agent-studio', 'tool-usage-archive.jsonl'), '{"tool":"fixture"}\n');
+  await write(join(persistentRoot, '.agent-studio', 'packs', 'fixture', 'manifest.json'), '{"name":"fixture"}\n');
+
   const contract = {
-    version: 3,
+    version: 4,
     sourceOrigin,
     preservedPaths: ['.env', '.agent-studio/accounts.json'],
+    persistentReleaseState: {
+      rootPath: persistentRoot,
+      bindFilePaths: [persistentBindFileMain, persistentBindFileAuth],
+      mounts: [
+        { statePath: '.env', candidatePath: '.env', targetPath: join(persistentMountRoot, '.env'), kind: 'file' },
+        {
+          statePath: '.agent-studio',
+          candidatePath: '.agent-studio',
+          targetPath: join(persistentMountRoot, '.agent-studio'),
+          kind: 'directory',
+        },
+      ],
+    },
     buildArtifacts: [{ path: 'dist/app.js', stamp: 'dist/.build-commit' }],
     runtimeState: [
       { env: 'TRANSCRIPT_DATA_DIR', path: 'transcripts', kind: 'directory' },
@@ -90,6 +116,11 @@ async function createFixture() {
   const contractContent = `${JSON.stringify(contract, null, 2)}\n`;
   await writeFile(contractPath, contractContent);
   await write(join(candidateRoot, 'scripts', 'production-release-contract.json'), contractContent);
+  const bindContent = `[Service]\n${contract.persistentReleaseState.mounts
+    .map((mount) => `BindPaths=${join(persistentRoot, mount.statePath)}:${mount.targetPath}`)
+    .join('\n')}\n`;
+  await writeFile(persistentBindFileMain, bindContent);
+  await writeFile(persistentBindFileAuth, bindContent);
   await mkdir(join(runtimeRoot, 'transcripts'), { recursive: true });
   await write(join(runtimeRoot, 'evidence.sqlite'), 'sqlite fixture\n');
   await writeFile(
@@ -125,6 +156,9 @@ async function createFixture() {
     contractPath,
     runtimeRoot,
     runtimeEnvFile,
+    persistentRoot,
+    persistentBindFileMain,
+    persistentBindFileAuth,
     externalEnvFiles: { grok: grokEnvFile },
     grokCli,
     grokHome,
@@ -139,6 +173,7 @@ describe('verify-production-release', () => {
     const fixture = await createFixture();
     const result = await verifyProductionRelease(fixture);
     assert.equal(result.preservedPaths, 2);
+    assert.equal(result.persistentReleaseState, 2);
     assert.equal(result.buildArtifacts, 1);
     assert.equal(result.runtimePaths, 2);
     assert.equal(result.protectedCapabilities, 1);
@@ -168,6 +203,38 @@ describe('verify-production-release', () => {
     git(fixture.candidateRoot, 'commit', '-m', 'change runtime account');
     await fixture.stageCandidate();
     await assert.rejects(verifyProductionRelease(fixture), /Runtime configuration drift detected/);
+  });
+
+  it('rejects a missing candidate copy of persistent release state', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.agent-studio', 'tool-usage-archive.jsonl'));
+    await assert.rejects(verifyProductionRelease(fixture), /Persistent release state drift detected/);
+  });
+
+  it('rejects recursive persistent release directory drift', async () => {
+    const fixture = await createFixture();
+    await write(
+      join(fixture.candidateRoot, '.agent-studio', 'packs', 'fixture', 'manifest.json'),
+      '{"changed":true}\n',
+    );
+    await assert.rejects(verifyProductionRelease(fixture), /Persistent release state drift detected/);
+  });
+
+  it('rejects symlinks inside a persistent release directory', async () => {
+    const fixture = await createFixture();
+    const target = join(fixture.sandbox, 'mutable-state-decoy.txt');
+    await write(target, 'decoy\n');
+    await symlink(target, join(fixture.candidateRoot, '.agent-studio', 'packs', 'decoy-link'));
+    await assert.rejects(verifyProductionRelease(fixture), /must not contain symlinks/);
+  });
+
+  it('rejects a persistent release bind file that drops a shared mount', async () => {
+    const fixture = await createFixture();
+    await writeFile(
+      fixture.persistentBindFileAuth,
+      `[Service]\nBindPaths=${join(fixture.persistentRoot, '.env')}:${join(fixture.sandbox, 'service-current', '.env')}\n`,
+    );
+    await assert.rejects(verifyProductionRelease(fixture), /Persistent release bind contract mismatch/);
   });
 
   it('rejects a stale or missing build identity stamp', async () => {

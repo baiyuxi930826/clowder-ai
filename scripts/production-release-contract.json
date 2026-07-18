@@ -1,16 +1,29 @@
 {
-  "version": 3,
+  "version": 4,
   "sourceOrigin": "https://github.com/baiyuxi930826/clowder-ai.git",
   "runtimeEnvironmentFilePath": "/etc/systemd/system/clowder-ai-jd.service.d/30-persistent-runtime.conf",
-  "preservedPaths": [
-    ".env",
-    ".agent-studio/accounts.json",
-    ".agent-studio/credentials.json",
-    ".agent-studio/agent-catalog.json",
-    ".agent-studio/capabilities.json",
-    ".agent-studio/governance-registry.json",
-    ".agent-studio/plugin-config/github.json"
-  ],
+  "preservedPaths": [],
+  "persistentReleaseState": {
+    "rootPath": "/opt/ai-relay/clowder-ai-jd/data/runtime/release-config",
+    "bindFilePaths": [
+      "/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf",
+      "/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf"
+    ],
+    "mounts": [
+      {
+        "statePath": ".env",
+        "candidatePath": ".env",
+        "targetPath": "/opt/ai-relay/clowder-ai-jd/current/.env",
+        "kind": "file"
+      },
+      {
+        "statePath": ".agent-studio",
+        "candidatePath": ".agent-studio",
+        "targetPath": "/opt/ai-relay/clowder-ai-jd/current/.agent-studio",
+        "kind": "directory"
+      }
+    ]
+  },
   "buildArtifacts": [
     {
       "path": "packages/shared/dist/index.js",
@@ -209,6 +222,202 @@
           "label": "Grok client routing regression",
           "path": "packages/shared/test/grok-client-routing.test.js",
           "contains": ["grok"]
+        }
+      ]
+    },
+    {
+      "id": "atlas-bounded-continuation",
+      "sourceMarkers": [
+        {
+          "label": "Atlas bounded continuation controller",
+          "path": "packages/api/src/domains/agents/services/agents/continuation/AtlasContinuationController.ts",
+          "contains": [
+            "export class AtlasContinuationController",
+            "ATLAS_CONTINUATION_MAX_ROUNDS = 8",
+            "ATLAS_CONTINUATION_MAX_DURATION_MS = 2 * 60 * 60 * 1000",
+            "cancelForUserMessage",
+            "pending wake missing during startup reconciliation"
+          ]
+        },
+        {
+          "label": "Atlas continuation durable store",
+          "path": "packages/api/src/domains/agents/services/agents/continuation/AtlasContinuationStore.ts",
+          "contains": [
+            "export class AtlasContinuationStore",
+            "atlas_continuation_runs",
+            "getRunningByThread",
+            "getAllRunning"
+          ]
+        },
+        {
+          "label": "Atlas structured checkpoint callback",
+          "path": "packages/api/src/routes/callback-atlas-continuation-routes.ts",
+          "contains": [
+            "/api/callbacks/atlas-continuation",
+            "stale invocation cannot checkpoint or schedule continuation",
+            "loop stopped fail-closed"
+          ]
+        },
+        {
+          "label": "Atlas callback registration",
+          "path": "packages/api/src/routes/callbacks.ts",
+          "contains": ["atlasContinuationDeps?: AtlasContinuationRouteDeps", "registerCallbackAtlasContinuationRoutes"]
+        },
+        {
+          "label": "Atlas new-user cancellation wiring",
+          "path": "packages/api/src/routes/messages.ts",
+          "contains": [
+            "tryAutoCancelAtlasContinuation",
+            "cancelForUserMessage(threadId)",
+            "cancelled Atlas continuation on new user message"
+          ]
+        },
+        {
+          "label": "Atlas lifecycle and startup reconciliation wiring",
+          "path": "packages/api/src/index.ts",
+          "contains": [
+            "atlasContinuationController.reconcile()",
+            "onScheduledInvocationSettled",
+            "atlasContinuationController.handleInvocationSettled"
+          ]
+        },
+        {
+          "label": "Atlas continuation MCP prompt surface",
+          "path": "packages/api/src/domains/agents/services/agents/invocation/McpPromptInjector.ts",
+          "contains": [
+            "atlas-continuation(status,checkpoint,nextStep)",
+            "AGENT_STUDIO_INVOCATION_ID",
+            "AGENT_STUDIO_CALLBACK_TOKEN"
+          ]
+        },
+        {
+          "label": "Atlas scheduled invocation settlement hook",
+          "path": "packages/api/src/infrastructure/email/ConnectorInvokeTrigger.ts",
+          "contains": [
+            "readonly continuation?: ScheduleContinuationMetadata",
+            "onScheduledInvocationSettled",
+            "continuation settlement hook failed"
+          ]
+        },
+        {
+          "label": "Atlas continuation schema v27",
+          "path": "packages/api/src/domains/memory/schema.ts",
+          "contains": [
+            "if (currentVersion < 27)",
+            "CREATE TABLE IF NOT EXISTS atlas_continuation_runs",
+            "idx_atlas_continuation_checkpoint_invocation",
+            ".run(27, new Date().toISOString())"
+          ]
+        },
+        {
+          "label": "Atlas trusted scheduler metadata",
+          "path": "packages/api/src/infrastructure/scheduler/types.ts",
+          "contains": [
+            "readonly continuation?: ScheduleContinuationMetadata",
+            "readonly kind: 'atlas'",
+            "readonly runId: string",
+            "readonly round: number"
+          ]
+        },
+        {
+          "label": "Atlas bounded reminder wake",
+          "path": "packages/api/src/infrastructure/scheduler/templates/reminder.ts",
+          "contains": [
+            "instanceId.startsWith('atlas-continuation-')",
+            "deferIntervalMs: 30_000",
+            "maxDefers: 240",
+            "isScheduleContinuationMetadata"
+          ]
+        },
+        {
+          "label": "Atlas continuation roster behavior",
+          "path": "agent-template.json",
+          "contains": [
+            "每轮结束前必须调用 atlas-continuation 提交且只提交一次结构化 checkpoint",
+            "有可安全执行的本地下一步用 continue",
+            "不得只列出下一步后结束"
+          ]
+        },
+        {
+          "label": "Atlas bounded continuation skill behavior",
+          "path": "agent-studio-skills/opensource-ops/SKILL.md",
+          "contains": ["atlas-continuation", "不得只列\u201c下一步\u201d后退出", "最多自动续跑 8 轮/2 小时"]
+        },
+        {
+          "label": "Atlas continuation callback operator contract",
+          "path": "agent-studio-skills/refs/mcp-callbacks.md",
+          "contains": [
+            "POST /api/callbacks/atlas-continuation",
+            "X-Invocation-Id",
+            "X-Callback-Token",
+            "每个 turn 只调用一次"
+          ]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "Atlas continuation controller regression",
+          "path": "packages/api/test/atlas-continuation-controller.test.js",
+          "contains": [
+            "schedules the next automatic turn with bounded trusted metadata",
+            "retries one missing checkpoint, then fails closed at the error limit",
+            "cancels a pending run when a new user message supersedes it",
+            "fails closed during startup reconciliation when the pending wake is missing"
+          ]
+        },
+        {
+          "label": "Atlas continuation store regression",
+          "path": "packages/api/test/atlas-continuation-store.test.js",
+          "contains": [
+            "preserves history while returning the latest run for a thread/agent slot",
+            "updates one run without overwriting its earlier sibling"
+          ]
+        },
+        {
+          "label": "Atlas checkpoint callback regression",
+          "path": "packages/api/test/callback-atlas-continuation-route.test.js",
+          "contains": [
+            "accepts exactly one structured checkpoint per invocation",
+            "requires nextStep for continue/blocked/needs_approval checkpoints"
+          ]
+        },
+        {
+          "label": "Atlas continuation callback documentation regression",
+          "path": "packages/api/test/callback-docs-route.test.js",
+          "contains": ["/api/callbacks/atlas-continuation"]
+        },
+        {
+          "label": "Atlas schema v27 regression",
+          "path": "packages/api/test/memory/schema-v27-atlas-continuation.test.js",
+          "contains": [
+            "schema version 27 or later",
+            "CURRENT_SCHEMA_VERSION >= 27",
+            "atlas_continuation_runs",
+            "pending_task_id"
+          ]
+        },
+        {
+          "label": "Atlas continuation MCP injection regression",
+          "path": "packages/api/test/mcp-prompt-injector.test.js",
+          "contains": ["should list Atlas continuation checkpoint callback"]
+        },
+        {
+          "label": "Atlas scheduler wake regression",
+          "path": "packages/api/test/reminder-template.test.js",
+          "contains": [
+            "activates firePolicy and forwards trusted metadata for atlas-continuation-* wake tasks",
+            "does not forward forged continuation metadata from dyn-* reminders"
+          ]
+        },
+        {
+          "label": "Atlas scheduled settlement regression",
+          "path": "packages/api/test/connector-invoke-trigger.test.js",
+          "contains": ["reports trusted scheduled continuation settlement"]
+        },
+        {
+          "label": "Atlas continuation skill contract regression",
+          "path": "scripts/opensource-ops-contract.test.mjs",
+          "contains": ["Atlas bounded continuation is typed, limited, and approval-safe", "8 轮", "2 小时"]
         }
       ]
     },
