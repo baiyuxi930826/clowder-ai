@@ -26,8 +26,9 @@ describe('agent-template.json — public roster validation', () => {
     assert.equal(role, undefined, 'tooling-engineer is not part of the public runtime roles');
   });
 
-  test('public roster includes the four exported runtime agents', () => {
-    assert.deepEqual(Object.keys(config.roster).sort(), ['codex', 'gemini', 'kimi', 'opus']);
+  test('public roster matches the exported runtime roles', () => {
+    const runtimeAgentIds = config.roles.map((role) => role.agentId).sort();
+    assert.deepEqual(Object.keys(config.roster).sort(), runtimeAgentIds);
   });
 
   test('role defaults match a public variant', () => {

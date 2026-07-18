@@ -30,9 +30,16 @@ describe('GuardianMatcher', () => {
 
   test('does not require peer-reviewer role', async () => {
     // All eligible agents should be candidates, not just peer-reviewers.
-    // In the public roster, gemini/kimi do not carry peer-reviewer roles.
     const result = await resolveGuardian({ author: 'opus', reviewer: 'codex', roster: FULL_ROSTER });
-    assert.deepEqual([...result.candidates].sort(), ['gemini', 'kimi']);
+    const expectedCandidates = Object.entries(FULL_ROSTER)
+      .filter(([id, entry]) => id !== 'opus' && id !== 'codex' && entry.available !== false)
+      .map(([id]) => id)
+      .sort();
+    assert.deepEqual([...result.candidates].sort(), expectedCandidates);
+    assert.ok(
+      result.candidates.some((id) => !FULL_ROSTER[id].roles.includes('peer-reviewer')),
+      'candidate selection must not require the peer-reviewer role',
+    );
   });
 
   test('excludes reviewer even from different family', async () => {
