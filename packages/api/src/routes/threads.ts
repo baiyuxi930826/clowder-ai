@@ -289,16 +289,20 @@ const autoTitleSchema = z
   })
   .strict();
 
+const titleListMarkerPrefixPattern = /^\s*(?:[-*+]\s+|\d+[.)]\s+)/u;
+
 function normalizeTitleText(input: string): string {
   return input
-    .replace(/^\s*(?:[-*+]|\d+[.)])\s*/u, '')
+    .replace(titleListMarkerPrefixPattern, '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/\[[^\]]+\]\([^)]+\)/g, (match) => match.replace(/^\[|\]\([^)]+\)$/g, ''))
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/(^|\s)@[a-zA-Z0-9_\-\u4e00-\u9fff]+/g, ' ')
     .replace(/[#"*_`>|~]/g, ' ')
-    .replace(/[，。！？；：、,.!?;:()[\]{}<>]/g, ' ')
+    .replace(/[，。！？；：、,.!?;:()[\]{}<>]/g, (char, offset, text) =>
+      char === '.' && /\d/.test(text.at(offset - 1) ?? '') && /\d/.test(text.at(offset + 1) ?? '') ? '.' : ' ',
+    )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -348,7 +352,7 @@ function compactGeneratedThreadTitle(input: string): string {
       .map((line) => line.trim())
       .find((line) => line.length > 0) ?? input;
   const titleLine = firstTitleLine
-    .replace(/^(?:#{1,6}|\*|-|\d+[.)])\s*/u, '')
+    .replace(/^(?:#{1,6}\s*|[*-]\s+|\d+[.)]\s+)/u, '')
     .replace(/^(?:title|标题|建议标题)\s*[:：]\s*/iu, '')
     .replace(/^["'“”‘’]+|["'“”‘’]+$/gu, '')
     .trim();
@@ -449,12 +453,13 @@ function scoreTitleCandidate(
   message?: StoredMessage,
 ): number {
   const normalizedCandidate = normalizeTitleText(candidate).toLowerCase();
+  const acknowledgementOnly = isAcknowledgementOnlyAutoTitleCandidate(normalizedCandidate);
   let score = 0;
-  if (!message?.agentId) score += 14;
-  else score -= 3;
+  if (!message?.agentId && !acknowledgementOnly) score += 14;
+  else if (message?.agentId) score -= 3;
   if (/自动|重命名|命名|标题|菜单|按钮/.test(candidate)) score += 6;
   if (/实现|新增|修复|设计|整理|调研|分析|review|测试/i.test(candidate)) score += 3;
-  if (/^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate)) score -= 10;
+  if (acknowledgementOnly) score -= 10;
   if (isProcessAutoTitleCandidate(candidate, message)) score -= 24;
   for (const term of promptTerms.positive) {
     if (term && normalizedCandidate.includes(term)) score += 4;
@@ -467,9 +472,13 @@ function scoreTitleCandidate(
   return score;
 }
 
+function isAcknowledgementOnlyAutoTitleCandidate(normalizedCandidate: string): boolean {
+  return /^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate);
+}
+
 function isProcessAutoTitleCandidate(candidate: string, message?: StoredMessage): boolean {
-  const hasBulletPrefix = /^\s*(?:[-*+]|\d+[.)])\s*/u.test(candidate);
-  const markerCandidate = hasBulletPrefix ? candidate.replace(/^\s*(?:[-*+]|\d+[.)])\s*/u, '') : candidate;
+  const hasBulletPrefix = titleListMarkerPrefixPattern.test(candidate);
+  const markerCandidate = hasBulletPrefix ? candidate.replace(titleListMarkerPrefixPattern, '') : candidate;
   const normalizedCandidate = normalizeTitleText(markerCandidate).toLowerCase();
   return (
     (hasBulletPrefix && Boolean(message?.agentId)) ||
