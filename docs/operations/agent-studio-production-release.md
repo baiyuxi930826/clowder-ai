@@ -56,8 +56,13 @@ test -r "$TRUSTED_CONTRACT"
 For the first rollout that introduces gate v3 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v3`; a reviewed policy/tool change must be installed under a new versioned directory:
 
 ```bash
-test ! -e "$TRUSTED_GATE_DIR"
-sudo install -d -o root -g root -m 0555 "$TRUSTED_GATE_DIR"
+set -euo pipefail
+if ! sudo mkdir -- "$TRUSTED_GATE_DIR"; then
+  echo "trusted gate already exists; refusing to overwrite: $TRUSTED_GATE_DIR" >&2
+  exit 1
+fi
+sudo chown root:root "$TRUSTED_GATE_DIR"
+sudo chmod 0700 "$TRUSTED_GATE_DIR"
 sudo install -o root -g root -m 0444 \
   "$NEW/scripts/verify-production-release.mjs" \
   "$NEW/scripts/materialize-release-skills.mjs" \
@@ -69,6 +74,7 @@ sudo install -o root -g root -m 0444 \
   production-release-contract.json) | sudo tee "$TRUSTED_GATE_DIR/SHA256SUMS" >/dev/null
 sudo chown root:root "$TRUSTED_GATE_DIR/SHA256SUMS"
 sudo chmod 0444 "$TRUSTED_GATE_DIR/SHA256SUMS"
+sudo chmod 0555 "$TRUSTED_GATE_DIR"
 ```
 
 After bootstrap, repeat the first verification block and continue only if all three checksums pass.

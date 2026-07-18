@@ -20,6 +20,10 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
     assert.match(runbook, /newly versioned gate directory such as `v4`/);
+    assert.match(runbook, /set -euo pipefail/);
+    assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
+    assert.match(runbook, /exit 1/);
+    assert.doesNotMatch(runbook, /sudo install -d[^\n]*"\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /node scripts\/verify-production-release\.mjs/);
   });
 
@@ -88,12 +92,14 @@ describe('production release runbook trust boundary', () => {
 
   it('pins the exact Baiyuxi product name in the production header', async () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
-    const headerBrand = contract.sourceMarkers.find(
-      (marker) => marker.path === 'packages/web/src/components/ChatContainerHeader.tsx',
-    );
-
-    assert.ok(headerBrand, 'production release contract must protect the main header brand');
-    assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
+    for (const headerPath of [
+      'packages/web/src/components/ChatContainerHeader.tsx',
+      'packages/web/src/components/SplitPaneView.tsx',
+    ]) {
+      const headerBrand = contract.sourceMarkers.find((marker) => marker.path === headerPath);
+      assert.ok(headerBrand, `production release contract must protect ${headerPath}`);
+      assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
+    }
   });
 
   it('treats MCP and every mutable production path as release requirements', async () => {
