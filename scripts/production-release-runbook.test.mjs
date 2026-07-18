@@ -23,6 +23,9 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /set -euo pipefail/);
     assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
     assert.match(runbook, /exit 1/);
+    assert.match(runbook, /sudo chmod 0755 "\$TRUSTED_GATE_DIR"/);
+    assert.match(runbook, /sudo chmod 0555 "\$TRUSTED_GATE_DIR"/);
+    assert.doesNotMatch(runbook, /sudo chmod 0700 "\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /sudo install -d[^\n]*"\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /node scripts\/verify-production-release\.mjs/);
   });

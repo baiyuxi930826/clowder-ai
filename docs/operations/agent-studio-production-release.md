@@ -62,7 +62,7 @@ if ! sudo mkdir -- "$TRUSTED_GATE_DIR"; then
   exit 1
 fi
 sudo chown root:root "$TRUSTED_GATE_DIR"
-sudo chmod 0700 "$TRUSTED_GATE_DIR"
+sudo chmod 0755 "$TRUSTED_GATE_DIR"
 sudo install -o root -g root -m 0444 \
   "$NEW/scripts/verify-production-release.mjs" \
   "$NEW/scripts/materialize-release-skills.mjs" \
