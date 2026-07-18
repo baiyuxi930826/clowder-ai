@@ -246,7 +246,9 @@ The gate verifies Git ancestry, a clean tracked checkout, API/Web/MCP manifest a
 
 ## 7. Atomic cutover and one-command rollback
 
-Take a hashed snapshot of every existing core conversation key and its serialized value before changing the symlink. These read-only Redis commands use only `PING`, `DBSIZE`, incremental `SCAN`, and `DUMP`; they never write, delete, migrate, or restore Redis data. Raw keys and values are never written to disk or logs: the evidence contains only SHA-256 key/value digests.
+Start a production write-silence window before taking the snapshot: stop sending chat messages, changing titles, delivering connector events, or starting Atlas/Grok invocations, and confirm no invocation is still active. Keep this window in effect until the post-restart Redis comparison succeeds. The digest deliberately treats a changed pre-existing value as a release failure, so postpone the release if the write-silence window cannot be established.
+
+Take a hashed snapshot of every existing core conversation key and its serialized value before changing the symlink. These read-only Redis commands use only `PING`, `DBSIZE`, incremental `SCAN`, and `DUMP`; they never write, delete, migrate, or restore Redis data. Raw keys and values are never written to disk or logs: the evidence contains only SHA-256 key/value digests. New keys are allowed, while any missing or changed pre-existing key fails the release.
 
 ```bash
 set -euo pipefail
@@ -257,31 +259,54 @@ mkdir -p "$REDIS_GUARD_DIR"
 chmod 0700 "$REDIS_GUARD_DIR"
 
 snapshot_core_redis_state() {
-  local destination="$1" spec label pattern key key_hash value_hash
-  mkdir -p "$destination"
+  local destination="$1" spec label pattern key key_hash value_hash keys
+  mkdir -p "$destination" || return 1
   for spec in \
     'threads|agent-studio:thread:*' \
     'thread-lists|agent-studio:threads:user:*' \
     'messages|agent-studio:msg:*' \
-    'sessions|agent-studio:sessions:*'
+    'sessions|agent-studio:session*' \
+    'runtime-sessions|agent-studio:runtime-session*'
   do
     label=${spec%%|*}
     pattern=${spec#*|}
-    : > "$destination/$label.sha256"
+    : > "$destination/$label.sha256" || return 1
+    if ! keys=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --scan --pattern "$pattern"); then
+      return 1
+    fi
     while IFS= read -r key; do
-      key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}')
-      value_hash=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --raw DUMP "$key" | sha256sum | awk '{print $1}')
-      printf '%s %s\n' "$key_hash" "$value_hash" >> "$destination/$label.sha256"
-    done < <(redis-cli -p "$REDIS_PRODUCTION_PORT" --scan --pattern "$pattern")
-    LC_ALL=C sort -u -o "$destination/$label.sha256" "$destination/$label.sha256"
+      [ -n "$key" ] || continue
+      key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}') || return 1
+      if ! value_hash=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --raw DUMP "$key" | sha256sum | awk '{print $1}'); then
+        return 1
+      fi
+      printf '%s %s\n' "$key_hash" "$value_hash" >> "$destination/$label.sha256" || return 1
+    done <<< "$keys"
+    unset keys
+    LC_ALL=C sort -u -o "$destination/$label.sha256" "$destination/$label.sha256" || return 1
   done
 }
 
-test "$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING)" = PONG
-REDIS_DBSIZE_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE)
-snapshot_core_redis_state "$REDIS_GUARD_DIR/before"
-REDIS_CORE_RECORDS_BEFORE=$(awk 'END { print NR }' "$REDIS_GUARD_DIR"/before/*.sha256)
-test "$REDIS_CORE_RECORDS_BEFORE" -gt 0
+if ! REDIS_PING_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING) || [ "$REDIS_PING_BEFORE" != PONG ]; then
+  echo 'Redis 6399 unavailable before cutover; release not started' >&2
+  exit 1
+fi
+if ! REDIS_DBSIZE_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE); then
+  echo 'Redis 6399 DBSIZE failed before cutover; release not started' >&2
+  exit 1
+fi
+if ! snapshot_core_redis_state "$REDIS_GUARD_DIR/before"; then
+  echo 'Redis 6399 before snapshot failed; release not started' >&2
+  exit 1
+fi
+if ! REDIS_CORE_RECORDS_BEFORE=$(awk 'END { print NR }' "$REDIS_GUARD_DIR"/before/*.sha256); then
+  echo 'Redis 6399 before snapshot count failed; release not started' >&2
+  exit 1
+fi
+if [ "$REDIS_CORE_RECORDS_BEFORE" -le 0 ]; then
+  echo 'Redis 6399 before snapshot is unexpectedly empty; release not started' >&2
+  exit 1
+fi
 printf 'redis_dbsize_before=%s\nredis_core_records_before=%s\nredis_guard=%s\n' \
   "$REDIS_DBSIZE_BEFORE" "$REDIS_CORE_RECORDS_BEFORE" "$REDIS_GUARD_DIR"
 ```
@@ -348,16 +373,32 @@ if ! curl -fsSI http://127.0.0.1:3003/; then
   rollback_release 'curl 127.0.0.1:3003/'
   exit 1
 fi
-REDIS_DBSIZE_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE)
-snapshot_core_redis_state "$REDIS_GUARD_DIR/after"
+if ! REDIS_PING_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING) || [ "$REDIS_PING_AFTER" != PONG ]; then
+  rollback_release 'Redis 6399 unavailable after restart'
+  exit 1
+fi
+if ! REDIS_DBSIZE_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE); then
+  rollback_release 'Redis 6399 DBSIZE failed after restart'
+  exit 1
+fi
+if ! snapshot_core_redis_state "$REDIS_GUARD_DIR/after"; then
+  rollback_release 'Redis 6399 after snapshot failed'
+  exit 1
+fi
 REDIS_INTEGRITY_FAILED=0
-for label in threads thread-lists messages sessions; do
-  missing_count=$(join -v 1 \
+for label in threads thread-lists messages sessions runtime-sessions; do
+  if ! missing_count=$(join -v 1 \
     "$REDIS_GUARD_DIR/before/$label.sha256" \
-    "$REDIS_GUARD_DIR/after/$label.sha256" | wc -l)
-  changed_count=$(join \
+    "$REDIS_GUARD_DIR/after/$label.sha256" | wc -l); then
+    rollback_release 'Redis 6399 missing-key comparison failed'
+    exit 1
+  fi
+  if ! changed_count=$(join \
     "$REDIS_GUARD_DIR/before/$label.sha256" \
-    "$REDIS_GUARD_DIR/after/$label.sha256" | awk '$2 != $3 { count += 1 } END { print count + 0 }')
+    "$REDIS_GUARD_DIR/after/$label.sha256" | awk '$2 != $3 { count += 1 } END { print count + 0 }'); then
+    rollback_release 'Redis 6399 changed-value comparison failed'
+    exit 1
+  fi
   printf 'redis_guard_%s_missing=%s changed=%s\n' "$label" "$missing_count" "$changed_count"
   if [ "$missing_count" -gt 0 ] || [ "$changed_count" -gt 0 ]; then
     REDIS_INTEGRITY_FAILED=1
