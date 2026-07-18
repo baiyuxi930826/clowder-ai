@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -12,14 +13,14 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v5"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v6"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
     assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v6`/);
+    assert.match(runbook, /newly versioned gate directory such as `v7`/);
     assert.match(runbook, /set -euo pipefail/);
     assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
     assert.match(runbook, /exit 1/);
@@ -28,6 +29,51 @@ describe('production release runbook trust boundary', () => {
     assert.doesNotMatch(runbook, /sudo chmod 0700 "\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /sudo install -d[^\n]*"\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /node scripts\/verify-production-release\.mjs/);
+  });
+
+  it('pins release umask and safe modes even when SSM or tmux inherited a permissive umask', async () => {
+    const runbook = await readFile(
+      new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
+      'utf8',
+    );
+    const entryBlock = runbook.match(
+      /## 1\. Establish source and rollback identity[\s\S]*?```bash\n([\s\S]*?)```/,
+    )?.[1];
+    assert.ok(entryBlock, 'release entry block must exist');
+    assert.match(entryBlock, /set -Eeuo pipefail\numask 0022\ntest "\$\(umask\)" = 0022/);
+    assert.match(runbook, /Every generated external orchestrator must begin with `umask 0022`/);
+    assert.match(runbook, /RELEASE_CONTROL="\$ROOT\/data\/release-control\/\$\{TARGET_SHA:0:12\}"/);
+    assert.match(runbook, /install -d -o root -g root -m 0700 "\$RELEASE_CONTROL"/);
+    assert.match(runbook, /install -o root -g root -m 0600 \/dev\/null "\$RELEASE_STATUS"/);
+    assert.match(runbook, /cat > "\$ROLLBACK_SCRIPT" <<EOF[\s\S]*?umask 0022/);
+
+    const declaredModes = [
+      ['trusted-gate-directory', /sudo chmod (0[0-7]{3}) "\$TRUSTED_GATE_DIR"/, 'directory'],
+      ['trusted-gate-file', /sudo install -o root -g root -m (0[0-7]{3})/, 'file'],
+      ['release-control-directory', /install -d -o root -g root -m (0[0-7]{3}) "\$RELEASE_CONTROL"/, 'directory'],
+      ['release-status-file', /install -o root -g root -m (0[0-7]{3}) \/dev\/null "\$RELEASE_STATUS"/, 'file'],
+      ['persistent-drop-in', /sudo install -o root -g root -m (0[0-7]{3}) "\$BIND_TEMPLATE"/, 'file'],
+      ['rollback-script', /chmod (0[0-7]{3}) "\$ROLLBACK_SCRIPT"/, 'file'],
+    ];
+    const sandbox = await mkdtemp(join(tmpdir(), 'agent-studio-release-modes-'));
+    const previousUmask = process.platform === 'win32' ? null : process.umask(0o000);
+    try {
+      for (const [label, pattern, kind] of declaredModes) {
+        const modeText = runbook.match(pattern)?.[1];
+        assert.ok(modeText, `${label} must declare an explicit mode`);
+        const mode = Number.parseInt(modeText, 8);
+        assert.equal(mode & 0o022, 0, `${label} must not be group/world writable`);
+        if (process.platform !== 'win32') {
+          const path = join(sandbox, label);
+          if (kind === 'directory') await mkdir(path, { mode });
+          else await writeFile(path, label, { mode });
+          assert.equal((await stat(path)).mode & 0o022, 0, `${label} must stay safe under umask 0000`);
+        }
+      }
+    } finally {
+      if (previousUmask !== null) process.umask(previousUmask);
+      await rm(sandbox, { recursive: true, force: true });
+    }
   });
 
   it('requires MCP output and release-external generated state before cutover', async () => {
@@ -157,6 +203,7 @@ describe('production release runbook trust boundary', () => {
       'atlas-grok-cli',
       'atlas-bounded-continuation',
       'baiyuxi-brand',
+      'production-release-safety',
       'scheduled-eval-source-refs',
       'session-auto-title',
       'stitch-workbench',
@@ -244,7 +291,7 @@ describe('production release runbook trust boundary', () => {
       'utf8',
     );
     assert.match(runbook, /RELEASE_LOCK_FILE="\$ROOT\/data\/release\.lock"/);
-    assert.match(runbook, /set -Eeuo pipefail\nROOT=/);
+    assert.match(runbook, /set -Eeuo pipefail\numask 0022\ntest "\$\(umask\)" = 0022\nROOT=/);
     assert.match(runbook, /exec 9>"\$RELEASE_LOCK_FILE"/);
     assert.match(runbook, /flock -n 9/);
     assert.match(runbook, /Keep file descriptor `9` open/);
