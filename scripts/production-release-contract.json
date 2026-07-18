@@ -444,6 +444,34 @@
       ]
     },
     {
+      "id": "production-release-safety",
+      "sourceMarkers": [
+        {
+          "label": "restrictive production release entry and artifact modes",
+          "path": "docs/operations/agent-studio-production-release.md",
+          "contains": [
+            "Every generated external orchestrator must begin with `umask 0022`",
+            "install -d -o root -g root -m 0700 \"$RELEASE_CONTROL\"",
+            "install -o root -g root -m 0600 /dev/null \"$RELEASE_STATUS\"",
+            "chmod 0700 \"$ROLLBACK_SCRIPT\"",
+            "release-gates/v6"
+          ]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "permissive SSM and tmux umask regression",
+          "path": "scripts/production-release-runbook.test.mjs",
+          "contains": [
+            "pins release umask and safe modes even when SSM or tmux inherited a permissive umask",
+            "process.umask(0o000)",
+            "must not be group/world writable",
+            "must stay safe under umask 0000"
+          ]
+        }
+      ]
+    },
+    {
       "id": "scheduled-eval-source-refs",
       "sourceMarkers": [
         {

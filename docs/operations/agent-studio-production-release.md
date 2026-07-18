@@ -15,11 +15,14 @@ A customization is not production-complete until it is committed to `main` and r
 - Keep Grok CLI state and its systemd binding outside every release; never copy credentials into a release or log the drop-in contents.
 - Do not restart production from an Agent Studio child/runtime shell. State explicitly that systemd will replace the current API/frontend processes, then run the restart from an external shell or tmux session.
 - Hold the host-wide release lock from preflight through post-deploy verification. A second release must stop before it builds, stages, changes `current`, or restarts services.
+- Set and verify `umask 0022` in the external release shell and every generated release/rollback script. Never inherit a permissive SSM or tmux server umask for release artifacts.
 
 ## 1. Establish source and rollback identity
 
 ```bash
 set -Eeuo pipefail
+umask 0022
+test "$(umask)" = 0022
 ROOT=/opt/ai-relay/clowder-ai-jd
 RELEASE_LOCK_FILE="$ROOT/data/release.lock"
 install -d -o root -g root -m 0755 "$ROOT/data"
@@ -34,14 +37,23 @@ SOURCE_ORIGIN=https://github.com/baiyuxi930826/clowder-ai.git
 test "$(git -C "$OLD" remote get-url origin)" = "$SOURCE_ORIGIN"
 TARGET_SHA=$(sudo -H -u clowder git -c safe.directory="$OLD" -C "$OLD" ls-remote origin refs/heads/main | awk '{print $1}')
 NEW="$ROOT/releases/${TARGET_SHA:0:12}"
+RELEASE_CONTROL="$ROOT/data/release-control/${TARGET_SHA:0:12}"
+RELEASE_STATUS="$RELEASE_CONTROL/status"
 
 test -d "$OLD"
 test -n "$TARGET_SHA"
+test ! -e "$RELEASE_CONTROL"
+install -d -o root -g root -m 0700 "$RELEASE_CONTROL"
+install -o root -g root -m 0600 /dev/null "$RELEASE_STATUS"
+test "$(stat -c '%a:%U:%G' "$RELEASE_CONTROL")" = 700:root:root
+test "$(stat -c '%a:%U:%G' "$RELEASE_STATUS")" = 600:root:root
 printf 'old=%s\ntarget=%s\n' "$OLD" "$TARGET_SHA"
 git -C "$OLD" rev-parse HEAD
 ```
 
 Run the entire release in this same external root shell or external tmux shell. Keep file descriptor `9` open until production verification or rollback is complete; closing that shell releases the lock automatically. SSM commands that each start a new shell are not a lock owner and must instead dispatch into the single external lock-owning tmux shell.
+
+Every generated external orchestrator must begin with `umask 0022`, verify the effective value, and create its control directory/status file with the explicit `0700`/`0600` modes above. This is required even when every later `install` or `chmod` also names a mode: a long-lived tmux server can retain a wider umask than the SSM shell that dispatches into it. Approval/abort marker files must be created as mode `0600`; logs may be `0640` and must never contain secret-bearing file contents. A resume must retain the failed candidate and prior log, acquire the same host lock, and validate the prior status, exact candidate SHA, clean tracked tree, unchanged `current`, and absence of staging before it changes the status file.
 
 The target is therefore the exact GitHub `main` commit observed in this release window. Create `NEW` as an independent Git checkout with its own `.git`; the ancestry gate cannot verify a source archive. Do not derive it by changing `OLD`, `current`, or the running release's Git metadata:
 
@@ -59,7 +71,7 @@ test "$(git -C "$NEW" rev-parse HEAD)" = "$TARGET_SHA"
 The candidate must never be allowed to grade itself. The production verifier, its skill checker, and its policy contract live outside every release and are root-owned/read-only:
 
 ```bash
-TRUSTED_GATE_DIR="$ROOT/release-gates/v5"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v6"
 TRUSTED_CONTRACT="$TRUSTED_GATE_DIR/production-release-contract.json"
 
 test -r "$TRUSTED_GATE_DIR/verify-production-release.mjs"
@@ -68,10 +80,12 @@ test -r "$TRUSTED_CONTRACT"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c SHA256SUMS)
 ```
 
-For the first rollout that introduces gate v5 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v5`; a reviewed policy/tool change must be installed under a new versioned directory:
+For the first rollout that introduces gate v6 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v6`; a reviewed policy/tool change must be installed under a new versioned directory:
 
 ```bash
 set -euo pipefail
+umask 0022
+test "$(umask)" = 0022
 if ! sudo mkdir -- "$TRUSTED_GATE_DIR"; then
   echo "trusted gate already exists; refusing to overwrite: $TRUSTED_GATE_DIR" >&2
   exit 1
@@ -93,7 +107,7 @@ sudo chmod 0555 "$TRUSTED_GATE_DIR"
 ```
 
 After bootstrap, repeat the first verification block and continue only if all three checksums pass.
-The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v6`; never silently replace the policy in `v5`.
+The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v7`; never silently replace the policy in `v6`.
 
 ## 3. Seed the candidate from the shared configuration snapshot
 
@@ -515,6 +529,8 @@ test ! -e "$ROLLBACK_SCRIPT"
 cat > "$ROLLBACK_SCRIPT" <<EOF
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 0022
+test "\$(umask)" = 0022
 ROOT=$ROOT
 RELEASE_LOCK_FILE=$RELEASE_LOCK_FILE
 exec 9>"\$RELEASE_LOCK_FILE"
