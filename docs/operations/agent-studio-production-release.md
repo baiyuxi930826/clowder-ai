@@ -141,7 +141,7 @@ Environment="TASK_OUTCOME_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/task-outco
 Environment="EVENT_MEMORY_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/event-memory.sqlite"
 ```
 
-The Grok drop-in is a separate, non-secret path binding. Do not print or `cat` it into release logs. The trusted gate parses it in memory and requires both values to be absolute and outside `current`/`releases`; `AGENT_GROK_CLI_COMMAND` must resolve to an executable file and `AGENT_STUDIO_GROK_HOME` must resolve to a directory. The production contract pins the drop-in itself to:
+The Grok drop-in is a separate, non-secret path binding. Do not print or `cat` it into release logs. The trusted gate parses it in memory and requires both values to be absolute and outside `current`/`releases`; `AGENT_GROK_CLI_COMMAND` must resolve to an executable file and `AGENT_STUDIO_GROK_HOME` must resolve to a directory. Both systemd drop-ins must be regular files, not symlinks; ambiguous assignments, resets, `UnsetEnvironment`, duplicate keys, and undeclared keys fail the gate. The production contract pins the Grok drop-in itself to:
 
 ```ini
 [Service]
@@ -246,30 +246,44 @@ The gate verifies Git ancestry, a clean tracked checkout, API/Web/MCP manifest a
 
 ## 7. Atomic cutover and one-command rollback
 
-Take a count-only snapshot of the persistent production conversation keys before changing the symlink. These read-only Redis commands use only `PING`, `DBSIZE`, and incremental `SCAN`; they never write, delete, migrate, or restore Redis data:
+Take a hashed snapshot of every existing core conversation key and its serialized value before changing the symlink. These read-only Redis commands use only `PING`, `DBSIZE`, incremental `SCAN`, and `DUMP`; they never write, delete, migrate, or restore Redis data. Raw keys and values are never written to disk or logs: the evidence contains only SHA-256 key/value digests.
 
 ```bash
+set -euo pipefail
 REDIS_PRODUCTION_PORT=6399
-count_core_redis_keys() {
-  local total=0 count pattern
-  for pattern in \
-    'agent-studio:thread:*' \
-    'agent-studio:threads:user:*' \
-    'agent-studio:msg:*' \
-    'agent-studio:sessions:*'
+REDIS_GUARD_DIR="$ROOT/data/release-logs/${HEAD:0:12}-redis-guard"
+test ! -e "$REDIS_GUARD_DIR"
+mkdir -p "$REDIS_GUARD_DIR"
+chmod 0700 "$REDIS_GUARD_DIR"
+
+snapshot_core_redis_state() {
+  local destination="$1" spec label pattern key key_hash value_hash
+  mkdir -p "$destination"
+  for spec in \
+    'threads|agent-studio:thread:*' \
+    'thread-lists|agent-studio:threads:user:*' \
+    'messages|agent-studio:msg:*' \
+    'sessions|agent-studio:sessions:*'
   do
-    count=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --scan --pattern "$pattern" | wc -l)
-    total=$((total + count))
+    label=${spec%%|*}
+    pattern=${spec#*|}
+    : > "$destination/$label.sha256"
+    while IFS= read -r key; do
+      key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}')
+      value_hash=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --raw DUMP "$key" | sha256sum | awk '{print $1}')
+      printf '%s %s\n' "$key_hash" "$value_hash" >> "$destination/$label.sha256"
+    done < <(redis-cli -p "$REDIS_PRODUCTION_PORT" --scan --pattern "$pattern")
+    LC_ALL=C sort -u -o "$destination/$label.sha256" "$destination/$label.sha256"
   done
-  printf '%s\n' "$total"
 }
 
 test "$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING)" = PONG
 REDIS_DBSIZE_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE)
-REDIS_CORE_KEYS_BEFORE=$(count_core_redis_keys)
-test "$REDIS_CORE_KEYS_BEFORE" -gt 0
-printf 'redis_dbsize_before=%s\nredis_core_keys_before=%s\n' \
-  "$REDIS_DBSIZE_BEFORE" "$REDIS_CORE_KEYS_BEFORE"
+snapshot_core_redis_state "$REDIS_GUARD_DIR/before"
+REDIS_CORE_RECORDS_BEFORE=$(awk 'END { print NR }' "$REDIS_GUARD_DIR"/before/*.sha256)
+test "$REDIS_CORE_RECORDS_BEFORE" -gt 0
+printf 'redis_dbsize_before=%s\nredis_core_records_before=%s\nredis_guard=%s\n' \
+  "$REDIS_DBSIZE_BEFORE" "$REDIS_CORE_RECORDS_BEFORE" "$REDIS_GUARD_DIR"
 ```
 
 Create the rollback record before changing the symlink:
@@ -335,13 +349,25 @@ if ! curl -fsSI http://127.0.0.1:3003/; then
   exit 1
 fi
 REDIS_DBSIZE_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE)
-REDIS_CORE_KEYS_AFTER=$(count_core_redis_keys)
-if [ "$REDIS_CORE_KEYS_AFTER" -lt "$REDIS_CORE_KEYS_BEFORE" ]; then
-  rollback_release 'Redis 6399 core key count decreased'
+snapshot_core_redis_state "$REDIS_GUARD_DIR/after"
+REDIS_INTEGRITY_FAILED=0
+for label in threads thread-lists messages sessions; do
+  missing_count=$(join -v 1 \
+    "$REDIS_GUARD_DIR/before/$label.sha256" \
+    "$REDIS_GUARD_DIR/after/$label.sha256" | wc -l)
+  changed_count=$(join \
+    "$REDIS_GUARD_DIR/before/$label.sha256" \
+    "$REDIS_GUARD_DIR/after/$label.sha256" | awk '$2 != $3 { count += 1 } END { print count + 0 }')
+  printf 'redis_guard_%s_missing=%s changed=%s\n' "$label" "$missing_count" "$changed_count"
+  if [ "$missing_count" -gt 0 ] || [ "$changed_count" -gt 0 ]; then
+    REDIS_INTEGRITY_FAILED=1
+  fi
+done
+if [ "$REDIS_INTEGRITY_FAILED" -ne 0 ]; then
+  rollback_release 'Redis 6399 core state missing or changed'
   exit 1
 fi
-printf 'redis_dbsize_after=%s\nredis_core_keys_after=%s\n' \
-  "$REDIS_DBSIZE_AFTER" "$REDIS_CORE_KEYS_AFTER"
+printf 'redis_dbsize_after=%s\n' "$REDIS_DBSIZE_AFTER"
 ```
 
 Then verify the exact `Baiyuxi Agent Studio` brand, an existing production session opens, the editable auto-title candidate flow completes, the Stitch workbench is present, and the Atlas/Grok account/model can complete a focused non-destructive invocation. If any manual behavior check fails, immediately run `rollback_release '<failed behavior check>'`; do not investigate while the bad release remains current. Redis `6399` is observed only through normal application behavior/health checks; no release step writes or migrates its data manually.

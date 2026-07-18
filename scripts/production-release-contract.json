@@ -230,7 +230,7 @@
         {
           "label": "Baiyuxi header brand regression",
           "path": "packages/web/src/components/__tests__/chat-header-mobile-brand.test.ts",
-          "contains": [">Baiyuxi Agent Studio</h1>", "not.toContain"]
+          "contains": [">Baiyuxi Agent Studio</h1>", "not.toContain", "白玉犀 Agent Studio"]
         }
       ]
     },
@@ -240,14 +240,19 @@
         {
           "label": "scheduled eval sourceRefs fail-close",
           "path": "packages/api/src/infrastructure/harness-eval/domain/eval-domain-daily.ts",
-          "contains": ["SKIPPED (source refs missing)", "discoverLatestA2aSourceRefs"]
+          "contains": [
+            "SKIPPED (source refs missing)",
+            "discoverLatestA2aSourceRefs",
+            "snapshotsById.get(attribution.evalSnapshotId)",
+            "if (pairs.length === 0) return null"
+          ]
         }
       ],
       "testMarkers": [
         {
           "label": "scheduled eval sourceRefs regression",
           "path": "packages/api/test/harness-eval/eval-domain-daily.test.js",
-          "contains": ["source refs missing"]
+          "contains": ["source refs missing", "mismatched source refs must fail closed"]
         }
       ]
     },
@@ -257,7 +262,12 @@
         {
           "label": "editable session title candidate UI",
           "path": "packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx",
-          "contains": ["/auto-title", "auto-title-candidate-input"]
+          "contains": [
+            "/auto-title",
+            "auto-title-candidate-input",
+            "updateThreadTitle(threadId, savedTitle)",
+            "onApply={(title) => handleApplyAutoTitle"
+          ]
         },
         {
           "label": "session auto-title API",
@@ -269,7 +279,12 @@
         {
           "label": "editable title candidate UI regression",
           "path": "packages/web/src/components/ThreadSidebar/__tests__/thread-sidebar-auto-title.test.tsx",
-          "contains": ["auto-title-candidate-input", "应用名称"]
+          "contains": [
+            "auto-title-candidate-input",
+            "应用名称",
+            "updateThreadTitle).not.toHaveBeenCalled()",
+            "updateThreadTitle).toHaveBeenCalledWith('thread-auto-title'"
+          ]
         },
         {
           "label": "session auto-title API regression",

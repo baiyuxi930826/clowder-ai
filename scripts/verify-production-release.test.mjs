@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -224,6 +224,91 @@ describe('verify-production-release', () => {
     git(fixture.candidateRoot, 'commit', '-m', 'drop protected test behavior');
     await fixture.stageCandidate();
     await assert.rejects(verifyProductionRelease(fixture), /Release contract marker missing.*auto-title/);
+  });
+
+  it('rejects a protected marker replaced by a symlink to a decoy file', async () => {
+    const fixture = await createFixture();
+    const markerPath = join(fixture.candidateRoot, 'feature-marker.txt');
+    const decoyPath = join(fixture.sandbox, 'decoy-feature-marker.txt');
+    await writeFile(decoyPath, 'workbench auto-title grok sourceRefs\n');
+    await unlink(markerPath);
+    await symlink(decoyPath, markerPath, 'file');
+    git(fixture.candidateRoot, 'add', 'feature-marker.txt');
+    git(fixture.candidateRoot, 'commit', '-m', 'replace protected marker with symlink');
+    await fixture.stageCandidate();
+    await assert.rejects(verifyProductionRelease(fixture), /must be a regular file.*feature-marker\.txt/);
+  });
+
+  it('rejects a build artifact replaced by a symlink', async () => {
+    const fixture = await createFixture();
+    const artifactPath = join(fixture.candidateRoot, 'dist', 'app.js');
+    const decoyPath = join(fixture.sandbox, 'decoy-build.js');
+    await writeFile(decoyPath, 'built artifact\n');
+    await unlink(artifactPath);
+    await symlink(decoyPath, artifactPath, 'file');
+    await assert.rejects(verifyProductionRelease(fixture), /must be a regular file.*dist.app\.js/);
+  });
+
+  it('rejects a build identity stamp replaced by a symlink', async () => {
+    const fixture = await createFixture();
+    const stampPath = join(fixture.candidateRoot, 'dist', '.build-commit');
+    const decoyPath = join(fixture.sandbox, 'decoy-build-stamp');
+    await writeFile(decoyPath, `${git(fixture.candidateRoot, 'rev-parse', 'HEAD')}\n`);
+    await unlink(stampPath);
+    await symlink(decoyPath, stampPath, 'file');
+    await assert.rejects(verifyProductionRelease(fixture), /Build identity stamp must be a regular file/);
+  });
+
+  it('rejects a candidate contract replaced by a symlink to the trusted contract', async () => {
+    const fixture = await createFixture();
+    const candidateContract = join(fixture.candidateRoot, 'scripts', 'production-release-contract.json');
+    await unlink(candidateContract);
+    await symlink(fixture.contractPath, candidateContract, 'file');
+    git(fixture.candidateRoot, 'add', 'scripts/production-release-contract.json');
+    git(fixture.candidateRoot, 'commit', '-m', 'replace candidate contract with trusted symlink');
+    await fixture.stageCandidate();
+    await assert.rejects(
+      verifyProductionRelease(fixture),
+      /Candidate production release contract must be a regular file/,
+    );
+  });
+
+  it('rejects preserved candidate configuration replaced by a symlink', async () => {
+    const fixture = await createFixture();
+    const candidateConfig = join(fixture.candidateRoot, '.agent-studio', 'accounts.json');
+    await unlink(candidateConfig);
+    await symlink(join(fixture.currentRoot, '.agent-studio', 'accounts.json'), candidateConfig, 'file');
+    git(fixture.candidateRoot, 'add', '-f', '.agent-studio/accounts.json');
+    git(fixture.candidateRoot, 'commit', '-m', 'replace preserved config with symlink');
+    await fixture.stageCandidate();
+    await assert.rejects(verifyProductionRelease(fixture), /Candidate preserved runtime path must be a regular file/);
+  });
+
+  it('rejects a runtime-state child that escapes the external runtime root through a symlink', async () => {
+    const fixture = await createFixture();
+    const transcriptsPath = join(fixture.runtimeRoot, 'transcripts');
+    const escapedTranscripts = join(fixture.sandbox, 'escaped-transcripts');
+    await rm(transcriptsPath, { recursive: true });
+    await mkdir(escapedTranscripts, { recursive: true });
+    await symlink(escapedTranscripts, transcriptsPath, 'junction');
+    await assert.rejects(verifyProductionRelease(fixture), /must remain inside external runtime root/);
+  });
+
+  it('rejects a systemd environment drop-in that is a symlink', async () => {
+    const fixture = await createFixture();
+    const realEnvFile = join(fixture.sandbox, 'real-grok.conf');
+    await writeFile(realEnvFile, await readFile(fixture.grokEnvFile, 'utf8'));
+    await unlink(fixture.grokEnvFile);
+    await symlink(realEnvFile, fixture.grokEnvFile, 'file');
+    await assert.rejects(verifyProductionRelease(fixture), /must be a regular file.*grok/);
+  });
+
+  it('rejects systemd Environment reset and UnsetEnvironment directives', async () => {
+    for (const directive of ['Environment=', 'UnsetEnvironment=AGENT_STUDIO_GROK_HOME']) {
+      const fixture = await createFixture();
+      await writeFile(fixture.grokEnvFile, `${await readFile(fixture.grokEnvFile, 'utf8')}${directive}\n`);
+      await assert.rejects(verifyProductionRelease(fixture), /Unsupported systemd environment directive/);
+    }
   });
 
   it('rejects a missing Grok CLI executable', async () => {

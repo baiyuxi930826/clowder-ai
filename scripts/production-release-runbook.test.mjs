@@ -159,6 +159,30 @@ describe('production release runbook trust boundary', () => {
       assert.ok(headerBrand, `production release contract must protect ${headerPath}`);
       assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
     }
+    const brandTests = contract.protectedCapabilities
+      .find((capability) => capability.id === 'baiyuxi-brand')
+      ?.testMarkers.flatMap((marker) => marker.contains);
+    assert.ok(brandTests?.includes('白玉犀 Agent Studio'));
+  });
+
+  it('protects the explicit auto-title apply path and both scheduled-eval fail-close cases', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    const autoTitle = contract.protectedCapabilities.find((capability) => capability.id === 'session-auto-title');
+    const autoTitleSource = autoTitle.sourceMarkers.flatMap((marker) => marker.contains);
+    const autoTitleTests = autoTitle.testMarkers.flatMap((marker) => marker.contains);
+    assert.ok(autoTitleSource.includes('updateThreadTitle(threadId, savedTitle)'));
+    assert.ok(autoTitleSource.includes('onApply={(title) => handleApplyAutoTitle'));
+    assert.ok(autoTitleTests.includes('updateThreadTitle).not.toHaveBeenCalled()'));
+    assert.ok(autoTitleTests.includes("updateThreadTitle).toHaveBeenCalledWith('thread-auto-title'"));
+
+    const scheduledEval = contract.protectedCapabilities.find(
+      (capability) => capability.id === 'scheduled-eval-source-refs',
+    );
+    const evalSource = scheduledEval.sourceMarkers.flatMap((marker) => marker.contains);
+    const evalTests = scheduledEval.testMarkers.flatMap((marker) => marker.contains);
+    assert.ok(evalSource.includes('snapshotsById.get(attribution.evalSnapshotId)'));
+    assert.ok(evalSource.includes('if (pairs.length === 0) return null'));
+    assert.ok(evalTests.includes('mismatched source refs must fail closed'));
   });
 
   it('treats MCP and every mutable production path as release requirements', async () => {
@@ -182,7 +206,7 @@ describe('production release runbook trust boundary', () => {
     ]);
   });
 
-  it('takes a read-only Redis 6399 core-data count before restart and rejects loss after restart', async () => {
+  it('takes read-only Redis 6399 key/value digests and rejects missing or changed core state', async () => {
     const runbook = await readFile(
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
@@ -190,10 +214,13 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /REDIS_PRODUCTION_PORT=6399/);
     assert.match(runbook, /redis-cli -p "\$REDIS_PRODUCTION_PORT" PING/);
     assert.match(runbook, /redis-cli -p "\$REDIS_PRODUCTION_PORT" --scan --pattern "\$pattern"/);
-    assert.match(runbook, /REDIS_CORE_KEYS_BEFORE=/);
-    assert.match(runbook, /REDIS_CORE_KEYS_AFTER=/);
-    assert.match(runbook, /REDIS_CORE_KEYS_AFTER" -lt "\$REDIS_CORE_KEYS_BEFORE/);
-    assert.match(runbook, /rollback_release 'Redis 6399 core key count decreased'/);
+    assert.match(runbook, /redis-cli -p "\$REDIS_PRODUCTION_PORT" --raw DUMP "\$key"/);
+    assert.match(runbook, /sha256sum/);
+    assert.match(runbook, /snapshot_core_redis_state "\$REDIS_GUARD_DIR\/before"/);
+    assert.match(runbook, /snapshot_core_redis_state "\$REDIS_GUARD_DIR\/after"/);
+    assert.match(runbook, /join -v 1/);
+    assert.match(runbook, /changed_count=/);
+    assert.match(runbook, /rollback_release 'Redis 6399 core state missing or changed'/);
     assert.match(runbook, /read-only Redis commands/);
     assert.doesNotMatch(runbook, /redis-cli[^\n]*(?:FLUSHALL|FLUSHDB|DEL|MIGRATE|RESTORE)/i);
   });

@@ -2,8 +2,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkReleaseSkills } from './materialize-release-skills.mjs';
 
@@ -55,16 +55,44 @@ function hash(content) {
 }
 
 function isWithin(parent, child) {
-  const relative = child.slice(parent.length);
-  return child === parent || relative.startsWith(sep);
+  const childRelative = relative(parent, child);
+  return (
+    childRelative === '' ||
+    (!childRelative.startsWith(`..${sep}`) && childRelative !== '..' && !isAbsolute(childRelative))
+  );
+}
+
+async function assertRegularFilePath(path, label) {
+  const fileState = await lstat(path).catch(() => null);
+  if (!fileState?.isFile() || fileState.isSymbolicLink()) {
+    throw new Error(`${label} must be a regular file: ${path}`);
+  }
+}
+
+async function readRegularFile(path, label, encoding) {
+  await assertRegularFilePath(path, label);
+  return readFile(path, encoding);
+}
+
+async function readContainedRegularFile(root, path, label, encoding) {
+  assertSafeRelativePath(path);
+  const absolutePath = join(root, path);
+  await assertRegularFilePath(absolutePath, label);
+  const resolvedPath = await realpath(absolutePath);
+  if (!isWithin(root, resolvedPath)) {
+    throw new Error(`${label} must remain inside the release: ${path}`);
+  }
+  return readFile(absolutePath, encoding);
 }
 
 async function assertPreservedPath(currentRoot, candidateRoot, path) {
-  assertSafeRelativePath(path);
   let current;
   let candidate;
   try {
-    [current, candidate] = await Promise.all([readFile(join(currentRoot, path)), readFile(join(candidateRoot, path))]);
+    [current, candidate] = await Promise.all([
+      readContainedRegularFile(currentRoot, path, 'Current preserved runtime path'),
+      readContainedRegularFile(candidateRoot, path, 'Candidate preserved runtime path'),
+    ]);
   } catch (error) {
     throw new Error(`Required preserved runtime path is missing (${path}): ${error.message}`);
   }
@@ -77,15 +105,21 @@ async function readContract(candidateRoot, contractPath) {
   const resolvedContract = contractPath
     ? resolve(contractPath)
     : join(candidateRoot, 'scripts', 'production-release-contract.json');
-  const trustedContent = await readFile(resolvedContract, 'utf8');
   const candidateContractPath = join(candidateRoot, 'scripts', 'production-release-contract.json');
-  if (resolve(candidateContractPath) !== resolvedContract) {
-    const candidateContent = await readFile(candidateContractPath, 'utf8').catch(() => null);
-    if (candidateContent === null || hash(candidateContent) !== hash(trustedContent)) {
-      throw new Error(
-        'Candidate release contract differs from the trusted production policy; review and install a new versioned release gate before publishing',
-      );
-    }
+  const candidateContent = await readContainedRegularFile(
+    candidateRoot,
+    'scripts/production-release-contract.json',
+    'Candidate production release contract',
+    'utf8',
+  );
+  const trustedContent =
+    resolve(candidateContractPath) === resolvedContract
+      ? candidateContent
+      : await readRegularFile(resolvedContract, 'Trusted production release contract', 'utf8');
+  if (hash(candidateContent) !== hash(trustedContent)) {
+    throw new Error(
+      'Candidate release contract differs from the trusted production policy; review and install a new versioned release gate before publishing',
+    );
   }
   const contract = JSON.parse(trustedContent);
   if (contract.version !== 3) throw new Error(`Unsupported production release contract version: ${contract.version}`);
@@ -171,25 +205,23 @@ async function readContract(candidateRoot, contractPath) {
 }
 
 async function assertBuildArtifact(candidateRoot, candidateHead, item) {
-  const artifactPath = join(candidateRoot, item.path);
-  const stampPath = join(candidateRoot, item.stamp);
-  const artifactState = await stat(artifactPath).catch(() => null);
-  if (!artifactState?.isFile() || artifactState.size === 0) {
+  const artifact = await readContainedRegularFile(candidateRoot, item.path, 'Build artifact');
+  if (artifact.length === 0) {
     throw new Error(`Required build artifact is missing or empty: ${item.path}`);
   }
-  const stamp = (await readFile(stampPath, 'utf8').catch(() => '')).trim();
+  const stamp = (await readContainedRegularFile(candidateRoot, item.stamp, 'Build identity stamp', 'utf8')).trim();
   if (stamp !== candidateHead) {
     throw new Error(`Build stamp mismatch for ${item.path}: expected ${candidateHead}, got ${stamp || '(missing)'}`);
   }
 }
 
 async function assertContractMarker(candidateRoot, capabilityId, marker) {
-  const content = await readFile(join(candidateRoot, marker.path), 'utf8').catch(() => null);
-  if (content === null) {
-    throw new Error(
-      `Required release contract marker file is missing (${capabilityId}/${marker.label}): ${marker.path}`,
-    );
-  }
+  const content = await readContainedRegularFile(
+    candidateRoot,
+    marker.path,
+    `Release contract marker (${capabilityId}/${marker.label})`,
+    'utf8',
+  );
   for (const expected of marker.contains ?? []) {
     if (!content.includes(expected)) {
       throw new Error(
@@ -233,7 +265,9 @@ function assertReleaseLineage(currentRoot, candidateRoot, expectedHead, sourceOr
 }
 
 async function assertReleaseManifest(candidateRoot, candidateHead) {
-  const manifest = parseManifest(await readFile(join(candidateRoot, '.release-manifest'), 'utf8'));
+  const manifest = parseManifest(
+    await readContainedRegularFile(candidateRoot, '.release-manifest', 'Release manifest', 'utf8'),
+  );
   for (const field of ['git_sha', 'source_sha']) {
     if (manifest[field] !== candidateHead) {
       throw new Error(
@@ -244,23 +278,23 @@ async function assertReleaseManifest(candidateRoot, candidateHead) {
 }
 
 async function assertStageComplete(candidateRoot) {
-  const stageMarker = await stat(join(candidateRoot, '.stage-complete')).catch(() => null);
-  if (!stageMarker?.isFile() || stageMarker.size !== 0) {
+  const stageMarker = await readContainedRegularFile(candidateRoot, '.stage-complete', 'Stage completion marker');
+  if (stageMarker.length !== 0) {
     throw new Error('.stage-complete must exist as an empty regular file');
   }
 }
 
-function parseSystemdEnvironment(content) {
+function parseSystemdEnvironment(content, allowedKeys) {
   const values = new Map();
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line || line.startsWith('#') || !line.startsWith('Environment=')) continue;
-    const assignment = line.slice('Environment='.length).replace(/^"|"$/g, '');
-    const separator = assignment.indexOf('=');
-    if (separator <= 0) continue;
-    const key = assignment.slice(0, separator);
+    if (!line || line.startsWith('#') || line === '[Service]') continue;
+    const match = line.match(/^Environment="([A-Z][A-Z0-9_]*)=([^"\r\n]+)"$/);
+    if (!match) throw new Error(`Unsupported systemd environment directive: ${line.split('=')[0] || line}`);
+    const [, key, value] = match;
+    if (!allowedKeys.has(key)) throw new Error(`Unexpected systemd runtime environment key: ${key}`);
     if (values.has(key)) throw new Error(`Duplicate systemd runtime environment key: ${key}`);
-    values.set(key, assignment.slice(separator + 1));
+    values.set(key, value);
   }
   return values;
 }
@@ -288,9 +322,9 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
     throw new Error(`External runtime root must not live inside a release: ${runtimeRoot}`);
   }
 
-  const envFileState = await stat(resolvedRuntimeEnvFile).catch(() => null);
-  if (!envFileState?.isFile()) {
-    throw new Error(`Systemd runtime environment file is missing: ${resolvedRuntimeEnvFile}`);
+  const envFileState = await lstat(resolvedRuntimeEnvFile).catch(() => null);
+  if (!envFileState?.isFile() || envFileState.isSymbolicLink()) {
+    throw new Error(`Systemd runtime environment file must be a regular file: ${resolvedRuntimeEnvFile}`);
   }
   if (contract.runtimeEnvironmentFilePath && process.platform !== 'win32') {
     if (envFileState.uid !== 0) {
@@ -300,7 +334,10 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
       throw new Error(`Systemd runtime environment file must not be group/world writable: ${resolvedRuntimeEnvFile}`);
     }
   }
-  const environment = parseSystemdEnvironment(await readFile(resolvedRuntimeEnvFile, 'utf8'));
+  const environment = parseSystemdEnvironment(
+    await readFile(resolvedRuntimeEnvFile, 'utf8'),
+    new Set(items.map((item) => item.env)),
+  );
 
   for (const item of items) {
     const expectedPath = resolve(runtimeRoot, item.path);
@@ -308,14 +345,22 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
     const configuredRealPath = configuredPath
       ? await realpath(resolve(configuredPath)).catch(() => resolve(configuredPath))
       : null;
+    const expectedPathState = await lstat(expectedPath).catch(() => null);
     const expectedRealPath = await realpath(expectedPath).catch(() => expectedPath);
+    if (
+      expectedPathState?.isSymbolicLink() ||
+      !isWithin(runtimeRoot, expectedRealPath) ||
+      isWithin(currentRoot, expectedRealPath) ||
+      isWithin(candidateRoot, expectedRealPath)
+    ) {
+      throw new Error(`Runtime state path must remain inside external runtime root for ${item.env}: ${expectedPath}`);
+    }
     if (!configuredPath || !isAbsolute(configuredPath) || configuredRealPath !== expectedRealPath) {
       throw new Error(
         `Runtime state path mismatch for ${item.env}: expected ${expectedPath}, got ${configuredPath || '(missing)'}`,
       );
     }
-    const pathState = await stat(expectedRealPath).catch(() => null);
-    const valid = item.kind === 'file' ? pathState?.isFile() : pathState?.isDirectory();
+    const valid = item.kind === 'file' ? expectedPathState?.isFile() : expectedPathState?.isDirectory();
     if (!valid) throw new Error(`Required external runtime ${item.kind} is missing: ${expectedPath}`);
   }
 
@@ -337,9 +382,9 @@ async function assertExternalEnvironmentRequirements(currentRoot, candidateRoot,
         `External environment file mismatch for ${requirement.id}: expected ${requirement.envFilePath}, got ${envFile}`,
       );
     }
-    const envFileState = await stat(resolvedEnvFile).catch(() => null);
-    if (!envFileState?.isFile()) {
-      throw new Error(`External environment file is missing for ${requirement.id}: ${resolvedEnvFile}`);
+    const envFileState = await lstat(resolvedEnvFile).catch(() => null);
+    if (!envFileState?.isFile() || envFileState.isSymbolicLink()) {
+      throw new Error(`External environment file must be a regular file (${requirement.id}): ${resolvedEnvFile}`);
     }
     if (requirement.envFilePath && process.platform !== 'win32') {
       if (envFileState.uid !== 0) {
@@ -352,7 +397,10 @@ async function assertExternalEnvironmentRequirements(currentRoot, candidateRoot,
       }
     }
 
-    const environment = parseSystemdEnvironment(await readFile(resolvedEnvFile, 'utf8'));
+    const environment = parseSystemdEnvironment(
+      await readFile(resolvedEnvFile, 'utf8'),
+      new Set(requirement.variables.map((variable) => variable.env)),
+    );
     for (const variable of requirement.variables) {
       const configuredPath = environment.get(variable.env);
       if (!configuredPath || !isAbsolute(configuredPath)) {

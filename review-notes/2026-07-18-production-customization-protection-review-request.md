@@ -80,3 +80,21 @@ None. The operator explicitly requested all listed protections be implemented.
 ## Decision requested
 
 Return `LGTM` or `CHANGES_REQUIRED` with P1/P2/P3 findings. Treat any bypass that permits a protected customization or production conversation state to be lost at cutover as a release blocker.
+
+## Review round 1 remediation
+
+The first review returned `CHANGES_REQUIRED`. All P1/P2 findings were reproduced with failing tests before implementation.
+
+- P1 symlink/containment: candidate contract, preserved config, capability markers, build artifact/stamp, manifest/stage marker, and both systemd drop-ins now require regular files. Every release-relative file is realpath-contained in the candidate. Each mutable runtime child must be a non-symlink of the declared kind whose realpath stays inside the external runtime root and outside both releases.
+- P1 Redis continuity: aggregate counts were removed. The runbook now keeps per-prefix SHA-256 key/value digest sets using read-only `SCAN` + `DUMP`. New keys are allowed; a pre-existing key missing or its serialized value changing causes immediate rollback. Raw key names and values are never persisted or logged.
+- P2 systemd semantics: parsing is strict and accepts only `[Service]`, comments, and one declared `Environment="KEY=absolute-path"` per line. Resets, `UnsetEnvironment`, ambiguous lines, duplicates, and undeclared keys fail closed.
+- P2 marker completeness: the contract now pins explicit auto-title non-apply/apply assertions, the PATCH-backed `updateThreadTitle` call, the scheduled-eval mismatched-source fail-close path/test, and the exact former `白玉犀 Agent Studio` negative assertion.
+- P3 containment helper: replaced prefix slicing with `path.relative` containment.
+
+Failure-mode sweep: the common invariant was “no release trust decision may follow a candidate-controlled indirection or use a lossy aggregate.” All verifier filesystem reads and all four Redis core prefixes were scanned; sibling boundaries above were fixed, not only the originally cited call sites. `scripts/check-fallback-layers.mjs` does not exist in this repository, so that optional checker could not be run; no fallback layer was added by the fix.
+
+Red-to-green evidence:
+
+- Initial remediation run: 8 expected failures (marker/build/systemd/runtime symlink, reset/unset, incomplete semantic markers, aggregate Redis guard).
+- Focused verifier after remediation: 22/22 passed, including candidate contract, preserved config, marker, artifact, stamp, runtime-child, and systemd symlink cases.
+- Production release suite after remediation: 35/35 passed before the final sweep additions; rerun is required on the remediation commit before release.
