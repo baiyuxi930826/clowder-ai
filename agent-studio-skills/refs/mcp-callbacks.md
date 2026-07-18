@@ -33,6 +33,30 @@ HTTP callback route 是 MCP tool 的底层实现和维护者调试面，不是 s
 | 提交游戏行动 | `agent_studio_submit_game_action` | `POST /api/callbacks/submit-game-action` |
 | 更新 workflow 告示牌 | `agent_studio_update_workflow` | `POST /api/callbacks/update-workflow-sop` |
 | 开多智能体 vote | `agent_studio_start_vote` | `POST /api/callbacks/start-vote` |
+| 开源共建智能体提交续跑 checkpoint | Grok HTTP fallback `atlas-continuation` | `POST /api/callbacks/atlas-continuation` |
+
+## 开源共建智能体 Bounded Continuation
+
+开源共建智能体（`oss-maintainer`）没有原生 MCP surface；当 operator 明确要求自主持续推进时，使用 invocation credentials 调 `POST /api/callbacks/atlas-continuation`。这是本页“默认不手写 HTTP”的特定例外：`X-Invocation-Id` header 取 `$AGENT_STUDIO_INVOCATION_ID`，`X-Callback-Token` header 取 `$AGENT_STUDIO_CALLBACK_TOKEN`。每个 turn 只调用一次，body：
+
+```json
+{
+  "status": "continue",
+  "objective": "当前受控目标",
+  "checkpoint": "本轮实际完成了什么",
+  "nextStep": "下一轮最小可验证动作",
+  "evidence": "测试、diff、日志或路径",
+  "delayMs": 5000
+}
+```
+
+- `continue`：仅用于无需新授权、当前可安全执行的本地工作；会唤醒同一 thread/开源共建智能体 session。
+- `completed`：已有完成证据；不再唤醒。
+- `needs_approval`：下一步涉及公开 Issue、评论、push、PR 或其他 operator gate；不再唤醒。
+- `blocked`：等待外部条件；不再唤醒，`nextStep` 必填。
+- `failed`：不可恢复失败；不再唤醒。
+
+`continue` / `needs_approval` / `blocked` 必须给 `nextStep`。控制器最多 8 个自动 turn、2 小时、2 次错误；重复 callback 按 invocation 幂等。普通回复中的“下一步”不会触发续跑。
 
 ## Credentials
 

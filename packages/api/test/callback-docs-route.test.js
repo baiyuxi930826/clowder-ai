@@ -22,6 +22,8 @@ describe('Callback Docs Routes', () => {
       const body = response.json();
       assert.ok(body.instructions, 'response should have instructions field');
       assert.ok(body.instructions.includes('# MCP Callbacks HTTP API Reference'), 'should contain refs heading');
+      assert.ok(body.instructions.includes('/api/callbacks/atlas-continuation'));
+      assert.ok(body.instructions.includes('needs_approval'));
       assert.ok(!body.instructions.startsWith('---'), 'frontmatter should be stripped');
     } finally {
       await app.close();

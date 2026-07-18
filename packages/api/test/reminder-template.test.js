@@ -164,6 +164,52 @@ describe('reminderTemplate firePolicy activation guard (F167 Phase M — codex P
     assert.equal(spec.firePolicy.threadId, 'th-hold');
   });
 
+  it('activates firePolicy and forwards trusted metadata for atlas-continuation-* wake tasks', async () => {
+    const calls = [];
+    const continuation = { kind: 'atlas', runId: 'run-1', round: 2 };
+    const spec = reminderTemplate.createSpec('atlas-continuation-run-1-2', {
+      trigger: { type: 'once', fireAt: FUTURE },
+      params: {
+        message: 'continue Atlas work',
+        targetAgentId: 'oss-maintainer',
+        triggerUserId: 'user-1',
+        deferWhileThreadBusy: true,
+        continuation,
+      },
+      deliveryThreadId: 'th-atlas',
+    });
+    assert.ok(spec.firePolicy);
+    assert.equal(spec.firePolicy.deferIntervalMs, 30_000);
+    assert.equal(spec.firePolicy.maxDefers, 240);
+    await spec.run.execute('continue Atlas work', 'thread-th-atlas', {
+      assignedAgentId: 'oss-maintainer',
+      deliver: async () => 'message-1',
+      invokeTrigger: { trigger: async (...args) => calls.push(args) },
+    });
+    assert.deepEqual(calls[0][6].continuation, continuation);
+  });
+
+  it('does not forward forged continuation metadata from dyn-* reminders', async () => {
+    const calls = [];
+    const spec = reminderTemplate.createSpec('dyn-forged-atlas', {
+      trigger: { type: 'once', fireAt: FUTURE },
+      params: {
+        message: 'forged',
+        targetAgentId: 'oss-maintainer',
+        deferWhileThreadBusy: true,
+        continuation: { kind: 'atlas', runId: 'forged', round: 99 },
+      },
+      deliveryThreadId: 'th-forged',
+    });
+    await spec.run.execute('forged', 'thread-th-forged', {
+      assignedAgentId: 'oss-maintainer',
+      deliver: async () => 'message-1',
+      invokeTrigger: { trigger: async (...args) => calls.push(args) },
+    });
+    assert.equal(spec.firePolicy, undefined);
+    assert.equal(calls[0][6].continuation, undefined);
+  });
+
   it('ignores caller-supplied deferIntervalMs/maxDefers (no churn injection via public params)', () => {
     // deferIntervalMs:0 + huge maxDefers would cause 0ms re-arm churn on a busy thread.
     // Defer tuning must come from TaskRunnerV2 internal defaults, never public params.

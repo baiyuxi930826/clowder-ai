@@ -99,6 +99,14 @@ export interface ScheduleTriggerPolicy {
   readonly reason?: string;
   readonly sourceCategory?: string;
   readonly suggestedSkill?: string;
+  /** Trusted server-minted metadata for a bounded scheduled continuation. */
+  readonly continuation?: ScheduleContinuationMetadata;
+}
+
+export interface ScheduleContinuationMetadata {
+  readonly kind: 'atlas';
+  readonly runId: string;
+  readonly round: number;
 }
 
 export interface ScheduleLifecycleNotice {

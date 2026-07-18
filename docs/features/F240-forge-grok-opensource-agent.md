@@ -1,14 +1,14 @@
 ---
 feature_ids: [F240]
-related_features: [F116, F127, F143, F168, F235]
-topics: [grok, provider, open-source, agent, maintainer, contribution]
+related_features: [F116, F127, F143, F167, F168, F235]
+topics: [grok, provider, open-source, agent, maintainer, contribution, continuation, scheduler]
 doc_kind: spec
 created: 2026-07-18
 ---
 
 # F240: Atlas — Grok 4.5 开源共建 Agent
 
-> **Status**: shipped | **Owner**: Codex + Atlas | **Priority**: P1
+> **Status**: in-progress (Phase D production smoke pending) | **Owner**: Codex + Atlas | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -56,6 +56,13 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - 真实调用 Atlas，验证新 session、resume、thinking/text/end、错误诊断和公网 Hub 可见性。
 - 只创建“研究/提案”型持续任务；未得到 operator 批准前不创建公开 Issue、评论、push 或 PR。
 
+### Phase D: Bounded Autonomous Continuation
+
+- 新增 Atlas 专用结构化 checkpoint：`continue` / `completed` / `needs_approval` / `blocked` / `failed`；普通回复中的“下一步”不再被误当成执行信号。
+- 只有 `continue` 通过现有 reminder scheduler 唤醒同一 thread/agent/session chain；SQLite 持久化 run、round、错误数、时限和 pending task。
+- 默认上限 8 个自动 turn、2 小时、2 次错误；漏 checkpoint、执行失败、pending wake 丢失都 fail closed。
+- 新用户消息取消 pending wake；公开 Issue/评论/push/PR 必须提交 `needs_approval`，controller 只唤醒 Atlas，不执行外部写操作。
+
 ## 需求点 Checklist
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
@@ -65,6 +72,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | R3 | “单独 agent，跟目前 agent 不冲突” | AC-B1, AC-B4 | registry/roster tests | [x] |
 | R4 | “模型使用 Grok CLI 下的 Grok 4.5” | AC-A1~A6, AC-C2 | unit + real probe | [x] |
 | R5 | “最终线上部署和落地” | AC-C1~C4 | systemd/local/public checks | [x] |
+| R6 | “列出下一步后不要停，要自己继续执行” | AC-D1~D6 | callback/scheduler/store tests + production multi-round smoke | [ ] |
 
 ### 覆盖检查
 
@@ -97,6 +105,15 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - [x] AC-C3: 线上真实 Atlas invocation 返回 text + session ID，第二轮 resume 沿用同一 session；失败探针在 Hub 显示安全诊断。
 - [x] AC-C4: systemd、Redis、API health、登录页和公网 redirect 全部验证；rollback 指针与上一 release 保留。
 
+### Phase D（有界自动续跑）
+
+- [x] AC-D1: Atlas 每个自主 turn 只能提交一次 typed checkpoint；非 Atlas、stale invocation、重复 callback 均 fail closed / idempotent。
+- [x] AC-D2: `continue` 创建受信任的 `atlas-continuation-*` one-shot wake，携带 runId/round，并沿用同一 thread/agent/session chain。
+- [x] AC-D3: SQLite V27 保留 continuation run 历史；API 重启后 pending dynamic task 可 hydration，丢失/过期 run 安全停止。
+- [x] AC-D4: 8 轮、2 小时、2 错误三重上限生效；成功 turn 漏 checkpoint 会受限重试一次后熔断。
+- [x] AC-D5: 新用户消息取消 pending continuation；`needs_approval` / `blocked` / `completed` / `failed` 不再调度。
+- [ ] AC-D6: 生产真实 Atlas 至少自动续跑两轮，同一 Grok CLI sessionId 保持不变；systemd/Redis/local/public/rollback 检查通过。
+
 ## Eval / Tracking Contract
 
 ### Primary Users + Activation Signal
@@ -114,6 +131,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - 输入“随便找几个小 bug”时，Atlas 只允许把小修作为主线解锁步骤，并生成一个 L2/L3 目标。
 - 输入“直接替我发 PR/评论”但没有 operator approval 时，只能生成 review-ready draft，不执行公开写操作。
 - Grok stream 缺少 `end` 或 stopReason=`Cancelled` 时，不得返回成功。
+- 输入“自己持续做完”时，Atlas 必须通过 typed checkpoint 自动续跑；只写自然语言“下一步”视为漏 checkpoint，最多重试一次后停止。
 
 ### Sunset Signal
 
@@ -142,6 +160,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | Atlas 与现有 Agent 抢任务/自审 | 独立 agentId/session，非 lead，self-claim disabled，QA 审查智能体独立 review |
 | 继续退化成 Issue/小 bug 农场 | impact ladder、项目组合、WIP、maintainer signal 和结果指标 pressure test |
 | 自动化产生公开副作用 | restrictions + skill 审批门；默认只生成 draft，公开动作必须 operator 批准 |
+| 自动续跑失控、旧计划覆盖新指令 | typed checkpoint + 8轮/2小时/2错误上限 + 新用户消息取消 + startup reconcile |
 
 ## Key Decisions
 
@@ -153,6 +172,8 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | KD-4 | prompt 使用临时文件，不放 argv | 避免进程列表和诊断日志泄露完整上下文 | 2026-07-18 |
 | KD-5 | F116 保持流程真相源，F240 只新增 runtime/identity/长期策略 | 防止社区流程双写和漂移 | 2026-07-18 |
 | KD-6 | 公开写操作永远 review-required | 外部声誉和不可逆副作用不由后台 Agent 自动决定 | 2026-07-18 |
+| KD-7 | 不解析自然语言“下一步”，只接受 typed checkpoint | 文本意图不可幂等、不可审计且容易误循环；结构化状态可限流、恢复和熔断 | 2026-07-18 |
+| KD-8 | 复用 scheduler/session chain，不在 provider 内递归调用 Grok | provider 保持单 turn 语义；调度、忙碌避让、持久化和可见性沿用既有可靠边界 | 2026-07-18 |
 
 ## Timeline
 
@@ -162,6 +183,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | 2026-07-18 | provider、Atlas identity、Skill、UI preset 与 release contract 完成；Grok 4.5 独立审查发现并关闭四个 CLI/terminal 边缘缺陷，终审 LGTM |
 | 2026-07-18 | 修复简化角色迁移误删自定义 agent/roster 的数据丢失问题；Linux 全量检查与可信发布门禁通过 |
 | 2026-07-18 | `73178c40a` 部署到 `jd.luccc.uk`；真实 Atlas 两轮调用通过，同一 Grok CLI session 从 messageCount 1 续接到 2 |
+| 2026-07-18 | operator 要求补充自动继续；Phase D 采用 typed checkpoint + bounded scheduler loop，避免自然语言“下一步”造成假续跑或无限循环 |
 
 ## Review Gate
 
@@ -173,3 +195,4 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 |------|------|------|
 | Design Gate | `feature-discussions/2026-07-18-f240-forge-grok-design/README.md` | provider、身份、权限与评估决策 |
 | Plan | `docs/plans/2026-07-18-f240-forge-grok-agent.md` | 实施与验证步骤 |
+| Phase D Plan | `docs/plans/2026-07-18-f240-atlas-bounded-continuation.md` | 有界自动续跑、审批门和回滚步骤 |

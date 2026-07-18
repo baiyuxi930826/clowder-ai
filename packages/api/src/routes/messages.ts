@@ -21,6 +21,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { getDefaultAgentId } from '../config/agent-config-loader.js';
 import { resolveFrontendBaseUrl } from '../config/frontend-origin.js';
+import type { AtlasContinuationController } from '../domains/agents/services/agents/continuation/AtlasContinuationController.js';
 import {
   type CollaborationContinuityCapsuleV1,
   extractContinuityCapsuleFromAgentMessage,
@@ -159,6 +160,8 @@ export interface MessagesRoutesOptions {
   streamingHook?: StreamingHookLike;
   /** F167 Phase J: deps for auto-cancelling pending hold-ball tasks on user message */
   holdBallCancelDeps?: HoldBallCancelDeps;
+  /** F240 Phase D: new user input supersedes any pending Atlas continuation wake. */
+  atlasContinuationController?: Pick<AtlasContinuationController, 'cancelForUserMessage'>;
   /** F192 Phase G AC-G12 / F227 归一: callback when magic words detected in a user
    * message. messageId is the stored user-message id — the Event Memory teleport
    * coordinate. */
@@ -271,6 +274,26 @@ function tryAutoCancelPendingHolds(threadId: string, deps: HoldBallCancelDeps | 
   } catch (err) {
     log.warn({ threadId, err }, 'F167 Phase J: failed to auto-cancel pending holds');
   }
+}
+
+function tryAutoCancelAtlasContinuation(
+  threadId: string,
+  controller: MessagesRoutesOptions['atlasContinuationController'],
+): void {
+  if (!controller) return;
+  void controller
+    .cancelForUserMessage(threadId)
+    .then((cancelled) => {
+      if (cancelled.length > 0) {
+        log.info(
+          { threadId, runIds: cancelled.map((run) => run.runId) },
+          'F240 Phase D: cancelled Atlas continuation on new user message',
+        );
+      }
+    })
+    .catch((err) => {
+      log.warn({ threadId, err }, 'F240 Phase D: failed to cancel Atlas continuation');
+    });
 }
 
 async function persistA2ARoutingMessage(
@@ -772,6 +795,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       );
 
       tryAutoCancelPendingHolds(resolvedThreadId, opts.holdBallCancelDeps);
+      tryAutoCancelAtlasContinuation(resolvedThreadId, opts.atlasContinuationController);
 
       reply.status(202);
       return {
@@ -897,6 +921,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               enqueueResult.outcome,
             );
             tryAutoCancelPendingHolds(resolvedThreadId, opts.holdBallCancelDeps);
+            tryAutoCancelAtlasContinuation(resolvedThreadId, opts.atlasContinuationController);
             reply.status(202);
             return {
               status: 'queued',
@@ -1014,6 +1039,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       });
 
       tryAutoCancelPendingHolds(resolvedThreadId, opts.holdBallCancelDeps);
+      tryAutoCancelAtlasContinuation(resolvedThreadId, opts.atlasContinuationController);
 
       // ⑤ Background: execute agent invocation via routeExecution
       void (async () => {

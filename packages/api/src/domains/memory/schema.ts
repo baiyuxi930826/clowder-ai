@@ -66,7 +66,7 @@ END`,
 END`,
 ];
 
-export const CURRENT_SCHEMA_VERSION = 26;
+export const CURRENT_SCHEMA_VERSION = 27;
 
 // F163 Phase A: experiment infrastructure tables (cohorts, suggestions, logs)
 export const SCHEMA_V13_TABLES = `
@@ -743,6 +743,40 @@ export function applyMigrations(db: Database.Database): void {
       db.exec('ALTER TABLE recall_events ADD COLUMN result_count INTEGER');
     } catch {}
     db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(26, new Date().toISOString());
+  }
+
+  // V27: F240 Phase D — durable, bounded Atlas continuation runs.
+  // One row is retained per run so completed/blocked/failed checkpoints remain
+  // auditable while getLatest(thread, agent) can select the current slot state.
+  if (currentVersion < 27) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS atlas_continuation_runs (
+        run_id TEXT PRIMARY KEY,
+        thread_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        objective TEXT NOT NULL,
+        checkpoint TEXT NOT NULL,
+        next_step TEXT,
+        status TEXT NOT NULL,
+        round INTEGER NOT NULL,
+        max_rounds INTEGER NOT NULL,
+        error_count INTEGER NOT NULL,
+        max_errors INTEGER NOT NULL,
+        started_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        pending_task_id TEXT,
+        last_checkpoint_invocation_id TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_atlas_continuation_slot
+        ON atlas_continuation_runs(thread_id, agent_id, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_atlas_continuation_thread_status
+        ON atlas_continuation_runs(thread_id, status, updated_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_atlas_continuation_checkpoint_invocation
+        ON atlas_continuation_runs(last_checkpoint_invocation_id);
+    `);
+    db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(27, new Date().toISOString());
   }
 }
 

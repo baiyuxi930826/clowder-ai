@@ -81,6 +81,7 @@ describe('McpPromptInjector', () => {
     assert.ok(instructions.includes('reflect'), 'should list reflect');
     assert.ok(instructions.includes('retain-memory'), 'should list retain-memory');
     assert.ok(instructions.includes('request-permission'), 'should list request-permission');
+    assert.ok(instructions.includes('atlas-continuation'), 'should list Atlas continuation checkpoint callback');
   });
 
   it('buildMcpCallbackInstructions references API endpoints for docs', async () => {
@@ -103,13 +104,13 @@ describe('McpPromptInjector', () => {
     assert.ok(instructions.includes('$AGENT_STUDIO_API_URL'), 'fallback should use env var, not hardcoded host');
   });
 
-  it('buildMcpCallbackInstructions is compact (<750 chars)', async () => {
+  it('buildMcpCallbackInstructions is compact (<850 chars)', async () => {
     const { buildMcpCallbackInstructions } = await import(
       '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({});
 
-    assert.ok(instructions.length < 750, `Instructions (${instructions.length} chars) should be <750`);
+    assert.ok(instructions.length < 850, `Instructions (${instructions.length} chars) should be <850`);
   });
 
   it('buildMcpCallbackInstructions uses teammate handle (not self) in examples', async () => {
