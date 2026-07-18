@@ -1,6 +1,8 @@
 # Agent Studio production release runbook
 
-This runbook is the required path for `jd.luccc.uk`. It is deliberately fail-closed: a candidate that drops the running production commit, runtime configuration, build identity, first-party skills, or protected feature markers cannot be cut over.
+This runbook is the required path for `jd.luccc.uk`. It is deliberately fail-closed: a candidate that drops the running production commit, runtime configuration, build identity, first-party skills, a protected capability's source/tests, or a declared external runtime dependency cannot be cut over.
+
+A customization is not production-complete until it is committed to `main` and registered in `scripts/production-release-contract.json` with a stable capability ID, source markers, regression-test markers, external runtime requirements when applicable, and isolated/production smoke evidence. Uncommitted local changes are never release inputs because the candidate checkout must remain clean.
 
 ## Non-negotiable boundaries
 
@@ -10,6 +12,7 @@ This runbook is the required path for `jd.luccc.uk`. It is deliberately fail-clo
 - Never flush, migrate, restore, or manually edit Redis `6399` during a release.
 - Keep both the resolved `current` and `rollback-current` targets. Release cleanup must refuse to delete either directory.
 - Keep all generated/runtime state under `$ROOT/data/runtime`; a release directory is code and build output only.
+- Keep Grok CLI state and its systemd binding outside every release; never copy credentials into a release or log the drop-in contents.
 - Do not restart production from an Agent Studio child/runtime shell. State explicitly that systemd will replace the current API/frontend processes, then run the restart from an external shell or tmux session.
 
 ## 1. Establish source and rollback identity
@@ -44,7 +47,7 @@ test "$(git -C "$NEW" rev-parse HEAD)" = "$TARGET_SHA"
 The candidate must never be allowed to grade itself. The production verifier, its skill checker, and its policy contract live outside every release and are root-owned/read-only:
 
 ```bash
-TRUSTED_GATE_DIR="$ROOT/release-gates/v3"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v4"
 TRUSTED_CONTRACT="$TRUSTED_GATE_DIR/production-release-contract.json"
 
 test -r "$TRUSTED_GATE_DIR/verify-production-release.mjs"
@@ -53,7 +56,7 @@ test -r "$TRUSTED_CONTRACT"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c SHA256SUMS)
 ```
 
-For the first rollout that introduces gate v3 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v3`; a reviewed policy/tool change must be installed under a new versioned directory:
+For the first rollout that introduces gate v4 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v4`; a reviewed policy/tool change must be installed under a new versioned directory:
 
 ```bash
 set -euo pipefail
@@ -78,7 +81,7 @@ sudo chmod 0555 "$TRUSTED_GATE_DIR"
 ```
 
 After bootstrap, repeat the first verification block and continue only if all three checksums pass.
-The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v4`; never silently replace the policy in `v3`.
+The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v5`; never silently replace the policy in `v4`.
 
 ## 3. Preserve release-local runtime configuration byte-for-byte
 
@@ -108,6 +111,7 @@ Production-generated files must survive release replacement. The service receive
 ```bash
 RUNTIME_ROOT="$ROOT/data/runtime"
 RUNTIME_ENV_FILE=/etc/systemd/system/clowder-ai-jd.service.d/30-persistent-runtime.conf
+GROK_ENV_FILE=/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf
 
 test -d "$RUNTIME_ROOT/transcripts"
 test -d "$RUNTIME_ROOT/connector-media"
@@ -119,6 +123,8 @@ test -f "$RUNTIME_ROOT/task-outcome-episodes.sqlite"
 test -f "$RUNTIME_ROOT/event-memory.sqlite"
 test "$(stat -c '%U:%G' "$RUNTIME_ENV_FILE")" = root:root
 test "$(stat -c '%a' "$RUNTIME_ENV_FILE")" = 644
+test "$(stat -c '%U:%G' "$GROK_ENV_FILE")" = root:root
+test "$(stat -c '%a' "$GROK_ENV_FILE")" = 644
 ```
 
 The one-time migration from a legacy release-local layout is a separate maintenance operation: stop the API, copy into a new temporary directory, atomically rename it to `$RUNTIME_ROOT`, install the drop-in, reload systemd, and restart the unchanged `current` release. Do not merge or overwrite an existing `$RUNTIME_ROOT`. Validate the unchanged release on ports `3004/3003` before starting a code release. The drop-in must contain exactly these non-secret path bindings:
@@ -133,6 +139,14 @@ Environment="EVIDENCE_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/evidence.sqlit
 Environment="WORLD_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/world.sqlite"
 Environment="TASK_OUTCOME_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/task-outcome-episodes.sqlite"
 Environment="EVENT_MEMORY_DB=/opt/ai-relay/clowder-ai-jd/data/runtime/event-memory.sqlite"
+```
+
+The Grok drop-in is a separate, non-secret path binding. Do not print or `cat` it into release logs. The trusted gate parses it in memory and requires both values to be absolute and outside `current`/`releases`; `AGENT_GROK_CLI_COMMAND` must resolve to an executable file and `AGENT_STUDIO_GROK_HOME` must resolve to a directory. Both systemd drop-ins must be regular files, not symlinks; ambiguous assignments, resets, `UnsetEnvironment`, duplicate keys, and undeclared keys fail the gate. The production contract pins the Grok drop-in itself to:
+
+```ini
+[Service]
+Environment="AGENT_GROK_CLI_COMMAND=/opt/ai-relay/clowder-ai-jd-home/.grok/bin/grok"
+Environment="AGENT_STUDIO_GROK_HOME=/opt/ai-relay/clowder-ai-jd-grok"
 ```
 
 ## 5. Install, build, stamp, and materialize skills
@@ -175,6 +189,10 @@ Use an external tmux session and the development Redis boundary. Do not use `--d
 ```bash
 STAGE_SESSION="agent-studio-stage-${HEAD:0:12}"
 STAGE_RUNTIME="$NEW/.stage-runtime"
+GROK_CLI=$(sed -n 's/^Environment="AGENT_GROK_CLI_COMMAND=\(.*\)"$/\1/p' "$GROK_ENV_FILE")
+GROK_HOME=$(sed -n 's/^Environment="AGENT_STUDIO_GROK_HOME=\(.*\)"$/\1/p' "$GROK_ENV_FILE")
+test -x "$GROK_CLI"
+test -d "$GROK_HOME"
 mkdir -p "$STAGE_RUNTIME"/{transcripts,connector-media,uploads,tts-cache}
 touch "$STAGE_RUNTIME"/{evidence.sqlite,world.sqlite,task-outcome-episodes.sqlite,event-memory.sqlite}
 tmux has-session -t "$STAGE_SESSION" 2>/dev/null && {
@@ -183,7 +201,7 @@ tmux has-session -t "$STAGE_SESSION" 2>/dev/null && {
 }
 
 tmux new-session -d -s "$STAGE_SESSION" -c "$NEW" \
-  "env AGENT_STUDIO_RESPECT_DOTENV_PORTS=0 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http://127.0.0.1:3104 REDIS_PORT=6398 REDIS_URL=redis://127.0.0.1:6398 TRANSCRIPT_DATA_DIR=$STAGE_RUNTIME/transcripts CONNECTOR_MEDIA_DIR=$STAGE_RUNTIME/connector-media UPLOAD_DIR=$STAGE_RUNTIME/uploads TTS_CACHE_DIR=$STAGE_RUNTIME/tts-cache EVIDENCE_DB=$STAGE_RUNTIME/evidence.sqlite WORLD_DB=$STAGE_RUNTIME/world.sqlite TASK_OUTCOME_DB=$STAGE_RUNTIME/task-outcome-episodes.sqlite EVENT_MEMORY_DB=$STAGE_RUNTIME/event-memory.sqlite AGENT_STUDIO_DIRECT_NO_WATCH=1 ./scripts/start-dev.sh --prod-web --quick --profile=production > stage-smoke.log 2>&1"
+  "env AGENT_STUDIO_RESPECT_DOTENV_PORTS=0 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http://127.0.0.1:3104 REDIS_PORT=6398 REDIS_URL=redis://127.0.0.1:6398 AGENT_GROK_CLI_COMMAND=$GROK_CLI AGENT_STUDIO_GROK_HOME=$GROK_HOME TRANSCRIPT_DATA_DIR=$STAGE_RUNTIME/transcripts CONNECTOR_MEDIA_DIR=$STAGE_RUNTIME/connector-media UPLOAD_DIR=$STAGE_RUNTIME/uploads TTS_CACHE_DIR=$STAGE_RUNTIME/tts-cache EVIDENCE_DB=$STAGE_RUNTIME/evidence.sqlite WORLD_DB=$STAGE_RUNTIME/world.sqlite TASK_OUTCOME_DB=$STAGE_RUNTIME/task-outcome-episodes.sqlite EVENT_MEMORY_DB=$STAGE_RUNTIME/event-memory.sqlite AGENT_STUDIO_DIRECT_NO_WATCH=1 ./scripts/start-dev.sh --prod-web --quick --profile=production > stage-smoke.log 2>&1"
 ```
 
 Evidence required before marking staging complete:
@@ -220,12 +238,78 @@ node "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
   --expected-head "$HEAD" \
   --contract "$TRUSTED_CONTRACT" \
   --runtime-root "$RUNTIME_ROOT" \
-  --runtime-env-file "$RUNTIME_ENV_FILE"
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
 ```
 
-The gate verifies Git ancestry, a clean tracked checkout, API/Web/MCP manifest and build identity, byte-identical runtime config, release-external generated state bindings, protected feature markers, and every canonical skill link for Claude/Codex/Gemini/Kimi.
+The gate verifies Git ancestry, a clean tracked checkout, API/Web/MCP manifest and build identity, byte-identical runtime config, release-external generated state bindings, protected capability source and regression-test markers, Grok's external CLI/Home binding, and every canonical skill link for Claude/Codex/Gemini/Kimi.
 
 ## 7. Atomic cutover and one-command rollback
+
+Start a production write-silence window before taking the snapshot: stop sending chat messages, changing titles, delivering connector events, or starting Atlas/Grok invocations, and confirm no invocation is still active. Keep this window in effect until the post-restart Redis comparison succeeds. The digest deliberately treats a changed pre-existing value as a release failure, so postpone the release if the write-silence window cannot be established.
+
+Take a hashed snapshot of every existing core conversation key and its serialized value before changing the symlink. These read-only Redis commands use only `PING`, `DBSIZE`, incremental `SCAN`, and `DUMP`; they never write, delete, migrate, or restore Redis data. Raw keys and values are never written to disk or logs: the evidence contains only SHA-256 key/value digests. New keys are allowed, while any missing or changed pre-existing key fails the release.
+
+```bash
+set -euo pipefail
+REDIS_PRODUCTION_PORT=6399
+REDIS_GUARD_DIR="$ROOT/data/release-logs/${HEAD:0:12}-redis-guard"
+test ! -e "$REDIS_GUARD_DIR"
+mkdir -p "$REDIS_GUARD_DIR"
+chmod 0700 "$REDIS_GUARD_DIR"
+
+snapshot_core_redis_state() {
+  local destination="$1" spec label pattern key key_hash value_hash keys
+  mkdir -p "$destination" || return 1
+  for spec in \
+    'threads|agent-studio:thread:*' \
+    'thread-lists|agent-studio:threads:user:*' \
+    'messages|agent-studio:msg:*' \
+    'sessions|agent-studio:session*' \
+    'runtime-sessions|agent-studio:runtime-session*'
+  do
+    label=${spec%%|*}
+    pattern=${spec#*|}
+    : > "$destination/$label.sha256" || return 1
+    if ! keys=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --scan --pattern "$pattern"); then
+      return 1
+    fi
+    while IFS= read -r key; do
+      [ -n "$key" ] || continue
+      key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}') || return 1
+      if ! value_hash=$(redis-cli -p "$REDIS_PRODUCTION_PORT" --raw DUMP "$key" | sha256sum | awk '{print $1}'); then
+        return 1
+      fi
+      printf '%s %s\n' "$key_hash" "$value_hash" >> "$destination/$label.sha256" || return 1
+    done <<< "$keys"
+    unset keys
+    LC_ALL=C sort -u -o "$destination/$label.sha256" "$destination/$label.sha256" || return 1
+  done
+}
+
+if ! REDIS_PING_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING) || [ "$REDIS_PING_BEFORE" != PONG ]; then
+  echo 'Redis 6399 unavailable before cutover; release not started' >&2
+  exit 1
+fi
+if ! REDIS_DBSIZE_BEFORE=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE); then
+  echo 'Redis 6399 DBSIZE failed before cutover; release not started' >&2
+  exit 1
+fi
+if ! snapshot_core_redis_state "$REDIS_GUARD_DIR/before"; then
+  echo 'Redis 6399 before snapshot failed; release not started' >&2
+  exit 1
+fi
+if ! REDIS_CORE_RECORDS_BEFORE=$(awk 'END { print NR }' "$REDIS_GUARD_DIR"/before/*.sha256); then
+  echo 'Redis 6399 before snapshot count failed; release not started' >&2
+  exit 1
+fi
+if [ "$REDIS_CORE_RECORDS_BEFORE" -le 0 ]; then
+  echo 'Redis 6399 before snapshot is unexpectedly empty; release not started' >&2
+  exit 1
+fi
+printf 'redis_dbsize_before=%s\nredis_core_records_before=%s\nredis_guard=%s\n' \
+  "$REDIS_DBSIZE_BEFORE" "$REDIS_CORE_RECORDS_BEFORE" "$REDIS_GUARD_DIR"
+```
 
 Create the rollback record before changing the symlink:
 
@@ -289,6 +373,42 @@ if ! curl -fsSI http://127.0.0.1:3003/; then
   rollback_release 'curl 127.0.0.1:3003/'
   exit 1
 fi
+if ! REDIS_PING_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" PING) || [ "$REDIS_PING_AFTER" != PONG ]; then
+  rollback_release 'Redis 6399 unavailable after restart'
+  exit 1
+fi
+if ! REDIS_DBSIZE_AFTER=$(redis-cli -p "$REDIS_PRODUCTION_PORT" DBSIZE); then
+  rollback_release 'Redis 6399 DBSIZE failed after restart'
+  exit 1
+fi
+if ! snapshot_core_redis_state "$REDIS_GUARD_DIR/after"; then
+  rollback_release 'Redis 6399 after snapshot failed'
+  exit 1
+fi
+REDIS_INTEGRITY_FAILED=0
+for label in threads thread-lists messages sessions runtime-sessions; do
+  if ! missing_count=$(join -v 1 \
+    "$REDIS_GUARD_DIR/before/$label.sha256" \
+    "$REDIS_GUARD_DIR/after/$label.sha256" | wc -l); then
+    rollback_release 'Redis 6399 missing-key comparison failed'
+    exit 1
+  fi
+  if ! changed_count=$(join \
+    "$REDIS_GUARD_DIR/before/$label.sha256" \
+    "$REDIS_GUARD_DIR/after/$label.sha256" | awk '$2 != $3 { count += 1 } END { print count + 0 }'); then
+    rollback_release 'Redis 6399 changed-value comparison failed'
+    exit 1
+  fi
+  printf 'redis_guard_%s_missing=%s changed=%s\n' "$label" "$missing_count" "$changed_count"
+  if [ "$missing_count" -gt 0 ] || [ "$changed_count" -gt 0 ]; then
+    REDIS_INTEGRITY_FAILED=1
+  fi
+done
+if [ "$REDIS_INTEGRITY_FAILED" -ne 0 ]; then
+  rollback_release 'Redis 6399 core state missing or changed'
+  exit 1
+fi
+printf 'redis_dbsize_after=%s\n' "$REDIS_DBSIZE_AFTER"
 ```
 
-Then verify an existing production session opens, the editable auto-title candidate flow completes, the Stitch workbench is present, and the Grok account/model remains available. If any manual behavior check fails, immediately run `rollback_release '<failed behavior check>'`; do not investigate while the bad release remains current. Redis `6399` is observed only through normal application behavior/health checks; no release step writes or migrates its data manually.
+Then verify the exact `Baiyuxi Agent Studio` brand, an existing production session opens, the editable auto-title candidate flow completes, the Stitch workbench is present, and the Atlas/Grok account/model can complete a focused non-destructive invocation. If any manual behavior check fails, immediately run `rollback_release '<failed behavior check>'`; do not investigate while the bad release remains current. Redis `6399` is observed only through normal application behavior/health checks; no release step writes or migrates its data manually.

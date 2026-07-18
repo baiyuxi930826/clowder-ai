@@ -188,6 +188,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 ## Review Gate
 
 - Provider/identity/skill 完成后由独立 Grok CLI 会话做非作者 review；发布前再跑质量门和生产 dogfood。
+- 生产发布 contract 必须同时保护 `GrokAgentService`、provider export/API registry、环境变量 registry、custom model transport、`opensource-ops`、Grok provider tests，以及 release 外的 CLI executable/Home systemd binding；缺少任一项时 trusted gate fail closed。
 
 ## Links
 

@@ -1,6 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "sourceOrigin": "https://github.com/baiyuxi930826/clowder-ai.git",
+  "runtimeEnvironmentFilePath": "/etc/systemd/system/clowder-ai-jd.service.d/30-persistent-runtime.conf",
   "preservedPaths": [
     ".env",
     ".agent-studio/accounts.json",
@@ -119,60 +120,227 @@
     "writing-plans",
     "writing-skills"
   ],
-  "sourceMarkers": [
+  "protectedCapabilities": [
     {
-      "label": "Stitch workbench shell",
-      "path": "packages/web/src/components/AppShell.tsx",
-      "contains": ["workbench-2026", "stitch-mission-sidebar", "stitch-workspace"]
-    },
-    {
-      "label": "Stitch chat workspace",
-      "path": "packages/web/src/components/ChatContainer.tsx",
-      "contains": ["stitch-chat-workspace", "data-studio-workspace=\"mission-console\""]
-    },
-    {
-      "label": "Stitch workbench styles",
-      "path": "packages/web/src/app/console-shell.css",
-      "contains": [".stitch-console-shell", ".stitch-mission-sidebar", ".studio-state-surface"]
-    },
-    {
-      "label": "Stitch authentication gate",
-      "path": "deploy/auth-gate/server.mjs",
-      "contains": ["mission-gate", "Baiyuxi Agent Studio"]
-    },
-    {
-      "label": "Baiyuxi main header brand",
-      "path": "packages/web/src/components/ChatContainerHeader.tsx",
-      "contains": ["Baiyuxi Agent Studio"]
-    },
-    {
-      "label": "Baiyuxi split-pane header brand",
-      "path": "packages/web/src/components/SplitPaneView.tsx",
-      "contains": ["Baiyuxi Agent Studio"]
-    },
-    {
-      "label": "editable session title candidate UI",
-      "path": "packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx",
-      "contains": ["/auto-title", "auto-title-candidate-input"]
-    },
-    {
-      "label": "session auto-title API",
-      "path": "packages/api/src/routes/threads.ts",
-      "contains": ["/api/threads/:id/auto-title", "Generate an editable title candidate"]
-    },
-    {
-      "label": "Grok custom model transport",
-      "path": "packages/api/src/domains/agents/services/agents/providers/CodexAgentService.ts",
-      "contains": [
-        "/^grok-/i",
-        "Using direct Responses transport for custom API-key provider",
-        "CAT_CODEX_API_KEY_TRANSPORT"
+      "id": "atlas-grok-cli",
+      "sourceMarkers": [
+        {
+          "label": "Atlas Grok catalog identity",
+          "path": "agent-template.json",
+          "contains": [
+            "\"grok\": {",
+            "\"defaultModel\": \"luccc-grok-4.5\"",
+            "\"oss-maintainer\": {",
+            "\"clientId\": \"grok\""
+          ]
+        },
+        {
+          "label": "Grok shared client type",
+          "path": "packages/shared/src/types/agent.ts",
+          "contains": ["| 'grok';"]
+        },
+        {
+          "label": "Grok CLI provider",
+          "path": "packages/api/src/domains/agents/services/agents/providers/GrokAgentService.ts",
+          "contains": [
+            "export class GrokAgentService implements AgentService",
+            "AGENT_GROK_CLI_COMMAND",
+            "AGENT_STUDIO_GROK_HOME",
+            "streaming-json",
+            "--resume"
+          ]
+        },
+        {
+          "label": "Grok provider export",
+          "path": "packages/api/src/domains/agents/services/index.ts",
+          "contains": ["export { GrokAgentService }"]
+        },
+        {
+          "label": "Grok API registry wiring",
+          "path": "packages/api/src/index.ts",
+          "contains": ["case 'grok':", "new GrokAgentService({ agentId })"]
+        },
+        {
+          "label": "Grok environment registry",
+          "path": "packages/api/src/config/env-registry.ts",
+          "contains": ["AGENT_GROK_CLI_COMMAND", "AGENT_STUDIO_GROK_HOME"]
+        },
+        {
+          "label": "Grok custom model transport",
+          "path": "packages/api/src/domains/agents/services/agents/providers/CodexAgentService.ts",
+          "contains": [
+            "/^grok-/i",
+            "Using direct Responses transport for custom API-key provider",
+            "CAT_CODEX_API_KEY_TRANSPORT"
+          ]
+        },
+        {
+          "label": "Atlas open-source operations skill",
+          "path": "agent-studio-skills/opensource-ops/SKILL.md",
+          "contains": ["name: opensource-ops", "maintainer"]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "Atlas config and roster regression",
+          "path": "packages/api/test/agent-config-loader.test.js",
+          "contains": [
+            "all['oss-maintainer'].clientId, 'grok'",
+            "all['oss-maintainer'].defaultModel, 'luccc-grok-4.5'",
+            "config.roster['oss-maintainer'].lead, false"
+          ]
+        },
+        {
+          "label": "Atlas runtime catalog preservation regression",
+          "path": "packages/api/test/agent-catalog-store.test.js",
+          "contains": [
+            "agentId: 'oss-maintainer'",
+            "clientId: 'grok'",
+            "defaultModel: 'luccc-grok-4.5'",
+            "hydrated.roster['oss-maintainer']"
+          ]
+        },
+        {
+          "label": "Grok provider regression suite",
+          "path": "packages/api/test/grok-agent-service.test.js",
+          "contains": ["GrokAgentService", "--resume", "streaming-json", "GROK_HOME"]
+        },
+        {
+          "label": "Grok client routing regression",
+          "path": "packages/shared/test/grok-client-routing.test.js",
+          "contains": ["grok"]
+        }
       ]
     },
     {
-      "label": "scheduled eval sourceRefs fail-close",
-      "path": "packages/api/src/infrastructure/harness-eval/domain/eval-domain-daily.ts",
-      "contains": ["SKIPPED (source refs missing)", "discoverLatestA2aSourceRefs"]
+      "id": "baiyuxi-brand",
+      "sourceMarkers": [
+        {
+          "label": "Baiyuxi main header brand",
+          "path": "packages/web/src/components/ChatContainerHeader.tsx",
+          "contains": ["Baiyuxi Agent Studio"]
+        },
+        {
+          "label": "Baiyuxi split-pane header brand",
+          "path": "packages/web/src/components/SplitPaneView.tsx",
+          "contains": ["Baiyuxi Agent Studio"]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "Baiyuxi header brand regression",
+          "path": "packages/web/src/components/__tests__/chat-header-mobile-brand.test.ts",
+          "contains": [">Baiyuxi Agent Studio</h1>", "not.toContain", "白玉犀 Agent Studio"]
+        }
+      ]
+    },
+    {
+      "id": "scheduled-eval-source-refs",
+      "sourceMarkers": [
+        {
+          "label": "scheduled eval sourceRefs fail-close",
+          "path": "packages/api/src/infrastructure/harness-eval/domain/eval-domain-daily.ts",
+          "contains": [
+            "SKIPPED (source refs missing)",
+            "discoverLatestA2aSourceRefs",
+            "snapshotsById.get(attribution.evalSnapshotId)",
+            "if (pairs.length === 0) return null"
+          ]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "scheduled eval sourceRefs regression",
+          "path": "packages/api/test/harness-eval/eval-domain-daily.test.js",
+          "contains": ["source refs missing", "mismatched source refs must fail closed"]
+        }
+      ]
+    },
+    {
+      "id": "session-auto-title",
+      "sourceMarkers": [
+        {
+          "label": "editable session title candidate UI",
+          "path": "packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx",
+          "contains": [
+            "/auto-title",
+            "auto-title-candidate-input",
+            "updateThreadTitle(threadId, savedTitle)",
+            "onApply={(title) => handleApplyAutoTitle"
+          ]
+        },
+        {
+          "label": "session auto-title API",
+          "path": "packages/api/src/routes/threads.ts",
+          "contains": ["/api/threads/:id/auto-title", "Generate an editable title candidate"]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "editable title candidate UI regression",
+          "path": "packages/web/src/components/ThreadSidebar/__tests__/thread-sidebar-auto-title.test.tsx",
+          "contains": [
+            "auto-title-candidate-input",
+            "应用名称",
+            "updateThreadTitle).not.toHaveBeenCalled()",
+            "updateThreadTitle).toHaveBeenCalledWith('thread-auto-title'"
+          ]
+        },
+        {
+          "label": "session auto-title API regression",
+          "path": "packages/api/test/threads-endpoint.test.js",
+          "contains": ["POST /api/threads/:id/auto-title", "without persisting it"]
+        }
+      ]
+    },
+    {
+      "id": "stitch-workbench",
+      "sourceMarkers": [
+        {
+          "label": "Stitch workbench shell",
+          "path": "packages/web/src/components/AppShell.tsx",
+          "contains": ["workbench-2026", "stitch-mission-sidebar", "stitch-workspace"]
+        },
+        {
+          "label": "Stitch chat workspace",
+          "path": "packages/web/src/components/ChatContainer.tsx",
+          "contains": ["stitch-chat-workspace", "data-studio-workspace=\"mission-console\""]
+        },
+        {
+          "label": "Stitch workbench styles",
+          "path": "packages/web/src/app/console-shell.css",
+          "contains": [".stitch-console-shell", ".stitch-mission-sidebar", ".studio-state-surface"]
+        },
+        {
+          "label": "Stitch authentication gate",
+          "path": "deploy/auth-gate/server.mjs",
+          "contains": ["mission-gate", "Baiyuxi Agent Studio"]
+        }
+      ],
+      "testMarkers": [
+        {
+          "label": "Stitch workbench structure regression",
+          "path": "packages/web/src/components/__tests__/stitch-shell-structure.test.tsx",
+          "contains": ["data-studio-layout=\"stitch\"", "stitch-mission-sidebar", "data-studio-region=\"workspace\""]
+        }
+      ]
+    }
+  ],
+  "externalEnvironmentRequirements": [
+    {
+      "id": "grok",
+      "envFilePath": "/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf",
+      "variables": [
+        {
+          "env": "AGENT_GROK_CLI_COMMAND",
+          "kind": "file",
+          "executable": true
+        },
+        {
+          "env": "AGENT_STUDIO_GROK_HOME",
+          "kind": "directory"
+        }
+      ]
     }
   ]
 }
