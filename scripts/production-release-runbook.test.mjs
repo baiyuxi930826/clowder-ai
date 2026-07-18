@@ -12,14 +12,14 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v2"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v3"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
     assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v3`/);
+    assert.match(runbook, /newly versioned gate directory such as `v4`/);
     assert.doesNotMatch(runbook, /node scripts\/verify-production-release\.mjs/);
   });
 
@@ -84,6 +84,16 @@ describe('production release runbook trust boundary', () => {
         assert.ok(source.includes(expected), `${marker.label} must contain ${expected}`);
       }
     }
+  });
+
+  it('pins the exact Baiyuxi product name in the production header', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    const headerBrand = contract.sourceMarkers.find(
+      (marker) => marker.path === 'packages/web/src/components/ChatContainerHeader.tsx',
+    );
+
+    assert.ok(headerBrand, 'production release contract must protect the main header brand');
+    assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
   });
 
   it('treats MCP and every mutable production path as release requirements', async () => {
