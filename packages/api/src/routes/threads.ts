@@ -455,7 +455,7 @@ function scoreTitleCandidate(
   if (/自动|重命名|命名|标题|菜单|按钮/.test(candidate)) score += 6;
   if (/实现|新增|修复|设计|整理|调研|分析|review|测试/i.test(candidate)) score += 3;
   if (/^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate)) score -= 10;
-  if (isProcessAutoTitleCandidate(candidate)) score -= 24;
+  if (isProcessAutoTitleCandidate(candidate, message)) score -= 24;
   for (const term of promptTerms.positive) {
     if (term && normalizedCandidate.includes(term)) score += 4;
   }
@@ -467,14 +467,18 @@ function scoreTitleCandidate(
   return score;
 }
 
-function isProcessAutoTitleCandidate(candidate: string): boolean {
-  const normalizedCandidate = normalizeTitleText(candidate).toLowerCase();
+function isProcessAutoTitleCandidate(candidate: string, message?: StoredMessage): boolean {
+  const hasBulletPrefix = /^\s*(?:[-*+]|\d+[.)])\s*/u.test(candidate);
+  const markerCandidate = hasBulletPrefix ? candidate.replace(/^\s*(?:[-*+]|\d+[.)])\s*/u, '') : candidate;
+  const normalizedCandidate = normalizeTitleText(markerCandidate).toLowerCase();
   return (
-    /^\s*(?:[-*+]|\d+[.)])\s*/u.test(candidate) ||
-    /^(?:what|why|tradeoff|open questions|next action|verification|worktree|branch|head|base)\b/i.test(candidate) ||
-    /^(?:结论|当前|下一步|关键发现|实现细节|红灯|提交后|自检证据)[:：]/u.test(candidate) ||
-    /\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(candidate) ||
-    /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(candidate) ||
+    (hasBulletPrefix && Boolean(message?.agentId)) ||
+    /^(?:what|why|tradeoff|open questions|next action|verification|worktree|branch|head|base)\b/i.test(
+      markerCandidate,
+    ) ||
+    /^(?:结论|当前|下一步|关键发现|实现细节|红灯|提交后|自检证据)[:：]/u.test(markerCandidate) ||
+    /\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(markerCandidate) ||
+    /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(markerCandidate) ||
     /(?:thread title|evidence index|dirty\/flush|node_modules|pnpm|tsc|vitest)/i.test(normalizedCandidate)
   );
 }
