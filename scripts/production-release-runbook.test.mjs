@@ -89,6 +89,10 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /BindPaths=\$PERSISTENT_CONFIG_ROOT\/\.agent-studio:\$ROOT\/current\/\.agent-studio/);
     assert.match(runbook, /PERSISTENT_BIND_MAIN=.*clowder-ai-jd\.service\.d\/35-persistent-release-state\.conf/);
     assert.match(runbook, /PERSISTENT_BIND_AUTH=.*clowder-ai-jd-auth\.service\.d\/35-persistent-release-state\.conf/);
+    assert.match(runbook, /assert_release_config_authority\(\)/);
+    assert.match(runbook, /find "\$authority\/\.agent-studio" -type l -print -quit/);
+    assert.match(runbook, /assert_release_config_authority "\$CONFIG_SOURCE"/);
+    assert.match(runbook, /assert_release_config_authority "\$PERSISTENT_CONFIG_ROOT"/);
     assert.match(runbook, /systemctl stop clowder-ai-jd\.service clowder-ai-jd-auth\.service/);
     assert.match(runbook, /sync_persistent_release_state_to_candidate/);
     assert.match(runbook, /rollback keeps the persistent BindPaths installed/);
@@ -97,6 +101,9 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /verify_persistent_bind_namespace clowder-ai-jd-auth\.service/);
     assert.match(runbook, /nsenter --target "\$PID" --mount/);
     assert.match(runbook, /stat -Lc "%d:%i"/);
+    assert.match(runbook, /ROLLBACK_SCRIPT="\$ROOT\/deploy-scripts\/rollback-\$\{HEAD:0:12\}\.sh"/);
+    assert.match(runbook, /exec 9>"\\\$RELEASE_LOCK_FILE"/);
+    assert.match(runbook, /if ! flock -n 9; then/);
   });
 
   it('binds restart and health failures to rollback evidence', async () => {

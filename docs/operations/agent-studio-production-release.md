@@ -104,12 +104,29 @@ PERSISTENT_CONFIG_ROOT="$ROOT/data/runtime/release-config"
 PERSISTENT_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf
 PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf
 
+assert_release_config_authority() {
+  local authority="$1"
+  test -d "$authority"
+  test ! -L "$authority"
+  test -f "$authority/.env"
+  test ! -L "$authority/.env"
+  test -d "$authority/.agent-studio"
+  test ! -L "$authority/.agent-studio"
+  if find "$authority/.agent-studio" -type l -print -quit | grep -q .; then
+    echo "release configuration authority contains a symlink: $authority/.agent-studio" >&2
+    return 1
+  fi
+  if find "$authority/.agent-studio" -mindepth 1 ! -type f ! -type d -print -quit | grep -q .; then
+    echo "release configuration authority contains a non-regular entry: $authority/.agent-studio" >&2
+    return 1
+  fi
+}
+
 CONFIG_SOURCE="$OLD"
 if [ -d "$PERSISTENT_CONFIG_ROOT" ]; then
   CONFIG_SOURCE="$PERSISTENT_CONFIG_ROOT"
 fi
-test -f "$CONFIG_SOURCE/.env"
-test -d "$CONFIG_SOURCE/.agent-studio"
+assert_release_config_authority "$CONFIG_SOURCE"
 test ! -e "$NEW/.env"
 test ! -e "$NEW/.agent-studio"
 cp -a "$CONFIG_SOURCE/.env" "$NEW/.env"
@@ -493,6 +510,26 @@ ROLLBACK_FILE="$ROOT/rollback-current-$(date -u +%Y%m%dT%H%M%SZ)"
 printf '%s\n' "$OLD" > "$ROLLBACK_FILE"
 ln -sfn "$OLD" "$ROOT/rollback-current"
 test "$(readlink -f "$ROOT/rollback-current")" = "$OLD"
+ROLLBACK_SCRIPT="$ROOT/deploy-scripts/rollback-${HEAD:0:12}.sh"
+test ! -e "$ROLLBACK_SCRIPT"
+cat > "$ROLLBACK_SCRIPT" <<EOF
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT=$ROOT
+RELEASE_LOCK_FILE=$RELEASE_LOCK_FILE
+exec 9>"\$RELEASE_LOCK_FILE"
+if ! flock -n 9; then
+  echo "another Agent Studio release owns \$RELEASE_LOCK_FILE; refusing concurrent rollback" >&2
+  exit 1
+fi
+OLD=\$(cat "$ROLLBACK_FILE")
+ln -sfn "\$OLD" "\$ROOT/current"
+systemctl daemon-reload
+systemctl restart clowder-ai-jd.service clowder-ai-jd-auth.service
+printf 'current=%s\\n' "\$(readlink -f "\$ROOT/current")"
+EOF
+chown root:root "$ROLLBACK_SCRIPT"
+chmod 0700 "$ROLLBACK_SCRIPT"
 PERSISTENT_CONFIG_TMP="$ROOT/data/runtime/.release-config-${HEAD:0:12}-$$"
 BIND_TEMPLATE=$(mktemp "$ROOT/data/runtime/.persistent-release-bind.XXXXXX")
 SERVICES_STOPPED=0
@@ -573,6 +610,7 @@ SERVICES_STOPPED=1
 sudo systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service
 
 if [ "$PERSISTENT_BOOTSTRAP" -eq 1 ]; then
+  assert_release_config_authority "$OLD"
   test ! -e "$PERSISTENT_CONFIG_TMP"
   install -d -o clowder -g clowder -m 0750 "$PERSISTENT_CONFIG_TMP"
   cp -a "$OLD/.env" "$PERSISTENT_CONFIG_TMP/.env"
@@ -590,8 +628,7 @@ Refresh the non-running candidate from the authoritative state, run the trusted 
 ```bash
 sync_persistent_release_state_to_candidate() {
   local ENV_TMP="$NEW/.env.persistent.$$"
-  test -f "$PERSISTENT_CONFIG_ROOT/.env"
-  test -d "$PERSISTENT_CONFIG_ROOT/.agent-studio"
+  assert_release_config_authority "$PERSISTENT_CONFIG_ROOT"
   test -f "$NEW/.env"
   test ! -L "$NEW/.env"
   test -d "$NEW/.agent-studio"
