@@ -12,14 +12,21 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v2"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v3"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
     assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v3`/);
+    assert.match(runbook, /newly versioned gate directory such as `v4`/);
+    assert.match(runbook, /set -euo pipefail/);
+    assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
+    assert.match(runbook, /exit 1/);
+    assert.match(runbook, /sudo chmod 0755 "\$TRUSTED_GATE_DIR"/);
+    assert.match(runbook, /sudo chmod 0555 "\$TRUSTED_GATE_DIR"/);
+    assert.doesNotMatch(runbook, /sudo chmod 0700 "\$TRUSTED_GATE_DIR"/);
+    assert.doesNotMatch(runbook, /sudo install -d[^\n]*"\$TRUSTED_GATE_DIR"/);
     assert.doesNotMatch(runbook, /node scripts\/verify-production-release\.mjs/);
   });
 
@@ -83,6 +90,18 @@ describe('production release runbook trust boundary', () => {
       for (const expected of marker.contains) {
         assert.ok(source.includes(expected), `${marker.label} must contain ${expected}`);
       }
+    }
+  });
+
+  it('pins the exact Baiyuxi product name in the production header', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    for (const headerPath of [
+      'packages/web/src/components/ChatContainerHeader.tsx',
+      'packages/web/src/components/SplitPaneView.tsx',
+    ]) {
+      const headerBrand = contract.sourceMarkers.find((marker) => marker.path === headerPath);
+      assert.ok(headerBrand, `production release contract must protect ${headerPath}`);
+      assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
     }
   });
 

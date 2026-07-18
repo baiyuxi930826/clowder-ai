@@ -55,7 +55,7 @@ export function ChatContainerHeader({
         </button>
         <AgentStudioLogo className="h-7 w-7" />
         <div className="hidden min-w-0 flex-1 sm:block">
-          <h1 className="text-sm font-semibold text-studio-black">白玉犀 Agent Studio</h1>
+          <h1 className="text-sm font-semibold text-studio-black">Baiyuxi Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />
             {/* F198 Phase C AC-C5: Daemon active indicator */}

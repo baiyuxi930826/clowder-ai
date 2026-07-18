@@ -141,6 +141,16 @@
       "contains": ["mission-gate", "Baiyuxi Agent Studio"]
     },
     {
+      "label": "Baiyuxi main header brand",
+      "path": "packages/web/src/components/ChatContainerHeader.tsx",
+      "contains": ["Baiyuxi Agent Studio"]
+    },
+    {
+      "label": "Baiyuxi split-pane header brand",
+      "path": "packages/web/src/components/SplitPaneView.tsx",
+      "contains": ["Baiyuxi Agent Studio"]
+    },
+    {
       "label": "editable session title candidate UI",
       "path": "packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx",
       "contains": ["/auto-title", "auto-title-candidate-input"]
