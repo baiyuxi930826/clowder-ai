@@ -142,6 +142,21 @@ describe('F240 Phase D AtlasContinuationController', () => {
     assert.ok(unregistered.includes(first.run.pendingTaskId));
   });
 
+  it('fails closed during startup reconciliation when the pending wake is missing', async () => {
+    const first = await controller.checkpoint(actor('inv-1'), checkpoint());
+    tasks.delete(first.run.pendingTaskId);
+    now += 1_000;
+
+    const stopped = await controller.reconcile();
+
+    assert.equal(stopped.length, 1);
+    assert.equal(stopped[0].status, 'failed');
+    assert.equal(stopped[0].pendingTaskId, null);
+    assert.match(stopped[0].checkpoint, /pending wake missing during startup reconciliation/);
+    assert.ok(unregistered.includes(first.run.pendingTaskId));
+    assert.match(messages.at(-1).content, /已安全停止/);
+  });
+
   it('does not let an older invocation resurrect a completed continuation', async () => {
     const completed = await controller.checkpoint(actor('inv-complete'), {
       ...checkpoint(),

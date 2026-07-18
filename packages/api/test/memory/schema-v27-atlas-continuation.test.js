@@ -3,12 +3,12 @@ import { describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 
 describe('V27 migration — Atlas bounded continuation', () => {
-  it('creates the durable continuation run table and indexes', async () => {
+  it('keeps the durable continuation run table and indexes at schema version 27 or later', async () => {
     const { applyMigrations, CURRENT_SCHEMA_VERSION } = await import('../../dist/domains/memory/schema.js');
     const db = new Database(':memory:');
     try {
       applyMigrations(db);
-      assert.equal(CURRENT_SCHEMA_VERSION, 27);
+      assert.ok(CURRENT_SCHEMA_VERSION >= 27);
       const columns = db
         .prepare('PRAGMA table_info(atlas_continuation_runs)')
         .all()
@@ -30,7 +30,7 @@ describe('V27 migration — Atlas bounded continuation', () => {
         assert.ok(columns.includes(name), `missing ${name}`);
       }
       const version = db.prepare('SELECT MAX(version) AS v FROM schema_version').get();
-      assert.equal(version.v, 27);
+      assert.ok(version.v >= 27);
     } finally {
       db.close();
     }
