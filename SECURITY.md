@@ -6,7 +6,7 @@ If you discover a security vulnerability in Baiyuxi Agent Studio, please report 
 
 **Do NOT open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email: **baiyuxi0826@gmail.com** (or open a private security advisory on GitHub)
+Instead, open a [private security advisory](https://github.com/baiyuxi930826/clowder-ai/security/advisories/new) on GitHub.
 
 We will acknowledge your report within 48 hours and provide a timeline for a fix.
 
@@ -91,5 +91,5 @@ We monitor dependencies for known vulnerabilities using:
 
 ## Contact
 
-- Security reports: **baiyuxi0826@gmail.com**
+- Security reports: [GitHub private security advisory](https://github.com/baiyuxi930826/clowder-ai/security/advisories/new)
 - General questions: [GitHub Discussions](https://github.com/baiyuxi930826/clowder-ai/discussions)

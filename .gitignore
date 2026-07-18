@@ -107,6 +107,10 @@ temp/
 assets/demo-videos/
 assets/screenshots/
 
+# Local deployment and browser-profile bundles (may contain machine-specific state)
+.deploy-artifacts/
+.deploy-bundles/
+
 # Video project render outputs (keep scripts/specs tracked; force-add curated assets when needed)
 docs/videos/**/assets/*
 !docs/videos/**/assets/.gitkeep
