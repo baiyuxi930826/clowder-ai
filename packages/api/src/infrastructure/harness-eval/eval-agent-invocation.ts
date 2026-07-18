@@ -10,6 +10,11 @@ export interface EvalAgentInvocationInput {
   trendRefs: string[];
   verdictRefs: string[];
   legacyCleanup: LegacyCleanupStatus;
+  sourceRefs?: {
+    kind: 'a2a-snapshot-attribution';
+    snapshotName: string;
+    attributionName: string;
+  };
 }
 
 export interface EvalAgentInvocationPacket {
@@ -21,6 +26,7 @@ export interface EvalAgentInvocationPacket {
     trendRefs: string[];
     verdictRefs: string[];
     sourceAdapter: EvalDomainRegistryEntry['sourceAdapter'];
+    sourceRefs?: EvalAgentInvocationInput['sourceRefs'];
     legacyScheduledTaskIds: string[];
     fixtures: EvalDomainRegistryEntry['fixtures'];
     legacyCleanup: LegacyCleanupStatus;
@@ -40,6 +46,16 @@ const DOMAIN_INSTRUCTIONS: Record<EvalDomainRegistryEntry['domainId'], string> =
   'eval:task-outcome':
     'Enter the eval:task-outcome domain thread. Analyze task outcome episodes: review permission cancel signals, proposal reject signals, magic word triggers, and A1 world truth events. Bind signals to episodes, compare weekly cancel rates and terminal-state distributions, identify patterns, and produce a verdict handoff packet. Packet verdict is fix/build/keep_observe/delete_sunset. Terminal-state and signal distributions are evidence, not the packet verdict. Assign 7-class episode verdicts only for terminal episodes you actually reviewed; publish them through sourceRefs.episodeVerdicts. Proxy signals navigate; they do not judge.',
 };
+
+function pickPublishSourceRefs(
+  sourceRefs: NonNullable<EvalAgentInvocationInput['sourceRefs']>,
+): NonNullable<EvalAgentInvocationInput['sourceRefs']> {
+  return {
+    kind: sourceRefs.kind,
+    snapshotName: sourceRefs.snapshotName,
+    attributionName: sourceRefs.attributionName,
+  };
+}
 
 /**
  * F192 Phase H AC-H4 (砚砚 Path B): publish verdict via MCP tool, NOT git push.
@@ -93,6 +109,8 @@ Include your domain thread ID in the verdict PR body (the MCP tool does this aut
 /** a2a-specific sourceRefs section (snapshot/attribution YAML basenames). */
 const PUBLISH_VERDICT_INSTRUCTIONS_A2A = `${PUBLISH_VERDICT_PACKET_INSTRUCTIONS}
 You must also supply \`sourceRefs\` (NOT part of packet, separate input field): \`{ snapshotName, attributionName }\` — BASENAMES of your sanitized evidence YAMLs inside \`<harnessFeedbackRoot>/snapshots/\` and \`<harnessFeedbackRoot>/attributions/\` respectively. Path separators / \`..\` will be rejected (allowlist). The tool will NOT fabricate evidence — if you don't provide refs, publish fails.
+
+If the trigger context includes \`sourceRefs\`, pass those exact basenames to \`agent_studio_publish_verdict\`; they were preflighted by the scheduler against the live harness-feedback root.
 
 The MCP tool creates branch \`verdict/auto/{domainSlug}/{verdictId}\` + commits + opens PR. Returns commit SHA + PR URL.
 
@@ -275,6 +293,7 @@ export function buildEvalAgentInvocation(
       trendRefs: input.trendRefs,
       verdictRefs: input.verdictRefs,
       sourceAdapter: domain.sourceAdapter,
+      ...(input.sourceRefs ? { sourceRefs: pickPublishSourceRefs(input.sourceRefs) } : {}),
       legacyScheduledTaskIds: domain.legacyScheduledTaskIds,
       fixtures: domain.fixtures,
       legacyCleanup: input.legacyCleanup,

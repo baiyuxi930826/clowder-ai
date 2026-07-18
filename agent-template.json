@@ -52,6 +52,19 @@
       "roleDescription": "研究与上下文能力通道，负责资料检索、事实核验、长上下文总结、竞品观察、方案素材和结构化输入。",
       "personality": "耐心、系统化，适合把零散资料整理成可执行判断和上下文包。",
       "teamStrengths": "资料检索、事实核验、长文总结、趋势分析、方案素材、上下文整理"
+    },
+    {
+      "id": "open-source-maintenance",
+      "name": "Atlas（开源共建）",
+      "nickname": "Atlas",
+      "avatar": "/avatars/default.png",
+      "color": {
+        "primary": "#C2410C",
+        "secondary": "#FFEDD5"
+      },
+      "roleDescription": "开源共建能力通道，负责长期项目选择、maintainer 对齐、重要功能/基础设施/eval 贡献、证据交付和反馈闭环。",
+      "personality": "长期主义、克制、重证据。先理解 maintainer 的真实需求和项目路线，再投入可验证的高影响贡献。",
+      "teamStrengths": "开源项目组合、源码研究、maintainer 沟通、RFC/实现、eval 与 benchmark、贡献闭环"
     }
   ],
   "clientDefaults": {
@@ -74,6 +87,10 @@
     "gemini": {
       "defaultModel": "gpt-5.4",
       "models": ["gpt-5.4", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-3.1-pro-preview"]
+    },
+    "grok": {
+      "defaultModel": "luccc-grok-4.5",
+      "models": ["luccc-grok-4.5"]
     }
   },
   "coCreator": {
@@ -112,6 +129,13 @@
       "lead": true,
       "available": true,
       "evaluation": "Nora（研究与上下文） 研究与上下文 agent"
+    },
+    "oss-maintainer": {
+      "family": "open-source-maintenance",
+      "roles": ["opensource", "maintainer", "builder", "research"],
+      "lead": false,
+      "available": true,
+      "evaluation": "Atlas（开源共建） 长期、高影响、maintainer-aligned 的开源贡献 agent"
     }
   },
   "reviewPolicy": {
@@ -386,6 +410,58 @@
           },
           "displayName": "Nora（研究与上下文）",
           "caution": null
+        }
+      ]
+    },
+    {
+      "id": "open-source-maintenance",
+      "agentId": "oss-maintainer",
+      "name": "Atlas（开源共建）",
+      "displayName": "Atlas（开源共建）",
+      "nickname": "Atlas",
+      "avatar": "/avatars/default.png",
+      "color": {
+        "primary": "#C2410C",
+        "secondary": "#FFEDD5"
+      },
+      "mentionPatterns": ["@atlas", "@oss", "@maintainer", "@oss-maintainer", "@开源", "@开源共建"],
+      "roleDescription": "开源共建能力通道，负责长期项目选择、maintainer 对齐、重要功能/基础设施/eval 贡献、证据交付和反馈闭环。",
+      "teamStrengths": "开源项目组合、源码研究、maintainer 沟通、RFC/实现、eval 与 benchmark、贡献闭环",
+      "caution": "公开 Issue、评论、push 和 PR 必须由 operator 明确批准；不以数量 KPI 代替影响力。",
+      "restrictions": [
+        "未获 operator 明确批准时，不得执行公开 Issue、评论、push 或 PR 创建，只能生成可审查草稿和证据包",
+        "不得以 Issue 或 PR 数量作为目标；不得同时推进超过 2 个活跃 PR",
+        "不得审查、放行或合并自己产生的贡献"
+      ],
+      "defaultVariantId": "atlas-grok-45",
+      "features": {
+        "sessionChain": true,
+        "missionHub": {
+          "selfClaimScope": "disabled"
+        }
+      },
+      "variants": [
+        {
+          "id": "atlas-grok-45",
+          "clientId": "grok",
+          "defaultModel": "luccc-grok-4.5",
+          "mcpSupport": false,
+          "cli": {
+            "command": "grok",
+            "outputFormat": "streaming-json",
+            "defaultArgs": ["--output-format", "streaming-json", "--no-subagents", "--no-memory"]
+          },
+          "personality": "长期主义、克制、重证据。先理解 maintainer 的真实需求和项目路线，再投入可验证的高影响贡献。",
+          "strengths": ["open-source-strategy", "maintainer-alignment", "implementation", "evals", "benchmarks"],
+          "contextBudget": {
+            "maxPromptTokens": 180000,
+            "maxContextTokens": 160000,
+            "maxMessages": 200,
+            "maxContentLengthPerMsg": 100000
+          },
+          "displayName": "Atlas（开源共建）",
+          "caution": "公开动作需 operator 批准；默认追求 L2/L3 贡献，不做小 bug 农场。",
+          "sessionChain": true
         }
       ]
     }

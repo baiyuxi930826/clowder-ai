@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
+import type { ClientId, SessionChainValue } from '../hub-agent-editor.model';
 
 export interface TemplateCard {
   id: string;
@@ -12,6 +13,25 @@ export interface TemplateCard {
   roleDescription: string;
   personality: string;
   teamStrengths?: string;
+  /** Optional create-time preset resolved from the template's default variant. */
+  agentId?: string;
+  mentionPatterns?: string[];
+  clientId?: ClientId;
+  accountRef?: string;
+  defaultModel?: string;
+  commandArgs?: string[];
+  cliConfigArgs?: string[];
+  cliEffort?: 'low' | 'medium' | 'high' | 'max' | 'xhigh';
+  provider?: string;
+  sessionChain?: SessionChainValue;
+  contextBudget?: {
+    maxPromptTokens: number;
+    maxContextTokens: number;
+    maxMessages: number;
+    maxContentLengthPerMsg: number;
+  };
+  caution?: string | null;
+  strengths?: string[];
 }
 
 interface TemplateStepProps {

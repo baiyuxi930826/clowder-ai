@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExternalProjectStore } from '@/stores/externalProjectStore';
 import { useMissionControlStore } from '@/stores/missionControlStore';
 import { apiFetch } from '@/utils/api-client';
+import { StudioStateSurface } from '../StudioStateSurface';
 import { DependencyGraphTab } from './DependencyGraphTab';
 import { ExternalProjectTab } from './ExternalProjectTab';
 import { extractFeatureId } from './FeatureBirdEyePanel';
@@ -43,8 +44,7 @@ interface ThreadListResponse {
 
 type SelfClaimPolicyBlocker = 'once' | 'thread' | null;
 
-const CONTENT_SURFACE_CLASS =
-  'rounded-[18px] bg-[var(--console-shell-bg)] shadow-[var(--console-shadow-soft)] m-3 px-9 py-8';
+const CONTENT_SURFACE_CLASS = 'studio-page-surface px-5 py-6 md:px-9 md:py-8';
 
 function detectSelfClaimPolicyBlocker(rawError: string): SelfClaimPolicyBlocker {
   if (rawError.includes('Self-claim once policy already consumed')) return 'once';
@@ -442,7 +442,7 @@ export function MissionControlPage() {
   }, [activeProject, setActiveProjectId]);
 
   return (
-    <div className="flex h-screen bg-[var(--console-panel-bg)]">
+    <div className="flex min-h-full bg-[var(--console-app-surface)]">
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className={`${CONTENT_SURFACE_CLASS} flex min-h-full flex-col`} data-testid="mission-content-surface">
           <header className="flex flex-wrap items-center justify-between gap-3">
@@ -534,7 +534,7 @@ export function MissionControlPage() {
             />
           </div>
 
-          {error && (
+          {error && items.length > 0 && (
             <div
               className="mt-3 rounded-xl border border-conn-red-ring bg-conn-red-bg px-3 py-2 text-xs text-[var(--semantic-error-text)]"
               data-testid="mc-error"
@@ -545,10 +545,32 @@ export function MissionControlPage() {
           )}
 
           <div className="min-h-0 flex-1 pt-4">
-            {activeProject ? (
+            {loading && items.length === 0 ? (
+              <div>
+                <span className="sr-only">加载 backlog 中...</span>
+                <StudioStateSurface
+                  state="loading"
+                  title="正在加载任务台"
+                  description="正在同步 Backlog、执行线程和审批状态。"
+                />
+              </div>
+            ) : error && items.length === 0 ? (
+              <div data-testid="mc-error" role="alert">
+                <StudioStateSurface
+                  state="error"
+                  title="任务台暂时不可用"
+                  description={error}
+                  action={
+                    <button type="button" onClick={() => void loadItems()}>
+                      重新加载
+                    </button>
+                  }
+                />
+              </div>
+            ) : activeProject ? (
               <ExternalProjectTab project={activeProject} />
             ) : activeTab === 'features' ? (
-              <div className="grid min-h-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid min-h-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
                 <div className="space-y-4">
                   <QuickCreateForm disabled={submitting} onCreate={handleCreate} />
                   <FeatureRowList
@@ -635,8 +657,6 @@ export function MissionControlPage() {
               <DependencyGraphTab items={items} />
             )}
           </div>
-
-          {loading && items.length === 0 && <p className="pt-3 text-xs text-studio-muted">加载 backlog 中...</p>}
         </div>
       </main>
     </div>

@@ -83,7 +83,7 @@ describe('ActivityBar referrer forwarding (P2 fix)', () => {
       root.render(React.createElement(ActivityBar));
     });
 
-    const memoryBtn = container.querySelector('button[title="记忆"]') as HTMLElement;
+    const memoryBtn = container.querySelector('button[title="知识"]') as HTMLElement;
     expect(memoryBtn).toBeTruthy();
 
     React.act(() => {
@@ -98,7 +98,7 @@ describe('ActivityBar referrer forwarding (P2 fix)', () => {
       root.render(React.createElement(ActivityBar));
     });
 
-    const homeBtn = container.querySelector('button[title="对话"]') as HTMLElement;
+    const homeBtn = container.querySelector('button[title="聊天"]') as HTMLElement;
     expect(homeBtn).toBeTruthy();
 
     React.act(() => {
@@ -136,7 +136,7 @@ describe('ActivityBar referrer forwarding (P2 fix)', () => {
       root.render(React.createElement(ActivityBar));
     });
 
-    const memoryBtn = container.querySelector('button[title="记忆"]') as HTMLElement;
+    const memoryBtn = container.querySelector('button[title="知识"]') as HTMLElement;
     expect(memoryBtn).toBeTruthy();
 
     React.act(() => {
@@ -165,7 +165,7 @@ describe('ActivityBar referrer forwarding (P2 fix)', () => {
       root.render(React.createElement(ActivityBar));
     });
 
-    const homeBtn = container.querySelector('button[title="对话"]') as HTMLElement;
+    const homeBtn = container.querySelector('button[title="聊天"]') as HTMLElement;
     expect(homeBtn).toBeTruthy();
 
     React.act(() => {

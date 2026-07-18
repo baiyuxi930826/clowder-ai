@@ -61,6 +61,29 @@ describe('Eval agent invocation packet', () => {
     assert.match(invocation.instructions, /legacy scheduled task/);
   });
 
+  it('keeps a2a sourceRefs to the publish-tool schema', () => {
+    const invocation = buildEvalAgentInvocation({
+      domain,
+      trendRefs: [],
+      verdictRefs: [],
+      legacyCleanup: { status: 'disabled' },
+      sourceRefs: {
+        kind: 'a2a-snapshot-attribution',
+        snapshotName: '2026-06-04-F167-eval.yaml',
+        attributionName: '2026-06-04-F167-attribution.yaml',
+        evalSnapshotId: 'eval-F167-2026-06-04',
+        generatedAt: '2026-06-04T13:01:00.000Z',
+      },
+    });
+
+    assert.deepEqual(invocation.context.sourceRefs, {
+      kind: 'a2a-snapshot-attribution',
+      snapshotName: '2026-06-04-F167-eval.yaml',
+      attributionName: '2026-06-04-F167-attribution.yaml',
+    });
+    assert.match(invocation.instructions, /pass those exact basenames/);
+  });
+
   it('builds instructions for eval:capability-wakeup domains', () => {
     const invocation = buildEvalAgentInvocation({
       domain: {

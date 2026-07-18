@@ -33,6 +33,17 @@
   --console-modal-close-bg: var(--studio-surface);
   --console-persistence-bg: var(--semantic-warning-surface);
 
+  /* ============ Agent Mission Console surfaces ============ */
+  --console-app-surface: color-mix(in oklch, var(--studio-surface-elevated) 88%, var(--accent-50) 12%);
+  --console-section-surface: color-mix(in oklch, var(--studio-surface-canvas) 94%, var(--accent-50) 6%);
+  --console-section-muted: color-mix(in oklch, var(--studio-surface) 92%, var(--accent-50) 8%);
+  --console-action-strong: var(--neutral-900);
+  --console-action-strong-hover: var(--neutral-800);
+  --console-action-strong-fg: var(--neutral-50);
+  --console-radius-app: 22px;
+  --console-radius-card: 14px;
+  --console-radius-control: 10px;
+
   /* ============ Borders ============ */
   --console-border-soft: color-mix(in srgb, var(--studio-border-subtle) 78%, var(--studio-text) 12%);
   --console-border-strong: color-mix(in srgb, var(--studio-border) 72%, var(--studio-text) 24%);
@@ -196,6 +207,12 @@
  *   canvas (层4·浮出)  → Card 浮起
  * ============================================================ */
 [data-theme="dark"] {
+  --console-app-surface: color-mix(in oklch, var(--studio-surface-elevated) 94%, var(--accent-50) 6%);
+  --console-section-surface: color-mix(in oklch, var(--studio-surface-canvas) 92%, var(--accent-50) 8%);
+  --console-section-muted: color-mix(in oklch, var(--studio-surface) 94%, var(--accent-50) 6%);
+  --console-action-strong: var(--neutral-900);
+  --console-action-strong-hover: var(--neutral-800);
+  --console-action-strong-fg: var(--neutral-50);
   /* Dark rail shadow — deeper, no brown tint to avoid muddy look on dark surfaces */
   --console-rail-shadow: 0 5px 14px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.08);
 
@@ -223,4 +240,33 @@
   --mc-slice-hardening: #a89df7;
   --mc-risk-critical: #f2778d;
   --mc-risk-high: #e3a845;
+}
+
+/* Workbench 2026 palette, kept at the console layer so every product surface
+   resolves consistently after compatibility aliases. */
+:root {
+  --console-shell-bg: #f6f8fa;
+  --console-app-surface: #f6f8fa;
+  --console-panel-bg: #ffffff;
+  --console-card-bg: #ffffff;
+  --console-card-soft-bg: #f3f4f6;
+  --console-code-bg: #f3f4f6;
+  --console-pill-bg: #f3f4f6;
+  --console-field-bg: #ffffff;
+  --console-rail-bg: #ffffff;
+  --console-rail-item: #f3f4f6;
+  --console-rail-active: #ddf4ff;
+  --console-hover-bg: #f3f4f6;
+  --console-active-bg: #ddf4ff;
+  --console-border-soft: #d0d7de;
+  --console-border-strong: #8c959f;
+  --console-section-surface: #ffffff;
+  --console-section-muted: #f6f8fa;
+  --console-action-strong: #1f6feb;
+  --console-action-strong-hover: #0969da;
+  --console-action-strong-fg: #ffffff;
+  --console-radius-app: 8px;
+  --console-radius-card: 8px;
+  --console-radius-control: 6px;
+  --console-shadow-soft: none;
 }

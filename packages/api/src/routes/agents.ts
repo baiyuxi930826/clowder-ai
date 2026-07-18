@@ -66,6 +66,7 @@ const clientSchema = z.enum([
   'antigravity',
   'opencode',
   'agentrunner',
+  'grok',
 ]);
 const agentIdSchema = z
   .string()
@@ -199,6 +200,8 @@ function defaultCliForClient(client: ClientId): { command: string; outputFormat:
       return { command: 'kimi', outputFormat: 'stream-json' };
     case 'dare':
       return { command: 'dare', outputFormat: 'json' };
+    case 'grok':
+      return { command: 'grok', outputFormat: 'streaming-json' };
     case 'opencode':
       return { command: 'opencode', outputFormat: 'json' };
     case 'antigravity':
@@ -429,7 +432,7 @@ interface AgentsRoutesOptions {
 }
 
 export const agentsRoutes: FastifyPluginAsync<AgentsRoutesOptions> = async (app, opts) => {
-  // GET /api/agent-templates - 获取角色模板（纯灵魂层，不含 client/model 绑定）
+  // GET /api/agent-templates - 获取角色模板和可选的默认 variant 创建预设。
   app.get('/api/agent-templates', async () => {
     try {
       const projectRoot = resolveProjectRoot();
@@ -445,10 +448,58 @@ export const agentsRoutes: FastifyPluginAsync<AgentsRoutesOptions> = async (app,
           personality: string;
           teamStrengths?: string;
         }[];
+        roles?: Array<{
+          id: string;
+          agentId: string;
+          mentionPatterns: string[];
+          defaultVariantId: string;
+          caution?: string | null;
+          variants: Array<{
+            id: string;
+            clientId: string;
+            accountRef?: string;
+            defaultModel: string;
+            commandArgs?: string[];
+            cliConfigArgs?: string[];
+            provider?: string;
+            sessionChain?: boolean;
+            contextBudget?: {
+              maxPromptTokens: number;
+              maxContextTokens: number;
+              maxMessages: number;
+              maxContentLengthPerMsg: number;
+            };
+            caution?: string | null;
+            strengths?: string[];
+            cli?: { effort?: 'low' | 'medium' | 'high' | 'max' | 'xhigh' };
+          }>;
+        }>;
         clientDefaults?: Record<string, { defaultModel: string; models: string[] }>;
       };
       if (raw.roleTemplates && raw.roleTemplates.length > 0) {
-        return { templates: raw.roleTemplates, clientDefaults: raw.clientDefaults ?? {} };
+        const rolesById = new Map((raw.roles ?? []).map((role) => [role.id, role]));
+        const templates = raw.roleTemplates.map((template) => {
+          const role = rolesById.get(template.id);
+          const variant = role?.variants.find((candidate) => candidate.id === role.defaultVariantId);
+          if (!role || !variant) return template;
+          return {
+            ...template,
+            agentId: role.agentId,
+            mentionPatterns: role.mentionPatterns,
+            clientId: variant.clientId,
+            accountRef: variant.accountRef,
+            defaultModel: variant.defaultModel,
+            commandArgs: variant.commandArgs,
+            cliConfigArgs: variant.cliConfigArgs,
+            cliEffort: variant.cli?.effort,
+            provider: variant.provider,
+            sessionChain: String(variant.sessionChain ?? true),
+            contextBudget: variant.contextBudget,
+            caution: variant.caution ?? role.caution ?? null,
+            strengths: variant.strengths ?? [],
+          };
+        });
+        return { templates, clientDefaults: raw.clientDefaults ?? {} };
       }
       // Fallback: extract from roles (legacy)
       const templateConfig = loadAgentConfig(templatePath);

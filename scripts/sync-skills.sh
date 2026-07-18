@@ -338,7 +338,7 @@ writeFileSync(capFile, JSON.stringify(config, null, 2) + '\n');
   # Legacy: skills-state.json (backward compat — will be removed in a future cleanup)
   STATE_FILE="$STATE_DIR/skills-state.json"
   SORTED_NAMES=$(printf '%s\n' "${skill_names[@]}" | sort | awk '{printf "    \"%s\"", $0; if (NR<TOTAL) printf ","; printf "\n"}' TOTAL="${#skill_names[@]}")
-  agent > "$STATE_FILE" <<EOJSON
+  cat > "$STATE_FILE" <<EOJSON
 {
   "managedSkillNames": [
 ${SORTED_NAMES}

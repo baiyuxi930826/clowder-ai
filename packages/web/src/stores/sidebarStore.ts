@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-const SIDEBAR_DEFAULT_WIDTH = 240;
+const SIDEBAR_DEFAULT_WIDTH = 248;
 const LS_KEY = 'agent-studio:sidebarWidth';
 
 function readPersistedWidth(): number {

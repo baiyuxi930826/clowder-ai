@@ -118,8 +118,11 @@ function getCodexApiKeyTransport(
 ): CodexApiKeyTransport {
   const raw =
     callbackEnv?.AGENT_CODEX_API_KEY_TRANSPORT ??
+    callbackEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
     accountEnv?.AGENT_CODEX_API_KEY_TRANSPORT ??
-    process.env.AGENT_CODEX_API_KEY_TRANSPORT;
+    accountEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
+    process.env.AGENT_CODEX_API_KEY_TRANSPORT ??
+    process.env.CAT_CODEX_API_KEY_TRANSPORT;
   const normalized = raw?.trim().toLowerCase();
   if (normalized === 'cli' || normalized === 'codex' || normalized === 'codex_cli') return 'cli';
   return 'responses';

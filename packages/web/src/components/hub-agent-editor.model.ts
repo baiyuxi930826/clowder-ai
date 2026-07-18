@@ -11,7 +11,16 @@ import type { BuiltinAccountClient, ProfileItem } from './hub-accounts.types';
 import type { AgentStrategyEntry, StrategyType } from './hub-strategy-types';
 
 /** baiyuxi-agent-studio#340 P5: Renamed from ClientValue → ClientId (aligned with shared type). */
-export type ClientId = 'anthropic' | 'openai' | 'google' | 'kimi' | 'dare' | 'opencode' | 'antigravity' | 'agentrunner';
+export type ClientId =
+  | 'anthropic'
+  | 'openai'
+  | 'google'
+  | 'kimi'
+  | 'dare'
+  | 'opencode'
+  | 'antigravity'
+  | 'agentrunner'
+  | 'grok';
 /** @deprecated baiyuxi-agent-studio#340: Use {@link ClientId} instead. */
 export type ClientValue = ClientId;
 export type SessionChainValue = 'true' | 'false';
@@ -96,6 +105,7 @@ export const CLIENT_OPTIONS: Array<{ value: ClientId; label: string }> = [
   { value: 'opencode', label: 'OpenCode' },
   { value: 'antigravity', label: 'Antigravity' },
   { value: 'agentrunner', label: 'AgentRunner' },
+  { value: 'grok', label: 'Grok CLI' },
 ];
 
 export const SESSION_CHAIN_OPTIONS: Array<{ value: SessionChainValue; label: string }> = [

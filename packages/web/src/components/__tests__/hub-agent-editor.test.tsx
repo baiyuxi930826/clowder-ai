@@ -170,6 +170,70 @@ describe('HubAgentEditor', () => {
     });
   }
 
+  it('applies a template default variant preset when creating Atlas', async () => {
+    mockApiFetch.mockImplementation((path: string) => {
+      if (path === '/api/accounts') {
+        return Promise.resolve(jsonResponse({ projectPath: '/tmp/project', activeProfileId: null, providers: [] }));
+      }
+      if (path === '/api/agent-templates') {
+        return Promise.resolve(
+          jsonResponse({
+            templates: [
+              {
+                id: 'open-source-maintenance',
+                name: 'Atlas（开源共建）',
+                nickname: 'Atlas',
+                avatar: '/avatars/default.png',
+                color: { primary: '#C2410C', secondary: '#FFEDD5' },
+                roleDescription: '长期维护开源项目',
+                personality: '长期主义、重证据',
+                teamStrengths: 'maintainer 对齐',
+                agentId: 'oss-maintainer',
+                mentionPatterns: ['@atlas', '@oss', '@maintainer'],
+                clientId: 'grok',
+                defaultModel: 'luccc-grok-4.5',
+                sessionChain: 'true',
+                contextBudget: {
+                  maxPromptTokens: 180000,
+                  maxContextTokens: 160000,
+                  maxMessages: 200,
+                  maxContentLengthPerMsg: 100000,
+                },
+                caution: '公开动作需 operator 批准',
+                strengths: ['maintainer-alignment', 'evals'],
+              },
+            ],
+          }),
+        );
+      }
+      throw new Error(`Unexpected apiFetch path: ${path}`);
+    });
+
+    await act(async () => {
+      root.render(React.createElement(HubAgentEditor, { open: true, onClose: vi.fn(), onSaved: vi.fn() }));
+    });
+    await flushEffects();
+
+    const atlasButton = Array.from(document.body.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Atlas',
+    );
+    expect(atlasButton).toBeTruthy();
+    await act(async () => {
+      atlasButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(queryField<HTMLInputElement>(container, 'input[aria-label="Name"]').value).toBe('Atlas（开源共建）');
+    expect(queryField<HTMLSelectElement>(container, 'select[aria-label="Client"]').value).toBe('grok');
+    expect(queryField<HTMLInputElement>(container, 'input[aria-label="Model"]').value).toBe('luccc-grok-4.5');
+    expect(queryField<HTMLTextAreaElement>(container, 'textarea[aria-label="Aliases"]').value).toBe(
+      '@atlas, @oss, @maintainer',
+    );
+    expect(queryField<HTMLInputElement>(container, '[aria-label="Strengths"]').value).toBe(
+      'maintainer-alignment, evals',
+    );
+    expect(queryField<HTMLInputElement>(container, 'input[aria-label="Max Prompt Tokens"]').value).toBe('180000');
+  });
+
   it('shows extra CLI args editor for CLI clients and hides it for API-only clients', async () => {
     for (const clientId of ['anthropic', 'openai', 'google', 'kimi', 'dare', 'opencode'] as const) {
       await renderAdvancedRuntimeSection(clientId);

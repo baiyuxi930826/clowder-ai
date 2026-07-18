@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { anchorToHref, type RecallEvent, useRecallEvents } from '@/hooks/useRecallEvents';
 import { ExpandableText } from '../ExpandableText';
+import { StudioEmptyState } from '../StudioEmptyState';
 
 function RecallCard({ event }: { event: RecallEvent }) {
   const [expanded, setExpanded] = useState(false);
@@ -89,9 +90,10 @@ export function RecallFeed() {
   if (events.length === 0) {
     return (
       <div data-testid="recall-feed" className="p-3">
-        <p className="text-xs text-studio-secondary">
-          Agent 还没有使用记忆搜索。当Agent 调用 search_evidence 时，这里会实时显示。
-        </p>
+        <StudioEmptyState
+          title="还没有记忆召回记录"
+          description="当 Agent 调用 search_evidence 时，这里会实时显示检索词、证据来源和命中数量。"
+        />
       </div>
     );
   }

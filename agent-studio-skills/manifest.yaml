@@ -350,6 +350,35 @@ skills:
     next: []
     sop_step: null
 
+  # ── 开源社区运营与长期贡献 ──
+  opensource-ops:
+    category: "开源与社区"
+    description: >
+      Use when 选择或持续贡献 AI 开源项目、处理社区 Issue/PR、制定 maintainer-aligned 贡献计划、跟踪外部贡献或执行 Agent Studio 双仓运营。
+      Not for 只做源码/营销真实性拆解（用 open-source-teardown）、普通资料搜索、或未经批准直接执行公开写操作。
+      Output: 项目组合 + contribution packet + 可验证实现/草稿 + 贡献台账更新；公开 Issue/评论/push/PR 仅在 operator 明确批准后执行。
+      GOTCHA: 不按 Issue/PR 数量优化；默认目标是 L2/L3 贡献、maintainer 采用和子系统可信度，WIP 最多 2 个活跃 PR。
+    triggers:
+      - "开源贡献"
+      - "贡献开源项目"
+      - "AI 开源项目"
+      - "maintainer"
+      - "Issue triage"
+      - "处理社区 PR"
+      - "提 PR"
+      - "跟进 PR"
+      - "opensource ops"
+      - "@oss"
+      - "@maintainer"
+    not_for:
+      - "只做开源项目源码拆解"
+      - "普通资料搜索"
+      - "未经批准直接公开发布"
+    output: "Project portfolio + contribution packet + verified local deliverable/draft + contribution ledger"
+    next: ["worktree", "tdd", "quality-gate", "request-review", "merge-gate"]
+    sop_step: null
+    merged_from: ["community-pr"]
+
   # ── 开源项目拆解 ──
   open-source-teardown:
     category: "调研与知识"

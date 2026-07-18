@@ -356,6 +356,14 @@ function migrateCatalogRoleFamilies(
     }
   }
 
+  // The simplified-role migration owns only roles that resolve to one of the
+  // four built-in families. Runtime-created roles are independent catalog
+  // members and must survive this one-time normalization unchanged.
+  const preservedRoles = (next.roles as unknown as Record<string, unknown>[]).filter((role) => {
+    const variants = Array.isArray(role.variants) ? (role.variants as Record<string, unknown>[]) : [];
+    return !variants.some((variant) => resolveSimplifiedVariantTargetRoleId(role, variant));
+  });
+
   const orderedRoles: Record<string, unknown>[] = [];
   for (const targetRoleId of SIMPLIFIED_ROLE_ORDER) {
     const candidate = candidateByRole.get(targetRoleId);
@@ -369,15 +377,13 @@ function migrateCatalogRoleFamilies(
     roles: AgentStudioConfig['roles'];
     roster?: Record<string, RosterEntry>;
   };
-  writableNext.roles = orderedRoles as unknown as AgentStudioConfig['roles'];
+  writableNext.roles = [...orderedRoles, ...preservedRoles] as unknown as AgentStudioConfig['roles'];
 
   if ('roster' in writableNext) {
     const previousRoster = { ...(writableNext.roster as Record<string, RosterEntry>) };
-    const roster: Record<string, RosterEntry> = {};
-
-    if (previousRoster[OWNER_ROSTER_KEY]) {
-      roster[OWNER_ROSTER_KEY] = previousRoster[OWNER_ROSTER_KEY];
-    }
+    const roster: Record<string, RosterEntry> = Object.fromEntries(
+      Object.entries(previousRoster).filter(([agentId]) => !LEGACY_AGENT_TO_SIMPLIFIED_ROLE[agentId]),
+    );
 
     for (const role of orderedRoles) {
       const family = typeof role.id === 'string' ? role.id : undefined;

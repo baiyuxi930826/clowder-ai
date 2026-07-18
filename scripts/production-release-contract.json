@@ -1,0 +1,167 @@
+{
+  "version": 2,
+  "preservedPaths": [
+    ".env",
+    ".agent-studio/accounts.json",
+    ".agent-studio/credentials.json",
+    ".agent-studio/agent-catalog.json",
+    ".agent-studio/capabilities.json",
+    ".agent-studio/governance-registry.json",
+    ".agent-studio/plugin-config/github.json"
+  ],
+  "buildArtifacts": [
+    {
+      "path": "packages/shared/dist/index.js",
+      "stamp": "packages/shared/dist/.build-commit"
+    },
+    {
+      "path": "packages/api/dist/index.js",
+      "stamp": "packages/api/dist/.build-commit"
+    },
+    {
+      "path": "packages/mcp-server/dist/index.js",
+      "stamp": "packages/mcp-server/dist/.build-commit"
+    },
+    {
+      "path": "packages/web/.next/BUILD_ID",
+      "stamp": "packages/web/.next/.build-commit"
+    }
+  ],
+  "runtimeState": [
+    {
+      "env": "TRANSCRIPT_DATA_DIR",
+      "path": "transcripts",
+      "kind": "directory"
+    },
+    {
+      "env": "CONNECTOR_MEDIA_DIR",
+      "path": "connector-media",
+      "kind": "directory"
+    },
+    {
+      "env": "UPLOAD_DIR",
+      "path": "uploads",
+      "kind": "directory"
+    },
+    {
+      "env": "TTS_CACHE_DIR",
+      "path": "tts-cache",
+      "kind": "directory"
+    },
+    {
+      "env": "EVIDENCE_DB",
+      "path": "evidence.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "WORLD_DB",
+      "path": "world.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "TASK_OUTCOME_DB",
+      "path": "task-outcome-episodes.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "EVENT_MEMORY_DB",
+      "path": "event-memory.sqlite",
+      "kind": "file"
+    }
+  ],
+  "skillProviders": ["claude", "codex", "gemini", "kimi"],
+  "requiredSkills": [
+    "anime-forge",
+    "bootcamp-guide",
+    "browser-automation",
+    "browser-preview",
+    "code-as-harness",
+    "collaborative-thinking",
+    "console-dev",
+    "context-self-management",
+    "cross-agent-handoff",
+    "cross-thread-sync",
+    "debugging",
+    "deep-research",
+    "enterprise-workflow",
+    "expert-panel",
+    "feat-lifecycle",
+    "guide-authoring",
+    "guide-interaction",
+    "hyperfocus-brake",
+    "image-generation",
+    "incident-response",
+    "knowledge-engineering",
+    "memory-navigation",
+    "memory-search-best-practices",
+    "merge-gate",
+    "open-source-teardown",
+    "opensource-ops",
+    "organize-threads",
+    "pencil-design",
+    "ppt-forge",
+    "quality-gate",
+    "receive-review",
+    "request-review",
+    "rich-messaging",
+    "schedule-tasks",
+    "self-evolution",
+    "source-audit",
+    "tdd",
+    "tech-writing",
+    "thread-orchestration",
+    "ttfund-skills",
+    "video-forge",
+    "vision-rescue",
+    "workspace-navigator",
+    "worktree",
+    "writing-plans",
+    "writing-skills"
+  ],
+  "sourceMarkers": [
+    {
+      "label": "Stitch workbench shell",
+      "path": "packages/web/src/components/AppShell.tsx",
+      "contains": ["workbench-2026", "stitch-mission-sidebar", "stitch-workspace"]
+    },
+    {
+      "label": "Stitch chat workspace",
+      "path": "packages/web/src/components/ChatContainer.tsx",
+      "contains": ["stitch-chat-workspace", "data-studio-workspace=\"mission-console\""]
+    },
+    {
+      "label": "Stitch workbench styles",
+      "path": "packages/web/src/app/console-shell.css",
+      "contains": [".stitch-console-shell", ".stitch-mission-sidebar", ".studio-state-surface"]
+    },
+    {
+      "label": "Stitch authentication gate",
+      "path": "deploy/auth-gate/server.mjs",
+      "contains": ["mission-gate", "Baiyuxi Agent Studio"]
+    },
+    {
+      "label": "editable session title candidate UI",
+      "path": "packages/web/src/components/ThreadSidebar/ThreadSidebar.tsx",
+      "contains": ["/auto-title", "auto-title-candidate-input"]
+    },
+    {
+      "label": "session auto-title API",
+      "path": "packages/api/src/routes/threads.ts",
+      "contains": ["/api/threads/:id/auto-title", "Generate an editable title candidate"]
+    },
+    {
+      "label": "Grok custom model transport",
+      "path": "packages/api/src/domains/agents/services/agents/providers/CodexAgentService.ts",
+      "contains": [
+        "/^grok-/i",
+        "Using direct Responses transport for custom API-key provider",
+        "CAT_CODEX_API_KEY_TRANSPORT"
+      ]
+    },
+    {
+      "label": "scheduled eval sourceRefs fail-close",
+      "path": "packages/api/src/infrastructure/harness-eval/domain/eval-domain-daily.ts",
+      "contains": ["SKIPPED (source refs missing)", "discoverLatestA2aSourceRefs"]
+    }
+  ]
+}

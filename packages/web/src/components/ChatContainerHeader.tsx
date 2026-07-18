@@ -38,7 +38,7 @@ export function ChatContainerHeader({
 }: ChatContainerHeaderProps) {
   return (
     <header className="safe-area-top console-topbar">
-      <div className="px-4 md:px-5 h-14 flex items-center gap-2">
+      <div className="h-14 px-3 md:px-4 flex items-center gap-2">
         <button
           onClick={onToggleSidebar}
           className="console-icon-button inline-flex mr-1 transition-colors"
@@ -53,9 +53,9 @@ export function ChatContainerHeader({
             />
           </svg>
         </button>
-        <AgentStudioLogo className="h-8 w-8" />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-sm font-semibold text-studio-black">Baiyuxi Agent Studio</h1>
+        <AgentStudioLogo className="h-7 w-7" />
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <h1 className="text-sm font-semibold text-studio-black">白玉犀 Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />
             {/* F198 Phase C AC-C5: Daemon active indicator */}
@@ -73,7 +73,7 @@ export function ChatContainerHeader({
             className="inline-flex items-center justify-center h-5 min-w-[20px] px-1 rounded-full bg-conn-amber-bg text-conn-amber-text text-micro font-bold animate-pulse-subtle"
             title={`${authPendingCount} 个授权请求等待处理`}
           >
-            🔐 {authPendingCount}
+            授权 {authPendingCount}
           </span>
         )}
         {/* Mobile/tablet: status sheet trigger */}

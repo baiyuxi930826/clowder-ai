@@ -684,6 +684,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           CODEX_AUTH_MODE: 'api_key',
           CAT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
+        accountEnv: {
+          AGENT_CODEX_API_KEY_TRANSPORT: 'responses',
+        },
       }),
     );
     setTimeout(() => emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'thread-grok-metadata' }]), 50);
@@ -1026,7 +1029,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(doneMsg.metadata.usage.inputTokens, 12);
   });
 
-  test('uses direct Responses transport for configured custom API-key provider', async () => {
+  test('uses direct Responses transport when the current callback key overrides the legacy callback key', async () => {
     const spawnFn = mock.fn(() => {
       throw new Error('codex CLI should not spawn in direct Responses transport mode');
     });
@@ -1067,7 +1070,8 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           CODEX_AUTH_MODE: 'api_key',
           OPENAI_API_KEY: 'test-key',
           OPENAI_BASE_URL: 'https://api.example.test',
-          CAT_CODEX_API_KEY_TRANSPORT: 'responses',
+          AGENT_CODEX_API_KEY_TRANSPORT: 'responses',
+          CAT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
       }),
     );

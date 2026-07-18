@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Baiyuxi Agent Studio | Mission Control</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Theme Config -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface": "#1b1c1d",
+                    "surface-container-high": "#e9e8e9",
+                    "on-tertiary-fixed-variant": "#4e4800",
+                    "inverse-primary": "#84d1f1",
+                    "primary-fixed-dim": "#84d1f1",
+                    "primary-fixed": "#bbe9ff",
+                    "surface-container-highest": "#e3e2e3",
+                    "primary": "#00647f",
+                    "error": "#ba1a1a",
+                    "app-surface": "#EAF2ED",
+                    "surface-container-low": "#f4f3f4",
+                    "surface-dim": "#dbdadb",
+                    "surface-container-lowest": "#ffffff",
+                    "primary-container": "#287d9b",
+                    "on-error-container": "#93000a",
+                    "inverse-on-surface": "#f2f0f2",
+                    "tertiary-fixed": "#f4e559",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#4c6266",
+                    "brand-emphasis": "#060708",
+                    "on-tertiary": "#ffffff",
+                    "content-surface": "#FFFFFF",
+                    "tertiary-container": "#bbae24",
+                    "outline-variant": "#bfc8cd",
+                    "on-tertiary-container": "#464100",
+                    "status-success": "#A5BDB0",
+                    "muted-text": "#568C94",
+                    "on-surface-variant": "#3f484d",
+                    "secondary-container": "#cce4e8",
+                    "on-tertiary-fixed": "#1f1c00",
+                    "on-secondary-fixed": "#071f22",
+                    "on-background": "#1b1c1d",
+                    "on-primary-fixed-variant": "#004d63",
+                    "outline": "#6f787d",
+                    "inverse-surface": "#2f3032",
+                    "on-secondary-container": "#50666a",
+                    "surface": "#faf9fa",
+                    "error-container": "#ffdad6",
+                    "on-error": "#ffffff",
+                    "background": "#faf9fa",
+                    "secondary-fixed": "#cfe7eb",
+                    "on-secondary-fixed-variant": "#344a4e",
+                    "on-primary": "#ffffff",
+                    "surface-tint": "#006782",
+                    "on-primary-fixed": "#001f29",
+                    "tertiary-fixed-dim": "#d7c93f",
+                    "surface-container": "#efedef",
+                    "secondary-fixed-dim": "#b3cbcf",
+                    "canvas": "#B3CBCF",
+                    "surface-variant": "#e3e2e3",
+                    "surface-bright": "#faf9fa",
+                    "tertiary": "#686000",
+                    "on-primary-container": "#fbfdff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "card": "20px",
+                    "panel": "28px",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "gutter": "24px",
+                    "margin-page": "32px",
+                    "detail-rail-width": "340px",
+                    "activity-bar-width": "60px",
+                    "sidebar-width": "280px"
+            },
+            "fontFamily": {
+                    "body-default": ["Noto Sans"],
+                    "headline-lg": ["Noto Sans"],
+                    "section-title": ["Noto Sans"],
+                    "operational-mono": ["Noto Sans"]
+            },
+            "fontSize": {
+                    "body-default": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "section-title": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #B3CBCF; /* Misty blue-green canvas */
+            font-family: 'Noto Sans', sans-serif;
+            overflow: hidden;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0, 100, 127, 0.1);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 100, 127, 0.2);
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex text-on-surface">
+<!-- Activity Bar (Far Left) -->
+<!-- Managed by SideNavBar Shared Component Logic -->
+<aside class="fixed left-0 top-0 bottom-0 w-[60px] z-50 flex flex-col items-center py-4 bg-canvas dark:bg-inverse-surface border-r border-outline-variant">
+<div class="mb-8">
+<span class="material-symbols-outlined text-primary font-bold text-[32px]">view_in_ar</span>
+</div>
+<nav class="flex flex-col gap-6">
+<button class="bg-primary-fixed text-on-primary-fixed-variant rounded-xl p-2 transition-transform scale-95 active:scale-90" title="Mission Control">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 hover:bg-surface-container-high transition-all" title="Agent Registry">
+<span class="material-symbols-outlined">smart_toy</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 hover:bg-surface-container-high transition-all" title="Knowledge Base">
+<span class="material-symbols-outlined">database</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 hover:bg-surface-container-high transition-all" title="System Logs">
+<span class="material-symbols-outlined">terminal</span>
+</button>
+<button class="text-on-secondary-fixed-variant hover:text-primary p-2 hover:bg-surface-container-high transition-all mt-auto" title="Settings">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</nav>
+<div class="mt-auto mb-4">
+<img class="w-10 h-10 rounded-full border-2 border-primary-fixed cursor-pointer" data-alt="A professional headshot of a senior software architect with a focused and calm expression. The image has a clean, high-key studio lighting set against a soft misty aqua background. The aesthetic is modern and corporate, reflecting the reliable and precise identity of Baiyuxi Studio. The person is wearing a minimalist dark grey tech-vest." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDXaveMPf-aSMNpWkSys9yxAtgt1Qb-nxr-APDyxOifyiVIGG_lUyxv16NUBwkFwR_-0iT-6vLl_GJs03A4y5OkG6odeWGw5C2LEqMUwzdRZZvwIPkBF_l3PbxUhZLXNheM-gTygaGlkTX05NZ0aN0rVKeKXl7Jp4CbQx8DQu9mW2hNtMh4AcxJfqVu8YZpehK3UtG3VoyG629WN-FYCopD_QqnDKgMw56JBnE2Y-73Nd58_RikfNbcIM59nr6vGWRBYmkGkYc"/>
+</div>
+</aside>
+<!-- Contextual Sidebar (Conversation History) -->
+<aside class="fixed left-[60px] top-0 bottom-0 w-[280px] z-40 bg-surface-container-low dark:bg-surface-dim border-r border-outline-variant flex flex-col">
+<div class="p-4 border-b border-outline-variant">
+<h2 class="font-section-title text-section-title font-semibold text-on-surface mb-4">Conversations</h2>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input class="w-full bg-surface-container-lowest border-none rounded-xl pl-10 pr-4 py-2 text-body-default focus:ring-2 focus:ring-primary/20" placeholder="搜索会话..." type="text"/>
+</div>
+<button class="w-full mt-4 bg-primary text-white rounded-xl py-2 font-medium flex items-center justify-center gap-2 transition-all hover:bg-primary-container active:scale-[0.98]">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>New Mission</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1">
+<!-- Active Session -->
+<div class="p-3 bg-white rounded-xl border-l-4 border-primary shadow-sm cursor-pointer group">
+<div class="flex justify-between items-start mb-1">
+<span class="text-primary font-bold text-body-default">白玉犀 Agent Studio UI 系统重构</span>
+<span class="text-[10px] text-primary/60 bg-primary-fixed px-1.5 py-0.5 rounded uppercase">T-982</span>
+</div>
+<p class="text-on-surface-variant text-[12px] line-clamp-1">Andy (Design): color_tokens_v2.json 已更新...</p>
+<div class="flex items-center gap-2 mt-2">
+<div class="flex -space-x-2">
+<div class="w-5 h-5 rounded-full border border-white bg-secondary-container flex items-center justify-center text-[10px]">A</div>
+<div class="w-5 h-5 rounded-full border border-white bg-primary-container flex items-center justify-center text-[10px] text-white">E</div>
+</div>
+<span class="text-[11px] text-outline ml-auto">刚刚</span>
+</div>
+</div>
+<!-- Other Sessions -->
+<div class="p-3 hover:bg-surface-container-high rounded-xl cursor-pointer transition-colors">
+<div class="flex justify-between items-start mb-1">
+<span class="text-on-surface font-medium text-body-default">智能物流代理协议优化</span>
+<span class="text-[10px] text-outline">T-975</span>
+</div>
+<p class="text-on-surface-variant text-[12px] line-clamp-1">Owen: 我们需要重新检查路由算法...</p>
+<span class="text-[11px] text-outline block mt-2">2小时前</span>
+</div>
+<div class="p-3 hover:bg-surface-container-high rounded-xl cursor-pointer transition-colors">
+<div class="flex justify-between items-start mb-1">
+<span class="text-on-surface font-medium text-body-default">多智能体协同基准测试</span>
+<span class="text-[10px] text-outline">T-960</span>
+</div>
+<p class="text-on-surface-variant text-[12px] line-clamp-1">System: 基准测试报告已生成，误差率 &lt;1%</p>
+<span class="text-[11px] text-outline block mt-2">昨天</span>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<main class="ml-[340px] mr-[340px] flex-1 flex flex-col h-screen overflow-hidden relative p-6">
+<!-- Application Surface Container -->
+<div class="flex-1 bg-surface-container-lowest rounded-panel shadow-sm flex flex-col overflow-hidden">
+<!-- Workspace Header -->
+<header class="h-16 flex items-center justify-between px-8 border-b border-outline-variant bg-surface-container-lowest/80 backdrop-blur-md sticky top-0 z-10">
+<div class="flex items-center gap-4">
+<div class="p-2 bg-primary-fixed text-primary rounded-lg">
+<span class="material-symbols-outlined">architecture</span>
+</div>
+<div>
+<h1 class="font-section-title text-section-title text-on-surface">智能代理设计系统重构</h1>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-status-success animate-pulse"></span>
+<span class="text-muted-text text-[12px]">运行中 · 正在同步所有代理节点</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors">
+<span class="material-symbols-outlined">share</span>
+</button>
+<button class="bg-brand-emphasis text-white px-4 py-2 rounded-xl text-body-default font-medium hover:opacity-90 active:scale-95 transition-all">
+                        停止任务
+                    </button>
+</div>
+</header>
+<!-- Chat Feed -->
+<section class="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar bg-surface/30">
+<!-- User Message -->
+<div class="flex gap-4 max-w-3xl">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex-shrink-0 flex items-center justify-center font-bold text-on-secondary-fixed">U</div>
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-body-default">Project Lead</span>
+<span class="text-[11px] text-outline">10:24</span>
+</div>
+<div class="bg-white p-4 rounded-card border border-outline-variant shadow-sm text-body-default leading-relaxed">
+                            我们需要对当前的 Baiyuxi Agent Studio 进行全面的 UI 系统重构。目前的界面有些过于拥挤，我们需要更多的呼吸感，强调“现代公司化”审美，避免常见的紫色渐变，改用这种清冷的薄荷绿/水蓝色调。
+                        </div>
+</div>
+</div>
+<!-- Agent Andy (Design) -->
+<div class="flex gap-4 max-w-3xl">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed flex-shrink-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-tertiary-fixed">draw</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-body-default text-primary">Andy (Design Agent)</span>
+<span class="text-[11px] text-outline">10:28</span>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-card border border-outline-variant shadow-sm text-body-default leading-relaxed">
+                            明白了。我刚刚完成了核心色谱的重新定义。我们去掉了所有的装饰性阴影，改为基于色调的分层（Tonal Layering）。
+                            <div class="mt-4 p-3 bg-surface-container rounded-xl flex items-center justify-between border border-outline-variant">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">description</span>
+<div>
+<div class="text-[13px] font-medium">color_tokens_v2.json</div>
+<div class="text-[11px] text-outline">14.2 KB · JSON Config</div>
+</div>
+</div>
+<button class="text-primary hover:underline text-[12px] font-semibold">下载附件</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Agent Ethan (Implementation) -->
+<div class="flex gap-4 max-w-3xl">
+<div class="w-10 h-10 rounded-full bg-primary-container flex-shrink-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-white">code</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-body-default text-primary">Ethan (Implementation Agent)</span>
+<span class="text-[11px] text-outline">10:35</span>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-card border border-outline-variant shadow-sm text-body-default leading-relaxed">
+                            收到 Andy 的色谱。我正在更新 <code class="bg-surface-container px-1.5 py-0.5 rounded text-primary">tailwind.config.js</code>。我将容器的圆角从 12px 增加到了 28px 以增加高级感，并为内部卡片设置了统一的 20px 弧度。
+                        </div>
+</div>
+</div>
+<!-- Agent Nora (Research) -->
+<div class="flex gap-4 max-w-3xl">
+<div class="w-10 h-10 rounded-full bg-status-success flex-shrink-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary">psychology</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-body-default text-primary">Nora (Research Agent)</span>
+<span class="text-[11px] text-outline">10:42</span>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-card border border-outline-variant shadow-sm text-body-default leading-relaxed">
+                            关于新 UI 的可访问性（Accessibility）反馈：目前的高对比度模式在 1px 细边框下表现良好。建议在状态卡片中除了使用颜色区分（绿/红），还要保留图标提示，以确保色弱用户能清晰识别系统状态。
+                        </div>
+</div>
+</div>
+</section>
+<!-- Bottom Composer -->
+<footer class="p-6 border-t border-outline-variant bg-white">
+<div class="max-w-4xl mx-auto">
+<div class="bg-surface-container-low rounded-2xl border border-outline-variant focus-within:ring-2 focus-within:ring-primary/20 transition-all p-3">
+<textarea class="w-full bg-transparent border-none resize-none focus:ring-0 text-body-default placeholder:text-outline" placeholder="向代理发送指令或反馈..." rows="3"></textarea>
+<div class="flex items-center justify-between mt-2 pt-2 border-t border-outline-variant/50">
+<div class="flex items-center gap-1">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined text-[20px]">attach_file</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined text-[20px]">alternate_email</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+<div class="h-4 w-px bg-outline-variant mx-2"></div>
+<span class="text-[11px] text-outline">快捷键: Cmd + Enter</span>
+</div>
+<button class="bg-brand-emphasis text-white px-6 py-2 rounded-xl text-body-default font-semibold flex items-center gap-2 hover:opacity-90 active:scale-95 transition-all">
+<span>发送</span>
+<span class="material-symbols-outlined text-[18px]">send</span>
+</button>
+</div>
+</div>
+</div>
+</footer>
+</div>
+</main>
+<!-- Right Status Rail -->
+<aside class="fixed right-0 top-0 bottom-0 w-[340px] z-40 bg-canvas dark:bg-inverse-surface border-l border-outline-variant p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+<!-- Execution Status -->
+<section class="bg-surface-container-lowest rounded-card p-5 shadow-sm border border-outline-variant">
+<h3 class="text-body-default font-bold mb-4 flex items-center justify-between">
+<span>执行状态</span>
+<span class="text-[12px] font-medium text-primary">65%</span>
+</h3>
+<div class="w-full bg-surface-container rounded-full h-2 mb-4 overflow-hidden">
+<div class="bg-primary h-full rounded-full transition-all duration-1000 ease-out" style="width: 65%;"></div>
+</div>
+<div class="flex items-center justify-between text-[12px]">
+<div class="flex items-center gap-2 text-outline">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>剩余 45 分钟</span>
+</div>
+<span class="text-status-success font-medium">按计划进行</span>
+</div>
+</section>
+<!-- Active Agents -->
+<section class="bg-surface-container-lowest rounded-card p-5 shadow-sm border border-outline-variant">
+<h3 class="text-body-default font-bold mb-4">活跃代理 (4)</h3>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-white flex items-center justify-center text-[11px]">E</div>
+<div>
+<div class="text-[13px] font-semibold">Ethan</div>
+<div class="text-[11px] text-outline">Implementing</div>
+</div>
+</div>
+<span class="text-[11px] font-mono text-primary bg-primary-fixed px-1.5 py-0.5 rounded">12:45</span>
+</div>
+<div class="flex items-center justify-between opacity-60">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center text-[11px]">O</div>
+<div>
+<div class="text-[13px] font-semibold">Owen</div>
+<div class="text-[11px] text-outline">Reviewing</div>
+</div>
+</div>
+<span class="text-[11px] font-mono text-outline">--:--</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center text-[11px]">A</div>
+<div>
+<div class="text-[13px] font-semibold">Andy</div>
+<div class="text-[11px] text-outline">Designing</div>
+</div>
+</div>
+<div class="flex gap-0.5">
+<div class="w-1 h-1 bg-primary rounded-full animate-bounce"></div>
+<div class="w-1 h-1 bg-primary rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+<div class="w-1 h-1 bg-primary rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-status-success text-white flex items-center justify-center text-[11px]">N</div>
+<div>
+<div class="text-[13px] font-semibold">Nora</div>
+<div class="text-[11px] text-outline">Researching</div>
+</div>
+</div>
+<div class="flex gap-0.5">
+<div class="w-1 h-1 bg-primary rounded-full animate-pulse"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Mission Phases -->
+<section class="bg-surface-container-lowest rounded-card p-5 shadow-sm border border-outline-variant">
+<h3 class="text-body-default font-bold mb-4">任务阶段</h3>
+<div class="space-y-4 relative">
+<div class="absolute left-[15px] top-2 bottom-2 w-px bg-outline-variant"></div>
+<div class="flex items-start gap-4 relative z-10">
+<div class="w-8 h-8 rounded-full bg-status-success flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div>
+<div class="text-[13px] font-semibold">需求确认</div>
+<div class="text-[11px] text-outline">已完成 10:15</div>
+</div>
+</div>
+<div class="flex items-start gap-4 relative z-10">
+<div class="w-8 h-8 rounded-full bg-status-success flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div>
+<div class="text-[13px] font-semibold">原型设计</div>
+<div class="text-[11px] text-outline">已完成 10:45</div>
+</div>
+</div>
+<div class="flex items-start gap-4 relative z-10">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span>
+</div>
+<div>
+<div class="text-[13px] font-semibold text-primary">代码实现</div>
+<div class="text-[11px] text-primary/60">进行中...</div>
+</div>
+</div>
+<div class="flex items-start gap-4 relative z-10 opacity-40">
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</div>
+<div>
+<div class="text-[13px] font-semibold">最终测试</div>
+<div class="text-[11px] text-outline">等待前置任务</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Artifacts -->
+<section class="bg-surface-container-lowest rounded-card p-5 shadow-sm border border-outline-variant">
+<h3 class="text-body-default font-bold mb-4">产出物 (2)</h3>
+<div class="space-y-2">
+<div class="flex items-center gap-3 p-3 bg-surface rounded-xl border border-outline-variant hover:bg-surface-container-low cursor-pointer transition-colors group">
+<span class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">code_blocks</span>
+<span class="text-[13px] font-medium truncate flex-1">tailwind.config.js</span>
+<span class="material-symbols-outlined text-[18px] text-outline">download</span>
+</div>
+<div class="flex items-center gap-3 p-3 bg-surface rounded-xl border border-outline-variant hover:bg-surface-container-low cursor-pointer transition-colors group">
+<span class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">settings_input_component</span>
+<span class="text-[13px] font-medium truncate flex-1">color_tokens_v2.json</span>
+<span class="material-symbols-outlined text-[18px] text-outline">download</span>
+</div>
+</div>
+</section>
+</aside>
+<script>
+        // Micro-interactions and auto-scroll logic
+        const chatFeed = document.querySelector('section.overflow-y-auto');
+        if (chatFeed) {
+            chatFeed.scrollTop = chatFeed.scrollHeight;
+        }
+
+        // Button feedback
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    btn.style.transform = '';
+                }, 100);
+            });
+        });
+    </script>
+</body></html>
