@@ -41,4 +41,3 @@ Value OQ: None.
 - Format whitespace: `git diff --check` passed.
 - Biome targeted: `pnpm biome check packages/api/src/routes/threads.ts packages/api/test/threads-endpoint.test.js --max-diagnostics=120` exited 0 with existing complexity warnings in `threads.ts`.
 - Artifact hygiene: root media/design checks returned no matches.
-

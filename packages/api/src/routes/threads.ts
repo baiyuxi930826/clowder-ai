@@ -415,7 +415,7 @@ function isAutoTitleBootstrapContextMessage(message: StoredMessage): boolean {
     /^\[导航\]/u.test(content) ||
     /^\[Session (?:Continuity|Recall)\b/u.test(content) ||
     /^(?:#+\s*)?Dispatch Mission Context\b/u.test(content) ||
-    /^\[对话历史(?:增量)?\b/u.test(content)
+    /^\[对话历史(?:增量)?(?:[\s\]-]|$)/u.test(content)
   );
 }
 
