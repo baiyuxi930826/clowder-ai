@@ -382,7 +382,7 @@ function parseSystemdBindPaths(content, bindFilePath) {
   return bindings.sort();
 }
 
-async function assertPersistentReleaseState(currentRoot, candidateRoot, contract) {
+async function assertPersistentReleaseState(currentRoot, candidateRoot, contract, options) {
   const persistentState = contract.persistentReleaseState;
   const rootState = await lstat(persistentState.rootPath).catch(() => null);
   if (!rootState?.isDirectory() || rootState.isSymbolicLink()) {
@@ -402,7 +402,10 @@ async function assertPersistentReleaseState(currentRoot, candidateRoot, contract
       throw new Error(`Persistent release bind file must be a regular file: ${bindFilePath}`);
     }
     if (process.platform !== 'win32') {
-      if (bindFileState.uid !== 0) throw new Error(`Persistent release bind file must be root-owned: ${bindFilePath}`);
+      const expectedOwnerUid = options.expectedPersistentBindOwnerUid ?? 0;
+      if (bindFileState.uid !== expectedOwnerUid) {
+        throw new Error(`Persistent release bind file must be root-owned: ${bindFilePath}`);
+      }
       if ((bindFileState.mode & 0o022) !== 0) {
         throw new Error(`Persistent release bind file must not be group/world writable: ${bindFilePath}`);
       }
@@ -575,7 +578,7 @@ export async function verifyProductionRelease(options) {
   await Promise.all(
     (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
   );
-  const persistentReleaseState = await assertPersistentReleaseState(currentRoot, candidateRoot, contract);
+  const persistentReleaseState = await assertPersistentReleaseState(currentRoot, candidateRoot, contract, options);
   await Promise.all(
     (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
   );

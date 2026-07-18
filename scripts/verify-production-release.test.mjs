@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { materializeReleaseSkills } from './materialize-release-skills.mjs';
 import { verifyProductionRelease } from './verify-production-release.mjs';
 
@@ -159,6 +160,7 @@ async function createFixture() {
     persistentRoot,
     persistentBindFileMain,
     persistentBindFileAuth,
+    expectedPersistentBindOwnerUid: typeof process.getuid === 'function' ? process.getuid() : 0,
     externalEnvFiles: { grok: grokEnvFile },
     grokCli,
     grokHome,
@@ -169,6 +171,28 @@ async function createFixture() {
 }
 
 describe('verify-production-release', () => {
+  it('keeps non-root bind-owner overrides out of the production CLI and default path', async () => {
+    const cli = spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL('./verify-production-release.mjs', import.meta.url)),
+        '--persistent-bind-owner-uid',
+        '1234',
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(cli.status, 0);
+    assert.match(cli.stderr, /Unknown argument: --persistent-bind-owner-uid/);
+
+    if (process.platform !== 'win32' && typeof process.getuid === 'function' && process.getuid() !== 0) {
+      const fixture = await createFixture();
+      await assert.rejects(
+        verifyProductionRelease({ ...fixture, expectedPersistentBindOwnerUid: undefined }),
+        /Persistent release bind file must be root-owned/,
+      );
+    }
+  });
+
   it('passes a clean descendant with protected capabilities, external runtime, stamped builds, and skills', async () => {
     const fixture = await createFixture();
     const result = await verifyProductionRelease(fixture);
