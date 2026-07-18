@@ -451,19 +451,25 @@
           "path": "docs/operations/agent-studio-production-release.md",
           "contains": [
             "Every generated external orchestrator must begin with `umask 0022`",
+            "`sudo` may independently apply the target user's umask",
+            "run_as_clowder_in()",
+            "run_as_clowder_in \"$NEW\" pnpm check",
+            "test \"\\$(umask)\" = 0022",
             "install -d -o root -g root -m 0700 \"$RELEASE_CONTROL\"",
             "install -o root -g root -m 0600 /dev/null \"$RELEASE_STATUS\"",
             "chmod 0700 \"$ROLLBACK_SCRIPT\"",
-            "release-gates/v6"
+            "release-gates/v7"
           ]
         }
       ],
       "testMarkers": [
         {
-          "label": "permissive SSM and tmux umask regression",
+          "label": "permissive SSM tmux and sudo target-user umask regression",
           "path": "scripts/production-release-runbook.test.mjs",
           "contains": [
             "pins release umask and safe modes even when SSM or tmux inherited a permissive umask",
+            "resets and verifies umask inside every clowder privilege boundary",
+            "child-umask helper",
             "process.umask(0o000)",
             "must not be group/world writable",
             "must stay safe under umask 0000"

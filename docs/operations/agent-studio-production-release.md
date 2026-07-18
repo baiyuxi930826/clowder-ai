@@ -15,7 +15,7 @@ A customization is not production-complete until it is committed to `main` and r
 - Keep Grok CLI state and its systemd binding outside every release; never copy credentials into a release or log the drop-in contents.
 - Do not restart production from an Agent Studio child/runtime shell. State explicitly that systemd will replace the current API/frontend processes, then run the restart from an external shell or tmux session.
 - Hold the host-wide release lock from preflight through post-deploy verification. A second release must stop before it builds, stages, changes `current`, or restarts services.
-- Set and verify `umask 0022` in the external release shell and every generated release/rollback script. Never inherit a permissive SSM or tmux server umask for release artifacts.
+- Set and verify `umask 0022` in the external release shell, inside every `clowder` privilege boundary, and in every generated release/rollback/staging script. Never inherit a permissive SSM, tmux server, sudo, or target-user umask for release artifacts.
 
 ## 1. Establish source and rollback identity
 
@@ -24,6 +24,19 @@ set -Eeuo pipefail
 umask 0022
 test "$(umask)" = 0022
 ROOT=/opt/ai-relay/clowder-ai-jd
+run_as_clowder_in() {
+  local working_directory="$1"
+  shift
+  test -d "$working_directory"
+  sudo -H -u clowder bash -c '
+    set -Eeuo pipefail
+    umask 0022
+    test "$(umask)" = 0022
+    cd -- "$1"
+    shift
+    exec "$@"
+  ' bash "$working_directory" "$@"
+}
 RELEASE_LOCK_FILE="$ROOT/data/release.lock"
 install -d -o root -g root -m 0755 "$ROOT/data"
 exec 9>"$RELEASE_LOCK_FILE"
@@ -35,7 +48,7 @@ printf 'release_lock_owner_pid=%s\n' "$$"
 OLD=$(readlink -f "$ROOT/current")
 SOURCE_ORIGIN=https://github.com/baiyuxi930826/clowder-ai.git
 test "$(git -C "$OLD" remote get-url origin)" = "$SOURCE_ORIGIN"
-TARGET_SHA=$(sudo -H -u clowder git -c safe.directory="$OLD" -C "$OLD" ls-remote origin refs/heads/main | awk '{print $1}')
+TARGET_SHA=$(run_as_clowder_in "$OLD" git -c safe.directory="$OLD" -C "$OLD" ls-remote origin refs/heads/main | awk '{print $1}')
 NEW="$ROOT/releases/${TARGET_SHA:0:12}"
 RELEASE_CONTROL="$ROOT/data/release-control/${TARGET_SHA:0:12}"
 RELEASE_STATUS="$RELEASE_CONTROL/status"
@@ -53,7 +66,7 @@ git -C "$OLD" rev-parse HEAD
 
 Run the entire release in this same external root shell or external tmux shell. Keep file descriptor `9` open until production verification or rollback is complete; closing that shell releases the lock automatically. SSM commands that each start a new shell are not a lock owner and must instead dispatch into the single external lock-owning tmux shell.
 
-Every generated external orchestrator must begin with `umask 0022`, verify the effective value, and create its control directory/status file with the explicit `0700`/`0600` modes above. This is required even when every later `install` or `chmod` also names a mode: a long-lived tmux server can retain a wider umask than the SSM shell that dispatches into it. Approval/abort marker files must be created as mode `0600`; logs may be `0640` and must never contain secret-bearing file contents. A resume must retain the failed candidate and prior log, acquire the same host lock, and validate the prior status, exact candidate SHA, clean tracked tree, unchanged `current`, and absence of staging before it changes the status file.
+Every generated external orchestrator must begin with `umask 0022`, verify the effective value, and create its control directory/status file with the explicit `0700`/`0600` modes above. This is required even when every later `install` or `chmod` also names a mode: a long-lived tmux server can retain a wider umask than the SSM shell that dispatches into it. `sudo` may independently apply the target user's umask, so every command that crosses into `clowder` must use `run_as_clowder_in`; setting the outer root shell alone is insufficient. The helper resets and verifies `umask 0022` inside the child shell before changing directory or executing the requested command. Approval/abort marker files must be created as mode `0600`; logs may be `0640` and must never contain secret-bearing file contents. A resume must retain the failed candidate and prior log, acquire the same host lock, and validate the prior status, exact candidate SHA, clean tracked tree, unchanged `current`, and absence of staging before it changes the status file.
 
 The target is therefore the exact GitHub `main` commit observed in this release window. Create `NEW` as an independent Git checkout with its own `.git`; the ancestry gate cannot verify a source archive. Do not derive it by changing `OLD`, `current`, or the running release's Git metadata:
 
@@ -61,8 +74,8 @@ The target is therefore the exact GitHub `main` commit observed in this release 
 test ! -e "$NEW"
 ORIGIN_URL=$(git -C "$OLD" remote get-url origin)
 test "$ORIGIN_URL" = "$SOURCE_ORIGIN"
-sudo -H -u clowder git clone --no-checkout "$ORIGIN_URL" "$NEW"
-git -C "$NEW" checkout --detach "$TARGET_SHA"
+run_as_clowder_in "$ROOT" git clone --no-checkout "$ORIGIN_URL" "$NEW"
+run_as_clowder_in "$NEW" git checkout --detach "$TARGET_SHA"
 test "$(git -C "$NEW" rev-parse HEAD)" = "$TARGET_SHA"
 ```
 
@@ -71,7 +84,7 @@ test "$(git -C "$NEW" rev-parse HEAD)" = "$TARGET_SHA"
 The candidate must never be allowed to grade itself. The production verifier, its skill checker, and its policy contract live outside every release and are root-owned/read-only:
 
 ```bash
-TRUSTED_GATE_DIR="$ROOT/release-gates/v6"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v7"
 TRUSTED_CONTRACT="$TRUSTED_GATE_DIR/production-release-contract.json"
 
 test -r "$TRUSTED_GATE_DIR/verify-production-release.mjs"
@@ -80,7 +93,7 @@ test -r "$TRUSTED_CONTRACT"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c SHA256SUMS)
 ```
 
-For the first rollout that introduces gate v6 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v6`; a reviewed policy/tool change must be installed under a new versioned directory:
+For the first rollout that introduces gate v7 only, the operator must stop and perform this separately reviewed trust-on-first-use bootstrap. Never run this block automatically during later releases and never overwrite `v7`; a reviewed policy/tool change must be installed under a new versioned directory:
 
 ```bash
 set -euo pipefail
@@ -107,7 +120,7 @@ sudo chmod 0555 "$TRUSTED_GATE_DIR"
 ```
 
 After bootstrap, repeat the first verification block and continue only if all three checksums pass.
-The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v7`; never silently replace the policy in `v6`.
+The candidate's checked-in contract must remain byte-identical to this trusted contract. Any contract drift stops the release and requires a separately reviewed, newly versioned gate directory such as `v8`; never silently replace the policy in `v7`.
 
 ## 3. Seed the candidate from the shared configuration snapshot
 
@@ -210,18 +223,18 @@ Run only inside `NEW`:
 
 ```bash
 cd "$NEW"
-pnpm install --frozen-lockfile
-pnpm --filter @agent-studio/api build
-pnpm --filter @agent-studio/mcp-server build
-pnpm --filter @agent-studio/web build
-pnpm check
+run_as_clowder_in "$NEW" pnpm install --frozen-lockfile
+run_as_clowder_in "$NEW" pnpm --filter @agent-studio/api build
+run_as_clowder_in "$NEW" pnpm --filter @agent-studio/mcp-server build
+run_as_clowder_in "$NEW" pnpm --filter @agent-studio/web build
+run_as_clowder_in "$NEW" pnpm check
 
 HEAD=$(git rev-parse HEAD)
 printf '%s\n' "$HEAD" > packages/shared/dist/.build-commit
 printf '%s\n' "$HEAD" > packages/api/dist/.build-commit
 printf '%s\n' "$HEAD" > packages/mcp-server/dist/.build-commit
 printf '%s\n' "$HEAD" > packages/web/.next/.build-commit
-node scripts/materialize-release-skills.mjs --root "$NEW"
+run_as_clowder_in "$NEW" node scripts/materialize-release-skills.mjs --root "$NEW"
 ```
 
 The skill materializer targets only `NEW`. It must never be replaced with the broad worktree sync command during production staging because that command can touch other registered worktrees.
@@ -276,11 +289,11 @@ for port in 3103 3104 4110 6398; do
   ! ss -ltnH "sport = :$port" | grep -q . || { echo "staging port already in use: $port" >&2; exit 1; }
 done
 install -d -o clowder -g clowder -m 0750 "$STAGE_RUNTIME"
-sudo -H -u clowder mkdir -p "$STAGE_CODE" "$STAGE_RUNTIME"/{transcripts,connector-media,uploads,tts-cache,redis,redis-backups,workspace}
+run_as_clowder_in "$ROOT" mkdir -p "$STAGE_CODE" "$STAGE_RUNTIME"/{transcripts,connector-media,uploads,tts-cache,redis,redis-backups,workspace}
 cp -a --reflink=auto "$NEW/." "$STAGE_CODE/"
 chown -R clowder:clowder "$STAGE_CODE"
 test "$(git -C "$STAGE_CODE" rev-parse HEAD)" = "$HEAD"
-sudo -H -u clowder touch "$STAGE_RUNTIME"/{evidence.sqlite,world.sqlite,task-outcome-episodes.sqlite,event-memory.sqlite}
+run_as_clowder_in "$STAGE_RUNTIME" touch "$STAGE_RUNTIME"/{evidence.sqlite,world.sqlite,task-outcome-episodes.sqlite,event-memory.sqlite}
 cat > "$STAGE_ENV_LOCAL" <<EOF
 AGENT_STUDIO_RESPECT_DOTENV_PORTS=0
 API_SERVER_PORT=3104
@@ -317,8 +330,8 @@ EOF
 chown clowder:clowder "$STAGE_ENV_LOCAL"
 chmod 0600 "$STAGE_ENV_LOCAL"
 
-sudo -H -u clowder env NODE_OPTIONS=--max-old-space-size=1536 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http://127.0.0.1:3104 \
-  pnpm --dir "$STAGE_CODE" --filter @agent-studio/web build
+run_as_clowder_in "$STAGE_CODE" env NODE_OPTIONS=--max-old-space-size=1536 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http://127.0.0.1:3104 \
+  pnpm --filter @agent-studio/web build
 grep -R -a -F 'http://127.0.0.1:3104' "$STAGE_CODE/packages/web/.next/static" >/dev/null
 grep -F 'http://localhost:3104' "$STAGE_CODE/packages/web/.next/routes-manifest.json" >/dev/null
 ! grep -E '3004|6399' "$STAGE_CODE/packages/web/.next/routes-manifest.json"
@@ -326,6 +339,8 @@ grep -F 'http://localhost:3104' "$STAGE_CODE/packages/web/.next/routes-manifest.
 cat > "$STAGE_RUNNER" <<EOF
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 0022
+test "\$(umask)" = 0022
 cd "$STAGE_CODE"
 exec env \\
   AGENT_STUDIO_RESPECT_DOTENV_PORTS=0 \\
@@ -351,14 +366,14 @@ chown clowder:clowder "$STAGE_RUNNER"
 chmod 0750 "$STAGE_RUNNER"
 
 stop_stage() {
-  if sudo -H -u clowder tmux has-session -t "$STAGE_SESSION" 2>/dev/null; then
-    sudo -H -u clowder tmux send-keys -t "$STAGE_SESSION" C-c || true
+  if run_as_clowder_in "$ROOT" tmux has-session -t "$STAGE_SESSION" 2>/dev/null; then
+    run_as_clowder_in "$ROOT" tmux send-keys -t "$STAGE_SESSION" C-c || true
     for _ in $(seq 1 15); do
-      sudo -H -u clowder tmux has-session -t "$STAGE_SESSION" 2>/dev/null || break
+      run_as_clowder_in "$ROOT" tmux has-session -t "$STAGE_SESSION" 2>/dev/null || break
       sleep 1
     done
-    sudo -H -u clowder tmux has-session -t "$STAGE_SESSION" 2>/dev/null \
-      && sudo -H -u clowder tmux kill-session -t "$STAGE_SESSION"
+    run_as_clowder_in "$ROOT" tmux has-session -t "$STAGE_SESSION" 2>/dev/null \
+      && run_as_clowder_in "$ROOT" tmux kill-session -t "$STAGE_SESSION"
   fi
 
   if ss -ltnH "sport = :6398" | grep -q .; then
@@ -382,12 +397,12 @@ stop_stage() {
   return 1
 }
 
-sudo -H -u clowder tmux has-session -t "$STAGE_SESSION" 2>/dev/null && {
+run_as_clowder_in "$ROOT" tmux has-session -t "$STAGE_SESSION" 2>/dev/null && {
   echo "staging tmux session already exists: $STAGE_SESSION" >&2
   rm -f -- "$STAGE_ENV_LOCAL"
   exit 1
 }
-sudo -H -u clowder tmux new-session -d -s "$STAGE_SESSION" -c "$STAGE_CODE" "$STAGE_RUNNER"
+run_as_clowder_in "$ROOT" tmux new-session -d -s "$STAGE_SESSION" -c "$STAGE_CODE" "$STAGE_RUNNER"
 STAGE_ACTIVE=1
 ready=0
 for _ in $(seq 1 120); do
@@ -396,7 +411,7 @@ for _ in $(seq 1 120); do
     ready=1
     break
   fi
-  sudo -H -u clowder tmux has-session -t "$STAGE_SESSION" 2>/dev/null || break
+  run_as_clowder_in "$ROOT" tmux has-session -t "$STAGE_SESSION" 2>/dev/null || break
   sleep 2
 done
 rm -f -- "$STAGE_ENV_LOCAL"
