@@ -220,10 +220,7 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /if ! keys=\$\(redis-cli[^\n]+--scan --pattern "\$pattern"\); then/);
     assert.match(runbook, /if ! value_hash=\$\(redis-cli[^\n]+--raw DUMP "\$key"[^\n]+\); then/);
     assert.match(runbook, /sha256sum/);
-    assert.match(
-      runbook,
-      /if ! snapshot_core_redis_state "\$REDIS_GUARD_DIR\/before"; then[\s\S]+exit 1[\s\S]+fi/,
-    );
+    assert.match(runbook, /if ! snapshot_core_redis_state "\$REDIS_GUARD_DIR\/before"; then[\s\S]+exit 1[\s\S]+fi/);
     assert.match(
       runbook,
       /if ! snapshot_core_redis_state "\$REDIS_GUARD_DIR\/after"; then[\s\S]+rollback_release 'Redis 6399 after snapshot failed'[\s\S]+exit 1[\s\S]+fi/,
