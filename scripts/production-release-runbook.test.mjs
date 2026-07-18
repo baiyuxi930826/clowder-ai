@@ -120,6 +120,8 @@ describe('production release runbook trust boundary', () => {
     assert.ok(capability);
     const protectedPaths = new Set(capability.sourceMarkers.map((marker) => marker.path));
     for (const path of [
+      'agent-template.json',
+      'packages/shared/src/types/agent.ts',
       'packages/api/src/domains/agents/services/agents/providers/GrokAgentService.ts',
       'packages/api/src/domains/agents/services/index.ts',
       'packages/api/src/index.ts',
@@ -129,13 +131,14 @@ describe('production release runbook trust boundary', () => {
     ]) {
       assert.ok(protectedPaths.has(path), `Atlas Grok capability must protect ${path}`);
     }
-    assert.ok(
-      capability.testMarkers.some((marker) => marker.path === 'packages/api/test/grok-agent-service.test.js'),
-    );
+    assert.ok(capability.testMarkers.some((marker) => marker.path === 'packages/api/test/grok-agent-service.test.js'));
+    assert.ok(capability.testMarkers.some((marker) => marker.path === 'packages/api/test/agent-config-loader.test.js'));
+    assert.ok(capability.testMarkers.some((marker) => marker.path === 'packages/api/test/agent-catalog-store.test.js'));
 
     assert.deepEqual(contract.externalEnvironmentRequirements, [
       {
         id: 'grok',
+        envFilePath: '/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf',
         variables: [
           { env: 'AGENT_GROK_CLI_COMMAND', kind: 'file', executable: true },
           { env: 'AGENT_STUDIO_GROK_HOME', kind: 'directory' },
@@ -162,6 +165,10 @@ describe('production release runbook trust boundary', () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
     assert.equal(contract.version, 3);
     assert.equal(contract.sourceOrigin, 'https://github.com/baiyuxi930826/clowder-ai.git');
+    assert.equal(
+      contract.runtimeEnvironmentFilePath,
+      '/etc/systemd/system/clowder-ai-jd.service.d/30-persistent-runtime.conf',
+    );
     assert.ok(contract.buildArtifacts.some((item) => item.path === 'packages/mcp-server/dist/index.js'));
     assert.deepEqual(contract.runtimeState.map((item) => item.env).sort(), [
       'CONNECTOR_MEDIA_DIR',
@@ -173,5 +180,21 @@ describe('production release runbook trust boundary', () => {
       'UPLOAD_DIR',
       'WORLD_DB',
     ]);
+  });
+
+  it('takes a read-only Redis 6399 core-data count before restart and rejects loss after restart', async () => {
+    const runbook = await readFile(
+      new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
+      'utf8',
+    );
+    assert.match(runbook, /REDIS_PRODUCTION_PORT=6399/);
+    assert.match(runbook, /redis-cli -p "\$REDIS_PRODUCTION_PORT" PING/);
+    assert.match(runbook, /redis-cli -p "\$REDIS_PRODUCTION_PORT" --scan --pattern "\$pattern"/);
+    assert.match(runbook, /REDIS_CORE_KEYS_BEFORE=/);
+    assert.match(runbook, /REDIS_CORE_KEYS_AFTER=/);
+    assert.match(runbook, /REDIS_CORE_KEYS_AFTER" -lt "\$REDIS_CORE_KEYS_BEFORE/);
+    assert.match(runbook, /rollback_release 'Redis 6399 core key count decreased'/);
+    assert.match(runbook, /read-only Redis commands/);
+    assert.doesNotMatch(runbook, /redis-cli[^\n]*(?:FLUSHALL|FLUSHDB|DEL|MIGRATE|RESTORE)/i);
   });
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -129,6 +129,7 @@ async function createFixture() {
     grokCli,
     grokHome,
     grokEnvFile,
+    contract,
     stageCandidate,
   };
 }
@@ -197,6 +198,23 @@ describe('verify-production-release', () => {
       `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(fixture.runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(fixture.candidateRoot, 'evidence.sqlite')}"\n`,
     );
     await assert.rejects(verifyProductionRelease(fixture), /Runtime state path mismatch for EVIDENCE_DB/);
+  });
+
+  it('rejects a runtime environment file path that differs from the pinned contract', async () => {
+    const fixture = await createFixture();
+    const alternateEnvFile = join(fixture.sandbox, 'alternate-runtime-state.conf');
+    await writeFile(alternateEnvFile, await readFile(fixture.runtimeEnvFile, 'utf8'));
+    const pinnedContract = {
+      ...fixture.contract,
+      runtimeEnvironmentFilePath: fixture.runtimeEnvFile,
+    };
+    const pinnedContractContent = `${JSON.stringify(pinnedContract, null, 2)}\n`;
+    await writeFile(fixture.contractPath, pinnedContractContent);
+    await writeFile(join(fixture.candidateRoot, 'scripts', 'production-release-contract.json'), pinnedContractContent);
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, runtimeEnvFile: alternateEnvFile }),
+      /Runtime environment file mismatch/,
+    );
   });
 
   it('rejects a candidate that drops a protected regression-test marker', async () => {

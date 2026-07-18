@@ -88,16 +88,76 @@ async function readContract(candidateRoot, contractPath) {
     }
   }
   const contract = JSON.parse(trustedContent);
-  if (contract.version !== 2) throw new Error(`Unsupported production release contract version: ${contract.version}`);
+  if (contract.version !== 3) throw new Error(`Unsupported production release contract version: ${contract.version}`);
   if (!contract.sourceOrigin || typeof contract.sourceOrigin !== 'string') {
     throw new Error('Production release contract must pin sourceOrigin');
+  }
+  if (contract.runtimeEnvironmentFilePath && !isAbsolute(contract.runtimeEnvironmentFilePath)) {
+    throw new Error('Production release contract runtimeEnvironmentFilePath must be absolute');
   }
   for (const path of contract.preservedPaths ?? []) assertSafeRelativePath(path);
   for (const item of contract.buildArtifacts ?? []) {
     assertSafeRelativePath(item.path);
     assertSafeRelativePath(item.stamp);
   }
-  for (const item of contract.sourceMarkers ?? []) assertSafeRelativePath(item.path);
+  if (!Array.isArray(contract.protectedCapabilities) || contract.protectedCapabilities.length === 0) {
+    throw new Error('Production release contract must declare protectedCapabilities');
+  }
+  const capabilityIds = new Set();
+  for (const capability of contract.protectedCapabilities) {
+    if (!capability?.id || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(capability.id)) {
+      throw new Error(`Invalid protected capability id: ${capability?.id ?? '(missing)'}`);
+    }
+    if (capabilityIds.has(capability.id)) throw new Error(`Duplicate protected capability id: ${capability.id}`);
+    capabilityIds.add(capability.id);
+    for (const markerKind of ['sourceMarkers', 'testMarkers']) {
+      const markers = capability[markerKind];
+      if (!Array.isArray(markers) || markers.length === 0) {
+        throw new Error(`Protected capability ${capability.id} must declare ${markerKind}`);
+      }
+      for (const marker of markers) {
+        assertSafeRelativePath(marker.path);
+        if (!marker.label || !Array.isArray(marker.contains) || marker.contains.length === 0) {
+          throw new Error(`Invalid ${markerKind} entry for protected capability ${capability.id}`);
+        }
+        if (marker.contains.some((expected) => typeof expected !== 'string' || expected.length === 0)) {
+          throw new Error(`Empty marker text in protected capability ${capability.id}`);
+        }
+      }
+    }
+  }
+  const externalRequirementIds = new Set();
+  const externalEnvironmentVariables = new Set();
+  for (const requirement of contract.externalEnvironmentRequirements ?? []) {
+    if (!requirement?.id || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requirement.id)) {
+      throw new Error(`Invalid external environment requirement id: ${requirement?.id ?? '(missing)'}`);
+    }
+    if (externalRequirementIds.has(requirement.id)) {
+      throw new Error(`Duplicate external environment requirement id: ${requirement.id}`);
+    }
+    externalRequirementIds.add(requirement.id);
+    if (requirement.envFilePath && !isAbsolute(requirement.envFilePath)) {
+      throw new Error(`External environment requirement ${requirement.id} must pin an absolute envFilePath`);
+    }
+    if (!Array.isArray(requirement.variables) || requirement.variables.length === 0) {
+      throw new Error(`External environment requirement ${requirement.id} must declare variables`);
+    }
+    for (const variable of requirement.variables) {
+      if (!variable.env || !/^[A-Z][A-Z0-9_]*$/.test(variable.env)) {
+        throw new Error(`Invalid external runtime environment key: ${variable.env}`);
+      }
+      if (externalEnvironmentVariables.has(variable.env)) {
+        throw new Error(`Duplicate external runtime environment key: ${variable.env}`);
+      }
+      externalEnvironmentVariables.add(variable.env);
+      if (!['file', 'directory'].includes(variable.kind)) {
+        throw new Error(`Invalid external runtime kind for ${variable.env}: ${variable.kind}`);
+      }
+      if (variable.executable && variable.kind !== 'file') {
+        throw new Error(`Executable external runtime requirement must be a file: ${variable.env}`);
+      }
+    }
+  }
   for (const item of contract.runtimeState ?? []) {
     if (!item.env || !/^[A-Z][A-Z0-9_]*$/.test(item.env)) {
       throw new Error(`Invalid runtime state environment key: ${item.env}`);
@@ -123,12 +183,18 @@ async function assertBuildArtifact(candidateRoot, candidateHead, item) {
   }
 }
 
-async function assertSourceMarker(candidateRoot, marker) {
+async function assertContractMarker(candidateRoot, capabilityId, marker) {
   const content = await readFile(join(candidateRoot, marker.path), 'utf8').catch(() => null);
-  if (content === null) throw new Error(`Required source marker file is missing: ${marker.path}`);
+  if (content === null) {
+    throw new Error(
+      `Required release contract marker file is missing (${capabilityId}/${marker.label}): ${marker.path}`,
+    );
+  }
   for (const expected of marker.contains ?? []) {
     if (!content.includes(expected)) {
-      throw new Error(`Release contract marker missing (${marker.label}): ${marker.path} does not contain ${expected}`);
+      throw new Error(
+        `Release contract marker missing (${capabilityId}/${marker.label}): ${marker.path} does not contain ${expected}`,
+      );
     }
   }
 }
@@ -208,6 +274,12 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
   if (!options.runtimeEnvFile || !isAbsolute(options.runtimeEnvFile)) {
     throw new Error('--runtime-env-file must be an absolute systemd environment file');
   }
+  const resolvedRuntimeEnvFile = resolve(options.runtimeEnvFile);
+  if (contract.runtimeEnvironmentFilePath && resolvedRuntimeEnvFile !== resolve(contract.runtimeEnvironmentFilePath)) {
+    throw new Error(
+      `Runtime environment file mismatch: expected ${contract.runtimeEnvironmentFilePath}, got ${options.runtimeEnvFile}`,
+    );
+  }
 
   const runtimeRoot = await realpath(resolve(options.runtimeRoot)).catch((error) => {
     throw new Error(`External runtime root is missing: ${error.message}`);
@@ -216,11 +288,19 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
     throw new Error(`External runtime root must not live inside a release: ${runtimeRoot}`);
   }
 
-  const envFileState = await stat(options.runtimeEnvFile).catch(() => null);
+  const envFileState = await stat(resolvedRuntimeEnvFile).catch(() => null);
   if (!envFileState?.isFile()) {
-    throw new Error(`Systemd runtime environment file is missing: ${options.runtimeEnvFile}`);
+    throw new Error(`Systemd runtime environment file is missing: ${resolvedRuntimeEnvFile}`);
   }
-  const environment = parseSystemdEnvironment(await readFile(options.runtimeEnvFile, 'utf8'));
+  if (contract.runtimeEnvironmentFilePath && process.platform !== 'win32') {
+    if (envFileState.uid !== 0) {
+      throw new Error(`Systemd runtime environment file must be root-owned: ${resolvedRuntimeEnvFile}`);
+    }
+    if ((envFileState.mode & 0o022) !== 0) {
+      throw new Error(`Systemd runtime environment file must not be group/world writable: ${resolvedRuntimeEnvFile}`);
+    }
+  }
+  const environment = parseSystemdEnvironment(await readFile(resolvedRuntimeEnvFile, 'utf8'));
 
   for (const item of items) {
     const expectedPath = resolve(runtimeRoot, item.path);
@@ -242,6 +322,63 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
   return { root: runtimeRoot, paths: items.length };
 }
 
+async function assertExternalEnvironmentRequirements(currentRoot, candidateRoot, contract, options) {
+  const requirements = contract.externalEnvironmentRequirements ?? [];
+  let variables = 0;
+
+  for (const requirement of requirements) {
+    const envFile = options.externalEnvFiles?.[requirement.id];
+    if (!envFile || !isAbsolute(envFile)) {
+      throw new Error(`--external-env-file ${requirement.id}=<absolute-path> is required`);
+    }
+    const resolvedEnvFile = resolve(envFile);
+    if (requirement.envFilePath && resolvedEnvFile !== resolve(requirement.envFilePath)) {
+      throw new Error(
+        `External environment file mismatch for ${requirement.id}: expected ${requirement.envFilePath}, got ${envFile}`,
+      );
+    }
+    const envFileState = await stat(resolvedEnvFile).catch(() => null);
+    if (!envFileState?.isFile()) {
+      throw new Error(`External environment file is missing for ${requirement.id}: ${resolvedEnvFile}`);
+    }
+    if (requirement.envFilePath && process.platform !== 'win32') {
+      if (envFileState.uid !== 0) {
+        throw new Error(`External environment file must be root-owned for ${requirement.id}: ${resolvedEnvFile}`);
+      }
+      if ((envFileState.mode & 0o022) !== 0) {
+        throw new Error(
+          `External environment file must not be group/world writable for ${requirement.id}: ${resolvedEnvFile}`,
+        );
+      }
+    }
+
+    const environment = parseSystemdEnvironment(await readFile(resolvedEnvFile, 'utf8'));
+    for (const variable of requirement.variables) {
+      const configuredPath = environment.get(variable.env);
+      if (!configuredPath || !isAbsolute(configuredPath)) {
+        throw new Error(`External runtime path for ${variable.env} must be an absolute path in ${requirement.id}`);
+      }
+      const configuredRealPath = await realpath(resolve(configuredPath)).catch(() => resolve(configuredPath));
+      if (isWithin(currentRoot, configuredRealPath) || isWithin(candidateRoot, configuredRealPath)) {
+        throw new Error(
+          `External runtime path must not live inside a release (${variable.env}): ${configuredRealPath}`,
+        );
+      }
+      const pathState = await stat(configuredRealPath).catch(() => null);
+      const valid = variable.kind === 'file' ? pathState?.isFile() : pathState?.isDirectory();
+      if (!valid) {
+        throw new Error(`External runtime ${variable.kind} is missing (${variable.env}): ${configuredRealPath}`);
+      }
+      if (variable.executable && process.platform !== 'win32' && (pathState.mode & 0o111) === 0) {
+        throw new Error(`External runtime file is not executable (${variable.env}): ${configuredRealPath}`);
+      }
+      variables += 1;
+    }
+  }
+
+  return { groups: requirements.length, variables };
+}
+
 export async function verifyProductionRelease(options) {
   const { currentRoot, candidateRoot } = await resolveDistinctReleaseRoots(options.currentRoot, options.candidateRoot);
   const contract = await readContract(candidateRoot, options.contractPath);
@@ -258,8 +395,19 @@ export async function verifyProductionRelease(options) {
   await Promise.all(
     (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
   );
-  await Promise.all((contract.sourceMarkers ?? []).map((marker) => assertSourceMarker(candidateRoot, marker)));
+  const contractMarkers = contract.protectedCapabilities.flatMap((capability) =>
+    [...capability.sourceMarkers, ...capability.testMarkers].map((marker) => ({ capabilityId: capability.id, marker })),
+  );
+  await Promise.all(
+    contractMarkers.map(({ capabilityId, marker }) => assertContractMarker(candidateRoot, capabilityId, marker)),
+  );
   const runtimeState = await assertExternalRuntimeState(currentRoot, candidateRoot, contract, options);
+  const externalEnvironment = await assertExternalEnvironmentRequirements(
+    currentRoot,
+    candidateRoot,
+    contract,
+    options,
+  );
 
   const skillCheck = await checkReleaseSkills(candidateRoot, {
     providers: contract.skillProviders,
@@ -276,9 +424,12 @@ export async function verifyProductionRelease(options) {
     candidateHead,
     preservedPaths: contract.preservedPaths?.length ?? 0,
     buildArtifacts: contract.buildArtifacts?.length ?? 0,
-    sourceMarkers: contract.sourceMarkers?.length ?? 0,
+    protectedCapabilities: contract.protectedCapabilities.length,
+    contractMarkers: contractMarkers.length,
     runtimeRoot: runtimeState.root,
     runtimePaths: runtimeState.paths,
+    externalEnvironmentGroups: externalEnvironment.groups,
+    externalEnvironmentRequirements: externalEnvironment.variables,
     skills: skillCheck.skills.length,
     skillProviders: skillCheck.providers.length,
   };
@@ -294,7 +445,18 @@ function parseCliArgs(argv) {
     else if (arg === '--contract') options.contractPath = argv[++index];
     else if (arg === '--runtime-root') options.runtimeRoot = argv[++index];
     else if (arg === '--runtime-env-file') options.runtimeEnvFile = argv[++index];
-    else if (arg === '-h' || arg === '--help') options.help = true;
+    else if (arg === '--external-env-file') {
+      const binding = argv[++index] ?? '';
+      const separator = binding.indexOf('=');
+      if (separator <= 0 || separator === binding.length - 1) {
+        throw new Error('--external-env-file must use <id>=<absolute-path>');
+      }
+      const id = binding.slice(0, separator);
+      const path = binding.slice(separator + 1);
+      options.externalEnvFiles ??= {};
+      if (options.externalEnvFiles[id]) throw new Error(`Duplicate --external-env-file binding: ${id}`);
+      options.externalEnvFiles[id] = path;
+    } else if (arg === '-h' || arg === '--help') options.help = true;
     else throw new Error(`Unknown argument: ${arg}`);
   }
   return options;
@@ -304,7 +466,7 @@ async function main() {
   const options = parseCliArgs(process.argv.slice(2));
   if (options.help) {
     console.log(
-      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> [--expected-head <sha>]',
+      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> --external-env-file <id>=<systemd-drop-in> [--expected-head <sha>]',
     );
     return;
   }
@@ -313,7 +475,7 @@ async function main() {
   console.log(`current=${result.currentRoot} (${result.currentHead})`);
   console.log(`candidate=${result.candidateRoot} (${result.candidateHead})`);
   console.log(
-    `verified=${result.preservedPaths} preserved paths, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.sourceMarkers} feature markers, ${result.skills} skills x ${result.skillProviders} providers`,
+    `verified=${result.preservedPaths} preserved paths, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.protectedCapabilities} protected capabilities (${result.contractMarkers} markers), ${result.externalEnvironmentRequirements} external environment requirements, ${result.skills} skills x ${result.skillProviders} providers`,
   );
 }
 
