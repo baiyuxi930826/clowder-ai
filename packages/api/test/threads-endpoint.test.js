@@ -626,6 +626,160 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title excludes hidden internal messages from the title generator', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    let receivedMessages = [];
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator(input) {
+        receivedMessages = input.messages;
+        return 'Visible Planning Thread';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    const startedAt = Date.now();
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content: 'Hidden context briefing should never influence title generation.',
+      mentions: [],
+      timestamp: startedAt,
+      extra: { systemKind: 'context_briefing' },
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content: 'Routing guard diagnostic should never influence title generation.',
+      mentions: [],
+      timestamp: startedAt + 1,
+      source: { connector: 'routing-guard-failure' },
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: 'Visible planning message for the thread title.',
+      mentions: [],
+      timestamp: startedAt + 2,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: 'Use visible content only' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(
+      receivedMessages.map((message) => message.content),
+      ['Visible planning message for the thread title.'],
+    );
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title ignores unmarked bootstrap context when extracting a candidate', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    const startedAt = Date.now();
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '给会话列表新增一个可编辑的智能命名确认弹窗。',
+      mentions: [],
+      timestamp: startedAt,
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content:
+        '[导航]\n真相源: 未定位\n[/导航]\n[对话历史增量 - 智能窗口: 200 条以前的原始任务/需求消息和“根据会话内容”不应作为候选名称]\nDispatch Mission Context\nmission: 会话命名功能\nwork_item: 会话命名功能',
+      mentions: [],
+      timestamp: startedAt + 1,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '根据会话内容生成名称' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, '会话列表新增一个可编辑的智能命名确认弹窗');
+
+    await isolated.close();
+  });
+
+  it('POST /api/threads/:id/auto-title excludes conversation-history envelopes from title generator input', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const receivedMessages = [];
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, {
+      threadStore,
+      messageStore: localMessageStore,
+      async autoTitleGenerator({ messages }) {
+        receivedMessages.push(...messages);
+        return '智能命名确认弹窗';
+      },
+    });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    const startedAt = Date.now();
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '[对话历史增量 - 未发送过 2 条]\n[04:54 UTC Owen] 根据会话内容生成名称\n[/对话历史]',
+      mentions: [],
+      timestamp: startedAt,
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: '会话列表新增智能命名确认弹窗。',
+      mentions: [],
+      timestamp: startedAt + 1,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '根据会话内容生成名称' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(
+      receivedMessages.map((message) => message.content),
+      ['会话列表新增智能命名确认弹窗。'],
+    );
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title uses prompt terms to choose the title source', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');

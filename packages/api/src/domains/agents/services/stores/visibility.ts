@@ -22,6 +22,14 @@ export function isSystemUserMessage(msg: Pick<StoredMessage, 'userId' | 'agentId
   return SYSTEM_USER_IDS.has(msg.userId) && (msg.agentId === 'system' || msg.agentId === null);
 }
 
+/**
+ * Timeline-internal diagnostics are hidden from user-visible message history and
+ * must not feed derived user-visible surfaces such as auto-title candidates.
+ */
+export function isHiddenInternalTimelineMessage(msg: Pick<StoredMessage, 'extra' | 'source'>): boolean {
+  return msg.extra?.systemKind === 'context_briefing' || msg.source?.connector === 'routing-guard-failure';
+}
+
 /** Who is viewing */
 export type Viewer = { readonly type: 'user' } | { readonly type: 'agent'; readonly agentId: AgentId };
 

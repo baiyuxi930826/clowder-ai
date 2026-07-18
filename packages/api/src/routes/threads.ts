@@ -33,6 +33,7 @@ import type {
   Thread,
   ThreadRoutingPolicyV1,
 } from '../domains/agents/services/stores/ports/ThreadStore.js';
+import { isHiddenInternalTimelineMessage } from '../domains/agents/services/stores/visibility.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { validateProjectPath } from '../utils/project-path.js';
 import { resolveStrictUserId, resolveUserId } from '../utils/request-identity.js';
@@ -408,15 +409,22 @@ function autoTitleMessageOrderTime(message: StoredMessage): number {
   return message.deliveredAt ?? message.timestamp;
 }
 
-function isInternalMessageHiddenFromUsers(message: StoredMessage): boolean {
-  return message.extra?.systemKind === 'context_briefing' || message.source?.connector === 'routing-guard-failure';
+function isAutoTitleBootstrapContextMessage(message: StoredMessage): boolean {
+  const content = message.content.trimStart();
+  return (
+    /^\[导航\]/u.test(content) ||
+    /^\[Session (?:Continuity|Recall)\b/u.test(content) ||
+    /^(?:#+\s*)?Dispatch Mission Context\b/u.test(content) ||
+    /^\[对话历史(?:增量)?(?:[\s\]-]|$)/u.test(content)
+  );
 }
 
 function isUsableAutoTitleMessage(message: StoredMessage): boolean {
   return (
     !message.deletedAt &&
     !message._tombstone &&
-    !isInternalMessageHiddenFromUsers(message) &&
+    !isHiddenInternalTimelineMessage(message) &&
+    !isAutoTitleBootstrapContextMessage(message) &&
     message.content.trim().length > 0
   );
 }

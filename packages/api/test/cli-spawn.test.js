@@ -42,6 +42,15 @@ async function collect(iterable) {
   }
 }
 
+async function waitForPath(path, timeoutMs = 2_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (existsSync(path)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return existsSync(path);
+}
+
 /**
  * Create a mock child process for testing.
  * @param {{ exitOnKill?: boolean, exitCode?: number, autoCloseOnExit?: boolean }} opts
@@ -329,23 +338,36 @@ test(
   'cli supervisor escalates stubborn supervised child before parent kill grace elapses',
   { skip: process.platform === 'win32' && 'Unix process-group supervisor is not used on Windows' },
   async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-cli-supervisor-stubborn-'));
+    const readyPath = join(tempDir, 'ready.txt');
     const supervisorPath = fileURLToPath(new URL('../dist/utils/cli-supervisor.js', import.meta.url));
-    const childScript = ['process.on("SIGTERM", () => {});', 'setInterval(() => {}, 60_000);'].join('\n');
-    const supervisor = nodeSpawn(process.execPath, [supervisorPath, '--', process.execPath, '-e', childScript], {
-      env: {
-        ...process.env,
-        AGENT_STUDIO_SUPERVISOR_PARENT_PID: '999999',
-        AGENT_STUDIO_SUPERVISOR_POLL_MS: '100',
-        AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS: '150',
-      },
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
-    let stderr = '';
-    supervisor.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-    });
+    const childScript = [
+      'const fs = require("node:fs");',
+      'process.on("SIGTERM", () => {});',
+      `fs.writeFileSync(${JSON.stringify(readyPath)}, "ready");`,
+      'setInterval(() => {}, 60_000);',
+    ].join('\n');
+    let supervisor;
 
     try {
+      supervisor = nodeSpawn(process.execPath, [supervisorPath, '--', process.execPath, '-e', childScript], {
+        env: {
+          ...process.env,
+          AGENT_STUDIO_SUPERVISOR_PARENT_PID: '999999',
+          // Parent pid is intentionally nonexistent. Give the child process a
+          // deterministic startup window before the first parent-loss poll so
+          // this test covers escalation, not Node startup signal timing.
+          AGENT_STUDIO_SUPERVISOR_POLL_MS: '750',
+          AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS: '150',
+        },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      let stderr = '';
+      supervisor.stderr.on('data', (chunk) => {
+        stderr += chunk.toString();
+      });
+      assert.equal(await waitForPath(readyPath), true, `child did not install SIGTERM handler; stderr=${stderr}`);
+
       const exit = await new Promise((resolve) => {
         const timer = setTimeout(() => {
           supervisor.kill('SIGKILL');
@@ -360,7 +382,8 @@ test(
       assert.notEqual(exit.timedOut, true, `supervisor did not escalate: ${exit.stderr}`);
       assert.equal(exit.code, 137, `SIGKILL child should surface as 137; stderr=${exit.stderr}`);
     } finally {
-      supervisor.kill('SIGKILL');
+      supervisor?.kill('SIGKILL');
+      await rm(tempDir, { recursive: true, force: true });
     }
   },
 );

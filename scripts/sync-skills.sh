@@ -19,8 +19,19 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+CURRENT_REPO="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 MAIN_REPO="$(git worktree list --porcelain | head -1 | sed 's/^worktree //')"
-SKILLS_SRC="$MAIN_REPO/agent-studio-skills"
+
+if [ -d "$CURRENT_REPO/agent-studio-skills" ]; then
+  SOURCE_REPO="$CURRENT_REPO"
+elif [ -d "$MAIN_REPO/agent-studio-skills" ]; then
+  SOURCE_REPO="$MAIN_REPO"
+else
+  printf "ERROR: cannot find agent-studio-skills/ in current repo (%s) or primary worktree (%s)\n" "$CURRENT_REPO" "$MAIN_REPO" >&2
+  exit 1
+fi
+SKILLS_SRC="$SOURCE_REPO/agent-studio-skills"
 
 # HOME-level uses absolute symlinks (check-skills-mount.sh expects this)
 HOME_CLAUDE="$HOME/.claude/skills"
@@ -309,7 +320,7 @@ fi
 # Legacy: skills-state.json kept for backward compatibility
 
 if ! $DRY_RUN && [ "$errors" -eq 0 ]; then
-  STATE_DIR="$MAIN_REPO/.agent-studio"
+  STATE_DIR="$SOURCE_REPO/.agent-studio"
   mkdir -p "$STATE_DIR"
 
   # Compute manifest hash: SHA-256 of sorted skill names
@@ -317,9 +328,8 @@ if ! $DRY_RUN && [ "$errors" -eq 0 ]; then
   MANIFEST_HASH="sha256:$(printf '%s\n' "${skill_names[@]}" | sort | shasum -a 256 | cut -c1-16)"
   SYNCED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-  # sourceRoot: relative path from project root to skills source
-  # For main repo: SKILLS_SRC is $MAIN_REPO/agent-studio-skills → relative = "agent-studio-skills"
-  SOURCE_ROOT="${SKILLS_SRC#"$MAIN_REPO"/}"
+  # sourceRoot: relative path from the source project root to skills source.
+  SOURCE_ROOT="${SKILLS_SRC#"$SOURCE_REPO"/}"
 
   # v2: merge skillsSync into capabilities.json (source of truth for API staleness)
   CAP_FILE="$STATE_DIR/capabilities.json"
