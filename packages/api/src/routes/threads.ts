@@ -409,11 +409,22 @@ function autoTitleMessageOrderTime(message: StoredMessage): number {
   return message.deliveredAt ?? message.timestamp;
 }
 
+function isAutoTitleBootstrapContextMessage(message: StoredMessage): boolean {
+  const content = message.content.trimStart();
+  return (
+    /^\[导航\]/u.test(content) ||
+    /^\[Session (?:Continuity|Recall)\b/u.test(content) ||
+    /^(?:#+\s*)?Dispatch Mission Context\b/u.test(content) ||
+    /^\[对话历史(?:增量)?\b/u.test(content)
+  );
+}
+
 function isUsableAutoTitleMessage(message: StoredMessage): boolean {
   return (
     !message.deletedAt &&
     !message._tombstone &&
     !isHiddenInternalTimelineMessage(message) &&
+    !isAutoTitleBootstrapContextMessage(message) &&
     message.content.trim().length > 0
   );
 }
