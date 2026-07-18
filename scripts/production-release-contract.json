@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "preservedPaths": [
     ".env",
     ".agent-studio/accounts.json",
@@ -19,8 +19,54 @@
       "stamp": "packages/api/dist/.build-commit"
     },
     {
+      "path": "packages/mcp-server/dist/index.js",
+      "stamp": "packages/mcp-server/dist/.build-commit"
+    },
+    {
       "path": "packages/web/.next/BUILD_ID",
       "stamp": "packages/web/.next/.build-commit"
+    }
+  ],
+  "runtimeState": [
+    {
+      "env": "TRANSCRIPT_DATA_DIR",
+      "path": "transcripts",
+      "kind": "directory"
+    },
+    {
+      "env": "CONNECTOR_MEDIA_DIR",
+      "path": "connector-media",
+      "kind": "directory"
+    },
+    {
+      "env": "UPLOAD_DIR",
+      "path": "uploads",
+      "kind": "directory"
+    },
+    {
+      "env": "TTS_CACHE_DIR",
+      "path": "tts-cache",
+      "kind": "directory"
+    },
+    {
+      "env": "EVIDENCE_DB",
+      "path": "evidence.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "WORLD_DB",
+      "path": "world.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "TASK_OUTCOME_DB",
+      "path": "task-outcome-episodes.sqlite",
+      "kind": "file"
+    },
+    {
+      "env": "EVENT_MEMORY_DB",
+      "path": "event-memory.sqlite",
+      "kind": "file"
     }
   ],
   "skillProviders": ["claude", "codex", "gemini", "kimi"],

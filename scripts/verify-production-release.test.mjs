@@ -30,6 +30,8 @@ async function createFixture() {
   const currentRoot = join(sandbox, 'current-release');
   const candidateRoot = join(sandbox, 'candidate-release');
   const contractPath = join(sandbox, 'contract.json');
+  const runtimeRoot = join(sandbox, 'runtime-state');
+  const runtimeEnvFile = join(sandbox, 'runtime-state.conf');
   await mkdir(currentRoot, { recursive: true });
   git(currentRoot, 'init');
   git(currentRoot, 'config', 'user.name', 'Release Gate Test');
@@ -50,9 +52,13 @@ async function createFixture() {
   git(candidateRoot, 'commit', '-m', 'candidate release');
 
   const contract = {
-    version: 1,
+    version: 2,
     preservedPaths: ['.env', '.agent-studio/accounts.json'],
     buildArtifacts: [{ path: 'dist/app.js', stamp: 'dist/.build-commit' }],
+    runtimeState: [
+      { env: 'TRANSCRIPT_DATA_DIR', path: 'transcripts', kind: 'directory' },
+      { env: 'EVIDENCE_DB', path: 'evidence.sqlite', kind: 'file' },
+    ],
     skillProviders: ['claude'],
     requiredSkills: ['alpha', 'beta'],
     sourceMarkers: [{ label: 'fixture features', path: 'feature-marker.txt', contains: ['auto-title', 'grok'] }],
@@ -60,6 +66,12 @@ async function createFixture() {
   const contractContent = `${JSON.stringify(contract, null, 2)}\n`;
   await writeFile(contractPath, contractContent);
   await write(join(candidateRoot, 'scripts', 'production-release-contract.json'), contractContent);
+  await mkdir(join(runtimeRoot, 'transcripts'), { recursive: true });
+  await write(join(runtimeRoot, 'evidence.sqlite'), 'sqlite fixture\n');
+  await writeFile(
+    runtimeEnvFile,
+    `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(runtimeRoot, 'evidence.sqlite')}"\n`,
+  );
 
   async function stageCandidate() {
     const head = git(candidateRoot, 'rev-parse', 'HEAD');
@@ -75,7 +87,7 @@ async function createFixture() {
   }
 
   await stageCandidate();
-  return { sandbox, currentRoot, candidateRoot, contractPath, stageCandidate };
+  return { sandbox, currentRoot, candidateRoot, contractPath, runtimeRoot, runtimeEnvFile, stageCandidate };
 }
 
 describe('verify-production-release', () => {
@@ -84,6 +96,7 @@ describe('verify-production-release', () => {
     const result = await verifyProductionRelease(fixture);
     assert.equal(result.preservedPaths, 2);
     assert.equal(result.buildArtifacts, 1);
+    assert.equal(result.runtimePaths, 2);
     assert.equal(result.skills, 2);
     assert.equal(result.skillProviders, 1);
   });
@@ -111,6 +124,30 @@ describe('verify-production-release', () => {
     await assert.rejects(verifyProductionRelease(fixture), /Build stamp mismatch/);
   });
 
+  it('rejects runtime state stored inside a release', async () => {
+    const fixture = await createFixture();
+    const releaseRuntime = join(fixture.candidateRoot, 'runtime-state');
+    await mkdir(join(releaseRuntime, 'transcripts'), { recursive: true });
+    await write(join(releaseRuntime, 'evidence.sqlite'), 'sqlite fixture\n');
+    await writeFile(
+      fixture.runtimeEnvFile,
+      `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(releaseRuntime, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(releaseRuntime, 'evidence.sqlite')}"\n`,
+    );
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, runtimeRoot: releaseRuntime }),
+      /must not live inside a release/,
+    );
+  });
+
+  it('rejects a systemd path that does not match the external runtime contract', async () => {
+    const fixture = await createFixture();
+    await writeFile(
+      fixture.runtimeEnvFile,
+      `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(fixture.runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(fixture.candidateRoot, 'evidence.sqlite')}"\n`,
+    );
+    await assert.rejects(verifyProductionRelease(fixture), /Runtime state path mismatch for EVIDENCE_DB/);
+  });
+
   it('rejects an incomplete release skill surface', async () => {
     const fixture = await createFixture();
     await unlink(join(fixture.candidateRoot, '.claude', 'skills', 'alpha'));
@@ -129,7 +166,7 @@ describe('verify-production-release', () => {
     const fixture = await createFixture();
     await write(
       join(fixture.candidateRoot, 'scripts', 'production-release-contract.json'),
-      '{"version":1,"preservedPaths":[]}\n',
+      '{"version":2,"preservedPaths":[]}\n',
     );
     await assert.rejects(verifyProductionRelease(fixture), /Candidate release contract differs/);
   });
