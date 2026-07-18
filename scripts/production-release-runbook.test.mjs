@@ -13,14 +13,14 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v6"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v7"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
-    assert.match(runbook, /sudo -H -u clowder git clone/);
+    assert.match(runbook, /run_as_clowder_in "\$ROOT" git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v7`/);
+    assert.match(runbook, /newly versioned gate directory such as `v8`/);
     assert.match(runbook, /set -euo pipefail/);
     assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
     assert.match(runbook, /exit 1/);
@@ -74,6 +74,46 @@ describe('production release runbook trust boundary', () => {
       if (previousUmask !== null) process.umask(previousUmask);
       await rm(sandbox, { recursive: true, force: true });
     }
+  });
+
+  it('resets and verifies umask inside every clowder privilege boundary', async () => {
+    const runbook = await readFile(
+      new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
+      'utf8',
+    );
+    const helper = runbook.match(/run_as_clowder_in\(\) \{[\s\S]*?\n\}/)?.[0];
+    assert.ok(helper, 'run_as_clowder_in helper must exist');
+    assert.match(helper, /sudo -H -u clowder bash -c/);
+    assert.match(helper, /umask 0022/);
+    assert.match(helper, /test "\$\(umask\)" = 0022/);
+    assert.match(helper, /cd -- "\$1"/);
+    assert.match(helper, /exec "\$@"/);
+
+    const buildSection = runbook.match(
+      /## 5\. Install, build, stamp, and materialize skills[\s\S]*?## 6\. Isolated smoke only/,
+    )?.[0];
+    assert.ok(buildSection, 'build section must exist');
+    for (const command of [
+      'pnpm install --frozen-lockfile',
+      'pnpm --filter @agent-studio/api build',
+      'pnpm --filter @agent-studio/mcp-server build',
+      'pnpm --filter @agent-studio/web build',
+      'pnpm check',
+    ]) {
+      assert.ok(
+        buildSection.includes(`run_as_clowder_in "$NEW" ${command}`),
+        `${command} must run through the child-umask helper`,
+      );
+    }
+    assert.doesNotMatch(buildSection, /sudo -H -u clowder[^\n]*pnpm/);
+
+    const stageRunner = runbook.match(/cat > "\$STAGE_RUNNER" <<EOF\n([\s\S]*?)\nEOF/)?.[1];
+    assert.ok(stageRunner, 'staging runner must exist');
+    assert.match(stageRunner, /set -Eeuo pipefail\numask 0022\ntest "\\\$\(umask\)" = 0022/);
+    assert.match(
+      runbook,
+      /run_as_clowder_in "\$STAGE_CODE" env NODE_OPTIONS=--max-old-space-size=1536[\s\S]*?pnpm --filter @agent-studio\/web build/,
+    );
   });
 
   it('requires MCP output and release-external generated state before cutover', async () => {
@@ -310,7 +350,7 @@ describe('production release runbook trust boundary', () => {
       runbook,
       /env NODE_OPTIONS=--max-old-space-size=1536 API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http:\/\/127\.0\.0\.1:3104/,
     );
-    assert.match(runbook, /pnpm --dir "\$STAGE_CODE" --filter @agent-studio\/web build/);
+    assert.match(runbook, /run_as_clowder_in "\$STAGE_CODE" env[\s\S]*?pnpm --filter @agent-studio\/web build/);
     assert.match(runbook, /grep -R -a -F 'http:\/\/127\.0\.0\.1:3104' "\$STAGE_CODE\/packages\/web\/\.next\/static"/);
     assert.match(
       runbook,
