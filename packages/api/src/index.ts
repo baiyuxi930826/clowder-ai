@@ -942,6 +942,21 @@ async function main(): Promise<void> {
   const { templateRegistry } = await import('./infrastructure/scheduler/templates/registry.js');
   const dynamicTaskStore = new DynamicTaskStore(schedulerDb);
   taskRunnerV2.setDynamicTaskStore(dynamicTaskStore); // #415: wire store for once-trigger auto-retirement
+  const { AtlasContinuationStore } = await import(
+    './domains/agents/services/agents/continuation/AtlasContinuationStore.js'
+  );
+  const { AtlasContinuationController } = await import(
+    './domains/agents/services/agents/continuation/AtlasContinuationController.js'
+  );
+  const atlasContinuationStore = new AtlasContinuationStore(schedulerDb);
+  const atlasContinuationController = new AtlasContinuationController({
+    store: atlasContinuationStore,
+    taskRunner: taskRunnerV2,
+    templateRegistry,
+    dynamicTaskStore,
+    messageStore,
+    socketManager,
+  });
 
   // ── F139 Phase 2+3A+3B: Schedule panel API routes ──
   const { scheduleRoutes } = await import('./routes/schedule.js');
@@ -1619,6 +1634,7 @@ async function main(): Promise<void> {
     ...(f101GameStore ? { gameStore: f101GameStore } : {}),
     ...(f101SharedDriver ? { autoPlayer: f101SharedDriver } : {}),
     holdBallCancelDeps: { dynamicTaskStore, taskRunner: taskRunnerV2 },
+    atlasContinuationController,
     // F192 Phase G AC-G12 / F227 归一: magic word → Event Memory (single truth
     // source) + a lightweight episode ref for F192's a2 projection.
     onMagicWordDetected: (
@@ -2426,6 +2442,10 @@ async function main(): Promise<void> {
             // Best-effort: hold cancellation must not be blocked by feedback issue creation.
           });
       },
+    },
+    atlasContinuationDeps: {
+      registry,
+      controller: atlasContinuationController,
     },
   } as Parameters<typeof callbacksRoutes>[1];
   await app.register(callbacksRoutes, callbackOpts);
@@ -3393,6 +3413,7 @@ async function main(): Promise<void> {
     invocationQueue,
     queueProcessor,
     messageStore,
+    onScheduledInvocationSettled: (settlement) => atlasContinuationController.handleInvocationSettled(settlement),
     threadMetaLookup: async (threadId) => {
       const thread = await threadStore.get(threadId);
       if (!thread) return undefined;
@@ -3864,6 +3885,13 @@ async function main(): Promise<void> {
   // F139 Phase 3A: Hydrate dynamic tasks from SQLite before starting
   const hydrated = taskRunnerV2.hydrateDynamic(dynamicTaskStore, templateRegistry);
   if (hydrated > 0) app.log.info(`[api] F139: hydrated ${hydrated} dynamic task(s)`);
+  const stoppedAtlasRuns = await atlasContinuationController.reconcile();
+  if (stoppedAtlasRuns.length > 0) {
+    app.log.warn(
+      { runIds: stoppedAtlasRuns.map((run) => run.runId) },
+      '[api] F240: stopped stale Atlas continuation runs during startup reconciliation',
+    );
+  }
 
   // F192 livefix OQ-17: Register daily + weekly eval domain tasks (reads eval-domains/*.yaml, triggers eval agents)
   const { createEvalDomainDailySpec, createEvalDomainWeeklySpec } = await import(

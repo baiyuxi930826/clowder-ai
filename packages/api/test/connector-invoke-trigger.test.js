@@ -1309,6 +1309,31 @@ describe('ConnectorInvokeTrigger', () => {
       assert.strictEqual(qpCalls[0].status, 'failed');
     });
 
+    it('F240 Phase D reports trusted scheduled continuation settlement', async () => {
+      const settlements = [];
+      const continuation = { kind: 'atlas', runId: 'run-1', round: 3 };
+      const trigger = createTrigger({
+        async onScheduledInvocationSettled(input) {
+          settlements.push(input);
+        },
+      });
+      trigger.trigger(
+        'thread-atlas',
+        /** @type {any} */ ('oss-maintainer'),
+        'user-1',
+        'continue',
+        'msg-atlas',
+        undefined,
+        { sourceCategory: 'scheduled', continuation },
+      );
+      await waitForTrigger();
+
+      assert.strictEqual(settlements.length, 1);
+      assert.deepStrictEqual(settlements[0].continuation, continuation);
+      assert.strictEqual(settlements[0].status, 'succeeded');
+      assert.strictEqual(settlements[0].agentId, 'oss-maintainer');
+    });
+
     it('executes directly when no active invocation', async () => {
       // trackerMock.setActive NOT called → has() returns false
       const trigger = createTrigger();

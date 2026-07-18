@@ -1,5 +1,5 @@
 import { SCHEDULER_TRIGGER_PREFIX } from '@agent-studio/shared';
-import type { TaskSpec_P1 } from '../types.js';
+import type { ScheduleContinuationMetadata, TaskSpec_P1 } from '../types.js';
 import type { DynamicTaskParams, TaskTemplate } from './types.js';
 
 /** Reminder template — fires on schedule, wakes a agent to handle the reminder in-thread */
@@ -26,12 +26,28 @@ export const reminderTemplate: TaskTemplate = {
     // Defer tuning (interval/maxDefers) is NOT read from public params — it uses
     // TaskRunnerV2 internal defaults — so a deferIntervalMs:0 + huge maxDefers churn
     // attack via /api/schedule/tasks is structurally impossible.
-    const deferWhileThreadBusy = p.params.deferWhileThreadBusy === true && instanceId.startsWith('hold-ball-');
+    const trustedDeferredWake = instanceId.startsWith('hold-ball-') || instanceId.startsWith('atlas-continuation-');
+    const deferWhileThreadBusy = p.params.deferWhileThreadBusy === true && trustedDeferredWake;
+    const continuation =
+      instanceId.startsWith('atlas-continuation-') && isScheduleContinuationMetadata(p.params.continuation)
+        ? p.params.continuation
+        : undefined;
     return {
       id: instanceId,
       profile: 'awareness',
       trigger: p.trigger,
-      ...(deferWhileThreadBusy && threadId ? { firePolicy: { deferWhileThreadBusy: true, threadId } } : {}),
+      ...(deferWhileThreadBusy && threadId
+        ? {
+            firePolicy: {
+              deferWhileThreadBusy: true,
+              threadId,
+              // Atlas continuation is a two-hour bounded controller. Keep its
+              // wake out of the generic queue while the thread is busy so the
+              // settlement metadata is never detached from the invocation.
+              ...(continuation ? { deferIntervalMs: 30_000, maxDefers: 240 } : {}),
+            },
+          }
+        : {}),
       admission: {
         async gate() {
           if (!threadId) return { run: false, reason: 'no deliveryThreadId' };
@@ -61,6 +77,7 @@ export const reminderTemplate: TaskTemplate = {
               void Promise.resolve(
                 ctx.invokeTrigger.trigger(tid, agentId, triggerUserId, content, messageId, undefined, {
                   sourceCategory: 'scheduled',
+                  ...(continuation ? { continuation } : {}),
                 }),
               ).catch(() => {});
             } catch {
@@ -81,3 +98,15 @@ export const reminderTemplate: TaskTemplate = {
     };
   },
 };
+
+function isScheduleContinuationMetadata(value: unknown): value is ScheduleContinuationMetadata {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<ScheduleContinuationMetadata>;
+  return (
+    candidate.kind === 'atlas' &&
+    typeof candidate.runId === 'string' &&
+    candidate.runId.length > 0 &&
+    Number.isInteger(candidate.round) &&
+    (candidate.round ?? 0) > 0
+  );
+}

@@ -38,6 +38,7 @@ description: >
 | 禁止指标 | Issue 数、PR 数、commit 数、找 bug 数 |
 | 公开动作 | `REVIEW_REQUIRED`：Issue、评论、push、PR 创建都需 operator 明确批准 |
 | 自审 | 禁止；开源共建智能体的贡献交 QA 审查智能体或其他家族 review |
+| 自主续跑 | operator 明确要求持续推进时，每个 turn 结束前必须提交一次 `atlas-continuation` checkpoint；不得只列“下一步”后退出 |
 
 详细策略和打分见 [refs/contribution-strategy.md](refs/contribution-strategy.md)。
 
@@ -78,6 +79,10 @@ description: >
 ### 9. Follow Through
 
 发布后跟 CI、review、maintainer 问题和冲突，直到 merged/closed/withdrawn。CI 跟踪见 [../refs/cicd-tracking.md](../refs/cicd-tracking.md)；每次状态变化更新台账，不靠记忆。
+
+### 10. Bounded Autonomous Continuation（开源共建智能体）
+
+operator 明确说“自己持续做”“做到底”或同义指令时，每轮结束前调用一次 `atlas-continuation`：仍有无需新授权、可安全执行的本地步骤用 `continue`；已有验收证据用 `completed`；下一步是公开 Issue/评论/push/PR 用 `needs_approval`；等待 maintainer、CI 或其他外部条件用 `blocked`；不可恢复失败用 `failed`。`continue` 前必须写清本轮 checkpoint、证据和下一最小步骤。控制器最多自动续跑 8 轮/2 小时，连续两次执行失败或漏 checkpoint 会熔断。普通回复里的“下一步”不是续跑信号。
 
 ## Scenario Router
 

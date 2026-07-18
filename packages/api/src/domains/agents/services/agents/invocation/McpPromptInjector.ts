@@ -95,7 +95,8 @@ export function buildMcpCallbackInstructions(opts: McpCallbackOptions): string {
 
 ### HTTP 回调（异步）
 凭证: \`$AGENT_STUDIO_INVOCATION_ID\` + \`$AGENT_STUDIO_CALLBACK_TOKEN\`
-可用工具: post-message / register-pr-tracking / github-permission(repoFullName) / thread-context / list-threads / feat-index / list-tasks / pending-mentions / create-task / update-task / create-rich-block / search-evidence / reflect / retain-memory / request-permission / submit-game-action
+头: \`X-Invocation-Id\` / \`X-Callback-Token\` ← 上述变量
+可用工具: post-message / register-pr-tracking / github-permission(repoFullName) / thread-context / list-threads / feat-index / list-tasks / pending-mentions / create-task / update-task / create-rich-block / search-evidence / reflect / retain-memory / request-permission / atlas-continuation(status,checkpoint,nextStep) / submit-game-action
 跨 thread: cross-post-message + \`threadId\`
 检索消息: thread-context + \`agentId\`/\`keyword\`
 完整用法: GET \`$AGENT_STUDIO_API_URL/api/callbacks/instructions\`

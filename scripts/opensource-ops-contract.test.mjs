@@ -67,4 +67,20 @@ test('Atlas is independent, Grok-backed, non-lead and publication-gated', () => 
   assert.equal(template.roster['oss-maintainer'].lead, false);
   assert.ok(role.restrictions.some((item) => item.includes('operator') && item.includes('PR')));
   assert.ok(role.restrictions.some((item) => item.includes('不得审查')));
+  assert.ok(role.restrictions.some((item) => item.includes('atlas-continuation') && item.includes('不得只列出下一步')));
+});
+
+test('Atlas bounded continuation is typed, limited, and approval-safe', () => {
+  for (const marker of [
+    'atlas-continuation',
+    'continue',
+    'completed',
+    'needs_approval',
+    'blocked',
+    'failed',
+    '8 轮',
+    '2 小时',
+  ]) {
+    assert.ok(skill.includes(marker), `missing continuation contract: ${marker}`);
+  }
 });

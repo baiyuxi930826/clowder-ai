@@ -23,9 +23,9 @@ import type { IMessageStore } from '../../domains/agents/services/stores/ports/M
 import { mergeTokenUsage, type TokenUsage } from '../../domains/agents/services/types.js';
 import type { SocketManager } from '../../infrastructure/websocket/index.js';
 import { emitQueueUpdated, enrichQueueEntries } from '../../utils/queue-enrichment.js';
-
 import type { OutboundDeliveryHook, ThreadMeta } from '../connectors/OutboundDeliveryHook.js';
 import type { StreamingOutboundHook } from '../connectors/StreamingOutboundHook.js';
+import type { ScheduleContinuationMetadata } from '../scheduler/types.js';
 
 export type TriggerOutcome = 'dispatched' | 'enqueued' | 'full';
 
@@ -44,6 +44,14 @@ export interface ConnectorInvokeTriggerOptions {
   /** #706: MessageStore for queue enrichment (messagePreview in queue_updated SSE). */
   readonly messageStore?: IMessageStore;
   readonly log: FastifyBaseLogger;
+  readonly onScheduledInvocationSettled?: (input: {
+    threadId: string;
+    agentId: string;
+    userId: string;
+    invocationId?: string;
+    continuation: ScheduleContinuationMetadata;
+    status: 'succeeded' | 'failed' | 'canceled';
+  }) => void | Promise<void>;
 }
 
 export interface ConnectorTriggerPolicy {
@@ -62,6 +70,7 @@ export interface ConnectorTriggerPolicy {
    * Queue metadata may still upgrade, e.g. normal COMMENTED feedback becoming urgent CHANGES_REQUESTED.
    */
   readonly coalesceKey?: string;
+  readonly continuation?: ScheduleContinuationMetadata;
 }
 
 /**
@@ -159,6 +168,7 @@ export class ConnectorInvokeTrigger {
       policy?.suggestedSkill,
       sender,
       controller,
+      policy?.continuation,
     ).catch((err) => {
       this.opts.log.error(`[ConnectorInvokeTrigger] Unhandled: ${err instanceof Error ? err.message : String(err)}`);
     });
@@ -262,6 +272,7 @@ export class ConnectorInvokeTrigger {
     suggestedSkill?: string,
     sender?: { id: string; name?: string },
     preAcquiredController?: AbortController,
+    continuation?: ScheduleContinuationMetadata,
   ): Promise<void> {
     const { router, socketManager, invocationRecordStore, invocationTracker, invocationQueue, log } = this.opts;
     const targetAgents: AgentId[] = [agentId];
@@ -789,6 +800,20 @@ export class ConnectorInvokeTrigger {
         this.opts.queueProcessor?.onInvocationComplete(threadId, agentId, finalStatus).catch(() => {
           /* best-effort, don't crash background task */
         });
+        if (continuation && this.opts.onScheduledInvocationSettled) {
+          try {
+            await this.opts.onScheduledInvocationSettled({
+              threadId,
+              agentId,
+              userId,
+              ...(invocationId ? { invocationId } : {}),
+              continuation,
+              status: finalStatus,
+            });
+          } catch (err) {
+            log.warn({ err, threadId, agentId }, '[ConnectorInvokeTrigger] continuation settlement hook failed');
+          }
+        }
       }
       // F151: Signal adapters that this invocation's delivery batch is complete.
       // Fires on both success AND failure — failed invocations must close the task

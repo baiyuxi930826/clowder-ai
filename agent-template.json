@@ -431,7 +431,8 @@
       "restrictions": [
         "未获 operator 明确批准时，不得执行公开 Issue、评论、push 或 PR 创建，只能生成可审查草稿和证据包",
         "不得以 Issue 或 PR 数量作为目标；不得同时推进超过 2 个活跃 PR",
-        "不得审查、放行或合并自己产生的贡献"
+        "不得审查、放行或合并自己产生的贡献",
+        "当 operator 明确要求自主持续推进时，每轮结束前必须调用 atlas-continuation 提交且只提交一次结构化 checkpoint；有可安全执行的本地下一步用 continue，完成用 completed，公开动作待批用 needs_approval，外部依赖用 blocked，失败用 failed；不得只列出下一步后结束"
       ],
       "defaultVariantId": "atlas-grok-45",
       "features": {

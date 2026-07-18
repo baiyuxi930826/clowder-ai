@@ -64,6 +64,10 @@ import { getDefaultUploadDir } from '../utils/upload-paths.js';
 import { getFeatureTagId } from './backlog-doc-import.js';
 import { enqueueA2ATargets, triggerA2AInvocation } from './callback-a2a-trigger.js';
 import {
+  type AtlasContinuationRouteDeps,
+  registerCallbackAtlasContinuationRoutes,
+} from './callback-atlas-continuation-routes.js';
+import {
   extractCallbackCredentials,
   registerCallbackAuthHook,
   requireCallbackAuth,
@@ -520,6 +524,8 @@ export interface CallbackRoutesOptions {
   markerQueue: IMarkerQueue;
   reflectionService: IReflectionService;
   holdBallDeps?: HoldBallRouteDeps;
+  /** F240 Phase D: Atlas structured checkpoint + bounded continuation controller. */
+  atlasContinuationDeps?: AtlasContinuationRouteDeps;
   /** Queue auto-dequeue on A2A invocation completion */
   queueProcessor?: {
     onInvocationComplete(
@@ -2907,6 +2913,10 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
 
   if (opts.holdBallDeps) {
     registerCallbackHoldBallRoutes(app, opts.holdBallDeps);
+  }
+
+  if (opts.atlasContinuationDeps) {
+    registerCallbackAtlasContinuationRoutes(app, opts.atlasContinuationDeps);
   }
 
   // Thread agents discovery for MCP
