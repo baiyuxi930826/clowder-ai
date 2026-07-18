@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -32,6 +32,9 @@ async function createFixture() {
   const contractPath = join(sandbox, 'contract.json');
   const runtimeRoot = join(sandbox, 'runtime-state');
   const runtimeEnvFile = join(sandbox, 'runtime-state.conf');
+  const grokEnvFile = join(sandbox, '25-grok.conf');
+  const grokCli = join(sandbox, 'grok-bin', 'grok');
+  const grokHome = join(sandbox, 'grok-home');
   await mkdir(currentRoot, { recursive: true });
   git(currentRoot, 'init');
   git(currentRoot, 'config', 'user.name', 'Release Gate Test');
@@ -45,6 +48,7 @@ async function createFixture() {
   await write(join(currentRoot, 'agent-studio-skills', 'alpha', 'SKILL.md'), '# alpha\n');
   await write(join(currentRoot, 'agent-studio-skills', 'beta', 'SKILL.md'), '# beta\n');
   await write(join(currentRoot, 'feature-marker.txt'), 'workbench auto-title grok sourceRefs\n');
+  await write(join(currentRoot, 'feature-marker.test.txt'), 'assert workbench auto-title grok sourceRefs\n');
   git(currentRoot, 'add', '-f', '.');
   git(currentRoot, 'commit', '-m', 'base production release');
 
@@ -54,7 +58,7 @@ async function createFixture() {
   git(candidateRoot, 'commit', '-m', 'candidate release');
 
   const contract = {
-    version: 2,
+    version: 3,
     sourceOrigin,
     preservedPaths: ['.env', '.agent-studio/accounts.json'],
     buildArtifacts: [{ path: 'dist/app.js', stamp: 'dist/.build-commit' }],
@@ -64,7 +68,24 @@ async function createFixture() {
     ],
     skillProviders: ['claude'],
     requiredSkills: ['alpha', 'beta'],
-    sourceMarkers: [{ label: 'fixture features', path: 'feature-marker.txt', contains: ['auto-title', 'grok'] }],
+    protectedCapabilities: [
+      {
+        id: 'fixture-capability',
+        sourceMarkers: [{ label: 'fixture source', path: 'feature-marker.txt', contains: ['auto-title', 'grok'] }],
+        testMarkers: [
+          { label: 'fixture regression', path: 'feature-marker.test.txt', contains: ['assert', 'auto-title'] },
+        ],
+      },
+    ],
+    externalEnvironmentRequirements: [
+      {
+        id: 'grok',
+        variables: [
+          { env: 'AGENT_GROK_CLI_COMMAND', kind: 'file', executable: true },
+          { env: 'AGENT_STUDIO_GROK_HOME', kind: 'directory' },
+        ],
+      },
+    ],
   };
   const contractContent = `${JSON.stringify(contract, null, 2)}\n`;
   await writeFile(contractPath, contractContent);
@@ -74,6 +95,13 @@ async function createFixture() {
   await writeFile(
     runtimeEnvFile,
     `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(runtimeRoot, 'evidence.sqlite')}"\n`,
+  );
+  await write(grokCli, '#!/bin/sh\nexit 0\n');
+  await chmod(grokCli, 0o755);
+  await mkdir(grokHome, { recursive: true });
+  await writeFile(
+    grokEnvFile,
+    `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${grokCli}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${grokHome}"\n`,
   );
 
   async function stageCandidate() {
@@ -90,16 +118,30 @@ async function createFixture() {
   }
 
   await stageCandidate();
-  return { sandbox, currentRoot, candidateRoot, contractPath, runtimeRoot, runtimeEnvFile, stageCandidate };
+  return {
+    sandbox,
+    currentRoot,
+    candidateRoot,
+    contractPath,
+    runtimeRoot,
+    runtimeEnvFile,
+    externalEnvFiles: { grok: grokEnvFile },
+    grokCli,
+    grokHome,
+    grokEnvFile,
+    stageCandidate,
+  };
 }
 
 describe('verify-production-release', () => {
-  it('passes a clean descendant with preserved config, stamped builds, feature markers, and skills', async () => {
+  it('passes a clean descendant with protected capabilities, external runtime, stamped builds, and skills', async () => {
     const fixture = await createFixture();
     const result = await verifyProductionRelease(fixture);
     assert.equal(result.preservedPaths, 2);
     assert.equal(result.buildArtifacts, 1);
     assert.equal(result.runtimePaths, 2);
+    assert.equal(result.protectedCapabilities, 1);
+    assert.equal(result.externalEnvironmentRequirements, 2);
     assert.equal(result.skills, 2);
     assert.equal(result.skillProviders, 1);
   });
@@ -157,6 +199,32 @@ describe('verify-production-release', () => {
     await assert.rejects(verifyProductionRelease(fixture), /Runtime state path mismatch for EVIDENCE_DB/);
   });
 
+  it('rejects a candidate that drops a protected regression-test marker', async () => {
+    const fixture = await createFixture();
+    await write(join(fixture.candidateRoot, 'feature-marker.test.txt'), 'assert workbench only\n');
+    git(fixture.candidateRoot, 'add', 'feature-marker.test.txt');
+    git(fixture.candidateRoot, 'commit', '-m', 'drop protected test behavior');
+    await fixture.stageCandidate();
+    await assert.rejects(verifyProductionRelease(fixture), /Release contract marker missing.*auto-title/);
+  });
+
+  it('rejects a missing Grok CLI executable', async () => {
+    const fixture = await createFixture();
+    await unlink(fixture.grokCli);
+    await assert.rejects(verifyProductionRelease(fixture), /External runtime file is missing.*AGENT_GROK_CLI_COMMAND/);
+  });
+
+  it('rejects a Grok home stored inside the candidate release', async () => {
+    const fixture = await createFixture();
+    const releaseGrokHome = join(fixture.candidateRoot, 'grok-home');
+    await mkdir(releaseGrokHome, { recursive: true });
+    await writeFile(
+      fixture.grokEnvFile,
+      `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${fixture.grokCli}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${releaseGrokHome}"\n`,
+    );
+    await assert.rejects(verifyProductionRelease(fixture), /External runtime path must not live inside a release/);
+  });
+
   it('rejects an incomplete release skill surface', async () => {
     const fixture = await createFixture();
     await unlink(join(fixture.candidateRoot, '.claude', 'skills', 'alpha'));
@@ -175,7 +243,7 @@ describe('verify-production-release', () => {
     const fixture = await createFixture();
     await write(
       join(fixture.candidateRoot, 'scripts', 'production-release-contract.json'),
-      '{"version":2,"preservedPaths":[]}\n',
+      '{"version":3,"preservedPaths":[]}\n',
     );
     await assert.rejects(verifyProductionRelease(fixture), /Candidate release contract differs/);
   });

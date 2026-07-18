@@ -12,14 +12,14 @@ describe('production release runbook trust boundary', () => {
       new URL('../docs/operations/agent-studio-production-release.md', import.meta.url),
       'utf8',
     );
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v3"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v4"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
     assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
     assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
-    assert.match(runbook, /newly versioned gate directory such as `v4`/);
+    assert.match(runbook, /newly versioned gate directory such as `v5`/);
     assert.match(runbook, /set -euo pipefail/);
     assert.match(runbook, /if ! sudo mkdir -- "\$TRUSTED_GATE_DIR"; then/);
     assert.match(runbook, /exit 1/);
@@ -39,6 +39,8 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /packages\/mcp-server\/dist\/\.build-commit/);
     assert.match(runbook, /--runtime-root "\$RUNTIME_ROOT"/);
     assert.match(runbook, /--runtime-env-file "\$RUNTIME_ENV_FILE"/);
+    assert.match(runbook, /--external-env-file "grok=\$GROK_ENV_FILE"/);
+    assert.match(runbook, /GROK_ENV_FILE=\/etc\/systemd\/system\/clowder-ai-jd\.service\.d\/25-grok\.conf/);
     assert.match(runbook, /TRANSCRIPT_DATA_DIR=\/opt\/ai-relay\/clowder-ai-jd\/data\/runtime\/transcripts/);
     assert.match(runbook, /CONNECTOR_MEDIA_DIR=\$STAGE_RUNTIME\/connector-media/);
   });
@@ -83,14 +85,63 @@ describe('production release runbook trust boundary', () => {
     assert.deepEqual(contract.requiredSkills, canonical);
   });
 
-  it('keeps every protected production source marker present in this release', async () => {
+  it('keeps every protected production source and test marker present in this release', async () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
-    for (const marker of contract.sourceMarkers) {
-      const source = await readFile(join(repoRoot, marker.path), 'utf8');
-      for (const expected of marker.contains) {
-        assert.ok(source.includes(expected), `${marker.label} must contain ${expected}`);
+    for (const capability of contract.protectedCapabilities) {
+      for (const marker of [...capability.sourceMarkers, ...capability.testMarkers]) {
+        const source = await readFile(join(repoRoot, marker.path), 'utf8');
+        for (const expected of marker.contains) {
+          assert.ok(source.includes(expected), `${capability.id}/${marker.label} must contain ${expected}`);
+        }
       }
     }
+  });
+
+  it('registers every production customization as a uniquely named capability', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    const capabilityIds = contract.protectedCapabilities.map((capability) => capability.id);
+    assert.deepEqual(capabilityIds, [
+      'atlas-grok-cli',
+      'baiyuxi-brand',
+      'scheduled-eval-source-refs',
+      'session-auto-title',
+      'stitch-workbench',
+    ]);
+    assert.equal(new Set(capabilityIds).size, capabilityIds.length);
+    for (const capability of contract.protectedCapabilities) {
+      assert.ok(capability.sourceMarkers.length > 0, `${capability.id} must protect source`);
+      assert.ok(capability.testMarkers.length > 0, `${capability.id} must protect regression tests`);
+    }
+  });
+
+  it('protects the complete Atlas Grok provider and its external CLI runtime', async () => {
+    const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
+    const capability = contract.protectedCapabilities.find((item) => item.id === 'atlas-grok-cli');
+    assert.ok(capability);
+    const protectedPaths = new Set(capability.sourceMarkers.map((marker) => marker.path));
+    for (const path of [
+      'packages/api/src/domains/agents/services/agents/providers/GrokAgentService.ts',
+      'packages/api/src/domains/agents/services/index.ts',
+      'packages/api/src/index.ts',
+      'packages/api/src/config/env-registry.ts',
+      'packages/api/src/domains/agents/services/agents/providers/CodexAgentService.ts',
+      'agent-studio-skills/opensource-ops/SKILL.md',
+    ]) {
+      assert.ok(protectedPaths.has(path), `Atlas Grok capability must protect ${path}`);
+    }
+    assert.ok(
+      capability.testMarkers.some((marker) => marker.path === 'packages/api/test/grok-agent-service.test.js'),
+    );
+
+    assert.deepEqual(contract.externalEnvironmentRequirements, [
+      {
+        id: 'grok',
+        variables: [
+          { env: 'AGENT_GROK_CLI_COMMAND', kind: 'file', executable: true },
+          { env: 'AGENT_STUDIO_GROK_HOME', kind: 'directory' },
+        ],
+      },
+    ]);
   });
 
   it('pins the exact Baiyuxi product name in the production header', async () => {
@@ -99,7 +150,9 @@ describe('production release runbook trust boundary', () => {
       'packages/web/src/components/ChatContainerHeader.tsx',
       'packages/web/src/components/SplitPaneView.tsx',
     ]) {
-      const headerBrand = contract.sourceMarkers.find((marker) => marker.path === headerPath);
+      const headerBrand = contract.protectedCapabilities
+        .find((capability) => capability.id === 'baiyuxi-brand')
+        ?.sourceMarkers.find((marker) => marker.path === headerPath);
       assert.ok(headerBrand, `production release contract must protect ${headerPath}`);
       assert.ok(headerBrand.contains.includes('Baiyuxi Agent Studio'));
     }
@@ -107,7 +160,7 @@ describe('production release runbook trust boundary', () => {
 
   it('treats MCP and every mutable production path as release requirements', async () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
-    assert.equal(contract.version, 2);
+    assert.equal(contract.version, 3);
     assert.equal(contract.sourceOrigin, 'https://github.com/baiyuxi930826/clowder-ai.git');
     assert.ok(contract.buildArtifacts.some((item) => item.path === 'packages/mcp-server/dist/index.js'));
     assert.deepEqual(contract.runtimeState.map((item) => item.env).sort(), [
