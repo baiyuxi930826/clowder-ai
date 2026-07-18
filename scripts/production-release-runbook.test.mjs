@@ -15,6 +15,8 @@ describe('production release runbook trust boundary', () => {
     assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v2"/);
     assert.match(runbook, /node "\$TRUSTED_GATE_DIR\/verify-production-release\.mjs"/);
     assert.match(runbook, /--contract "\$TRUSTED_CONTRACT"/);
+    assert.match(runbook, /SOURCE_ORIGIN=https:\/\/github\.com\/baiyuxi930826\/clowder-ai\.git/);
+    assert.match(runbook, /sudo -H -u clowder git clone/);
     assert.match(runbook, /sudo install -o root -g root -m 0444/);
     assert.match(runbook, /candidate's checked-in contract must remain byte-identical/);
     assert.match(runbook, /newly versioned gate directory such as `v3`/);
@@ -87,6 +89,7 @@ describe('production release runbook trust boundary', () => {
   it('treats MCP and every mutable production path as release requirements', async () => {
     const contract = JSON.parse(await readFile(new URL('./production-release-contract.json', import.meta.url), 'utf8'));
     assert.equal(contract.version, 2);
+    assert.equal(contract.sourceOrigin, 'https://github.com/baiyuxi930826/clowder-ai.git');
     assert.ok(contract.buildArtifacts.some((item) => item.path === 'packages/mcp-server/dist/index.js'));
     assert.deepEqual(contract.runtimeState.map((item) => item.env).sort(), [
       'CONNECTOR_MEDIA_DIR',

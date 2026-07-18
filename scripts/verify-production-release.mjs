@@ -89,6 +89,9 @@ async function readContract(candidateRoot, contractPath) {
   }
   const contract = JSON.parse(trustedContent);
   if (contract.version !== 2) throw new Error(`Unsupported production release contract version: ${contract.version}`);
+  if (!contract.sourceOrigin || typeof contract.sourceOrigin !== 'string') {
+    throw new Error('Production release contract must pin sourceOrigin');
+  }
   for (const path of contract.preservedPaths ?? []) assertSafeRelativePath(path);
   for (const item of contract.buildArtifacts ?? []) {
     assertSafeRelativePath(item.path);
@@ -137,13 +140,19 @@ async function resolveDistinctReleaseRoots(currentRoot, candidateRoot) {
   return { currentRoot: roots[0], candidateRoot: roots[1] };
 }
 
-function assertReleaseLineage(currentRoot, candidateRoot, expectedHead) {
+function assertReleaseLineage(currentRoot, candidateRoot, expectedHead, sourceOrigin) {
   const currentHead = gitHead(currentRoot);
   const candidateHead = gitHead(candidateRoot);
   if (expectedHead && candidateHead !== expectedHead) {
     throw new Error(`Candidate HEAD mismatch: expected ${expectedHead}, got ${candidateHead}`);
   }
   assertTrackedFilesClean(candidateRoot);
+  const candidateOrigin = git(candidateRoot, ['remote', 'get-url', 'origin']).stdout.trim();
+  if (candidateOrigin !== sourceOrigin) {
+    throw new Error(
+      `Candidate source origin mismatch: expected ${sourceOrigin}, got ${candidateOrigin || '(missing)'}`,
+    );
+  }
 
   const ancestry = git(candidateRoot, ['merge-base', '--is-ancestor', currentHead, candidateHead], {
     quiet: true,
@@ -235,10 +244,14 @@ async function assertExternalRuntimeState(currentRoot, candidateRoot, contract, 
 
 export async function verifyProductionRelease(options) {
   const { currentRoot, candidateRoot } = await resolveDistinctReleaseRoots(options.currentRoot, options.candidateRoot);
-  const { currentHead, candidateHead } = assertReleaseLineage(currentRoot, candidateRoot, options.expectedHead);
-  await Promise.all([assertReleaseManifest(candidateRoot, candidateHead), assertStageComplete(candidateRoot)]);
-
   const contract = await readContract(candidateRoot, options.contractPath);
+  const { currentHead, candidateHead } = assertReleaseLineage(
+    currentRoot,
+    candidateRoot,
+    options.expectedHead,
+    contract.sourceOrigin,
+  );
+  await Promise.all([assertReleaseManifest(candidateRoot, candidateHead), assertStageComplete(candidateRoot)]);
   await Promise.all(
     (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
   );
