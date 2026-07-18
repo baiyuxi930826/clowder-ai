@@ -37,6 +37,8 @@ async function createFixture() {
   git(currentRoot, 'config', 'user.name', 'Release Gate Test');
   git(currentRoot, 'config', 'user.email', 'release-gate@example.com');
   git(currentRoot, 'config', 'core.autocrlf', 'false');
+  const sourceOrigin = 'https://github.com/baiyuxi930826/clowder-ai.git';
+  git(currentRoot, 'remote', 'add', 'origin', sourceOrigin);
 
   await write(join(currentRoot, '.env'), 'PORT=3004\n');
   await write(join(currentRoot, '.agent-studio', 'accounts.json'), '{"account":"grok"}\n');
@@ -53,6 +55,7 @@ async function createFixture() {
 
   const contract = {
     version: 2,
+    sourceOrigin,
     preservedPaths: ['.env', '.agent-studio/accounts.json'],
     buildArtifacts: [{ path: 'dist/app.js', stamp: 'dist/.build-commit' }],
     runtimeState: [
@@ -107,6 +110,12 @@ describe('verify-production-release', () => {
     git(fixture.currentRoot, 'add', 'production-hotfix.txt');
     git(fixture.currentRoot, 'commit', '-m', 'production-only hotfix');
     await assert.rejects(verifyProductionRelease(fixture), /Release lineage check failed/);
+  });
+
+  it('rejects a candidate whose origin points at a release-local repository', async () => {
+    const fixture = await createFixture();
+    git(fixture.candidateRoot, 'remote', 'set-url', 'origin', fixture.currentRoot);
+    await assert.rejects(verifyProductionRelease(fixture), /Candidate source origin mismatch/);
   });
 
   it('rejects runtime configuration drift even when committed and fully stamped', async () => {

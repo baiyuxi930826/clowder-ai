@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "sourceOrigin": "https://github.com/baiyuxi930826/clowder-ai.git",
   "preservedPaths": [
     ".env",
     ".agent-studio/accounts.json",

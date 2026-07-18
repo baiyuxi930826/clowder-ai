@@ -17,7 +17,9 @@ This runbook is the required path for `jd.luccc.uk`. It is deliberately fail-clo
 ```bash
 ROOT=/opt/ai-relay/clowder-ai-jd
 OLD=$(readlink -f "$ROOT/current")
-TARGET_SHA=$(git -C "$OLD" ls-remote origin refs/heads/main | awk '{print $1}')
+SOURCE_ORIGIN=https://github.com/baiyuxi930826/clowder-ai.git
+test "$(git -C "$OLD" remote get-url origin)" = "$SOURCE_ORIGIN"
+TARGET_SHA=$(sudo -H -u clowder git -c safe.directory="$OLD" -C "$OLD" ls-remote origin refs/heads/main | awk '{print $1}')
 NEW="$ROOT/releases/${TARGET_SHA:0:12}"
 
 test -d "$OLD"
@@ -31,7 +33,8 @@ The target is therefore the exact GitHub `main` commit observed in this release 
 ```bash
 test ! -e "$NEW"
 ORIGIN_URL=$(git -C "$OLD" remote get-url origin)
-git clone --no-checkout "$ORIGIN_URL" "$NEW"
+test "$ORIGIN_URL" = "$SOURCE_ORIGIN"
+sudo -H -u clowder git clone --no-checkout "$ORIGIN_URL" "$NEW"
 git -C "$NEW" checkout --detach "$TARGET_SHA"
 test "$(git -C "$NEW" rev-parse HEAD)" = "$TARGET_SHA"
 ```
