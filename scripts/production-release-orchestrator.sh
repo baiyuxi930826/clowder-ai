@@ -31,7 +31,7 @@ GROK_ENV_FILE=/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf
 PERSISTENT_CONFIG_ROOT=$RUNTIME_ROOT/release-config
 PERSISTENT_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf
 PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf
-TRUSTED_GATE_VERSION=v9
+TRUSTED_GATE_VERSION=v10
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -45,6 +45,27 @@ PNPM_ENV="PATH=$NODE_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin
 CLOWDER_UID=$(id -u clowder)
 CLOWDER_GID=$(id -g clowder)
 
+bootstrap_assert_root_owned_no_symlink_ancestry() {
+  local path=$1 current=/ component relative mode
+  case "$path" in /*) ;; *) return 1 ;; esac
+  [ "$(realpath -m "$path")" = "$path" ] || return 1
+  while :; do
+    [ -d "$current" ] && [ ! -L "$current" ] || return 1
+    [ "$(stat -c '%u' "$current")" -eq 0 ] || return 1
+    mode=$(stat -c '%a' "$current") || return 1
+    [ $((8#$mode & 8#022)) -eq 0 ] || return 1
+    [ "$(realpath -e "$current")" = "$current" ] || return 1
+    [ "$current" = "$path" ] && break
+    if [ "$current" = / ]; then relative=${path#/}; else relative=${path#"$current"/}; fi
+    component=${relative%%/*}
+    [ -n "$component" ] || return 1
+    if [ "$current" = / ]; then current=/$component; else current=$current/$component; fi
+  done
+}
+
+bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/data"
+bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/deploy-scripts"
+bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/release-gates"
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 SAFETY_LIB=$SCRIPT_DIR/lib/production-release-safety.sh
 test "$SCRIPT_DIR" = "$TRUSTED_DEPLOY_DIR"
@@ -88,7 +109,7 @@ STAGE_LAUNCH_PENDING=0
 STAGE_SCOPE_UNIT=''
 STAGE_SCOPE_LAUNCHER_PID=''
 STAGE_TRUST_VERIFIED=0
-STAGE_SECRET_PROBE_ONLY=0
+CANDIDATE_SOURCE_TRUST_VERIFIED=0
 unset LUCCC_API_KEY
 OLD=''
 ROLLBACK_FILE=''
@@ -153,6 +174,7 @@ launch_stage_scope() {
 
 run_candidate_build_scope() {
   local unit=agent-studio-build-$RELEASE_LABEL.scope result=0
+  [ "${CANDIDATE_SOURCE_TRUST_VERIFIED:-0}" -eq 1 ]
   case "$unit" in agent-studio-build-*.scope) ;; *) return 1 ;; esac
   [ "$(systemctl show "$unit" --property LoadState --value 2>/dev/null || true)" = not-found ]
   timeout --signal=TERM --kill-after=30s 45m \
@@ -165,6 +187,8 @@ run_candidate_build_scope() {
         export PATH="$2:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
         export NODE_OPTIONS=--max-old-space-size=1536
         unset LUCCC_API_KEY NODE_ENV npm_config_production NPM_CONFIG_PRODUCTION
+        test ! -e .env && test ! -L .env
+        test ! -e .agent-studio && test ! -L .agent-studio
         test "$(node -v)" = "$3"
         test "$(pnpm --version)" = 9.15.4
         pnpm install --frozen-lockfile
@@ -183,9 +207,7 @@ run_candidate_build_scope() {
 
 inject_stage_secret_from_process() {
   local production_pid entry
-  if [ "${STAGE_SECRET_PROBE_ONLY:-0}" -ne 1 ]; then
-    [ "${STAGE_TRUST_VERIFIED:-0}" -eq 1 ]
-  fi
+  [ "${STAGE_TRUST_VERIFIED:-0}" -eq 1 ]
   production_pid=$(systemctl show clowder-ai-jd.service --property MainPID --value)
   test "$production_pid" -gt 1
   test -r "/proc/$production_pid/environ"
@@ -288,7 +310,7 @@ assert_release_parent_safe() {
   local owner_uid mode
   [ -d "$ROOT/releases" ] && [ ! -L "$ROOT/releases" ] || return 1
   owner_uid=$(stat -c '%u' "$ROOT/releases")
-  [ "$owner_uid" -eq 0 ] || [ "$owner_uid" -eq "$CLOWDER_UID" ] || return 1
+  [ "$owner_uid" -eq 0 ] || return 1
   mode=$(stat -c '%a' "$ROOT/releases")
   [ $((8#$mode & 8#022)) -eq 0 ]
 }
@@ -376,6 +398,7 @@ on_signal() {
 
 test -d "$ROOT" && test ! -L "$ROOT"
 test -d "$ROOT/data" && test ! -L "$ROOT/data"
+assert_owned_no_symlink_ancestry "$ROOT/data" 0
 assert_root_safe_directory "$ROOT/deploy-scripts" 700
 assert_root_safe_directory "$ROOT/data/release-control" 755
 assert_root_safe_directory "$ROOT/data/release-logs" 755
@@ -416,13 +439,15 @@ for port in 3103 3104 4110 6398; do
   fi
 done
 verify_preprovisioned_trusted_gate
-select_config_authority
-verify_no_luccc_api_key_assignments "$CONFIG_SOURCE"
-STAGE_SECRET_PROBE_ONLY=1
-inject_stage_secret_from_process
-verify_controlled_secret_absence "$CONFIG_SOURCE"
-unset LUCCC_API_KEY
-STAGE_SECRET_PROBE_ONLY=0
+
+write_status TOOLCHAIN
+test "$(uname -m)" = x86_64
+test -d "$NODE_HOME"
+test ! -L "$NODE_HOME"
+test -f "$NODE_BIN/node"
+test ! -L "$NODE_BIN/node"
+test "$(stat -c '%U:%G' "$NODE_HOME")" = root:root
+test "$($NODE_BIN/node -v)" = "$NODE_VERSION"
 
 write_status CLONING
 assert_release_parent_safe
@@ -435,15 +460,19 @@ test -z "$(run_as_clowder_in "$NEW" git status --porcelain --untracked-files=no)
 run_as_clowder_in "$NEW" git merge-base --is-ancestor "$EXPECTED_OLD_SHA" "$TARGET_SHA"
 cmp -s "$NEW/scripts/production-release-contract.json" "$TRUSTED_CONTRACT"
 
+env -u LUCCC_API_KEY "$NODE_BIN/node" "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
+  --phase pre-build --current "$OLD" --candidate "$NEW" --expected-head "$TARGET_SHA" \
+  --contract "$TRUSTED_CONTRACT" --runtime-root "$RUNTIME_ROOT" \
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
+verify_no_luccc_api_key_assignments "$NEW"
+CANDIDATE_SOURCE_TRUST_VERIFIED=1
+select_config_authority
+
 assert_release_config_authority "$CONFIG_SOURCE"
 verify_no_luccc_api_key_assignments "$CONFIG_SOURCE"
 test ! -e "$NEW/.env" && test ! -L "$NEW/.env"
 test ! -e "$NEW/.agent-studio" && test ! -L "$NEW/.agent-studio"
-cp -a "$CONFIG_SOURCE/.env" "$NEW/.env"
-cp -a "$CONFIG_SOURCE/.agent-studio" "$NEW/.agent-studio"
-chown -R -h clowder:clowder "$NEW/.env" "$NEW/.agent-studio"
-assert_release_config_authority "$NEW"
-verify_no_luccc_api_key_assignments "$NEW"
 
 for path in transcripts connector-media uploads tts-cache; do test -d "$RUNTIME_ROOT/$path"; done
 for path in evidence.sqlite world.sqlite task-outcome-episodes.sqlite event-memory.sqlite; do test -f "$RUNTIME_ROOT/$path"; done
@@ -452,14 +481,6 @@ test "$(stat -c '%a:%U:%G' "$GROK_ENV_FILE")" = 644:root:root
 test -x /opt/ai-relay/clowder-ai-jd-home/.grok/bin/grok
 test -d /opt/ai-relay/clowder-ai-jd-grok
 
-write_status TOOLCHAIN
-test "$(uname -m)" = x86_64
-test -d "$NODE_HOME"
-test ! -L "$NODE_HOME"
-test -f "$NODE_BIN/node"
-test ! -L "$NODE_BIN/node"
-test "$(stat -c '%U:%G' "$NODE_HOME")" = root:root
-test "$($NODE_BIN/node -v)" = "$NODE_VERSION"
 test "$(run_as_clowder_in "$NEW" env "$PNPM_ENV" node -v)" = "$NODE_VERSION"
 test "$(run_as_clowder_in "$NEW" env "$PNPM_ENV" pnpm --version)" = 9.15.4
 
@@ -467,6 +488,14 @@ write_status BUILDING
 run_candidate_build_scope
 test "$(run_as_clowder_in "$NEW" git rev-parse HEAD)" = "$TARGET_SHA"
 test -z "$(run_as_clowder_in "$NEW" git status --porcelain --untracked-files=no)"
+test ! -e "$NEW/.env" && test ! -L "$NEW/.env"
+test ! -e "$NEW/.agent-studio" && test ! -L "$NEW/.agent-studio"
+verify_no_luccc_api_key_assignments "$NEW"
+env -u LUCCC_API_KEY "$NODE_BIN/node" "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
+  --phase pre-build --current "$OLD" --candidate "$NEW" --expected-head "$TARGET_SHA" \
+  --contract "$TRUSTED_CONTRACT" --runtime-root "$RUNTIME_ROOT" \
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
 for stamp in \
   packages/shared/dist/.build-commit \
   packages/api/dist/.build-commit \
@@ -500,7 +529,8 @@ chown -R -h clowder:clowder "$STAGE_CODE"
 test "$(run_as_clowder_in "$STAGE_CODE" git rev-parse HEAD)" = "$TARGET_SHA"
 verify_no_luccc_api_key_assignments "$STAGE_CODE"
 run_as_clowder_in "$STAGE_RUNTIME" touch "$STAGE_RUNTIME"/{evidence.sqlite,world.sqlite,task-outcome-episodes.sqlite,event-memory.sqlite}
-write_clowder_text_atomically "$STAGE_ENV_LOCAL" 0600 "$STAGE_RUNTIME" <<EOF
+write_stage_environment() {
+  write_clowder_text_atomically "$STAGE_ENV_LOCAL" 0600 "$STAGE_RUNTIME" <<EOF
 AGENT_STUDIO_RESPECT_DOTENV_PORTS=0
 API_SERVER_PORT=3104
 FRONTEND_PORT=3103
@@ -533,7 +563,13 @@ LLM_POSTPROCESS_ENABLED=0
 EMBED_ENABLED=0
 AUDIO_SERVICE_ENABLED=0
 EOF
+}
 
+env -u LUCCC_API_KEY "$NODE_BIN/node" "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
+  --phase pre-build --current "$OLD" --candidate "$STAGE_CODE" --expected-head "$TARGET_SHA" \
+  --contract "$TRUSTED_CONTRACT" --runtime-root "$RUNTIME_ROOT" \
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
 run_as_clowder_in "$STAGE_CODE" env "$PNPM_ENV" NODE_OPTIONS=--max-old-space-size=1536 \
   API_SERVER_PORT=3104 FRONTEND_PORT=3103 NEXT_PUBLIC_API_URL=http://127.0.0.1:3104 \
   pnpm --filter @agent-studio/web build
@@ -545,6 +581,17 @@ fi
 printf '%s\n' "$TARGET_SHA" \
   | write_clowder_text_atomically "$STAGE_RUNTIME/web-build-commit" 0644 "$STAGE_RUNTIME"
 safe_copy_file_atomically "$STAGE_RUNTIME/web-build-commit" "$STAGE_CODE/packages/web/.next" .build-commit "$CLOWDER_UID"
+
+test ! -e "$STAGE_CODE/.env" && test ! -L "$STAGE_CODE/.env"
+test ! -e "$STAGE_CODE/.agent-studio" && test ! -L "$STAGE_CODE/.agent-studio"
+verify_no_luccc_api_key_assignments "$STAGE_CODE"
+env -u LUCCC_API_KEY "$NODE_BIN/node" "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
+  --phase pre-build --current "$OLD" --candidate "$STAGE_CODE" --expected-head "$TARGET_SHA" \
+  --contract "$TRUSTED_CONTRACT" --runtime-root "$RUNTIME_ROOT" \
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
+
+write_stage_environment
 
 write_clowder_text_atomically "$STAGE_RUNNER" 0750 "$STAGE_RUNTIME" <<EOF
 #!/usr/bin/env bash
@@ -573,7 +620,18 @@ exec env \\
 EOF
 
 test ! -e "$STAGE_LOG" && test ! -L "$STAGE_LOG"
+assert_release_config_authority "$CONFIG_SOURCE"
+verify_no_luccc_api_key_assignments "$CONFIG_SOURCE"
+test ! -e "$NEW/.env" && test ! -L "$NEW/.env"
+test ! -e "$NEW/.agent-studio" && test ! -L "$NEW/.agent-studio"
+test ! -e "$STAGE_CODE/.env" && test ! -L "$STAGE_CODE/.env"
+test ! -e "$STAGE_CODE/.agent-studio" && test ! -L "$STAGE_CODE/.agent-studio"
+safe_copy_file_atomically "$CONFIG_SOURCE/.env" "$NEW" .env 0
+run_as_clowder_in "$NEW" mkdir "$NEW/.agent-studio"
+safe_sync_directory_atomically "$CONFIG_SOURCE/.agent-studio" "$NEW" .agent-studio \
+  0 "$CLOWDER_UID" "$CLOWDER_GID" 755
 safe_copy_file_atomically "$CONFIG_SOURCE/.env" "$STAGE_CODE" .env "$CLOWDER_UID"
+run_as_clowder_in "$STAGE_CODE" mkdir "$STAGE_CODE/.agent-studio"
 safe_sync_directory_atomically "$CONFIG_SOURCE/.agent-studio" "$STAGE_CODE" .agent-studio \
   "$CLOWDER_UID" "$CLOWDER_UID" "$CLOWDER_GID" 755
 assert_release_config_authority "$STAGE_CODE"
@@ -743,6 +801,25 @@ CLOWDER_UID=$CLOWDER_UID
 CLOWDER_GID=$CLOWDER_GID
 TRUSTED_DEPLOY_DIR=$TRUSTED_DEPLOY_DIR
 INDEPENDENT_DEPLOY_MANIFEST=$INDEPENDENT_DEPLOY_MANIFEST
+bootstrap_assert_root_owned_no_symlink_ancestry() {
+  local path=\$1 current=/ component relative mode
+  case "\$path" in /*) ;; *) return 1 ;; esac
+  [ "\$(realpath -m "\$path")" = "\$path" ] || return 1
+  while :; do
+    [ -d "\$current" ] && [ ! -L "\$current" ] || return 1
+    [ "\$(stat -c '%u' "\$current")" -eq 0 ] || return 1
+    mode=\$(stat -c '%a' "\$current") || return 1
+    [ \$((8#\$mode & 8#022)) -eq 0 ] || return 1
+    [ "\$(realpath -e "\$current")" = "\$current" ] || return 1
+    [ "\$current" = "\$path" ] && break
+    if [ "\$current" = / ]; then relative=\${path#/}; else relative=\${path#"\$current"/}; fi
+    component=\${relative%%/*}
+    [ -n "\$component" ] || return 1
+    if [ "\$current" = / ]; then current=/\$component; else current=\$current/\$component; fi
+  done
+}
+bootstrap_assert_root_owned_no_symlink_ancestry "\$ROOT/data"
+bootstrap_assert_root_owned_no_symlink_ancestry "\$ROOT/deploy-scripts"
 test ! -L "\$TRUSTED_DEPLOY_DIR"
 test ! -L "\$TRUSTED_DEPLOY_DIR/lib"
 test "\$(stat -c '%a:%U:%G' "\$TRUSTED_DEPLOY_DIR")" = 555:root:root

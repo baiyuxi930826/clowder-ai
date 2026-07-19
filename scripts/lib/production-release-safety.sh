@@ -447,6 +447,36 @@ assert_root_safe_directory() {
   [ $((8#$(stat -c '%a' "$path") & 8#022)) -eq 0 ]
 }
 
+assert_owned_no_symlink_ancestry() {
+  local path=$1 expected_uid=${2:-0} boundary=${3:-/}
+  local canonical_path canonical_boundary relative current component mode
+  case "$path" in /*) ;; *) return 1 ;; esac
+  case "$boundary" in /*) ;; *) return 1 ;; esac
+  canonical_path=$(realpath -m "$path") || return 1
+  canonical_boundary=$(realpath -m "$boundary") || return 1
+  [ "$canonical_path" = "$path" ] || return 1
+  [ "$canonical_boundary" = "$boundary" ] || return 1
+  if [ "$canonical_boundary" = / ]; then
+    case "$canonical_path" in /*) ;; *) return 1 ;; esac
+  else
+    case "$canonical_path/" in "$canonical_boundary/"*) ;; *) return 1 ;; esac
+  fi
+
+  current=$canonical_boundary
+  while :; do
+    [ -d "$current" ] && [ ! -L "$current" ] || return 1
+    [ "$(stat -c '%u' "$current")" = "$expected_uid" ] || return 1
+    mode=$(stat -c '%a' "$current") || return 1
+    [ $((8#$mode & 8#022)) -eq 0 ] || return 1
+    [ "$(realpath -e "$current")" = "$current" ] || return 1
+    [ "$current" = "$canonical_path" ] && break
+    if [ "$current" = / ]; then relative=${canonical_path#/}; else relative=${canonical_path#"$current"/}; fi
+    component=${relative%%/*}
+    [ -n "$component" ] || return 1
+    if [ "$current" = / ]; then current=/$component; else current=$current/$component; fi
+  done
+}
+
 assert_owned_safe_directory() {
   local path=$1 expected_uid=$2 mode
   [ -d "$path" ] || return 1

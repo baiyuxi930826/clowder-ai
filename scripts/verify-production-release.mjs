@@ -364,6 +364,44 @@ async function assertStageNotComplete(candidateRoot) {
   if (state) throw new Error('.stage-complete must not exist before staging');
 }
 
+async function assertAllowedPreBuildEnvironmentFile(path, name) {
+  const state = await lstat(path);
+  if (state.isSymbolicLink() || !state.isFile()) {
+    throw new Error(`Pre-build environment file must be regular and non-symlinked: ${path}`);
+  }
+  if (name !== '.env.example') {
+    throw new Error(`Pre-build dotenv input must be absent: ${path}`);
+  }
+  if ((await readFile(path, 'utf8')).includes('LUCCC_API_KEY=')) {
+    throw new Error(`Pre-build candidate must not contain a LUCCC_API_KEY assignment: ${path}`);
+  }
+}
+
+async function assertNoPreBuildDotenvInputs(candidateRoot) {
+  const walk = async (directory) => {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const entryPath = join(directory, entry.name);
+      if (entry.name.startsWith('.env')) await assertAllowedPreBuildEnvironmentFile(entryPath, entry.name);
+      if (entry.isDirectory() && !['.git', 'node_modules'].includes(entry.name)) await walk(entryPath);
+    }
+  };
+  await walk(candidateRoot);
+}
+
+async function assertPreBuildCandidateConfigAbsent(candidateRoot, contract) {
+  await assertStageNotComplete(candidateRoot);
+  for (const mount of contract.persistentReleaseState?.mounts ?? []) {
+    const candidatePath = join(candidateRoot, mount.candidatePath);
+    const state = await lstat(candidatePath).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (state) throw new Error(`Pre-build candidate config must be absent: ${mount.candidatePath}`);
+  }
+  await assertNoPreBuildDotenvInputs(candidateRoot);
+}
+
 async function assertPreSecretConfigAuthority(currentRoot, candidateRoot, contract, options) {
   if (!options.configAuthority || !isAbsolute(options.configAuthority)) {
     throw new Error('--config-authority must be an absolute directory for the pre-secret phase');
@@ -625,9 +663,40 @@ async function assertExternalEnvironmentRequirements(currentRoot, candidateRoot,
   return { groups: requirements.length, variables };
 }
 
+async function assertReleasePhaseState(phase, currentRoot, candidateRoot, candidateHead, contract, options) {
+  if (phase === 'pre-build') {
+    await assertPreBuildCandidateConfigAbsent(candidateRoot, contract);
+    return 0;
+  }
+
+  await Promise.all([
+    assertReleaseManifest(candidateRoot, candidateHead),
+    phase === 'pre-secret' ? assertStageNotComplete(candidateRoot) : assertStageComplete(candidateRoot),
+  ]);
+  await Promise.all(
+    (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
+  );
+  await Promise.all(
+    (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
+  );
+
+  return phase === 'pre-secret'
+    ? assertPreSecretConfigAuthority(currentRoot, candidateRoot, contract, options)
+    : assertPersistentReleaseState(currentRoot, candidateRoot, contract, options);
+}
+
+async function checkPhaseSkills(phase, candidateRoot, contract) {
+  return checkReleaseSkills(candidateRoot, {
+    providers: phase === 'pre-build' ? [] : contract.skillProviders,
+    requiredSkills: contract.requiredSkills,
+  });
+}
+
 export async function verifyProductionRelease(options) {
   const phase = options.phase ?? 'full';
-  if (!['full', 'pre-secret'].includes(phase)) throw new Error(`Unsupported verification phase: ${phase}`);
+  if (!['full', 'pre-build', 'pre-secret'].includes(phase)) {
+    throw new Error(`Unsupported verification phase: ${phase}`);
+  }
   const { currentRoot, candidateRoot } = await resolveDistinctReleaseRoots(options.currentRoot, options.candidateRoot);
   const contract = await readContract(candidateRoot, options.contractPath);
   const { currentHead, candidateHead } = assertReleaseLineage(
@@ -636,19 +705,13 @@ export async function verifyProductionRelease(options) {
     options.expectedHead,
     contract.sourceOrigin,
   );
-  await Promise.all([
-    assertReleaseManifest(candidateRoot, candidateHead),
-    phase === 'pre-secret' ? assertStageNotComplete(candidateRoot) : assertStageComplete(candidateRoot),
-  ]);
-  await Promise.all(
-    (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
-  );
-  const persistentReleaseState =
-    phase === 'pre-secret'
-      ? await assertPreSecretConfigAuthority(currentRoot, candidateRoot, contract, options)
-      : await assertPersistentReleaseState(currentRoot, candidateRoot, contract, options);
-  await Promise.all(
-    (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
+  const persistentReleaseState = await assertReleasePhaseState(
+    phase,
+    currentRoot,
+    candidateRoot,
+    candidateHead,
+    contract,
+    options,
   );
   const contractMarkers = contract.protectedCapabilities.flatMap((capability) =>
     [...capability.sourceMarkers, ...capability.testMarkers].map((marker) => ({ capabilityId: capability.id, marker })),
@@ -664,13 +727,9 @@ export async function verifyProductionRelease(options) {
     options,
   );
 
-  const skillCheck = await checkReleaseSkills(candidateRoot, {
-    providers: contract.skillProviders,
-    requiredSkills: contract.requiredSkills,
-  });
-  if (skillCheck.errors.length > 0) {
+  const skillCheck = await checkPhaseSkills(phase, candidateRoot, contract);
+  if (skillCheck.errors.length > 0)
     throw new Error(`Release skill mounts are incomplete:\n${skillCheck.errors.join('\n')}`);
-  }
 
   return {
     phase,
@@ -678,9 +737,9 @@ export async function verifyProductionRelease(options) {
     candidateRoot,
     currentHead,
     candidateHead,
-    preservedPaths: contract.preservedPaths?.length ?? 0,
+    preservedPaths: phase === 'pre-build' ? 0 : (contract.preservedPaths?.length ?? 0),
     persistentReleaseState,
-    buildArtifacts: contract.buildArtifacts?.length ?? 0,
+    buildArtifacts: phase === 'pre-build' ? 0 : (contract.buildArtifacts?.length ?? 0),
     protectedCapabilities: contract.protectedCapabilities.length,
     contractMarkers: contractMarkers.length,
     runtimeRoot: runtimeState.root,
@@ -725,7 +784,7 @@ async function main() {
   const options = parseCliArgs(process.argv.slice(2));
   if (options.help) {
     console.log(
-      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> --external-env-file <id>=<systemd-drop-in> [--expected-head <sha>] [--phase full|pre-secret] [--config-authority <directory>]',
+      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> --external-env-file <id>=<systemd-drop-in> [--expected-head <sha>] [--phase full|pre-build|pre-secret] [--config-authority <directory>]',
     );
     return;
   }

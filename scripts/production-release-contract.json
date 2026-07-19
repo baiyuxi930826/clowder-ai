@@ -460,19 +460,25 @@
             "chmod 0700 \"$ROLLBACK_SCRIPT\"",
             "release-gates/v7",
             "release-gates/v9",
-            "v9 is the active gate"
+            "release-gates/v10",
+            "v10 is the active gate"
           ]
         },
         {
-          "label": "v9 release-external orchestrator",
+          "label": "v10 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v9",
+            "TRUSTED_GATE_VERSION=v10",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
             "--phase pre-secret --config-authority \"$CONFIG_SOURCE\"",
+            "--phase pre-build",
             "STAGE_TRUST_VERIFIED=1",
+            "CANDIDATE_SOURCE_TRUST_VERIFIED=1",
+            "bootstrap_assert_root_owned_no_symlink_ancestry \"$ROOT/data\"",
+            "bootstrap_assert_root_owned_no_symlink_ancestry \"$ROOT/deploy-scripts\"",
+            "bootstrap_assert_root_owned_no_symlink_ancestry \"$ROOT/release-gates\"",
             "snapshot_core_redis_state()",
             "if ! redis-cli -p 6399 --scan",
             "if ! redis-cli -p 6399 --raw DUMP",
@@ -492,17 +498,19 @@
           ]
         },
         {
-          "label": "v9 trusted pre-secret verifier",
+          "label": "v10 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
+            "assertPreBuildCandidateConfigAbsent",
+            "Pre-build dotenv input must be absent",
             "assertPreSecretConfigAuthority",
             "Unsupported verification phase",
-            "--phase full|pre-secret"
+            "--phase full|pre-build|pre-secret"
           ]
         },
         {
-          "label": "v9 fail-closed release safety library",
+          "label": "v10 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -523,6 +531,7 @@
             "captured_identity_set_contains_pid()",
             "reap_stage_scope_launcher()",
             "cleanup_stale_stage_tmux_socket()",
+            "assert_owned_no_symlink_ancestry()",
             "${STAGE_SCOPE_LAUNCHER_PID:-}",
             "safe_sync_directory_atomically()",
             "replace_config_authority_atomically()",
@@ -551,7 +560,7 @@
           ]
         },
         {
-          "label": "v9 release orchestrator P1 regressions",
+          "label": "v10 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -561,6 +570,9 @@
             "fails stage stop when a live scope launcher is missing from captured identities",
             "reaps a terminated scope launcher after its PID identity is gone",
             "runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY",
+            "runs a trusted pre-build gate before candidate commands and keeps production config out of builds",
+            "rejects writable or symlinked production-root ancestry before controlled paths are used",
+            "bootstraps production-root ancestry before trusted bundle reads and lock creation",
             "writes an empty stage completion marker required by the full trusted gate",
             "fails closed on Redis SCAN or DUMP errors without publishing a digest",
             "verifies stopped staging processes by captured identity rather than raw PID existence",
@@ -592,10 +604,13 @@
           ]
         },
         {
-          "label": "v9 trusted verifier phase regressions",
+          "label": "v10 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",
+            "supports a pristine pre-build phase while requiring candidate config to be absent",
+            "keeps tracked-tree drift fail-closed in pre-build",
+            "keeps lineage, trusted contract, protected markers, and required skills fail-closed in pre-build",
             "rejects pre-secret candidate config drift from the selected authority",
             "rejects an arbitrary matching directory as the pre-secret config authority"
           ]

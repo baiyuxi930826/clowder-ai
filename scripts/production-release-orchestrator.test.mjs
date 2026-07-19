@@ -611,6 +611,9 @@ wait "$child" 2>/dev/null || true`,
 
   it('runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY', async () => {
     const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    assert.doesNotMatch(orchestrator, /STAGE_SECRET_PROBE_ONLY/);
+    const injectionCalls = [...orchestrator.matchAll(/^inject_stage_secret_from_process$/gm)];
+    assert.equal(injectionCalls.length, 1, 'the production secret must be read exactly once');
     const stagingStart = orchestrator.indexOf('write_status STAGING');
     const stageBuild = orchestrator.indexOf('pnpm --filter @agent-studio/web build', stagingStart);
     const stageLaunch = orchestrator.indexOf('launch_stage_scope', stageBuild);
@@ -623,6 +626,126 @@ wait "$child" 2>/dev/null || true`,
     assert.match(preLaunch, /--candidate "\$STAGE_CODE"/);
     assert.match(preLaunch, /STAGE_TRUST_VERIFIED=1/);
     assert.match(orchestrator, /launch_stage_scope\(\)[\s\S]*?\[ "\$\{STAGE_TRUST_VERIFIED:-0\}" -eq 1 \]/);
+    const injectionBody = orchestrator.match(/inject_stage_secret_from_process\(\) \{([\s\S]*?)\n\}/)?.[1];
+    assert.ok(injectionBody, 'secret injection helper must exist');
+    assert.match(injectionBody, /^\s*local production_pid entry\s*\n\s*\[ "\$\{STAGE_TRUST_VERIFIED:-0\}" -eq 1 \]/);
+    assert.ok(
+      injectionCalls[0].index > orchestrator.indexOf('STAGE_TRUST_VERIFIED=1', gateIndex + stagingStart),
+      'the only production secret read must follow the trusted pre-secret verdict',
+    );
+  });
+
+  it('runs a trusted pre-build gate before candidate commands and keeps production config out of builds', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const checkout = orchestrator.indexOf('git checkout --detach "$TARGET_SHA"');
+    const preBuildGates = [...orchestrator.matchAll(/--phase pre-build/g)].map(({ index }) => index);
+    const mainBuild = orchestrator.indexOf('\nrun_candidate_build_scope\n', checkout);
+    const stageCopy = orchestrator.indexOf('cp -a --reflink=auto "$NEW/." "$STAGE_CODE/"');
+    const stageBuild = orchestrator.indexOf(
+      'pnpm --filter @agent-studio/web build',
+      orchestrator.indexOf('write_status STAGING'),
+    );
+    const configCopy = orchestrator.indexOf('safe_copy_file_atomically "$CONFIG_SOURCE/.env"');
+    const preSecretGate = orchestrator.indexOf('--phase pre-secret');
+
+    assert.equal(preBuildGates.length, 4, 'checkout and both builds must be bracketed by four trusted gates');
+    const [sourceGate, postMainGate, preStageGate, postStageGate] = preBuildGates;
+    assert.ok(checkout >= 0 && sourceGate > checkout, 'pre-build gate must inspect the exact checkout');
+    assert.ok(mainBuild > sourceGate, 'no candidate build may run before the trusted pre-build verdict');
+    assert.ok(postMainGate > mainBuild && postMainGate < stageCopy, 'main build output must be rechecked before copy');
+    assert.ok(preStageGate > stageCopy && preStageGate < stageBuild, 'staged code must be checked before Next build');
+    assert.ok(postStageGate > stageBuild && postStageGate < configCopy, 'Next build output must be rechecked');
+    assert.ok(stageBuild > mainBuild, 'the isolated web build must follow the main build');
+    assert.ok(configCopy > stageBuild, 'production config must remain absent through every candidate build');
+    assert.ok(preSecretGate > configCopy, 'the pre-secret gate must verify the final config refresh');
+
+    const beforeBuild = orchestrator.slice(checkout, mainBuild);
+    assert.doesNotMatch(beforeBuild, /(?:cp|safe_copy|safe_sync)[^\n]*\$CONFIG_SOURCE/);
+    const throughStageBuild = orchestrator.slice(
+      mainBuild,
+      stageBuild + 'pnpm --filter @agent-studio/web build'.length,
+    );
+    assert.doesNotMatch(throughStageBuild, /(?:cp|safe_copy|safe_sync)[^\n]*\$CONFIG_SOURCE/);
+  });
+
+  it(
+    'rejects writable or symlinked production-root ancestry before controlled paths are used',
+    { skip: process.platform === 'win32' ? 'Linux ownership and lstat integration runs in CI' : false },
+    async () => {
+      const safetyPath = bashPath(fileURLToPath(safetyUrl));
+      const dir = await mkdtemp(join(tmpdir(), 'release-root-ancestry-'));
+      const safeRoot = join(dir, 'authority', 'root');
+      const data = join(safeRoot, 'data');
+      await mkdir(data, { recursive: true });
+      try {
+        const defaultBoundary = bash(`source ${JSON.stringify(safetyPath)}; assert_owned_no_symlink_ancestry /usr 0`);
+        assert.equal(defaultBoundary.status, 0, defaultBoundary.stderr || defaultBoundary.stdout);
+
+        await chmod(dir, 0o700);
+        await chmod(join(dir, 'authority'), 0o700);
+        await chmod(safeRoot, 0o700);
+        await chmod(data, 0o700);
+        const uid = process.getuid();
+        const valid = bash(
+          `source ${JSON.stringify(safetyPath)}; assert_owned_no_symlink_ancestry ${JSON.stringify(bashPath(data))} ${uid} ${JSON.stringify(bashPath(dir))}`,
+        );
+        assert.equal(valid.status, 0, valid.stderr || valid.stdout);
+
+        await chmod(join(dir, 'authority'), 0o720);
+        const writable = bash(
+          `source ${JSON.stringify(safetyPath)}; assert_owned_no_symlink_ancestry ${JSON.stringify(bashPath(data))} ${uid} ${JSON.stringify(bashPath(dir))}`,
+        );
+        assert.notEqual(writable.status, 0, 'a group-writable ancestor must fail closed');
+        await chmod(join(dir, 'authority'), 0o700);
+
+        const realData = join(safeRoot, 'real-data');
+        await mkdir(realData);
+        await chmod(realData, 0o700);
+        await rm(data, { recursive: true });
+        await symlink(realData, data, 'dir');
+        const linked = bash(
+          `source ${JSON.stringify(safetyPath)}; assert_owned_no_symlink_ancestry ${JSON.stringify(bashPath(data))} ${uid} ${JSON.stringify(bashPath(dir))}`,
+        );
+        assert.notEqual(linked.status, 0, 'a symlinked authority component must fail closed');
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('bootstraps production-root ancestry before trusted bundle reads and lock creation', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const firstGate = orchestrator.indexOf('bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/data"');
+    const deployGate = orchestrator.indexOf('bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/deploy-scripts"');
+    const releaseGate = orchestrator.indexOf('bootstrap_assert_root_owned_no_symlink_ancestry "$ROOT/release-gates"');
+    assert.ok(firstGate >= 0, 'entrypoint bootstrap ancestry gate must exist');
+    assert.ok(deployGate > firstGate, 'deploy-scripts ancestry must be established before trusted bundle reads');
+    assert.ok(releaseGate > deployGate, 'release-gates ancestry must be established before trusted gate reads');
+    assert.ok(firstGate < orchestrator.indexOf('SCRIPT_DIR='), 'ancestry must be trusted before deploy bundle paths');
+    assert.ok(deployGate < orchestrator.indexOf('SCRIPT_DIR='), 'deploy authority must be trusted before script paths');
+    assert.ok(releaseGate < orchestrator.indexOf('SCRIPT_DIR='), 'gate authority must be trusted before script paths');
+    assert.ok(
+      firstGate < orchestrator.indexOf('source "$SAFETY_LIB"'),
+      'ancestry must be trusted before sourcing helpers',
+    );
+    assert.ok(
+      firstGate < orchestrator.indexOf('acquire_release_lock'),
+      'ancestry must be trusted before opening the lock',
+    );
+
+    const rollback = orchestrator.match(/install_root_text_atomically "\$ROLLBACK_SCRIPT"[\s\S]*?^EOF$/m)?.[0] ?? '';
+    assert.match(rollback, /bootstrap_assert_root_owned_no_symlink_ancestry "\\\$ROOT\/data"/);
+    assert.match(rollback, /bootstrap_assert_root_owned_no_symlink_ancestry "\\\$ROOT\/deploy-scripts"/);
+    assert.ok(
+      rollback.indexOf('bootstrap_assert_root_owned_no_symlink_ancestry "\\$ROOT/data"') <
+        rollback.indexOf('source "$SAFETY_LIB"'),
+      'rollback must establish ancestry before sourcing trusted helpers',
+    );
+    assert.ok(
+      rollback.indexOf('bootstrap_assert_root_owned_no_symlink_ancestry "\\$ROOT/deploy-scripts"') <
+        rollback.indexOf('source "$SAFETY_LIB"'),
+      'rollback must establish deploy authority before sourcing trusted helpers',
+    );
   });
 
   it('rejects a tampered or symlinked independently provisioned trusted gate', async () => {

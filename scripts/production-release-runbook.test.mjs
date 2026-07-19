@@ -11,18 +11,18 @@ const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.m
 const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
 const contractUrl = new URL('./production-release-contract.json', import.meta.url);
 
-describe('production release v9 runbook', () => {
+describe('production release v10 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v9"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v10"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v9/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v10/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
@@ -43,14 +43,30 @@ describe('production release v9 runbook', () => {
     assert.match(runbook, /rollback-after-write namespace check/);
     assert.match(runbook, /persistent BindPaths installed/);
     assert.match(runbook, /trusted pre-secret gate/);
+    assert.match(runbook, /trusted pre-build gate/);
+    assert.match(runbook, /does not copy production config into either build tree or inject `LUCCC_API_KEY`/);
+    assert.match(runbook, /complete production-root ancestry/);
     assert.match(runbook, /before `LUCCC_API_KEY` is read/);
     assert.match(runbook, /SCAN or DUMP failure/);
     assert.match(runbook, /never publishes a completed digest/);
     assert.match(orchestrator, /--phase pre-secret --config-authority "\$CONFIG_SOURCE"/);
+    assert.match(orchestrator, /--phase pre-build/);
+    assert.doesNotMatch(orchestrator, /STAGE_SECRET_PROBE_ONLY/);
     assert.match(
       orchestrator,
       /STAGE_TRUST_VERIFIED=1[\s\S]*inject_stage_secret_from_process[\s\S]*launch_stage_scope/,
     );
+  });
+
+  it('preflights every release authority before the first trust-boundary provisioning write', async () => {
+    const runbook = await readFile(runbookUrl, 'utf8');
+    const preflight = runbook.indexOf('for authority in / /opt /opt/ai-relay');
+    const firstInstall = runbook.indexOf('install -d -o root -g root -m 0755 "$TRUSTED_GATE_DIR"');
+    assert.ok(preflight >= 0 && firstInstall > preflight);
+    for (const authority of ['$ROOT/data', '$ROOT/deploy-scripts', '$ROOT/release-gates']) {
+      const authorityCheck = runbook.indexOf(`"${authority}"`, preflight);
+      assert.ok(authorityCheck >= preflight && authorityCheck < firstInstall, `${authority} must be preflighted`);
+    }
   });
 
   it('pins release umask and safe modes even when SSM or tmux inherited a permissive umask', async () => {
@@ -66,7 +82,7 @@ describe('production release v9 runbook', () => {
     assert.match(orchestrator, /stat -c '%a:%U:%G' "\$ROLLBACK_SCRIPT"[\s\S]*700:root:root/);
     assert.match(runbook, /root-owned, non-symlinked, and not group\/world writable/);
 
-    const sandbox = await mkdtemp(join(tmpdir(), 'agent-studio-v9-modes-'));
+    const sandbox = await mkdtemp(join(tmpdir(), 'agent-studio-v10-modes-'));
     const previousUmask = process.platform === 'win32' ? null : process.umask(0o000);
     try {
       const directory = join(sandbox, 'control');
