@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
@@ -51,6 +51,26 @@ function runScript(args, tmpHome) {
   assert.ok(shell, 'A usable bash shell is required for sync-skills.sh assertions');
   const shellDir = dirname(shell);
   const gitUsrBin = /[\\/]usr[\\/]bin$/i.test(shellDir) ? shellDir : join(dirname(shellDir), 'usr', 'bin');
+  const fakeBin = join(tmpHome, 'bin');
+  const gitShim = join(fakeBin, 'git');
+  mkdirSync(fakeBin, { recursive: true });
+  writeFileSync(
+    gitShim,
+    `#!/usr/bin/env bash
+if [ "$#" -eq 3 ] && [ "$1" = worktree ] && [ "$2" = list ] && [ "$3" = --porcelain ]; then
+  printf 'worktree %s\\n\\n' "$SYNC_SKILLS_TEST_WORKTREE"
+  exit 0
+fi
+if [ "$#" -eq 5 ] && [ "$1" = -C ] && [ "$3" = rev-parse ] && [ "$4" = --abbrev-ref ] && [ "$5" = HEAD ]; then
+  printf 'codex/sync-skills-test\\n'
+  exit 0
+fi
+printf 'unexpected git invocation in sync-skills test: %s\\n' "$*" >&2
+exit 127
+`,
+    { mode: 0o755 },
+  );
+  if (process.platform !== 'win32') chmodSync(gitShim, 0o755);
   return spawnSync(shell, [SCRIPT, ...args], {
     cwd: PROJECT_ROOT,
     encoding: 'utf-8',
@@ -58,7 +78,8 @@ function runScript(args, tmpHome) {
       ...process.env,
       HOME: tmpHome,
       NO_COLOR: '1',
-      PATH: [shellDir, gitUsrBin, process.env.PATH].join(delimiter),
+      PATH: [fakeBin, shellDir, gitUsrBin, process.env.PATH].join(delimiter),
+      SYNC_SKILLS_TEST_WORKTREE: PROJECT_ROOT.replaceAll('\\', '/'),
     },
     // 4 providers × N worktrees × ~46 skills produces thousands of sync_link calls;
     // each readlink/stat round-trip is small but adds up. Allow up to 120s in CI.
