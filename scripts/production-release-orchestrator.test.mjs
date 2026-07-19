@@ -205,14 +205,34 @@ STAGE_SESSION=stage-session
 STAGE_TMUX_SOCKET=stage-socket-$$
 STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
 stop_stage_scope() { return 0; }
+systemd_scope_is_empty_or_gone() { return 0; }
 run_as_clowder_in() { local directory=$1; shift; (cd "$directory" && "$@"); }
 export LUCCC_API_KEY=real-stage-secret
-tmux -L "$STAGE_TMUX_SOCKET" new-session -d -s "$STAGE_SESSION" "python3 -m http.server 3103 >/dev/null 2>&1 & python3 -m http.server 3104 >/dev/null 2>&1 & python3 -m http.server 4110 >/dev/null 2>&1 & wait"
+cat > "$STAGE_RUNTIME/reaping-stage-runner.sh" <<'SH'
+#!/usr/bin/env bash
+set -u
+pids=''
+cleanup() {
+  trap - EXIT HUP INT TERM
+  if [ -n "$pids" ]; then
+    kill $pids 2>/dev/null || true
+    wait $pids 2>/dev/null || true
+  fi
+}
+trap 'cleanup; exit 0' EXIT HUP INT TERM
+python3 -m http.server 3103 >/dev/null 2>&1 & pids="$pids $!"
+python3 -m http.server 3104 >/dev/null 2>&1 & pids="$pids $!"
+python3 -m http.server 4110 >/dev/null 2>&1 & pids="$pids $!"
+wait
+SH
+chmod 0700 "$STAGE_RUNTIME/reaping-stage-runner.sh"
+tmux -L "$STAGE_TMUX_SOCKET" new-session -d -s "$STAGE_SESSION" "$STAGE_RUNTIME/reaping-stage-runner.sh"
 STAGE_ACTIVE=1
 STAGE_TMUX_SERVER_PID=$(tmux -L "$STAGE_TMUX_SOCKET" display-message -p '#{pid}')
 STAGE_TMUX_SOCKET_PATH=$(tmux -L "$STAGE_TMUX_SOCKET" display-message -p '#{socket_path}')
 STAGE_PROCESS_PIDS=$(tmux -L "$STAGE_TMUX_SOCKET" list-panes -a -F '#{pane_pid}')
 for _ in $(seq 1 30); do stage_port_is_listening 3103 && stage_port_is_listening 3104 && stage_port_is_listening 4110 && break; sleep 0.1; done
+stage_port_is_listening 3103 && stage_port_is_listening 3104 && stage_port_is_listening 4110
 stop_stage
 test "$STAGE_ACTIVE" = 0
 test ! -e "$STAGE_TMUX_SOCKET_PATH"
@@ -743,6 +763,12 @@ wait "$owner"`,
       }
     },
   );
+
+  it('verifies the opened release lock against the current Bash process fd', async () => {
+    const safety = await readFile(safetyUrl, 'utf8');
+    assert.match(safety, /shell_pid=\$\{BASHPID:-\$\$\}/);
+    assert.match(safety, /\/proc\/\$shell_pid\/fd\/9/);
+  });
 
   it('refuses a build-replaced candidate state symlink before destructive sync', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'release-safe-sync-'));

@@ -368,7 +368,7 @@ write_root_control_state_atomically() {
 }
 
 acquire_release_lock() {
-  local lock_path=$1 expected_parent=$2 expected_uid=$3 canonical_parent canonical_lock
+  local lock_path=$1 expected_parent=$2 expected_uid=$3 canonical_parent canonical_lock shell_pid
   canonical_parent=$(realpath -m "$expected_parent")
   canonical_lock=$(realpath -m "$lock_path")
   [ "$canonical_lock" = "$canonical_parent/release.lock" ] || return 1
@@ -385,7 +385,8 @@ acquire_release_lock() {
     install -o "$expected_uid" -g "$expected_uid" -m 0600 /dev/null "$lock_path"
   fi
   exec 9<>"$lock_path"
-  [ "$(stat -Lc '%d:%i' "$lock_path")" = "$(stat -Lc '%d:%i' "/proc/$$/fd/9")" ] || return 1
+  shell_pid=${BASHPID:-$$}
+  [ "$(stat -Lc '%d:%i' "$lock_path")" = "$(stat -Lc '%d:%i' "/proc/$shell_pid/fd/9")" ] || return 1
   flock -n 9
 }
 
