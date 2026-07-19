@@ -25,6 +25,10 @@ async function write(path, content) {
   await writeFile(path, content);
 }
 
+function systemdPath(path) {
+  return path.replaceAll('\\', '/');
+}
+
 async function createFixture() {
   const sandbox = await mkdtemp(join(tmpdir(), 'agent-studio-production-gate-'));
   cleanups.push(sandbox);
@@ -126,14 +130,14 @@ async function createFixture() {
   await write(join(runtimeRoot, 'evidence.sqlite'), 'sqlite fixture\n');
   await writeFile(
     runtimeEnvFile,
-    `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(runtimeRoot, 'evidence.sqlite')}"\n`,
+    `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${systemdPath(join(runtimeRoot, 'transcripts'))}"\nEnvironment="EVIDENCE_DB=${systemdPath(join(runtimeRoot, 'evidence.sqlite'))}"\n`,
   );
   await write(grokCli, '#!/bin/sh\nexit 0\n');
   await chmod(grokCli, 0o755);
   await mkdir(grokHome, { recursive: true });
   await writeFile(
     grokEnvFile,
-    `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${grokCli}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${grokHome}"\n`,
+    `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${systemdPath(grokCli)}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${systemdPath(grokHome)}"\n`,
   );
 
   async function stageCandidate() {
@@ -410,7 +414,7 @@ describe('verify-production-release', () => {
     const fixture = await createFixture();
     await writeFile(
       fixture.runtimeEnvFile,
-      `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${join(fixture.runtimeRoot, 'transcripts')}"\nEnvironment="EVIDENCE_DB=${join(fixture.candidateRoot, 'evidence.sqlite')}"\n`,
+      `[Service]\nEnvironment="TRANSCRIPT_DATA_DIR=${systemdPath(join(fixture.runtimeRoot, 'transcripts'))}"\nEnvironment="EVIDENCE_DB=${systemdPath(join(fixture.candidateRoot, 'evidence.sqlite'))}"\n`,
     );
     await assert.rejects(verifyProductionRelease(fixture), /Runtime state path mismatch for EVIDENCE_DB/);
   });
@@ -519,11 +523,41 @@ describe('verify-production-release', () => {
   });
 
   it('rejects systemd Environment reset and UnsetEnvironment directives', async () => {
-    for (const directive of ['Environment=', 'UnsetEnvironment=AGENT_STUDIO_GROK_HOME']) {
+    for (const directive of [
+      'Environment=',
+      'UnsetEnvironment=AGENT_STUDIO_GROK_HOME',
+      'Environment=AGENT_GROK_CLI_COMMAND=/bin/grok AGENT_STUDIO_GROK_HOME=/tmp/grok',
+      'Environment=AGENT_GROK_CLI_COMMAND=/path with-space',
+      'Environment=AGENT_GROK_CLI_COMMAND=/path\\with-escape',
+    ]) {
       const fixture = await createFixture();
       await writeFile(fixture.grokEnvFile, `${await readFile(fixture.grokEnvFile, 'utf8')}${directive}\n`);
       await assert.rejects(verifyProductionRelease(fixture), /Unsupported systemd environment directive/);
     }
+  });
+
+  it('rejects systemd Environment escape and specifier expansion syntax', async () => {
+    for (const directive of [
+      'Environment="AGENT_GROK_CLI_COMMAND=/trusted\\x2fdecoy"',
+      'Environment=AGENT_GROK_CLI_COMMAND=/trusted\\x2fdecoy',
+      'Environment="AGENT_GROK_CLI_COMMAND=/opt/%n/grok"',
+      'Environment=AGENT_GROK_CLI_COMMAND=/opt/%n/grok',
+    ]) {
+      const fixture = await createFixture();
+      await writeFile(fixture.grokEnvFile, `${directive}\n`);
+      await assert.rejects(verifyProductionRelease(fixture), /Unsupported systemd environment directive/);
+    }
+  });
+
+  it('accepts one unquoted systemd Environment path assignment per line', async () => {
+    const fixture = await createFixture();
+    const quoted = await readFile(fixture.grokEnvFile, 'utf8');
+    const unquoted = quoted.replace(/^Environment="([^"\r\n]+)"$/gm, 'Environment=$1').replaceAll('\\', '/');
+    assert.notEqual(unquoted, quoted);
+    await writeFile(fixture.grokEnvFile, unquoted);
+
+    const result = await verifyProductionRelease(fixture);
+    assert.equal(result.externalEnvironmentRequirements, 2);
   });
 
   it('rejects a missing Grok CLI executable', async () => {
@@ -538,7 +572,7 @@ describe('verify-production-release', () => {
     await mkdir(releaseGrokHome, { recursive: true });
     await writeFile(
       fixture.grokEnvFile,
-      `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${fixture.grokCli}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${releaseGrokHome}"\n`,
+      `[Service]\nEnvironment="AGENT_GROK_CLI_COMMAND=${systemdPath(fixture.grokCli)}"\nEnvironment="AGENT_STUDIO_GROK_HOME=${systemdPath(releaseGrokHome)}"\n`,
     );
     await assert.rejects(verifyProductionRelease(fixture), /External runtime path must not live inside a release/);
   });

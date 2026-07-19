@@ -458,7 +458,9 @@ function parseSystemdEnvironment(content, allowedKeys) {
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#') || line === '[Service]') continue;
-    const match = line.match(/^Environment="([A-Z][A-Z0-9_]*)=([^"\r\n]+)"$/);
+    const match =
+      line.match(/^Environment="([A-Z][A-Z0-9_]*)=([^"\\%\r\n]+)"$/) ??
+      line.match(/^Environment=([A-Z][A-Z0-9_]*)=([^\s"'\\%\r\n]+)$/);
     if (!match) throw new Error(`Unsupported systemd environment directive: ${line.split('=')[0] || line}`);
     const [, key, value] = match;
     if (!allowedKeys.has(key)) throw new Error(`Unexpected systemd runtime environment key: ${key}`);
