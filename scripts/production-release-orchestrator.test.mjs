@@ -273,6 +273,18 @@ test "$STAGE_ACTIVE" = 1`);
     assert.equal(result.status, 0, result.stderr || result.stdout);
   });
 
+  it('reaps a terminated scope launcher after its PID identity is gone', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+sleep 300 &
+STAGE_SCOPE_LAUNCHER_PID=$!
+STAGE_PROCESS_IDENTITIES=$(capture_stage_process_identities "$STAGE_SCOPE_LAUNCHER_PID")
+test -n "$STAGE_PROCESS_IDENTITIES"
+terminate_captured_stage_processes
+reap_stage_scope_launcher
+! kill -0 "$STAGE_SCOPE_LAUNCHER_PID" 2>/dev/null`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
   it(
     'stops a real private tmux server, secret-bearing descendants, socket, and isolated listeners',
     { skip: process.platform === 'win32' ? 'Linux integration runs in CI and on the staging host' : false },

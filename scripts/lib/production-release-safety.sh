@@ -139,6 +139,10 @@ stop_stage() {
     failed=1
   fi
 
+  if ! reap_stage_scope_launcher; then
+    failed=1
+  fi
+
   if ! cleanup_stage_env; then
     failed=1
   fi
@@ -287,6 +291,20 @@ terminate_captured_stage_processes() {
     fi
   done <<< "$STAGE_PROCESS_IDENTITIES"
   return 0
+}
+
+reap_stage_scope_launcher() {
+  local pid=${STAGE_SCOPE_LAUNCHER_PID:-} process_status=0 wait_status=0
+  [ -n "$pid" ] || return 0
+  case "$pid" in *[!0-9]*) return 1 ;; esac
+  stage_pid_is_live_non_zombie "$pid" || process_status=$?
+  [ "$process_status" -ne 0 ] || return 1
+  [ "$process_status" -eq 1 ] || return 1
+  if [ -e "/proc/$pid/stat" ]; then
+    wait "$pid" 2>/dev/null || wait_status=$?
+    [ "$wait_status" -ne 127 ] || return 1
+  fi
+  [ ! -e "/proc/$pid/stat" ]
 }
 
 write_status() {
