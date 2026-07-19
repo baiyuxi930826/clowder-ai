@@ -199,6 +199,20 @@ test "$STAGE_ACTIVE" = 1`,
     }
   });
 
+  it('refuses a non-socket path before stale private tmux socket cleanup', () => {
+    const safetyPath = bashPath(fileURLToPath(safetyUrl));
+    const result = bash(`source ${JSON.stringify(safetyPath)}
+uid=$(id -u)
+STAGE_TMUX_SOCKET=agent-studio-regular-$$
+STAGE_TMUX_SOCKET_PATH=/tmp/tmux-$uid/$STAGE_TMUX_SOCKET
+mkdir -p "/tmp/tmux-$uid"
+printf 'keep\\n' > "$STAGE_TMUX_SOCKET_PATH"
+if cleanup_stale_stage_tmux_socket; then exit 20; fi
+grep -Fqx keep "$STAGE_TMUX_SOCKET_PATH"
+rm -f -- "$STAGE_TMUX_SOCKET_PATH"`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
   it('bounds transient systemd scope termination before declaring staging stopped', () => {
     const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
 checks=0

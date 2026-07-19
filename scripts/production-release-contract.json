@@ -522,6 +522,7 @@
             "stage_pid_is_live_non_zombie()",
             "captured_identity_set_contains_pid()",
             "reap_stage_scope_launcher()",
+            "cleanup_stale_stage_tmux_socket()",
             "${STAGE_SCOPE_LAUNCHER_PID:-}",
             "safe_sync_directory_atomically()",
             "replace_config_authority_atomically()",
@@ -555,6 +556,7 @@
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
             "never shuts down staging Redis when CONFIG GET dir fails after partial output",
+            "refuses a non-socket path before stale private tmux socket cleanup",
             "fails stage stop when a live required process is missing from captured identities",
             "fails stage stop when a live scope launcher is missing from captured identities",
             "reaps a terminated scope launcher after its PID identity is gone",

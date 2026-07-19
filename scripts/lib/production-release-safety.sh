@@ -143,6 +143,10 @@ stop_stage() {
     failed=1
   fi
 
+  if ! cleanup_stale_stage_tmux_socket; then
+    failed=1
+  fi
+
   if ! cleanup_stage_env; then
     failed=1
   fi
@@ -305,6 +309,32 @@ reap_stage_scope_launcher() {
     [ "$wait_status" -ne 127 ] || return 1
   fi
   [ ! -e "/proc/$pid/stat" ]
+}
+
+cleanup_stale_stage_tmux_socket() {
+  local socket_path=${STAGE_TMUX_SOCKET_PATH:-} socket_name=${STAGE_TMUX_SOCKET:-}
+  local expected_uid=${CLOWDER_UID:-} expected_path socket_dir identity
+  [ -n "$socket_path" ] || return 0
+  [ -n "$socket_name" ] || return 1
+  if [ -z "$expected_uid" ]; then expected_uid=$(id -u) || return 1; fi
+  case "$expected_uid" in ''|*[!0-9]*) return 1 ;; esac
+  expected_path=/tmp/tmux-$expected_uid/$socket_name
+  [ "$socket_path" = "$expected_path" ] || return 1
+  socket_dir=/tmp/tmux-$expected_uid
+  [ -d "$socket_dir" ] && [ ! -L "$socket_dir" ] || return 1
+  [ "$(stat -c '%u:%a' "$socket_dir")" = "$expected_uid:700" ] || return 1
+  [ ! -L "$socket_path" ] || return 1
+  [ ! -e "$socket_path" ] && return 0
+  [ -S "$socket_path" ] || return 1
+  [ "$(stat -c %u "$socket_path")" = "$expected_uid" ] || return 1
+  if run_as_clowder_in "$ROOT" tmux -L "$socket_name" has-session 2>/dev/null; then return 1; fi
+  systemd_scope_is_empty_or_gone "${STAGE_SCOPE_UNIT:-}" || return 1
+  while IFS= read -r identity; do
+    [ -n "$identity" ] || continue
+    if captured_stage_identity_is_current "$identity"; then return 1; fi
+  done <<< "${STAGE_PROCESS_IDENTITIES:-}"
+  rm -f -- "$socket_path"
+  [ ! -e "$socket_path" ]
 }
 
 write_status() {

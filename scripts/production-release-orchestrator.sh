@@ -593,6 +593,7 @@ STAGE_TMUX_SERVER_PID=$(run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" d
 STAGE_TMUX_SOCKET_PATH=$(run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" display-message -p '#{socket_path}')
 case "$STAGE_TMUX_SERVER_PID" in ''|*[!0-9]*) exit 1 ;; esac
 test "$(basename -- "$STAGE_TMUX_SOCKET_PATH")" = "$STAGE_TMUX_SOCKET"
+test "$STAGE_TMUX_SOCKET_PATH" = "/tmp/tmux-$CLOWDER_UID/$STAGE_TMUX_SOCKET"
 test -S "$STAGE_TMUX_SOCKET_PATH"
 STAGE_PROCESS_PIDS=$(run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" list-panes -t "$STAGE_SESSION" -F '#{pane_pid}')
 ready=0
