@@ -199,19 +199,25 @@ test "$STAGE_ACTIVE" = 1`,
     }
   });
 
-  it('refuses a non-socket path before stale private tmux socket cleanup', () => {
-    const safetyPath = bashPath(fileURLToPath(safetyUrl));
-    const result = bash(`source ${JSON.stringify(safetyPath)}
+  it(
+    'refuses a non-socket path before stale private tmux socket cleanup',
+    { skip: process.platform === 'win32' ? 'Unix socket authority is verified on Linux' : false },
+    () => {
+      const safetyPath = bashPath(fileURLToPath(safetyUrl));
+      const result = bash(`source ${JSON.stringify(safetyPath)}
 uid=$(id -u)
+socket_dir=/tmp/tmux-$uid
 STAGE_TMUX_SOCKET=agent-studio-regular-$$
-STAGE_TMUX_SOCKET_PATH=/tmp/tmux-$uid/$STAGE_TMUX_SOCKET
-mkdir -p "/tmp/tmux-$uid"
+STAGE_TMUX_SOCKET_PATH=$socket_dir/$STAGE_TMUX_SOCKET
+created_socket_dir=0
+if [ ! -e "$socket_dir" ]; then install -d -m 0700 "$socket_dir"; created_socket_dir=1; fi
+trap 'rm -f -- "$STAGE_TMUX_SOCKET_PATH"; if [ "$created_socket_dir" -eq 1 ]; then rmdir "$socket_dir"; fi' EXIT
 printf 'keep\\n' > "$STAGE_TMUX_SOCKET_PATH"
 if cleanup_stale_stage_tmux_socket; then exit 20; fi
-grep -Fqx keep "$STAGE_TMUX_SOCKET_PATH"
-rm -f -- "$STAGE_TMUX_SOCKET_PATH"`);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-  });
+grep -Fqx keep "$STAGE_TMUX_SOCKET_PATH"`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    },
+  );
 
   it('bounds transient systemd scope termination before declaring staging stopped', () => {
     const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
