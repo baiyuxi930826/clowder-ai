@@ -355,6 +355,104 @@ async function assertStageComplete(candidateRoot) {
   }
 }
 
+async function assertStageNotComplete(candidateRoot) {
+  const stageMarker = join(candidateRoot, '.stage-complete');
+  const state = await lstat(stageMarker).catch((error) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (state) throw new Error('.stage-complete must not exist before staging');
+}
+
+async function assertAllowedPreBuildEnvironmentFile(path, name) {
+  const state = await lstat(path);
+  if (state.isSymbolicLink() || !state.isFile()) {
+    throw new Error(`Pre-build environment file must be regular and non-symlinked: ${path}`);
+  }
+  if (name !== '.env.example') {
+    throw new Error(`Pre-build dotenv input must be absent: ${path}`);
+  }
+  if ((await readFile(path, 'utf8')).includes('LUCCC_API_KEY=')) {
+    throw new Error(`Pre-build candidate must not contain a LUCCC_API_KEY assignment: ${path}`);
+  }
+}
+
+async function assertNoPreBuildDotenvInputs(candidateRoot) {
+  const walk = async (directory) => {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const entryPath = join(directory, entry.name);
+      if (entry.name.startsWith('.env')) await assertAllowedPreBuildEnvironmentFile(entryPath, entry.name);
+      if (entry.isDirectory() && !['.git', 'node_modules'].includes(entry.name)) await walk(entryPath);
+    }
+  };
+  await walk(candidateRoot);
+}
+
+async function assertPreBuildCandidateConfigAbsent(candidateRoot, contract) {
+  await assertStageNotComplete(candidateRoot);
+  for (const mount of contract.persistentReleaseState?.mounts ?? []) {
+    const candidatePath = join(candidateRoot, mount.candidatePath);
+    const state = await lstat(candidatePath).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (state) throw new Error(`Pre-build candidate config must be absent: ${mount.candidatePath}`);
+  }
+  await assertNoPreBuildDotenvInputs(candidateRoot);
+}
+
+async function assertPreSecretConfigAuthority(currentRoot, candidateRoot, contract, options) {
+  if (!options.configAuthority || !isAbsolute(options.configAuthority)) {
+    throw new Error('--config-authority must be an absolute directory for the pre-secret phase');
+  }
+  const authorityState = await lstat(options.configAuthority).catch(() => null);
+  if (!authorityState?.isDirectory() || authorityState.isSymbolicLink()) {
+    throw new Error(`Pre-secret config authority must be a regular directory: ${options.configAuthority}`);
+  }
+  const authorityRoot = await realpath(resolve(options.configAuthority));
+  if (isWithin(candidateRoot, authorityRoot)) {
+    throw new Error(`Pre-secret config authority must be outside the candidate: ${authorityRoot}`);
+  }
+  const allowedAuthorities = new Set([currentRoot]);
+  const persistentRootPath = contract.persistentReleaseState?.rootPath;
+  if (persistentRootPath) {
+    if (!isAbsolute(persistentRootPath)) {
+      throw new Error(`Contract-pinned persistent root must be absolute: ${persistentRootPath}`);
+    }
+    const persistentState = await lstat(persistentRootPath).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (persistentState) {
+      if (!persistentState.isDirectory() || persistentState.isSymbolicLink()) {
+        throw new Error(`Contract-pinned persistent root must be a regular directory: ${persistentRootPath}`);
+      }
+      allowedAuthorities.add(await realpath(resolve(persistentRootPath)));
+    }
+  }
+  if (!allowedAuthorities.has(authorityRoot)) {
+    throw new Error(
+      `Pre-secret config authority must be current or the contract-pinned persistent root: ${authorityRoot}`,
+    );
+  }
+  const mounts = contract.persistentReleaseState?.mounts ?? [];
+  for (const mount of mounts) {
+    const [authorityDigest, candidateDigest] = await Promise.all([
+      snapshotMutableState(authorityRoot, { path: mount.statePath, kind: mount.kind }, 'Pre-secret config authority'),
+      snapshotMutableState(
+        candidateRoot,
+        { path: mount.candidatePath, kind: mount.kind },
+        'Pre-secret candidate config',
+      ),
+    ]);
+    if (authorityDigest === null || candidateDigest === null || authorityDigest !== candidateDigest) {
+      throw new Error(`Pre-secret candidate config drift detected: ${mount.candidatePath}`);
+    }
+  }
+  return mounts.length;
+}
+
 function parseSystemdEnvironment(content, allowedKeys) {
   const values = new Map();
   for (const rawLine of content.split(/\r?\n/)) {
@@ -565,7 +663,40 @@ async function assertExternalEnvironmentRequirements(currentRoot, candidateRoot,
   return { groups: requirements.length, variables };
 }
 
+async function assertReleasePhaseState(phase, currentRoot, candidateRoot, candidateHead, contract, options) {
+  if (phase === 'pre-build') {
+    await assertPreBuildCandidateConfigAbsent(candidateRoot, contract);
+    return 0;
+  }
+
+  await Promise.all([
+    assertReleaseManifest(candidateRoot, candidateHead),
+    phase === 'pre-secret' ? assertStageNotComplete(candidateRoot) : assertStageComplete(candidateRoot),
+  ]);
+  await Promise.all(
+    (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
+  );
+  await Promise.all(
+    (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
+  );
+
+  return phase === 'pre-secret'
+    ? assertPreSecretConfigAuthority(currentRoot, candidateRoot, contract, options)
+    : assertPersistentReleaseState(currentRoot, candidateRoot, contract, options);
+}
+
+async function checkPhaseSkills(phase, candidateRoot, contract) {
+  return checkReleaseSkills(candidateRoot, {
+    providers: phase === 'pre-build' ? [] : contract.skillProviders,
+    requiredSkills: contract.requiredSkills,
+  });
+}
+
 export async function verifyProductionRelease(options) {
+  const phase = options.phase ?? 'full';
+  if (!['full', 'pre-build', 'pre-secret'].includes(phase)) {
+    throw new Error(`Unsupported verification phase: ${phase}`);
+  }
   const { currentRoot, candidateRoot } = await resolveDistinctReleaseRoots(options.currentRoot, options.candidateRoot);
   const contract = await readContract(candidateRoot, options.contractPath);
   const { currentHead, candidateHead } = assertReleaseLineage(
@@ -574,13 +705,13 @@ export async function verifyProductionRelease(options) {
     options.expectedHead,
     contract.sourceOrigin,
   );
-  await Promise.all([assertReleaseManifest(candidateRoot, candidateHead), assertStageComplete(candidateRoot)]);
-  await Promise.all(
-    (contract.preservedPaths ?? []).map((path) => assertPreservedPath(currentRoot, candidateRoot, path)),
-  );
-  const persistentReleaseState = await assertPersistentReleaseState(currentRoot, candidateRoot, contract, options);
-  await Promise.all(
-    (contract.buildArtifacts ?? []).map((item) => assertBuildArtifact(candidateRoot, candidateHead, item)),
+  const persistentReleaseState = await assertReleasePhaseState(
+    phase,
+    currentRoot,
+    candidateRoot,
+    candidateHead,
+    contract,
+    options,
   );
   const contractMarkers = contract.protectedCapabilities.flatMap((capability) =>
     [...capability.sourceMarkers, ...capability.testMarkers].map((marker) => ({ capabilityId: capability.id, marker })),
@@ -596,22 +727,19 @@ export async function verifyProductionRelease(options) {
     options,
   );
 
-  const skillCheck = await checkReleaseSkills(candidateRoot, {
-    providers: contract.skillProviders,
-    requiredSkills: contract.requiredSkills,
-  });
-  if (skillCheck.errors.length > 0) {
+  const skillCheck = await checkPhaseSkills(phase, candidateRoot, contract);
+  if (skillCheck.errors.length > 0)
     throw new Error(`Release skill mounts are incomplete:\n${skillCheck.errors.join('\n')}`);
-  }
 
   return {
+    phase,
     currentRoot,
     candidateRoot,
     currentHead,
     candidateHead,
-    preservedPaths: contract.preservedPaths?.length ?? 0,
+    preservedPaths: phase === 'pre-build' ? 0 : (contract.preservedPaths?.length ?? 0),
     persistentReleaseState,
-    buildArtifacts: contract.buildArtifacts?.length ?? 0,
+    buildArtifacts: phase === 'pre-build' ? 0 : (contract.buildArtifacts?.length ?? 0),
     protectedCapabilities: contract.protectedCapabilities.length,
     contractMarkers: contractMarkers.length,
     runtimeRoot: runtimeState.root,
@@ -633,6 +761,8 @@ function parseCliArgs(argv) {
     else if (arg === '--contract') options.contractPath = argv[++index];
     else if (arg === '--runtime-root') options.runtimeRoot = argv[++index];
     else if (arg === '--runtime-env-file') options.runtimeEnvFile = argv[++index];
+    else if (arg === '--phase') options.phase = argv[++index];
+    else if (arg === '--config-authority') options.configAuthority = argv[++index];
     else if (arg === '--external-env-file') {
       const binding = argv[++index] ?? '';
       const separator = binding.indexOf('=');
@@ -654,7 +784,7 @@ async function main() {
   const options = parseCliArgs(process.argv.slice(2));
   if (options.help) {
     console.log(
-      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> --external-env-file <id>=<systemd-drop-in> [--expected-head <sha>]',
+      'Usage: node scripts/verify-production-release.mjs --current <running-release> --candidate <new-release> --runtime-root <external-state-dir> --runtime-env-file <systemd-drop-in> --external-env-file <id>=<systemd-drop-in> [--expected-head <sha>] [--phase full|pre-build|pre-secret] [--config-authority <directory>]',
     );
     return;
   }

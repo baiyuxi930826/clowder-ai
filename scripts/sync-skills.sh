@@ -21,7 +21,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 CURRENT_REPO="$(cd "$SCRIPT_DIR/.." && pwd -P)"
-MAIN_REPO="$(git worktree list --porcelain | head -1 | sed 's/^worktree //')"
+MAIN_REPO="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
 
 if [ -d "$CURRENT_REPO/agent-studio-skills" ]; then
   SOURCE_REPO="$CURRENT_REPO"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -170,6 +170,17 @@ async function createFixture() {
   };
 }
 
+async function preparePreBuildFixture(fixture) {
+  git(fixture.candidateRoot, 'rm', '-r', '--', '.env', '.agent-studio');
+  git(fixture.candidateRoot, 'commit', '-m', 'keep release config external during build');
+  await Promise.all([
+    rm(join(fixture.candidateRoot, '.agent-studio'), { recursive: true, force: true }),
+    rm(join(fixture.candidateRoot, '.release-manifest'), { force: true }),
+    rm(join(fixture.candidateRoot, '.stage-complete'), { force: true }),
+    rm(join(fixture.candidateRoot, 'dist'), { recursive: true, force: true }),
+  ]);
+}
+
 describe('verify-production-release', () => {
   it('keeps non-root bind-owner overrides out of the production CLI and default path', async () => {
     const cli = spawnSync(
@@ -204,6 +215,119 @@ describe('verify-production-release', () => {
     assert.equal(result.externalEnvironmentRequirements, 2);
     assert.equal(result.skills, 2);
     assert.equal(result.skillProviders, 1);
+  });
+
+  it('supports a strict pre-secret phase before staging without accepting a stage marker', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    const result = await verifyProductionRelease({
+      ...fixture,
+      phase: 'pre-secret',
+      configAuthority: fixture.persistentRoot,
+    });
+    assert.equal(result.phase, 'pre-secret');
+    assert.equal(result.persistentReleaseState, 2);
+
+    await writeFile(join(fixture.candidateRoot, '.stage-complete'), '');
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: fixture.persistentRoot }),
+      /must not exist before staging/,
+    );
+  });
+
+  it('supports a pristine pre-build phase while requiring candidate config to be absent', async () => {
+    const fixture = await createFixture();
+    await preparePreBuildFixture(fixture);
+    const result = await verifyProductionRelease({ ...fixture, phase: 'pre-build' });
+    assert.equal(result.phase, 'pre-build');
+    assert.equal(result.buildArtifacts, 0);
+    assert.equal(result.persistentReleaseState, 0);
+    assert.equal(result.preservedPaths, 0);
+    assert.equal(result.skills, 2);
+    assert.equal(result.skillProviders, 0);
+
+    await writeFile(join(fixture.candidateRoot, '.env'), 'SAFE=1\n');
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-build' }),
+      /Pre-build candidate config must be absent/,
+    );
+
+    await rm(join(fixture.candidateRoot, '.env'));
+    const buildDotenv = join(fixture.candidateRoot, 'packages', 'web', '.env.production.local');
+    const secondBuildMarker = join(fixture.sandbox, 'second-build-ran');
+    await write(buildDotenv, 'OTHER=sentinel\n');
+    const gatedSecondBuild = async () => {
+      await verifyProductionRelease({ ...fixture, phase: 'pre-build' });
+      await writeFile(secondBuildMarker, 'ran\n');
+    };
+    await assert.rejects(gatedSecondBuild(), /Pre-build dotenv input must be absent/);
+    await assert.rejects(readFile(secondBuildMarker), /ENOENT/);
+  });
+
+  it('keeps tracked-tree drift fail-closed in pre-build', async () => {
+    const fixture = await createFixture();
+    await preparePreBuildFixture(fixture);
+    await writeFile(join(fixture.candidateRoot, 'feature-marker.txt'), 'tampered but uncommitted\n');
+    await assert.rejects(verifyProductionRelease({ ...fixture, phase: 'pre-build' }), /uncommitted tracked changes/);
+  });
+
+  it('keeps lineage, trusted contract, protected markers, and required skills fail-closed in pre-build', async () => {
+    const lineage = await createFixture();
+    await preparePreBuildFixture(lineage);
+    await writeFile(join(lineage.currentRoot, 'production-diverged.txt'), 'new production lineage\n');
+    git(lineage.currentRoot, 'add', 'production-diverged.txt');
+    git(lineage.currentRoot, 'commit', '-m', 'diverge production lineage');
+    await assert.rejects(
+      verifyProductionRelease({ ...lineage, phase: 'pre-build' }),
+      /is not an ancestor of candidate/,
+    );
+
+    const contract = await createFixture();
+    await preparePreBuildFixture(contract);
+    await writeFile(join(contract.candidateRoot, 'scripts', 'production-release-contract.json'), '{"version":0}\n');
+    await assert.rejects(
+      verifyProductionRelease({ ...contract, phase: 'pre-build' }),
+      /Candidate release contract differs/,
+    );
+
+    const marker = await createFixture();
+    await preparePreBuildFixture(marker);
+    await writeFile(join(marker.candidateRoot, 'feature-marker.txt'), 'workbench only\n');
+    git(marker.candidateRoot, 'add', 'feature-marker.txt');
+    git(marker.candidateRoot, 'commit', '-m', 'remove protected markers');
+    await assert.rejects(
+      verifyProductionRelease({ ...marker, phase: 'pre-build' }),
+      /marker missing.*does not contain auto-title/,
+    );
+
+    const skill = await createFixture();
+    await preparePreBuildFixture(skill);
+    git(skill.candidateRoot, 'rm', 'agent-studio-skills/alpha/SKILL.md');
+    git(skill.candidateRoot, 'commit', '-m', 'drop required pre-build skill');
+    await assert.rejects(verifyProductionRelease({ ...skill, phase: 'pre-build' }), /required skill missing: alpha/);
+  });
+
+  it('rejects pre-secret candidate config drift from the selected authority', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    await write(join(fixture.persistentRoot, '.agent-studio', 'accounts.json'), '{"account":"tampered"}\n');
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: fixture.persistentRoot }),
+      /Pre-secret candidate config drift detected/,
+    );
+  });
+
+  it('rejects an arbitrary matching directory as the pre-secret config authority', async () => {
+    const fixture = await createFixture();
+    const decoy = join(fixture.sandbox, 'decoy-config-authority');
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    await mkdir(decoy);
+    await cp(join(fixture.persistentRoot, '.env'), join(decoy, '.env'));
+    await cp(join(fixture.persistentRoot, '.agent-studio'), join(decoy, '.agent-studio'), { recursive: true });
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: decoy }),
+      /must be current or the contract-pinned persistent root/,
+    );
   });
 
   it('rejects a candidate that does not contain the current production commit', async () => {
