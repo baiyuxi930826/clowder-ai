@@ -1,0 +1,1160 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.meta.url);
+const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
+
+function bashPath(path) {
+  const normalized = path.replaceAll('\\', '/');
+  return process.platform === 'win32'
+    ? normalized.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`)
+    : normalized;
+}
+
+function bash(command, env = {}) {
+  const shell = process.platform === 'win32' ? 'C:\\Program Files\\Git\\bin\\bash.exe' : 'bash';
+  return spawnSync(shell, ['-ceu', command], {
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  });
+}
+
+function runOrchestrator(args, root) {
+  const shell = process.platform === 'win32' ? 'C:\\Program Files\\Git\\bin\\bash.exe' : 'bash';
+  return spawnSync(shell, [bashPath(fileURLToPath(orchestratorUrl)), ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, AGENT_STUDIO_RELEASE_ROOT: bashPath(root) },
+  });
+}
+
+async function executable(path, content) {
+  await writeFile(path, content, { mode: 0o755 });
+  if (process.platform !== 'win32') await chmod(path, 0o755);
+}
+
+describe('production release orchestrator safety contract', () => {
+  it('does not shut down Redis when the staging dir mismatches, even under || true', async () => {
+    const safetyPath = bashPath(fileURLToPath(safetyUrl));
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-mismatch-'));
+    const marker = join(dir, 'shutdown-called');
+    const fakeBin = join(dir, 'bin');
+    const root = join(dir, 'root');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    await mkdir(fakeBin, { recursive: true });
+    await mkdir(join(runtime, 'redis'), { recursive: true });
+    await executable(
+      join(fakeBin, 'redis-cli'),
+      `#!/usr/bin/env bash\nif [[ "$*" == *"CONFIG GET dir"* ]]; then printf 'dir\\n/foreign/redis\\n'; exit 0; fi\nprintf 'called:%s\\n' "$*" >> ${JSON.stringify(bashPath(marker))}\n`,
+    );
+    await executable(join(fakeBin, 'ss'), "#!/usr/bin/env bash\nprintf 'LISTEN fake\\n'\n");
+    try {
+      const result = bash(
+        `source ${JSON.stringify(safetyPath)}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_REDIS_DIR=${JSON.stringify(bashPath(join(runtime, 'redis')))}
+safe_shutdown_stage_redis 6398 || true
+test ! -e ${JSON.stringify(bashPath(marker))}`,
+        { PATH: `${bashPath(fakeBin)}:${process.env.PATH}` },
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('shuts down only the verified staging Redis directory', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-authority-'));
+    const root = join(dir, 'root');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    const redisDir = join(runtime, 'redis');
+    const fakeBin = join(dir, 'bin');
+    const calls = join(dir, 'redis-calls');
+    await mkdir(redisDir, { recursive: true });
+    await mkdir(fakeBin);
+    await executable(
+      join(fakeBin, 'redis-cli'),
+      `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> ${JSON.stringify(bashPath(calls))}\nif [[ "$*" == *"CONFIG GET dir"* ]]; then printf 'dir\\n%s\\n' ${JSON.stringify(bashPath(redisDir))}; fi\n`,
+    );
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_REDIS_DIR=${JSON.stringify(bashPath(redisDir))}
+stage_port_is_listening() { return 0; }
+safe_shutdown_stage_redis 6398
+grep -Fq 'SHUTDOWN NOSAVE' ${JSON.stringify(bashPath(calls))}`,
+        { PATH: `${bashPath(fakeBin)}:${process.env.PATH}` },
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('uses the private tmux socket and keeps stage active until server, descendants, and ports are gone', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-private-tmux-'));
+    const calls = join(dir, 'calls');
+    const root = bashPath(join(dir, 'root'));
+    const runtime = `${root}/data/staging/candidate`;
+    await mkdir(join(dir, 'root', 'data', 'staging', 'candidate', 'code'), { recursive: true });
+    await mkdir(join(dir, 'root', 'data', 'staging', 'candidate', 'redis'), { recursive: true });
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(root)}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(runtime)}
+STAGE_REDIS_DIR=${JSON.stringify(`${runtime}/redis`)}
+STAGE_ENV_LOCAL=${JSON.stringify(`${runtime}/code/.env.local`)}
+STAGE_SESSION=stage-session
+STAGE_TMUX_SOCKET=private-socket
+STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+STAGE_ACTIVE=1
+STAGE_PROCESS_PIDS=
+STAGE_STOP_ATTEMPTS=1
+STAGE_STOP_INTERVAL_SECONDS=0
+stage_port_is_listening() { return 1; }
+stop_stage_scope() { return 0; }
+systemd_scope_is_empty_or_gone() { return 0; }
+    run_as_clowder_in() {
+      printf '%s\\n' "$*" >> ${JSON.stringify(bashPath(calls))}
+      case "$*" in
+        *'kill-server'*) touch ${JSON.stringify(`${bashPath(dir)}/tmux-killed`)}; return 0 ;;
+        *'has-session'*) [ ! -e ${JSON.stringify(`${bashPath(dir)}/tmux-killed`)} ]; return ;;
+      esac
+      return 0
+    }
+stop_stage
+test "$STAGE_ACTIVE" = 0
+grep -Fq 'tmux -L private-socket kill-server' ${JSON.stringify(bashPath(calls))}`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+
+      const failure = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(root)}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(runtime)}
+STAGE_REDIS_DIR=${JSON.stringify(`${runtime}/redis`)}
+STAGE_ENV_LOCAL=${JSON.stringify(`${runtime}/code/.env.local`)}
+STAGE_SESSION=stage-session
+STAGE_TMUX_SOCKET=private-socket
+STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+STAGE_ACTIVE=1
+STAGE_PROCESS_PIDS=
+STAGE_STOP_ATTEMPTS=1
+STAGE_STOP_INTERVAL_SECONDS=0
+stage_port_is_listening() { return 1; }
+run_as_clowder_in() { return 1; }
+stop_stage_scope() { return 1; }
+stop_stage || true
+test "$STAGE_ACTIVE" = 1`,
+      );
+      assert.equal(failure.status, 0, failure.stderr || failure.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('bounds transient systemd scope termination before declaring staging stopped', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+checks=0
+systemd_scope_is_empty_or_gone() {
+  checks=$((checks + 1))
+  [ "$checks" -ge 3 ]
+}
+systemctl() { printf '%s\\n' "$*" >> /tmp/agent-studio-scope-test-$$; }
+sleep() { :; }
+stop_systemd_scope_bounded agent-studio-stage-candidate.scope
+grep -Fq 'kill --kill-who=all --signal=TERM agent-studio-stage-candidate.scope' /tmp/agent-studio-scope-test-$$
+rm -f /tmp/agent-studio-scope-test-$$`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
+  it(
+    'stops a real private tmux server, secret-bearing descendants, socket, and isolated listeners',
+    { skip: process.platform === 'win32' ? 'Linux integration runs in CI and on the staging host' : false },
+    async () => {
+      const prerequisites = spawnSync('bash', ['-lc', 'command -v tmux && command -v ss && command -v python3'], {
+        encoding: 'utf8',
+      });
+      assert.equal(prerequisites.status, 0, 'Linux release gate requires tmux, ss, and python3');
+      const dir = await mkdtemp(join(tmpdir(), 'release-real-tmux-'));
+      const root = bashPath(join(dir, 'root'));
+      const runtime = `${root}/data/staging/candidate`;
+      await mkdir(join(dir, 'root', 'data', 'staging', 'candidate', 'code'), { recursive: true });
+      await mkdir(join(dir, 'root', 'data', 'staging', 'candidate', 'redis'), { recursive: true });
+      try {
+        const result = bash(
+          `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(root)}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(runtime)}
+STAGE_REDIS_DIR=${JSON.stringify(`${runtime}/redis`)}
+STAGE_ENV_LOCAL=
+STAGE_SESSION=stage-session
+STAGE_TMUX_SOCKET=stage-socket-$$
+STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+stop_stage_scope() { return 0; }
+run_as_clowder_in() { local directory=$1; shift; (cd "$directory" && "$@"); }
+export LUCCC_API_KEY=real-stage-secret
+tmux -L "$STAGE_TMUX_SOCKET" new-session -d -s "$STAGE_SESSION" "python3 -m http.server 3103 >/dev/null 2>&1 & python3 -m http.server 3104 >/dev/null 2>&1 & python3 -m http.server 4110 >/dev/null 2>&1 & wait"
+STAGE_ACTIVE=1
+STAGE_TMUX_SERVER_PID=$(tmux -L "$STAGE_TMUX_SOCKET" display-message -p '#{pid}')
+STAGE_TMUX_SOCKET_PATH=$(tmux -L "$STAGE_TMUX_SOCKET" display-message -p '#{socket_path}')
+STAGE_PROCESS_PIDS=$(tmux -L "$STAGE_TMUX_SOCKET" list-panes -a -F '#{pane_pid}')
+for _ in $(seq 1 30); do stage_port_is_listening 3103 && stage_port_is_listening 3104 && stage_port_is_listening 4110 && break; sleep 0.1; done
+stop_stage
+test "$STAGE_ACTIVE" = 0
+test ! -e "$STAGE_TMUX_SOCKET_PATH"
+for port in 3103 3104 4110; do ! stage_port_is_listening "$port"; done`,
+        );
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('removes staging env idempotently and wires cleanup into stop and signal paths', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    assert.match(safety, /cleanup_stage_env\(\)/);
+    assert.match(orchestrator, /trap 'on_error[^']*' ERR/);
+    assert.match(orchestrator, /trap 'on_signal 130 SIGINT' INT/);
+    assert.match(orchestrator, /trap 'on_signal 143 SIGTERM' TERM/);
+    assert.match(safety, /stop_stage\(\)[\s\S]*cleanup_stage_env/);
+
+    const dir = await mkdtemp(join(tmpdir(), 'release-stage-env-'));
+    const root = join(dir, 'root');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    const canonicalEnv = join(runtime, 'code', '.env.local');
+    await mkdir(join(runtime, 'code'), { recursive: true });
+    await writeFile(canonicalEnv, 'REDIS_PORT=6398\n', { mode: 0o600 });
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_ENV_LOCAL=${JSON.stringify(bashPath(canonicalEnv))}
+cleanup_stage_env
+cleanup_stage_env
+test ! -e "$STAGE_ENV_LOCAL"`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('never trusts inherited stage paths for cleanup or Redis authority', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-malicious-stage-env-'));
+    const victim = join(dir, '.env.local');
+    await writeFile(victim, 'KEEP=1\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=/trusted/root
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=/attacker/runtime
+STAGE_REDIS_DIR=/attacker/redis
+STAGE_ENV_LOCAL=${JSON.stringify(bashPath(victim))}
+cleanup_stage_env || true
+test -e ${JSON.stringify(bashPath(victim))}`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses cleanup when the canonical staging code parent is replaced by a symlink', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-stage-parent-symlink-'));
+    const root = join(dir, 'root');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    const outside = join(dir, 'outside');
+    const victim = join(outside, '.env.local');
+    await mkdir(runtime, { recursive: true });
+    await mkdir(outside);
+    await writeFile(victim, 'KEEP=1\n');
+    await symlink(outside, join(runtime, 'code'), 'junction');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_ENV_LOCAL=${JSON.stringify(bashPath(join(runtime, 'code', '.env.local')))}
+cleanup_stage_env`,
+      );
+      assert.notEqual(result.status, 0, 'symlinked staging parent must fail closed');
+      assert.equal(await readFile(victim, 'utf8'), 'KEEP=1\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses cleanup when the staging ancestor itself is a symlink', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-stage-ancestor-symlink-'));
+    const root = join(dir, 'root');
+    const outsideStaging = join(dir, 'outside-staging');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    const victim = join(outsideStaging, 'candidate', 'code', '.env.local');
+    await mkdir(join(root, 'data'), { recursive: true });
+    await mkdir(join(outsideStaging, 'candidate', 'code'), { recursive: true });
+    await writeFile(victim, 'KEEP=1\n');
+    await symlink(outsideStaging, join(root, 'data', 'staging'), 'junction');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_ENV_LOCAL=${JSON.stringify(bashPath(victim))}
+cleanup_stage_env`,
+      );
+      assert.notEqual(result.status, 0, 'symlinked staging ancestor must fail closed');
+      assert.equal(await readFile(victim, 'utf8'), 'KEEP=1\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects non-regular entries in the mutable config authority', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-config-fifo-'));
+    await mkdir(join(dir, '.agent-studio'));
+    await writeFile(join(dir, '.env'), 'SAFE=1\n');
+    const fifo = bash(`mkfifo ${JSON.stringify(bashPath(join(dir, '.agent-studio', 'blocked.fifo')))}`);
+    assert.equal(fifo.status, 0, fifo.stderr || fifo.stdout);
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_release_config_authority ${JSON.stringify(bashPath(dir))}`,
+      );
+      assert.notEqual(result.status, 0, 'FIFO/socket/device entries must fail closed before copy or chown');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('accepts lowercase full SHAs but rejects wrong lengths, uppercase, dot labels, and traversal labels', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-input-validation-'));
+    const good = 'a'.repeat(40);
+    const old = 'b'.repeat(40);
+    try {
+      const valid = runOrchestrator([good, old, 'candidate'], dir);
+      assert.notEqual(valid.status, 2, valid.stderr || valid.stdout);
+      for (const args of [
+        ['a'.repeat(39), old, 'candidate'],
+        ['a'.repeat(41), old, 'candidate'],
+        ['A'.repeat(40), old, 'candidate'],
+        [good, old, '.'],
+        [good, old, '..'],
+        [good, old, '../escape'],
+      ]) {
+        const invalid = runOrchestrator(args, dir);
+        assert.equal(invalid.status, 2, `${args.join(' ')}\n${invalid.stderr || invalid.stdout}`);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('marks rollback failed unless pointer, services, and both health endpoints recover', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    const rollback = safety.match(/rollback_release\(\) \{[\s\S]*?^\}/m)?.[0];
+    assert.ok(rollback, 'rollback_release must be implemented in the safety library');
+    assert.doesNotMatch(rollback, /systemctl[^\n]*\|\| true/);
+    assert.doesNotMatch(rollback, /curl[^\n]*\|\| true/);
+    assert.match(rollback, /verify_rollback_health/);
+    assert.match(rollback, /ROLLBACK_FAILED/);
+    assert.match(orchestrator, /rollback_release/);
+
+    const dir = await mkdtemp(join(tmpdir(), 'release-rollback-health-'));
+    const root = join(dir, 'root');
+    const old = join(root, 'releases', 'old');
+    const current = join(root, 'current');
+    const fakeBin = join(dir, 'bin');
+    await mkdir(old, { recursive: true });
+    await mkdir(fakeBin, { recursive: true });
+    await symlink(old, current, 'junction');
+    await executable(
+      join(fakeBin, 'systemctl'),
+      '#!/usr/bin/env bash\n[[ "$1" == is-active && "$3" != clowder-ai-jd-auth.service ]]\n',
+    );
+    await executable(join(fakeBin, 'curl'), '#!/usr/bin/env bash\nexit 0\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}\nROOT=${JSON.stringify(bashPath(root))}\nOLD=${JSON.stringify(bashPath(old))}\nverify_rollback_health`,
+        { PATH: `${bashPath(fakeBin)}:${process.env.PATH}` },
+      );
+      assert.notEqual(result.status, 0, 'inactive auth service must fail rollback verification');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it(
+    'requires every listener PID to match the exact systemd cgroup path',
+    { skip: process.platform === 'win32' ? 'Linux cgroup integration runs in CI and on the staging host' : false },
+    () => {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+control=$(awk -F: '$1 == "0" { print $3 }' /proc/$$/cgroup)
+sleep 5 & child=$!
+ss() { printf 'LISTEN users:(("node",pid=%s,fd=1),("node",pid=%s,fd=2))\\n' "$$" "$child"; }
+systemctl() { printf '%s\\n' "$control"; }
+verify_listener_in_unit_cgroup 3004 clowder-ai-jd.service
+systemctl() { printf '%s-evil.scope\\n' "$control"; }
+if verify_listener_in_unit_cgroup 3004 clowder-ai-jd.service; then kill "$child"; exit 20; fi
+kill "$child"
+wait "$child" 2>/dev/null || true`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    },
+  );
+
+  it('requires an independently provisioned trusted gate and never bootstraps it from NEW', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    assert.match(orchestrator, /INDEPENDENT_GATE_MANIFEST/);
+    assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
+    assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
+    assert.doesNotMatch(orchestrator, /sha256sum[\s\S]{0,120}\$NEW\/scripts\/verify-production-release/);
+    assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
+  });
+
+  it('rejects a tampered or symlinked independently provisioned trusted gate', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-trusted-gate-tamper-'));
+    const gateDir = join(dir, 'gate');
+    const manifest = join(dir, 'SHA256SUMS');
+    const names = [
+      'verify-production-release.mjs',
+      'materialize-release-skills.mjs',
+      'production-release-contract.json',
+    ];
+    await mkdir(gateDir);
+    for (const name of names) await writeFile(join(gateDir, name), `${name}\n`);
+    const createManifest = bash(
+      `cd ${JSON.stringify(bashPath(gateDir))} && sha256sum ${names.join(' ')} | sed 's/ \\*/  /' > ${JSON.stringify(bashPath(manifest))}`,
+    );
+    assert.equal(createManifest.status, 0, createManifest.stderr || createManifest.stdout);
+    const harness = `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_root_safe_directory() { [ -d "$1" ] && [ ! -L "$1" ]; }
+assert_root_readonly_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
+TRUSTED_GATE_DIR=${JSON.stringify(bashPath(gateDir))}
+INDEPENDENT_GATE_MANIFEST=${JSON.stringify(bashPath(manifest))}`;
+    try {
+      const valid = bash(`${harness}\nverify_preprovisioned_trusted_gate`);
+      assert.equal(valid.status, 0, valid.stderr || valid.stdout);
+      await writeFile(join(gateDir, names[0]), 'tampered\n');
+      const tampered = bash(`${harness}\nverify_preprovisioned_trusted_gate`);
+      assert.notEqual(tampered.status, 0, 'hash tampering must fail closed');
+      await rm(join(gateDir, names[0]));
+      await symlink(join(gateDir, names[1]), join(gateDir, names[0]));
+      const linked = bash(`${harness}\nverify_preprovisioned_trusted_gate`);
+      assert.notEqual(linked.status, 0, 'symlinked trusted gate file must fail closed');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('injects LUCCC_API_KEY only through process environment and forbids disk or log leakage', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    assert.match(orchestrator, /inject_stage_secret_from_process/);
+    assert.match(orchestrator, /--preserve-env=LUCCC_API_KEY/);
+    assert.match(orchestrator, /verify_controlled_secret_absence/);
+    assert.match(orchestrator, /verify_stage_process_secret_gone/);
+    const stageEnv = orchestrator.match(
+      /write_clowder_text_atomically "\$STAGE_ENV_LOCAL"[^\n]* <<EOF\n([\s\S]*?)\nEOF/,
+    )?.[1];
+    const stageRunner = orchestrator.match(
+      /write_clowder_text_atomically "\$STAGE_RUNNER"[^\n]* <<EOF\n([\s\S]*?)\nEOF/,
+    )?.[1];
+    assert.ok(stageEnv, 'staging env heredoc must exist');
+    assert.ok(stageRunner, 'staging runner heredoc must exist');
+    assert.doesNotMatch(stageEnv, /LUCCC_API_KEY=/);
+    assert.doesNotMatch(stageRunner, /LUCCC_API_KEY=/);
+    assert.doesNotMatch(safety, /grep[^\n]*"\$secret_value"/);
+    assert.match(safety, /verify_no_luccc_api_key_assignments/);
+    assert.match(orchestrator, /verify_controlled_secret_absence/);
+
+    const dir = await mkdtemp(join(tmpdir(), 'release-secret-env-'));
+    await writeFile(join(dir, '.env'), 'LUCCC_API_KEY=must-not-be-on-disk\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+verify_no_luccc_api_key_assignments ${JSON.stringify(bashPath(dir))}`,
+      );
+      assert.notEqual(result.status, 0, 'a controlled .env assignment must be rejected');
+
+      await writeFile(join(dir, '.env'), 'OTHER=hidden-stage-secret\n');
+      const hiddenValue = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+export LUCCC_API_KEY=hidden-stage-secret
+verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
+      );
+      assert.notEqual(hiddenValue.status, 0, 'the secret value under another key must be rejected');
+
+      const runner = join(dir, 'stage-runner.sh');
+      const log = join(dir, 'stage.log');
+      await writeFile(join(dir, '.env'), 'SAFE=1\n');
+      await writeFile(runner, 'echo safe\n');
+      await writeFile(log, 'hidden-stage-secret\n');
+      const leakedLog = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+export LUCCC_API_KEY=hidden-stage-secret
+STAGE_RUNNER=${JSON.stringify(bashPath(runner))}
+STAGE_LOG=${JSON.stringify(bashPath(log))}
+verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
+      );
+      assert.notEqual(leakedLog.status, 0, 'the secret value in the staging log must be rejected');
+
+      await writeFile(log, 'safe log\n');
+      await writeFile(runner, 'LUCCC_API_KEY=forbidden\n');
+      const leakedRunner = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+export LUCCC_API_KEY=hidden-stage-secret
+STAGE_RUNNER=${JSON.stringify(bashPath(runner))}
+STAGE_LOG=${JSON.stringify(bashPath(log))}
+verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
+      );
+      assert.notEqual(leakedRunner.status, 0, 'an assignment in the staging runner must be rejected');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('pins the safety library to the independently hashed root-owned deploy bundle', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    assert.doesNotMatch(orchestrator, /AGENT_STUDIO_RELEASE_SAFETY_LIB/);
+    assert.match(orchestrator, /INDEPENDENT_DEPLOY_MANIFEST/);
+    assert.match(orchestrator, /verify_preprovisioned_deploy_bundle/);
+    assert.match(orchestrator, /production-release-safety\.sh/);
+    const sourceIndex = orchestrator.indexOf('source "$SAFETY_LIB"');
+    const manifestCountIndex = orchestrator.indexOf('wc -l < "$INDEPENDENT_DEPLOY_MANIFEST"');
+    const safetyManifestIndex = orchestrator.indexOf('lib/production-release-safety\\.sh');
+    assert.ok(sourceIndex >= 0);
+    assert.ok(manifestCountIndex >= 0 && manifestCountIndex < sourceIndex);
+    assert.ok(safetyManifestIndex >= 0 && safetyManifestIndex < sourceIndex);
+  });
+
+  it('rejects a missing-entry or symlinked independently hashed deploy bundle', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-deploy-bundle-tamper-'));
+    const deployDir = join(dir, 'deploy');
+    const libDir = join(deployDir, 'lib');
+    const script = join(deployDir, 'production-release-orchestrator.sh');
+    const safety = join(libDir, 'production-release-safety.sh');
+    const manifest = join(dir, 'SHA256SUMS');
+    await mkdir(libDir, { recursive: true });
+    await writeFile(script, '#!/bin/sh\n');
+    await writeFile(safety, 'safe\n');
+    const makeManifest = () =>
+      bash(
+        `cd ${JSON.stringify(bashPath(deployDir))} && sha256sum production-release-orchestrator.sh lib/production-release-safety.sh | sed 's/ \\*/  /' > ${JSON.stringify(bashPath(manifest))}`,
+      );
+    assert.equal(makeManifest().status, 0);
+    const harness = `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_root_safe_directory() { [ -d "$1" ] && [ ! -L "$1" ]; }
+assert_root_readonly_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
+stat() { case "$*" in *production-release-orchestrator.sh*) printf '555:root:root\\n' ;; *) command stat "$@" ;; esac; }
+TRUSTED_DEPLOY_DIR=${JSON.stringify(bashPath(deployDir))}
+INDEPENDENT_DEPLOY_MANIFEST=${JSON.stringify(bashPath(manifest))}`;
+    try {
+      const valid = bash(`${harness}\nverify_preprovisioned_deploy_bundle`);
+      assert.equal(valid.status, 0, valid.stderr || valid.stdout);
+      const missing = bash(
+        `sed -i '/lib\\/production-release-safety/d' ${JSON.stringify(bashPath(manifest))}
+${harness}
+verify_preprovisioned_deploy_bundle`,
+      );
+      assert.notEqual(missing.status, 0, 'manifest with no safety entry must fail closed');
+      assert.equal(makeManifest().status, 0);
+      await rm(safety);
+      await symlink(script, safety);
+      const linked = bash(`${harness}\nverify_preprovisioned_deploy_bundle`);
+      assert.notEqual(linked.status, 0, 'symlinked safety library must fail closed');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('renders a syntactically valid rollback with lock, stale guard, and failure traps', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const match = orchestrator.match(
+      /install_root_text_atomically "\$ROLLBACK_SCRIPT" 0700 700 <<EOF\n([\s\S]*?)\nEOF/,
+    );
+    assert.ok(match, 'rollback heredoc must remain extractable for independent validation');
+    const dir = await mkdtemp(join(tmpdir(), 'release-rendered-rollback-'));
+    const output = join(dir, 'rollback.sh');
+    const root = bashPath(join(dir, 'root'));
+    const values = `ROOT=${JSON.stringify(root)}
+OLD=${JSON.stringify(`${root}/old`)}
+NEW=${JSON.stringify(`${root}/new`)}
+EXPECTED_OLD_SHA=${'1'.repeat(40)}
+TARGET_SHA=${'2'.repeat(40)}
+RELEASE_STATUS=${JSON.stringify(`${root}/status`)}
+RELEASE_LOCK_FILE=${JSON.stringify(`${root}/deploy-scripts/release.lock`)}
+PERSISTENT_CONFIG_ROOT=${JSON.stringify(`${root}/persistent`)}
+PERSISTENT_BIND_MAIN=${JSON.stringify(`${root}/main.conf`)}
+PERSISTENT_BIND_AUTH=${JSON.stringify(`${root}/auth.conf`)}
+PERSISTENT_STATE_BACKUP=${JSON.stringify(`${root}/persistent.backup`)}
+PERSISTENT_MIGRATION_PHASE_FILE=${JSON.stringify(`${root}/phase`)}
+CLOWDER_UID=1000
+CLOWDER_GID=1000
+TRUSTED_DEPLOY_DIR=${JSON.stringify(`${root}/trusted`)}
+INDEPENDENT_DEPLOY_MANIFEST=${JSON.stringify(`${root}/trusted/SHA256SUMS`)}
+SAFETY_LIB=${JSON.stringify(`${root}/trusted/lib/production-release-safety.sh`)}`;
+    try {
+      const rendered = bash(`${values}
+cat > ${JSON.stringify(bashPath(output))} <<EOF
+${match[1]}
+EOF
+bash -n ${JSON.stringify(bashPath(output))}`);
+      assert.equal(rendered.status, 0, rendered.stderr || rendered.stdout);
+      const script = await readFile(output, 'utf8');
+      assert.match(script, /ROLLBACK_LOCK_ACQUIRED=0/);
+      assert.match(script, /acquire_release_lock "\$RELEASE_LOCK_FILE" "\$ROOT\/deploy-scripts" 0/);
+      assert.match(script, /trap 'rollback_script_abort \$\? preflight' ERR/);
+      assert.match(script, /trap 'rollback_script_abort 130 SIGINT' INT/);
+      assert.match(script, /trap 'rollback_script_abort 143 SIGTERM' TERM/);
+      assert.match(script, /git -c safe\.directory=\$OLD -C "\$OLD" rev-parse HEAD/);
+      assert.match(script, /assert_immutable_release_tree "\$OLD"/);
+      assert.match(script, /if ! assert_immutable_release_tree "\$NEW"; then/);
+      assert.match(script, /continuing toward verified OLD/);
+      assert.match(script, /rollback_script_abort 1 stale_guard/);
+      const abortFunction = script.match(/rollback_script_abort\(\) \{[\s\S]*?^\}/m)?.[0];
+      assert.ok(abortFunction);
+      assert.doesNotMatch(abortFunction, /release_lock/);
+      const status = join(dir, 'rollback-status');
+      const stale = bash(`${abortFunction}
+ROOT=${JSON.stringify(root)}
+RELEASE_STATUS=${JSON.stringify(bashPath(status))}
+ROLLBACK_LOCK_ACQUIRED=1
+write_status() { printf '%s\\n' "$*" > "$RELEASE_STATUS"; }
+release_lock() { :; }
+readlink() { printf '%s\\n' /unexpected/release; }
+rollback_script_abort 1 stale_guard`);
+      assert.equal(stale.status, 1, stale.stderr || stale.stdout);
+      assert.match(await readFile(status, 'utf8'), /ROLLBACK_FAILED phase=stale_guard/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('propagates SIGINT and SIGTERM as nonzero failures through rollback', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    assert.match(orchestrator, /trap 'on_signal 130 SIGINT' INT/);
+    assert.match(orchestrator, /trap 'on_signal 143 SIGTERM' TERM/);
+    assert.match(orchestrator, /on_error\(\)[\s\S]*local exit_code=\$1/);
+    assert.match(orchestrator, /on_signal\(\)[\s\S]*on_error "\$exit_code" "\$signal_name"/);
+    const onError = orchestrator.match(/on_error\(\) \{[\s\S]*?^\}/m)?.[0];
+    const onSignal = orchestrator.match(/on_signal\(\) \{[\s\S]*?^\}/m)?.[0];
+    assert.ok(onError && onSignal);
+    for (const [code, signal] of [
+      [130, 'SIGINT'],
+      [143, 'SIGTERM'],
+    ]) {
+      const result = bash(`${onError}
+${onSignal}
+CUTOVER_STARTED=1
+ROLLBACK_DONE=0
+cleanup_stage_env() { return 0; }
+rollback_release() { ROLLBACK_DONE=1; return 0; }
+cleanup_cutover_temps() { return 0; }
+final_secret_scan_after_cleanup() { return 0; }
+release_lock() { return 0; }
+on_signal ${code} ${signal}`);
+      assert.equal(result.status, code, `${signal} must remain nonzero after successful rollback`);
+    }
+  });
+
+  it('preflights both systemd drop-in directories before stopping production services', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const preflightIndex = orchestrator.indexOf('preflight_systemd_dropin_dirs');
+    const stopIndex = orchestrator.indexOf('systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service');
+    assert.ok(preflightIndex >= 0, 'drop-in preflight must exist');
+    assert.ok(stopIndex > preflightIndex, 'drop-in preflight must run before service stop');
+    assert.match(orchestrator, /clowder-ai-jd\.service\.d/);
+    assert.match(orchestrator, /clowder-ai-jd-auth\.service\.d/);
+    assert.match(orchestrator, /preflight_systemd_dropin_targets/);
+    assert.match(safetyUrl.pathname, /production-release-safety\.sh$/);
+  });
+
+  it('rejects a symlinked release lock before opening or truncating its target', async () => {
+    const safety = await readFile(safetyUrl, 'utf8');
+    assert.match(safety, /acquire_release_lock\(\)/);
+    const dir = await mkdtemp(join(tmpdir(), 'release-lock-symlink-'));
+    const parent = join(dir, 'control');
+    const target = join(dir, 'target');
+    const lock = join(parent, 'release.lock');
+    await mkdir(parent, { recursive: true });
+    await writeFile(target, 'DO-NOT-TRUNCATE\n');
+    await symlink(target, lock);
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+acquire_release_lock ${JSON.stringify(bashPath(lock))} ${JSON.stringify(bashPath(parent))} "$(id -u)"`,
+      );
+      assert.notEqual(result.status, 0, 'symlinked lock must fail closed');
+      assert.equal(await readFile(target, 'utf8'), 'DO-NOT-TRUNCATE\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it(
+    'rejects unsafe lock authority and a concurrent owner of the same host lock',
+    { skip: process.platform === 'win32' ? 'Linux flock integration runs in CI and on the staging host' : false },
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'release-lock-concurrency-'));
+      const parent = bashPath(join(dir, 'data'));
+      const lock = `${parent}/release.lock`;
+      await mkdir(join(dir, 'data'), { mode: 0o700 });
+      await writeFile(join(dir, 'data', 'release.lock'), '', { mode: 0o600 });
+      try {
+        const result = bash(
+          `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+chmod 0777 ${JSON.stringify(parent)}
+if acquire_release_lock ${JSON.stringify(lock)} ${JSON.stringify(parent)} "$(id -u)"; then exit 20; fi
+chmod 0700 ${JSON.stringify(parent)}
+(
+  source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+  acquire_release_lock ${JSON.stringify(lock)} ${JSON.stringify(parent)} "$(id -u)"
+  touch ${JSON.stringify(`${parent}/ready`)}
+  sleep 2
+) &
+owner=$!
+for _ in $(seq 1 30); do [ -e ${JSON.stringify(`${parent}/ready`)} ] && break; sleep 0.1; done
+if (source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}; acquire_release_lock ${JSON.stringify(lock)} ${JSON.stringify(parent)} "$(id -u)"); then kill "$owner"; exit 21; fi
+wait "$owner"`,
+        );
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('refuses a build-replaced candidate state symlink before destructive sync', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-safe-sync-'));
+    const source = join(dir, 'source');
+    const candidate = join(dir, 'candidate');
+    const outside = join(dir, 'outside');
+    const fakeBin = join(dir, 'bin');
+    const rsyncMarker = join(dir, 'rsync-called');
+    await mkdir(source);
+    await mkdir(candidate);
+    await mkdir(outside);
+    await mkdir(fakeBin);
+    await writeFile(join(source, 'new-value'), 'new\n');
+    await writeFile(join(outside, 'sentinel'), 'KEEP\n');
+    await writeFile(join(outside, 'stale'), 'STILL-HERE\n');
+    await executable(join(fakeBin, 'rsync'), `#!/usr/bin/env bash\ntouch ${JSON.stringify(bashPath(rsyncMarker))}\n`);
+    await symlink(outside, join(candidate, '.agent-studio'), 'junction');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+safe_sync_directory_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(candidate))} .agent-studio "$(id -u)"`,
+        { PATH: `${bashPath(fakeBin)}:${process.env.PATH}` },
+      );
+      assert.notEqual(result.status, 0, 'symlinked candidate target must fail before rsync');
+      await assert.rejects(readFile(rsyncMarker), { code: 'ENOENT' });
+      assert.equal(await readFile(join(outside, 'sentinel'), 'utf8'), 'KEEP\n');
+      assert.equal(await readFile(join(outside, 'stale'), 'utf8'), 'STILL-HERE\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it(
+    'sets an explicit traversable owner and mode on atomically synced mutable state',
+    { skip: process.platform === 'win32' ? 'Linux rsync and permission integration runs in CI' : false },
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'release-state-permissions-'));
+      const source = join(dir, 'source');
+      const candidate = join(dir, 'candidate');
+      await mkdir(source, { recursive: true });
+      await mkdir(join(candidate, '.agent-studio'), { recursive: true });
+      await writeFile(join(source, 'state'), 'PERSISTENT\n');
+      try {
+        const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+safe_sync_directory_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(candidate))} .agent-studio "$(id -u)" "$(id -u)" "$(id -g)" 750
+test "$(stat -c '%u:%g:%a' ${JSON.stringify(bashPath(join(candidate, '.agent-studio')))})" = "$(id -u):$(id -g):750"
+touch ${JSON.stringify(bashPath(join(candidate, '.agent-studio', 'write-probe')))}`);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    'rejects writable or dirty release trees after freeze and accepts a clean immutable tree',
+    { skip: process.platform === 'win32' ? 'Linux permission integration runs in CI' : false },
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'release-immutable-tree-'));
+      const release = join(dir, 'release');
+      await mkdir(release, { recursive: true });
+      await writeFile(join(release, 'tracked.txt'), 'clean\n');
+      try {
+        const setup = bash(`git -C ${JSON.stringify(bashPath(release))} init -q
+git -C ${JSON.stringify(bashPath(release))} -c user.name=test -c user.email=test@example.invalid add tracked.txt
+git -C ${JSON.stringify(bashPath(release))} -c user.name=test -c user.email=test@example.invalid commit -qm initial
+chmod go-w ${JSON.stringify(bashPath(release))} ${JSON.stringify(bashPath(join(release, 'tracked.txt')))}`);
+        assert.equal(setup.status, 0, setup.stderr || setup.stdout);
+        const clean = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_immutable_release_tree ${JSON.stringify(bashPath(release))} "$(id -u)"`);
+        assert.equal(clean.status, 0, clean.stderr || clean.stdout);
+        const writable = bash(`chmod g+w ${JSON.stringify(bashPath(join(release, 'tracked.txt')))}
+source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_immutable_release_tree ${JSON.stringify(bashPath(release))} "$(id -u)"`);
+        assert.notEqual(writable.status, 0, 'group-writable release content must fail closed');
+        const dirty = bash(`chmod go-w ${JSON.stringify(bashPath(join(release, 'tracked.txt')))}
+printf dirty >> ${JSON.stringify(bashPath(join(release, 'tracked.txt')))}
+source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_immutable_release_tree ${JSON.stringify(bashPath(release))} "$(id -u)"`);
+        assert.notEqual(dirty.status, 0, 'tracked modifications must fail the rollback identity guard');
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('atomically refreshes mutable authority and retains the pre-cutover backup', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-persistent-refresh-'));
+    const runtime = join(dir, 'runtime');
+    const source = join(dir, 'source');
+    const destination = join(runtime, 'release-config');
+    const backup = join(runtime, 'release-config.pre-candidate');
+    await mkdir(join(source, '.agent-studio'), { recursive: true });
+    await mkdir(join(destination, '.agent-studio'), { recursive: true });
+    await writeFile(join(source, '.env'), 'VERSION=new\n');
+    await writeFile(join(source, '.agent-studio', 'state'), 'NEW-STATE\n');
+    await writeFile(join(destination, '.env'), 'VERSION=old\n');
+    await writeFile(join(destination, '.agent-studio', 'state'), 'OLD-STATE\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+replace_config_authority_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(destination))} "$(id -u)" ${JSON.stringify(bashPath(backup))} "$(id -u)" "$(id -g)"
+test "$(stat -c '%u' ${JSON.stringify(bashPath(destination))})" = "$(id -u)"
+if [ ${JSON.stringify(process.platform)} != win32 ]; then
+  test "$(stat -c '%a' ${JSON.stringify(bashPath(destination))})" = 750
+fi
+touch ${JSON.stringify(bashPath(join(destination, '.agent-studio', 'write-probe')))}`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      assert.equal(await readFile(join(destination, '.agent-studio', 'state'), 'utf8'), 'NEW-STATE\n');
+      assert.equal(await readFile(join(backup, '.agent-studio', 'state'), 'utf8'), 'OLD-STATE\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('finalizes provisional OLD writes before rollback can restart with BindPaths', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-migration-rollback-'));
+    const runtime = join(dir, 'runtime');
+    const old = join(dir, 'old');
+    const persistent = join(runtime, 'release-config');
+    const backup = join(runtime, 'release-config.pre-candidate');
+    const phase = join(dir, 'persistent-migration.phase');
+    await mkdir(join(old, '.agent-studio'), { recursive: true });
+    await mkdir(join(persistent, '.agent-studio'), { recursive: true });
+    await writeFile(join(old, '.env'), 'VERSION=latest\n');
+    await writeFile(join(old, '.agent-studio', 'state'), 'WRITE-AFTER-PROVISIONAL\n');
+    await writeFile(join(persistent, '.env'), 'VERSION=stale\n');
+    await writeFile(join(persistent, '.agent-studio', 'state'), 'PROVISIONAL\n');
+    await writeFile(phase, 'provisional\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+OLD=${JSON.stringify(bashPath(old))}
+PERSISTENT_CONFIG_ROOT=${JSON.stringify(bashPath(persistent))}
+PERSISTENT_STATE_BACKUP=${JSON.stringify(bashPath(backup))}
+PERSISTENT_MIGRATION_PHASE_FILE=${JSON.stringify(bashPath(phase))}
+CLOWDER_UID=$(id -u)
+CLOWDER_GID=$(id -g)
+systemctl() { [ "$1" = stop ]; }
+write_root_control_state_atomically() { printf '%s\\n' "$2" > "$1"; }
+finalize_legacy_config_migration
+test "$(cat "$PERSISTENT_MIGRATION_PHASE_FILE")" = authoritative`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      assert.equal(await readFile(join(persistent, '.agent-studio', 'state'), 'utf8'), 'WRITE-AFTER-PROVISIONAL\n');
+      assert.equal(await readFile(join(backup, '.agent-studio', 'state'), 'utf8'), 'PROVISIONAL\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('preserves post-cutover persistent writes during authoritative rollback-after-write', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-authoritative-rollback-'));
+    const old = join(dir, 'old');
+    const persistent = join(dir, 'persistent');
+    const phase = join(dir, 'phase');
+    const systemctlCalled = join(dir, 'systemctl-called');
+    for (const authority of [old, persistent]) {
+      await mkdir(join(authority, '.agent-studio'), { recursive: true });
+      await writeFile(join(authority, '.env'), 'BRAND=BaiYuxi\n');
+    }
+    await writeFile(join(old, '.agent-studio', 'state'), 'STALE-OLD\n');
+    await writeFile(join(persistent, '.agent-studio', 'state'), 'POST-CUTOVER-WRITE\n');
+    await writeFile(phase, 'authoritative\n');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+OLD=${JSON.stringify(bashPath(old))}
+PERSISTENT_CONFIG_ROOT=${JSON.stringify(bashPath(persistent))}
+PERSISTENT_MIGRATION_PHASE_FILE=${JSON.stringify(bashPath(phase))}
+systemctl() { touch ${JSON.stringify(bashPath(systemctlCalled))}; return 1; }
+finalize_legacy_config_migration
+test "$(cat ${JSON.stringify(bashPath(join(persistent, '.agent-studio', 'state')))})" = POST-CUTOVER-WRITE
+test "$(cat ${JSON.stringify(bashPath(phase))})" = authoritative
+test ! -e ${JSON.stringify(bashPath(systemctlCalled))}`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      assert.equal(await readFile(join(persistent, '.agent-studio', 'state'), 'utf8'), 'POST-CUTOVER-WRITE\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('treats both BindPaths drop-ins as one restorable pre-cutover transaction', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    assert.match(safety, /begin_bind_dropin_transaction\(\)/);
+    assert.match(safety, /restore_bind_dropin_transaction\(\)/);
+    assert.match(safety, /install_bind_dropin_atomically\(\)/);
+    assert.match(orchestrator, /BIND_TRANSACTION_ACTIVE/);
+    assert.match(orchestrator, /on_error\(\)[\s\S]*restore_bind_dropin_transaction/);
+    const begin = orchestrator.indexOf('begin_bind_dropin_transaction');
+    const stop = orchestrator.indexOf('systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service');
+    assert.ok(begin >= 0 && begin < stop, 'drop-in transaction must finish before production stop');
+
+    const dir = await mkdtemp(join(tmpdir(), 'release-bind-transaction-'));
+    const mainDir = join(dir, 'clowder-ai-jd.service.d');
+    const authDir = join(dir, 'clowder-ai-jd-auth.service.d');
+    const main = join(mainDir, '35-persistent-release-state.conf');
+    const auth = join(authDir, '35-persistent-release-state.conf');
+    const template = join(dir, 'new.conf');
+    const control = join(dir, 'control');
+    await mkdir(mainDir);
+    await mkdir(authDir);
+    await writeFile(main, 'OLD-MAIN\n');
+    await writeFile(template, 'NEW-BIND\n');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+PERSISTENT_BIND_MAIN=${JSON.stringify(bashPath(main))}
+PERSISTENT_BIND_AUTH=${JSON.stringify(bashPath(auth))}
+BIND_TEMPLATE=${JSON.stringify(bashPath(template))}
+BIND_TEMPLATE_SHA256=$(sha256sum "$BIND_TEMPLATE" | awk '{print $1}')
+CONTROL=${JSON.stringify(bashPath(control))}
+BIND_TRANSACTION_ACTIVE=0
+preflight_systemd_dropin_dirs() { return 0; }
+preflight_systemd_dropin_targets() { return 0; }
+install() { mkdir -p "\${@: -1}"; }
+chown() { return 0; }
+chmod() { return 0; }
+write_root_control_state_atomically() { printf '%s\\n' "$2" > "$1"; }
+install_bind_dropin_atomically() { cp -- "$1" "$2"; }
+systemctl() {
+  case "$*" in
+    *'LoadState'*) printf 'loaded\\n' ;;
+    *clowder-ai-jd-auth*'DropInPaths'*) printf '%s\\n' "$PERSISTENT_BIND_AUTH" ;;
+    *'DropInPaths'*) printf '%s\\n' "$PERSISTENT_BIND_MAIN" ;;
+  esac
+  return 0
+}
+begin_bind_dropin_transaction
+test "$(cat "$PERSISTENT_BIND_MAIN")" = NEW-BIND
+test "$(cat "$PERSISTENT_BIND_AUTH")" = NEW-BIND
+restore_bind_dropin_transaction
+test "$(cat "$PERSISTENT_BIND_MAIN")" = OLD-MAIN
+test ! -e "$PERSISTENT_BIND_AUTH"`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('restores both BindPaths targets when the second transactional install fails', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-bind-transaction-failure-'));
+    const mainDir = join(dir, 'clowder-ai-jd.service.d');
+    const authDir = join(dir, 'clowder-ai-jd-auth.service.d');
+    const main = join(mainDir, '35-persistent-release-state.conf');
+    const auth = join(authDir, '35-persistent-release-state.conf');
+    const template = join(dir, 'new.conf');
+    const control = join(dir, 'control');
+    await mkdir(mainDir);
+    await mkdir(authDir);
+    await writeFile(main, 'OLD-MAIN\n');
+    await writeFile(template, 'NEW-BIND\n');
+    try {
+      const result = bash(
+        `set -Ee
+source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+PERSISTENT_BIND_MAIN=${JSON.stringify(bashPath(main))}
+PERSISTENT_BIND_AUTH=${JSON.stringify(bashPath(auth))}
+BIND_TEMPLATE=${JSON.stringify(bashPath(template))}
+BIND_TEMPLATE_SHA256=$(sha256sum "$BIND_TEMPLATE" | awk '{print $1}')
+CONTROL=${JSON.stringify(bashPath(control))}
+BIND_TRANSACTION_ACTIVE=0
+preflight_systemd_dropin_dirs() { return 0; }
+preflight_systemd_dropin_targets() { return 0; }
+install() { mkdir -p "\${@: -1}"; }
+chown() { return 0; }
+chmod() { return 0; }
+write_root_control_state_atomically() { printf '%s\\n' "$2" > "$1"; }
+install_bind_dropin_atomically() {
+  if [ "$1" = "$BIND_TEMPLATE" ] && [ "$2" = "$PERSISTENT_BIND_AUTH" ]; then return 42; fi
+  cp -- "$1" "$2"
+}
+systemctl() { return 0; }
+trap 'code=$?; trap - ERR; restore_bind_dropin_transaction; exit "$code"' ERR
+begin_bind_dropin_transaction`,
+      );
+      assert.notEqual(result.status, 0, 'the injected second install failure must propagate');
+      assert.equal(await readFile(main, 'utf8'), 'OLD-MAIN\n');
+      await assert.rejects(readFile(auth), { code: 'ENOENT' });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('crosses the cutover boundary only after the BindPaths commit marker is durable', () => {
+    const failed = bash(
+      `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+BIND_TRANSACTION_ACTIVE=1
+CUTOVER_STARTED=0
+BIND_BACKUP_DIR=/unused
+write_root_control_state_atomically() { return 1; }
+commit_bind_dropin_transaction || true
+test "$CUTOVER_STARTED" = 0
+test "$BIND_TRANSACTION_ACTIVE" = 1`,
+    );
+    assert.equal(failed.status, 0, failed.stderr || failed.stdout);
+
+    const committed = bash(
+      `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+BIND_TRANSACTION_ACTIVE=1
+CUTOVER_STARTED=0
+BIND_BACKUP_DIR=/unused
+write_root_control_state_atomically() { [ "$2" = committed ]; }
+commit_bind_dropin_transaction
+test "$CUTOVER_STARTED" = 1
+test "$BIND_TRANSACTION_ACTIVE" = 0`,
+    );
+    assert.equal(committed.status, 0, committed.stderr || committed.stdout);
+  });
+
+  it('refuses a symlinked BindPaths target without changing its external sentinel', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-bind-target-symlink-'));
+    const dropinDir = join(dir, 'clowder-ai-jd.service.d');
+    const source = join(dir, 'new.conf');
+    const outside = join(dir, 'outside.conf');
+    const target = join(dropinDir, '35-persistent-release-state.conf');
+    await mkdir(dropinDir);
+    await writeFile(source, 'NEW-BIND\n');
+    await writeFile(outside, 'KEEP-OUTSIDE\n');
+    await symlink(outside, target);
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+assert_root_safe_directory() { return 0; }
+install_bind_dropin_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(target))}`,
+      );
+      assert.notEqual(result.status, 0, 'symlinked drop-in target must fail before install');
+      assert.equal(await readFile(outside, 'utf8'), 'KEEP-OUTSIDE\n');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('gives abort and rollback priority over stale approval, including simultaneous markers', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-control-priority-'));
+    const emergency = join(dir, 'rollback');
+    const approval = join(dir, 'approve-production');
+    await writeFile(emergency, '');
+    await writeFile(approval, '');
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+test "$(resolve_control_markers ${JSON.stringify(bashPath(emergency))} ${JSON.stringify(bashPath(approval))})" = emergency-conflict`,
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      const orchestrator = await readFile(orchestratorUrl, 'utf8');
+      assert.match(orchestrator, /resolve_control_markers "\$CONTROL\/abort" "\$CONTROL\/approve-stage"/);
+      assert.match(orchestrator, /resolve_control_markers "\$CONTROL\/rollback" "\$CONTROL\/approve-production"/);
+      assert.match(orchestrator, /emergency-conflict/);
+      const stageConflict = orchestrator.match(/emergency-conflict\)[\s\S]*?;;/)?.[0];
+      const productionConflict = orchestrator.match(
+        /write_status "PROD_AUTO_READY[\s\S]*?emergency-conflict\)[\s\S]*?;;/,
+      )?.[0];
+      assert.match(stageConflict ?? '', /stop_stage[\s\S]*exit 1/);
+      assert.match(productionConflict ?? '', /rollback_release[\s\S]*exit 1/);
+
+      await rm(emergency);
+      assert.equal(
+        bash(
+          `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}; test "$(resolve_control_markers /missing ${JSON.stringify(bashPath(approval))})" = approve`,
+        ).status,
+        0,
+      );
+      await rm(approval);
+      assert.equal(
+        bash(
+          `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}; test "$(resolve_control_markers /missing-a /missing-b)" = wait`,
+        ).status,
+        0,
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('pins outer and child umask, host lock, immutable target identity, and two approval markers', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    assert.match(orchestrator, /^set -Eeuo pipefail\numask 0022\ntest "\$\(umask\)" = 0022/m);
+    assert.match(safety, /flock -n 9/);
+    assert.match(orchestrator, /git merge-base --is-ancestor/);
+    assert.match(orchestrator, /approve-stage/);
+    assert.match(orchestrator, /approve-production/);
+    assert.match(orchestrator, /run_as_clowder_in\(\)[\s\S]*umask 0022/);
+    assert.match(orchestrator, /^ROOT=\/opt\/ai-relay\/clowder-ai-jd$/m);
+    assert.doesNotMatch(orchestrator, /AGENT_STUDIO_RELEASE_ROOT/);
+    assert.match(orchestrator, /RELEASE_LOCK_FILE=\$ROOT\/deploy-scripts\/release\.lock/);
+    assert.match(orchestrator, /systemd-run --scope --collect[\s\S]*KillMode=control-group/);
+    assert.match(orchestrator, /STAGE_LAUNCH_PENDING=1[\s\S]*systemd-run --scope/);
+    assert.match(orchestrator, /run_candidate_build_scope/);
+    assert.match(orchestrator, /replace_config_authority_atomically/);
+    assert.match(orchestrator, /unit_namespace_matches_authority clowder-ai-jd\.service "\$OLD"/);
+    assert.match(orchestrator, /unit_namespace_matches_authority clowder-ai-jd-auth\.service "\$OLD"/);
+    assert.match(orchestrator, /mixed or unverifiable production config namespaces/);
+    assert.match(orchestrator, /verify_persistent_bind_namespaces/);
+    assert.match(orchestrator, /verify_listener_in_unit_cgroup 3004 clowder-ai-jd\.service/);
+    assert.match(orchestrator, /BIND_TEMPLATE=\$CONTROL\/persistent-release-bind\.conf/);
+    assert.match(orchestrator, /BIND_TEMPLATE_SHA256=/);
+    assert.doesNotMatch(orchestrator, /> "\$NEW\//);
+    assert.doesNotMatch(orchestrator, /cat > "\$STAGE_RUNNER"/);
+    assert.doesNotMatch(orchestrator, /cat > "\$ROLLBACK_SCRIPT"/);
+    assert.ok(
+      orchestrator.split('require_approval_without_emergency "$CONTROL/abort" "$CONTROL/approve-stage"').length - 1 >=
+        5,
+      'abort must be rechecked across the entire cutover boundary',
+    );
+    assert.ok(
+      orchestrator.split('require_approval_without_emergency "$CONTROL/rollback" "$CONTROL/approve-production"')
+        .length -
+        1 >=
+        1,
+      'rollback must be rechecked immediately before COMPLETE',
+    );
+  });
+});

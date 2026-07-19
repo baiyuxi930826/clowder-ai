@@ -460,6 +460,58 @@
             "chmod 0700 \"$ROLLBACK_SCRIPT\"",
             "release-gates/v7"
           ]
+        },
+        {
+          "label": "v8 release-external orchestrator",
+          "path": "scripts/production-release-orchestrator.sh",
+          "contains": [
+            "TRUSTED_GATE_VERSION=v8",
+            "verify_preprovisioned_deploy_bundle",
+            "acquire_release_lock",
+            "verify_controlled_secret_absence",
+            "run_candidate_build_scope",
+            "launch_stage_scope",
+            "freeze_candidate_for_cutover",
+            "freeze_old_release_for_rollback",
+            "begin_bind_dropin_transaction",
+            "commit_bind_dropin_transaction",
+            "finalize_persistent_authority_after_stop",
+            "PERSISTENT_MIGRATION_PHASE_FILE",
+            "final_secret_scan_after_cleanup",
+            "safe_sync_directory_atomically",
+            "require_approval_without_emergency",
+            "resolve_control_markers",
+            "systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service"
+          ]
+        },
+        {
+          "label": "v8 fail-closed release safety library",
+          "path": "scripts/lib/production-release-safety.sh",
+          "contains": [
+            "safe_shutdown_stage_redis()",
+            "cleanup_stage_env()",
+            "assert_canonical_stage_ancestry()",
+            "systemd_scope_is_empty_or_gone()",
+            "stop_systemd_scope_bounded()",
+            "verify_rollback_health()",
+            "verify_persistent_bind_namespaces()",
+            "verify_listener_in_unit_cgroup()",
+            "unit_namespace_matches_authority()",
+            "ROLLBACK_FAILED",
+            "verify_preprovisioned_trusted_gate()",
+            "verify_preprovisioned_deploy_bundle()",
+            "verify_no_luccc_api_key_assignments()",
+            "safe_sync_directory_atomically()",
+            "replace_config_authority_atomically()",
+            "assert_immutable_release_tree()",
+            "freeze_release_tree()",
+            "write_root_control_state_atomically()",
+            "finalize_legacy_config_migration()",
+            "begin_bind_dropin_transaction()",
+            "commit_bind_dropin_transaction()",
+            "restore_bind_dropin_transaction()",
+            "resolve_control_markers()"
+          ]
         }
       ],
       "testMarkers": [
@@ -473,6 +525,38 @@
             "process.umask(0o000)",
             "must not be group/world writable",
             "must stay safe under umask 0000"
+          ]
+        },
+        {
+          "label": "v8 release orchestrator P1 regressions",
+          "path": "scripts/production-release-orchestrator.test.mjs",
+          "contains": [
+            "does not shut down Redis when the staging dir mismatches",
+            "stops a real private tmux server",
+            "bounds transient systemd scope termination",
+            "never trusts inherited stage paths",
+            "refuses cleanup when the canonical staging code parent is replaced by a symlink",
+            "refuses cleanup when the staging ancestor itself is a symlink",
+            "rejects non-regular entries in the mutable config authority",
+            "accepts lowercase full SHAs",
+            "pins the safety library",
+            "rejects a missing-entry or symlinked independently hashed deploy bundle",
+            "renders a syntactically valid rollback with lock, stale guard, and failure traps",
+            "propagates SIGINT and SIGTERM",
+            "rejects a symlinked release lock",
+            "rejects unsafe lock authority and a concurrent owner",
+            "refuses a build-replaced candidate state symlink",
+            "sets an explicit traversable owner and mode",
+            "rejects writable or dirty release trees after freeze",
+            "atomically refreshes mutable authority and retains the pre-cutover backup",
+            "finalizes provisional OLD writes before rollback can restart with BindPaths",
+            "preserves post-cutover persistent writes during authoritative rollback-after-write",
+            "treats both BindPaths drop-ins as one restorable pre-cutover transaction",
+            "restores both BindPaths targets when the second transactional install fails",
+            "crosses the cutover boundary only after the BindPaths commit marker is durable",
+            "refuses a symlinked BindPaths target without changing its external sentinel",
+            "gives abort and rollback priority",
+            "requires every listener PID to match the exact systemd cgroup path"
           ]
         }
       ]
