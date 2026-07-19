@@ -59,6 +59,8 @@ function runScript(args, tmpHome) {
     `#!/usr/bin/env bash
 if [ "$#" -eq 3 ] && [ "$1" = worktree ] && [ "$2" = list ] && [ "$3" = --porcelain ]; then
   printf 'worktree %s\\n\\n' "$SYNC_SKILLS_TEST_WORKTREE"
+  sleep 0.02
+  printf 'worktree /tmp/ignored-secondary\\n\\n'
   exit 0
 fi
 if [ "$#" -eq 5 ] && [ "$1" = -C ] && [ "$3" = rev-parse ] && [ "$4" = --abbrev-ref ] && [ "$5" = HEAD ]; then
@@ -109,6 +111,13 @@ describe('sync-skills.sh --user opt-in (F239 Phase A, ADR-025)', () => {
     if (tmpHome) {
       rmSync(tmpHome, { recursive: true, force: true });
     }
+  });
+
+  it('parses the primary worktree without an early-closing pipe consumer', async () => {
+    const script = await readFile(SCRIPT, 'utf8');
+    const mainRepoAssignment = script.match(/MAIN_REPO=.*git worktree list --porcelain[^\n]*/)?.[0];
+    assert.ok(mainRepoAssignment, 'MAIN_REPO must come from git worktree list --porcelain');
+    assert.doesNotMatch(mainRepoAssignment, /\bhead\b|sed[^|\n]*\bq\b/);
   });
 
   describe('default mode (no --user)', () => {

@@ -458,17 +458,24 @@
             "install -d -o root -g root -m 0700 \"$RELEASE_CONTROL\"",
             "install -o root -g root -m 0600 /dev/null \"$RELEASE_STATUS\"",
             "chmod 0700 \"$ROLLBACK_SCRIPT\"",
-            "release-gates/v7"
+            "release-gates/v7",
+            "release-gates/v9",
+            "v9 is the active gate"
           ]
         },
         {
-          "label": "v8 release-external orchestrator",
+          "label": "v9 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v8",
+            "TRUSTED_GATE_VERSION=v9",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
+            "--phase pre-secret --config-authority \"$CONFIG_SOURCE\"",
+            "STAGE_TRUST_VERIFIED=1",
+            "snapshot_core_redis_state()",
+            "if ! redis-cli -p 6399 --scan",
+            "if ! redis-cli -p 6399 --raw DUMP",
             "run_candidate_build_scope",
             "launch_stage_scope",
             "freeze_candidate_for_cutover",
@@ -485,7 +492,17 @@
           ]
         },
         {
-          "label": "v8 fail-closed release safety library",
+          "label": "v9 trusted pre-secret verifier",
+          "path": "scripts/verify-production-release.mjs",
+          "contains": [
+            "assertStageNotComplete",
+            "assertPreSecretConfigAuthority",
+            "Unsupported verification phase",
+            "--phase full|pre-secret"
+          ]
+        },
+        {
+          "label": "v9 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -501,6 +518,10 @@
             "verify_preprovisioned_trusted_gate()",
             "verify_preprovisioned_deploy_bundle()",
             "verify_no_luccc_api_key_assignments()",
+            "captured_stage_identity_is_current()",
+            "stage_pid_is_live_non_zombie()",
+            "captured_identity_set_contains_pid()",
+            "${STAGE_SCOPE_LAUNCHER_PID:-}",
             "safe_sync_directory_atomically()",
             "replace_config_authority_atomically()",
             "assert_immutable_release_tree()",
@@ -528,10 +549,17 @@
           ]
         },
         {
-          "label": "v8 release orchestrator P1 regressions",
+          "label": "v9 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
+            "never shuts down staging Redis when CONFIG GET dir fails after partial output",
+            "fails stage stop when a live required process is missing from captured identities",
+            "fails stage stop when a live scope launcher is missing from captured identities",
+            "runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY",
+            "writes an empty stage completion marker required by the full trusted gate",
+            "fails closed on Redis SCAN or DUMP errors without publishing a digest",
+            "verifies stopped staging processes by captured identity rather than raw PID existence",
             "stops a real private tmux server",
             "bounds transient systemd scope termination",
             "never trusts inherited stage paths",
@@ -557,6 +585,15 @@
             "refuses a symlinked BindPaths target without changing its external sentinel",
             "gives abort and rollback priority",
             "requires every listener PID to match the exact systemd cgroup path"
+          ]
+        },
+        {
+          "label": "v9 trusted verifier phase regressions",
+          "path": "scripts/verify-production-release.test.mjs",
+          "contains": [
+            "supports a strict pre-secret phase before staging without accepting a stage marker",
+            "rejects pre-secret candidate config drift from the selected authority",
+            "rejects an arbitrary matching directory as the pre-secret config authority"
           ]
         }
       ]

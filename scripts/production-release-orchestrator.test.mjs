@@ -100,6 +100,40 @@ grep -Fq 'SHUTDOWN NOSAVE' ${JSON.stringify(bashPath(calls))}`,
     }
   });
 
+  it('never shuts down staging Redis when CONFIG GET dir fails after partial output', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-config-failure-'));
+    const root = join(dir, 'root');
+    const runtime = join(root, 'data', 'staging', 'candidate');
+    const redisDir = join(runtime, 'redis');
+    const fakeBin = join(dir, 'bin');
+    const shutdownMarker = join(dir, 'shutdown-called');
+    await mkdir(redisDir, { recursive: true });
+    await mkdir(fakeBin);
+    await executable(
+      join(fakeBin, 'redis-cli'),
+      `#!/usr/bin/env bash
+if [[ "$*" == *"CONFIG GET dir"* ]]; then printf 'dir\\n%s\\n' ${JSON.stringify(bashPath(redisDir))}; exit 42; fi
+touch ${JSON.stringify(bashPath(shutdownMarker))}
+`,
+    );
+    try {
+      const result = bash(
+        `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=${JSON.stringify(bashPath(runtime))}
+STAGE_REDIS_DIR=${JSON.stringify(bashPath(redisDir))}
+stage_port_is_listening() { return 0; }
+safe_shutdown_stage_redis 6398 || true
+test ! -e ${JSON.stringify(bashPath(shutdownMarker))}`,
+        { PATH: `${bashPath(fakeBin)}:${process.env.PATH}` },
+      );
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('uses the private tmux socket and keeps stage active until server, descendants, and ports are gone', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'release-private-tmux-'));
     const calls = join(dir, 'calls');
@@ -180,6 +214,65 @@ rm -f /tmp/agent-studio-scope-test-$$`);
     assert.equal(result.status, 0, result.stderr || result.stdout);
   });
 
+  it('fails stage stop when a live required process is missing from captured identities', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=/tmp
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=/tmp/stage-runtime
+STAGE_REDIS_DIR=/tmp/stage-runtime/redis
+STAGE_ENV_LOCAL=
+STAGE_SESSION=stage-session
+STAGE_TMUX_SOCKET=stage-socket
+STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+STAGE_ACTIVE=1
+STAGE_PROCESS_PIDS=$$
+STAGE_TMUX_SERVER_PID=$$
+cleanup_stage_env() { return 0; }
+run_as_clowder_in() {
+  case "$*" in
+    *list-panes*) printf '%s\n' "$$"; return 0 ;;
+    *has-session*) return 1 ;;
+  esac
+  return 0
+}
+collect_stage_process_tree() { printf '%s\n' "$$"; }
+capture_stage_process_identities() { :; }
+stop_stage_scope() { return 0; }
+safe_shutdown_stage_redis() { return 0; }
+terminate_captured_stage_processes() { return 0; }
+verify_stage_process_secret_gone() { return 0; }
+stop_stage || true
+test "$STAGE_ACTIVE" = 1`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
+  it('fails stage stop when a live scope launcher is missing from captured identities', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=/tmp
+RELEASE_LABEL=candidate
+STAGE_RUNTIME=/tmp/stage-runtime
+STAGE_REDIS_DIR=/tmp/stage-runtime/redis
+STAGE_ENV_LOCAL=
+STAGE_SESSION=stage-session
+STAGE_TMUX_SOCKET=stage-socket
+STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+STAGE_ACTIVE=1
+STAGE_PROCESS_PIDS=
+STAGE_TMUX_SERVER_PID=
+STAGE_SCOPE_LAUNCHER_PID=$$
+cleanup_stage_env() { return 0; }
+run_as_clowder_in() { return 1; }
+collect_stage_process_tree() { :; }
+capture_stage_process_identities() { :; }
+stop_stage_scope() { return 0; }
+safe_shutdown_stage_redis() { return 0; }
+terminate_captured_stage_processes() { return 0; }
+verify_stage_process_secret_gone() { return 0; }
+stop_stage || true
+test "$STAGE_ACTIVE" = 1`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
   it(
     'stops a real private tmux server, secret-bearing descendants, socket, and isolated listeners',
     { skip: process.platform === 'win32' ? 'Linux integration runs in CI and on the staging host' : false },
@@ -208,6 +301,10 @@ stop_stage_scope() { return 0; }
 systemd_scope_is_empty_or_gone() { return 0; }
 run_as_clowder_in() { local directory=$1; shift; (cd "$directory" && "$@"); }
 export LUCCC_API_KEY=real-stage-secret
+sleep 300 &
+STAGE_SCOPE_LAUNCHER_PID=$!
+launcher_pid=$STAGE_SCOPE_LAUNCHER_PID
+trap 'kill "$launcher_pid" 2>/dev/null || true' EXIT
 cat > "$STAGE_RUNTIME/reaping-stage-runner.sh" <<'SH'
 #!/usr/bin/env bash
 set -u
@@ -235,6 +332,12 @@ for _ in $(seq 1 30); do stage_port_is_listening 3103 && stage_port_is_listening
 stage_port_is_listening 3103 && stage_port_is_listening 3104 && stage_port_is_listening 4110
 stop_stage
 test "$STAGE_ACTIVE" = 0
+test -n "$STAGE_PROCESS_IDENTITIES"
+identity_count=$(printf '%s\\n' "$STAGE_PROCESS_IDENTITIES" | grep -Ec '^[0-9]+:[0-9]+$')
+test "$identity_count" -ge 6
+printf '%s\\n' "$STAGE_PROCESS_IDENTITIES" | grep -Eq "^$STAGE_TMUX_SERVER_PID:"
+printf '%s\\n' "$STAGE_PROCESS_IDENTITIES" | grep -Eq "^$launcher_pid:"
+! kill -0 "$launcher_pid" 2>/dev/null
 test ! -e "$STAGE_TMUX_SOCKET_PATH"
 for port in 3103 3104 4110; do ! stage_port_is_listening "$port"; done`,
         );
@@ -452,6 +555,22 @@ wait "$child" 2>/dev/null || true`,
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
   });
 
+  it('runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const stagingStart = orchestrator.indexOf('write_status STAGING');
+    const stageBuild = orchestrator.indexOf('pnpm --filter @agent-studio/web build', stagingStart);
+    const stageLaunch = orchestrator.indexOf('launch_stage_scope', stageBuild);
+    assert.ok(stageBuild >= 0 && stageLaunch > stageBuild, 'staging build and launch must exist in order');
+    const preLaunch = orchestrator.slice(stageBuild, stageLaunch);
+    const gateIndex = preLaunch.indexOf('--phase pre-secret');
+    const secretIndex = preLaunch.indexOf('inject_stage_secret_from_process');
+    assert.ok(gateIndex >= 0, 'trusted pre-secret gate must run after the staged build');
+    assert.ok(secretIndex > gateIndex, 'candidate code must be trusted before the production API key is read');
+    assert.match(preLaunch, /--candidate "\$STAGE_CODE"/);
+    assert.match(preLaunch, /STAGE_TRUST_VERIFIED=1/);
+    assert.match(orchestrator, /launch_stage_scope\(\)[\s\S]*?\[ "\$\{STAGE_TRUST_VERIFIED:-0\}" -eq 1 \]/);
+  });
+
   it('rejects a tampered or symlinked independently provisioned trusted gate', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'release-trusted-gate-tamper-'));
     const gateDir = join(dir, 'gate');
@@ -551,6 +670,68 @@ verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('writes an empty stage completion marker required by the full trusted gate', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    assert.match(orchestrator, /write_clowder_text_atomically "\$NEW\/\.stage-complete" 0644 "\$NEW" <\/dev\/null/);
+    assert.doesNotMatch(orchestrator, /stage_complete_utc=.*\.stage-complete/);
+  });
+
+  it('fails closed on Redis SCAN or DUMP errors without publishing a digest', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const functionMatch = orchestrator.match(/snapshot_core_redis_state\(\) \{[\s\S]*?\n\}\n\ntest "\$\(redis-cli/);
+    assert.ok(functionMatch, 'snapshot_core_redis_state must be extractable for a fake Redis regression');
+    const snapshotFunction = functionMatch[0].replace(/\n\ntest "\$\(redis-cli[\s\S]*$/, '');
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-snapshot-'));
+    const scanDestination = join(dir, 'scan-failure');
+    const dumpDestination = join(dir, 'dump-failure');
+    try {
+      const scanFailure = bash(`${snapshotFunction}
+redis-cli() {
+  case "$*" in
+    *--scan*) printf 'partial-key\\n'; return 42 ;;
+    *DUMP*) printf 'value'; return 0 ;;
+  esac
+}
+if snapshot_core_redis_state ${JSON.stringify(bashPath(scanDestination))}; then exit 20; fi
+test ! -e ${JSON.stringify(bashPath(join(scanDestination, 'threads.sha256')))}`);
+      assert.equal(scanFailure.status, 0, scanFailure.stderr || scanFailure.stdout);
+
+      const dumpFailure = bash(`${snapshotFunction}
+redis-cli() {
+  case "$*" in
+    *--scan*) printf 'one-key\\n'; return 0 ;;
+    *DUMP*) printf 'partial-value'; return 43 ;;
+  esac
+}
+if snapshot_core_redis_state ${JSON.stringify(bashPath(dumpDestination))}; then exit 21; fi
+test ! -e ${JSON.stringify(bashPath(join(dumpDestination, 'threads.sha256')))}`);
+      assert.equal(dumpFailure.status, 0, dumpFailure.stderr || dumpFailure.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('verifies stopped staging processes by captured identity rather than raw PID existence', async () => {
+    const safety = await readFile(safetyUrl, 'utf8');
+    const verifier = safety.match(/verify_stage_process_secret_gone\(\) \{[\s\S]*?\n\}/)?.[0];
+    const capture = safety.match(/capture_stage_process_identities\(\) \{[\s\S]*?\n\}/)?.[0];
+    const identityCheck = safety.match(/captured_stage_identity_is_current\(\) \{[\s\S]*?\n\}/)?.[0];
+    assert.ok(verifier, 'stage process verifier must exist');
+    assert.ok(capture, 'stage process identity capture must exist');
+    assert.ok(identityCheck, 'stage process identity check must exist');
+    assert.match(verifier, /STAGE_PROCESS_IDENTITIES/);
+    assert.doesNotMatch(verifier, /STAGE_PROCESS_PIDS/);
+    assert.doesNotMatch(verifier, /STAGE_TMUX_SERVER_PID[^\n]*\/proc/);
+    assert.match(safety, /captured_stage_identity_is_current\(\)[\s\S]*process_state[\s\S]*!= Z/);
+
+    const direct = bash(`${capture}\n${identityCheck}
+captured=$(capture_stage_process_identities "$$")
+test -n "$captured"
+captured_stage_identity_is_current "$captured"
+! captured_stage_identity_is_current "\${captured%%:*}:0"`);
+    assert.equal(direct.status, 0, direct.stderr || direct.stdout);
   });
 
   it('pins the safety library to the independently hashed root-owned deploy bundle', async () => {

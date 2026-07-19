@@ -65,7 +65,12 @@ safe_shutdown_stage_redis() {
   [ -d "$expected_dir" ] && [ ! -L "$expected_dir" ] || return 1
   [ "$(realpath -e "$expected_dir")" = "$(realpath -e "$expected_runtime")/redis" ] || return 1
 
-  actual_dir=$(redis-cli -p "$port" --raw CONFIG GET dir | tail -n 1)
+  local config_output
+  if ! config_output=$(redis-cli -p "$port" --raw CONFIG GET dir); then
+    echo "refusing Redis shutdown: CONFIG GET dir failed on port=$port" >&2
+    return 1
+  fi
+  actual_dir=$(printf '%s\n' "$config_output" | tail -n 1)
   if [ "$actual_dir" != "$expected_dir" ]; then
     echo "refusing Redis shutdown: port=$port dir=$actual_dir expected=$expected_dir" >&2
     return 1
@@ -80,6 +85,7 @@ safe_shutdown_stage_redis() {
 stop_stage() {
   local failed=0
   local captured_pids=${STAGE_PROCESS_PIDS:-}
+  local pane_pids required_pid process_status
 
   if ! cleanup_stage_env; then
     failed=1
@@ -90,12 +96,29 @@ stop_stage() {
     if [ -z "${STAGE_SESSION:-}" ] || [ -z "${STAGE_TMUX_SOCKET:-}" ]; then
       failed=1
     else
-      local pane_pids
       pane_pids=$(run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" list-panes -a -F '#{pane_pid}' 2>/dev/null) || pane_pids=''
       captured_pids="$captured_pids $pane_pids"
-      captured_pids=$(collect_stage_process_tree "$captured_pids")
+      if ! captured_pids=$(collect_stage_process_tree "$captured_pids"); then
+        failed=1
+      fi
       STAGE_PROCESS_PIDS=$captured_pids
-      STAGE_PROCESS_IDENTITIES=$(capture_stage_process_identities "$captured_pids ${STAGE_TMUX_SERVER_PID:-}")
+      if ! STAGE_PROCESS_IDENTITIES=$(
+        capture_stage_process_identities "$captured_pids ${STAGE_TMUX_SERVER_PID:-} ${STAGE_SCOPE_LAUNCHER_PID:-}"
+      ); then
+        STAGE_PROCESS_IDENTITIES=''
+        failed=1
+      fi
+      for required_pid in $captured_pids ${STAGE_TMUX_SERVER_PID:-} ${STAGE_SCOPE_LAUNCHER_PID:-}; do
+        case "$required_pid" in ''|*[!0-9]*) failed=1; continue ;; esac
+        if stage_pid_is_live_non_zombie "$required_pid"; then
+          if ! captured_identity_set_contains_pid "$STAGE_PROCESS_IDENTITIES" "$required_pid"; then
+            failed=1
+          fi
+        else
+          process_status=$?
+          [ "$process_status" -eq 1 ] || failed=1
+        fi
+      done
       if run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" has-session 2>/dev/null; then
         if ! run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" kill-server; then
           failed=1
@@ -186,21 +209,55 @@ collect_stage_process_tree() {
 }
 
 capture_stage_process_identities() {
-  local pids=$1 pid started
+  local pids=$1 pid stat_line stat_tail process_state started
   for pid in $pids; do
     case "$pid" in ''|*[!0-9]*) continue ;; esac
     [ -r "/proc/$pid/stat" ] || continue
-    started=$(awk '{print $22}' "/proc/$pid/stat")
+    stat_line=$(cat "/proc/$pid/stat") || continue
+    stat_tail=${stat_line##*) }
+    set -- $stat_tail
+    process_state=${1:-}
+    started=${20:-}
     case "$started" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$process_state" != Z ] || continue
     printf '%s:%s\n' "$pid" "$started"
   done
 }
 
+stage_pid_is_live_non_zombie() {
+  local pid=$1 stat_line stat_tail process_state
+  case "$pid" in ''|*[!0-9]*) return 2 ;; esac
+  [ -e "/proc/$pid/stat" ] || return 1
+  [ -r "/proc/$pid/stat" ] || return 2
+  stat_line=$(cat "/proc/$pid/stat") || return 2
+  stat_tail=${stat_line##*) }
+  set -- $stat_tail
+  process_state=${1:-}
+  [ -n "$process_state" ] || return 2
+  [ "$process_state" != Z ] || return 1
+  return 0
+}
+
+captured_identity_set_contains_pid() {
+  local identities=$1 expected_pid=$2 identity
+  while IFS= read -r identity; do
+    [ -n "$identity" ] || continue
+    if [ "${identity%%:*}" = "$expected_pid" ]; then return 0; fi
+  done <<< "$identities"
+  return 1
+}
+
 captured_stage_identity_is_current() {
-  local identity=$1 pid=${identity%%:*} expected=${identity#*:} actual
+  local identity=$1 pid expected stat_line stat_tail process_state actual
+  pid=${identity%%:*}
+  expected=${identity#*:}
   [ -r "/proc/$pid/stat" ] || return 1
-  actual=$(awk '{print $22}' "/proc/$pid/stat")
-  [ "$actual" = "$expected" ]
+  stat_line=$(cat "/proc/$pid/stat") || return 1
+  stat_tail=${stat_line##*) }
+  set -- $stat_tail
+  process_state=${1:-}
+  actual=${20:-}
+  [ "$actual" = "$expected" ] && [ "$process_state" != Z ]
 }
 
 terminate_captured_stage_processes() {
@@ -778,16 +835,13 @@ verify_secret_absent_from_stage_files() {
 }
 
 verify_stage_process_secret_gone() {
-  local pid port attempt processes_gone ports_gone tmux_gone scope_gone
+  local identity port attempt processes_gone ports_gone tmux_gone scope_gone
   for attempt in $(seq 1 "${STAGE_STOP_ATTEMPTS:-50}"); do
     processes_gone=1
-    for pid in ${STAGE_PROCESS_PIDS:-}; do
-      [ -n "$pid" ] || continue
-      if [ -d "/proc/$pid" ]; then processes_gone=0; break; fi
-    done
-    if [ -n "${STAGE_TMUX_SERVER_PID:-}" ] && [ -d "/proc/$STAGE_TMUX_SERVER_PID" ]; then
-      processes_gone=0
-    fi
+    while IFS= read -r identity; do
+      [ -n "$identity" ] || continue
+      if captured_stage_identity_is_current "$identity"; then processes_gone=0; break; fi
+    done <<< "${STAGE_PROCESS_IDENTITIES:-}"
     ports_gone=1
     for port in 3103 3104 4110 6398; do
       if stage_port_is_listening "$port"; then ports_gone=0; break; fi

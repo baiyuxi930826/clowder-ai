@@ -31,7 +31,7 @@ GROK_ENV_FILE=/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf
 PERSISTENT_CONFIG_ROOT=$RUNTIME_ROOT/release-config
 PERSISTENT_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf
 PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf
-TRUSTED_GATE_VERSION=v8
+TRUSTED_GATE_VERSION=v9
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -87,6 +87,8 @@ STAGE_TMUX_SOCKET_PATH=''
 STAGE_LAUNCH_PENDING=0
 STAGE_SCOPE_UNIT=''
 STAGE_SCOPE_LAUNCHER_PID=''
+STAGE_TRUST_VERIFIED=0
+STAGE_SECRET_PROBE_ONLY=0
 unset LUCCC_API_KEY
 OLD=''
 ROLLBACK_FILE=''
@@ -114,6 +116,7 @@ run_as_clowder_in() {
 
 launch_stage_scope() {
   local ready=0
+  [ "${STAGE_TRUST_VERIFIED:-0}" -eq 1 ]
   STAGE_SCOPE_UNIT=agent-studio-stage-$RELEASE_LABEL.scope
   case "$STAGE_SCOPE_UNIT" in agent-studio-stage-*.scope) ;; *) return 1 ;; esac
   [ "$(systemctl show "$STAGE_SCOPE_UNIT" --property LoadState --value 2>/dev/null || true)" = not-found ]
@@ -180,6 +183,9 @@ run_candidate_build_scope() {
 
 inject_stage_secret_from_process() {
   local production_pid entry
+  if [ "${STAGE_SECRET_PROBE_ONLY:-0}" -ne 1 ]; then
+    [ "${STAGE_TRUST_VERIFIED:-0}" -eq 1 ]
+  fi
   production_pid=$(systemctl show clowder-ai-jd.service --property MainPID --value)
   test "$production_pid" -gt 1
   test -r "/proc/$production_pid/environ"
@@ -412,9 +418,11 @@ done
 verify_preprovisioned_trusted_gate
 select_config_authority
 verify_no_luccc_api_key_assignments "$CONFIG_SOURCE"
+STAGE_SECRET_PROBE_ONLY=1
 inject_stage_secret_from_process
 verify_controlled_secret_absence "$CONFIG_SOURCE"
 unset LUCCC_API_KEY
+STAGE_SECRET_PROBE_ONLY=0
 
 write_status CLONING
 assert_release_parent_safe
@@ -534,6 +542,9 @@ if grep -E '3004|6399' "$STAGE_CODE/packages/web/.next/routes-manifest.json"; th
   echo 'production port leaked into staging build' >&2
   exit 1
 fi
+printf '%s\n' "$TARGET_SHA" \
+  | write_clowder_text_atomically "$STAGE_RUNTIME/web-build-commit" 0644 "$STAGE_RUNTIME"
+safe_copy_file_atomically "$STAGE_RUNTIME/web-build-commit" "$STAGE_CODE/packages/web/.next" .build-commit "$CLOWDER_UID"
 
 write_clowder_text_atomically "$STAGE_RUNNER" 0750 "$STAGE_RUNTIME" <<EOF
 #!/usr/bin/env bash
@@ -562,6 +573,19 @@ exec env \\
 EOF
 
 test ! -e "$STAGE_LOG" && test ! -L "$STAGE_LOG"
+safe_copy_file_atomically "$CONFIG_SOURCE/.env" "$STAGE_CODE" .env "$CLOWDER_UID"
+safe_sync_directory_atomically "$CONFIG_SOURCE/.agent-studio" "$STAGE_CODE" .agent-studio \
+  "$CLOWDER_UID" "$CLOWDER_UID" "$CLOWDER_GID" 755
+assert_release_config_authority "$STAGE_CODE"
+verify_no_luccc_api_key_assignments "$STAGE_CODE"
+verify_preprovisioned_trusted_gate
+env -u LUCCC_API_KEY "$NODE_BIN/node" "$TRUSTED_GATE_DIR/verify-production-release.mjs" \
+  --phase pre-secret --config-authority "$CONFIG_SOURCE" \
+  --current "$OLD" --candidate "$STAGE_CODE" --expected-head "$TARGET_SHA" \
+  --contract "$TRUSTED_CONTRACT" --runtime-root "$RUNTIME_ROOT" \
+  --runtime-env-file "$RUNTIME_ENV_FILE" \
+  --external-env-file "grok=$GROK_ENV_FILE"
+STAGE_TRUST_VERIFIED=1
 inject_stage_secret_from_process
 verify_controlled_secret_absence "$CONFIG_SOURCE" "$NEW" "$PERSISTENT_CONFIG_ROOT" "$STAGE_CODE"
 launch_stage_scope
@@ -626,12 +650,11 @@ stop_stage
 verify_stage_process_secret_gone
 verify_controlled_secret_absence "$CONFIG_SOURCE" "$NEW" "$PERSISTENT_CONFIG_ROOT" "$STAGE_CODE"
 unset LUCCC_API_KEY
-printf 'stage_complete_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  | write_clowder_text_atomically "$NEW/.stage-complete" 0644 "$NEW"
+write_clowder_text_atomically "$NEW/.stage-complete" 0644 "$NEW" </dev/null
 freeze_candidate_for_cutover
 
 snapshot_core_redis_state() {
-  local destination=$1 spec label pattern key key_hash value_hash
+  local destination=$1 spec label pattern key key_hash value_hash output_file scan_file dump_file
   mkdir -p "$destination"
   for spec in \
     'threads|agent-studio:thread:*' \
@@ -641,14 +664,34 @@ snapshot_core_redis_state() {
     'runtime-sessions|agent-studio:runtime-session*'; do
     label=${spec%%|*}
     pattern=${spec#*|}
-    : > "$destination/$label.sha256"
+    output_file=$(mktemp "$destination/.$label.sha256.XXXXXX") || return 1
+    scan_file=$(mktemp "$destination/.$label.scan.XXXXXX") || { rm -f -- "$output_file"; return 1; }
+    dump_file=$(mktemp "$destination/.$label.dump.XXXXXX") || {
+      rm -f -- "$output_file" "$scan_file"
+      return 1
+    }
+    chmod 0600 "$output_file" "$scan_file" "$dump_file"
+    if ! redis-cli -p 6399 --scan --pattern "$pattern" > "$scan_file"; then
+      rm -f -- "$output_file" "$scan_file" "$dump_file"
+      return 1
+    fi
     while IFS= read -r key; do
       [ -n "$key" ] || continue
       key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}')
-      value_hash=$(redis-cli -p 6399 --raw DUMP "$key" | sha256sum | awk '{print $1}')
-      printf '%s %s\n' "$key_hash" "$value_hash" >> "$destination/$label.sha256"
-    done < <(redis-cli -p 6399 --scan --pattern "$pattern")
-    LC_ALL=C sort -u -o "$destination/$label.sha256" "$destination/$label.sha256"
+      if ! redis-cli -p 6399 --raw DUMP "$key" > "$dump_file"; then
+        rm -f -- "$output_file" "$scan_file" "$dump_file"
+        return 1
+      fi
+      if [ "$(wc -c < "$dump_file")" -le 1 ]; then
+        rm -f -- "$output_file" "$scan_file" "$dump_file"
+        return 1
+      fi
+      value_hash=$(sha256sum "$dump_file" | awk '{print $1}')
+      printf '%s %s\n' "$key_hash" "$value_hash" >> "$output_file"
+    done < "$scan_file"
+    LC_ALL=C sort -u -o "$output_file" "$output_file"
+    mv -T -- "$output_file" "$destination/$label.sha256"
+    rm -f -- "$scan_file" "$dump_file"
   done
 }
 

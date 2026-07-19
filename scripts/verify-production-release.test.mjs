@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -204,6 +204,47 @@ describe('verify-production-release', () => {
     assert.equal(result.externalEnvironmentRequirements, 2);
     assert.equal(result.skills, 2);
     assert.equal(result.skillProviders, 1);
+  });
+
+  it('supports a strict pre-secret phase before staging without accepting a stage marker', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    const result = await verifyProductionRelease({
+      ...fixture,
+      phase: 'pre-secret',
+      configAuthority: fixture.persistentRoot,
+    });
+    assert.equal(result.phase, 'pre-secret');
+    assert.equal(result.persistentReleaseState, 2);
+
+    await writeFile(join(fixture.candidateRoot, '.stage-complete'), '');
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: fixture.persistentRoot }),
+      /must not exist before staging/,
+    );
+  });
+
+  it('rejects pre-secret candidate config drift from the selected authority', async () => {
+    const fixture = await createFixture();
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    await write(join(fixture.persistentRoot, '.agent-studio', 'accounts.json'), '{"account":"tampered"}\n');
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: fixture.persistentRoot }),
+      /Pre-secret candidate config drift detected/,
+    );
+  });
+
+  it('rejects an arbitrary matching directory as the pre-secret config authority', async () => {
+    const fixture = await createFixture();
+    const decoy = join(fixture.sandbox, 'decoy-config-authority');
+    await unlink(join(fixture.candidateRoot, '.stage-complete'));
+    await mkdir(decoy);
+    await cp(join(fixture.persistentRoot, '.env'), join(decoy, '.env'));
+    await cp(join(fixture.persistentRoot, '.agent-studio'), join(decoy, '.agent-studio'), { recursive: true });
+    await assert.rejects(
+      verifyProductionRelease({ ...fixture, phase: 'pre-secret', configAuthority: decoy }),
+      /must be current or the contract-pinned persistent root/,
+    );
   });
 
   it('rejects a candidate that does not contain the current production commit', async () => {

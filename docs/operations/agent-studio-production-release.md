@@ -1,4 +1,4 @@
-# Agent Studio production release (v8)
+# Agent Studio production release (v9)
 
 This runbook is the canonical copy-on-write release path for Baiyuxi Agent Studio. It preserves the currently running release, production Redis 6399, release-external SQLite/uploads/config, Baiyuxi branding, session naming, Stitch, Grok/skills, and Atlas bounded continuation.
 
@@ -26,7 +26,7 @@ install -o root -g root -m 0600 /dev/null "$RELEASE_STATUS"
 chmod 0700 "$ROLLBACK_SCRIPT"
 ```
 
-`release-gates/v7` is retained as historical evidence only; v8 is the active gate and must not be bootstrapped from a candidate.
+`release-gates/v7` and `release-gates/v8` are retained as historical evidence only; v9 is the active gate and must not be bootstrapped from a candidate.
 
 ## 1. Establish immutable identities
 
@@ -46,7 +46,7 @@ printf 'old=%s\nold_sha=%s\ntarget_sha=%s\n' "$OLD" "$OLD_SHA" "$TARGET_SHA"
 
 Record the values before any candidate is created. If `current`, remote `main`, or either service changes before launch, stop and repeat preflight.
 
-## 2. Provision the independent v8 trust boundary
+## 2. Provision the independent v9 trust boundary
 
 Gate provisioning is a separate operator action from candidate construction. It uses a clean, independently checked GitHub `main` checkout at the exact merged SHA. It must not read the three gate files from `$NEW`, a candidate release, `current`, or a failed release.
 
@@ -65,10 +65,10 @@ On the trusted operator machine, compute both manifests from the independently f
 
 ```bash
 ROOT=/opt/ai-relay/clowder-ai-jd
-TRUSTED_GATE_DIR="$ROOT/release-gates/v8"
-INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v8.INDEPENDENT-SHA256SUMS"
-TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v8"
-INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v8.INDEPENDENT-SHA256SUMS"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v9"
+INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v9.INDEPENDENT-SHA256SUMS"
+TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v9"
+INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v9.INDEPENDENT-SHA256SUMS"
 
 test ! -e "$TRUSTED_GATE_DIR"
 test ! -e "$TRUSTED_DEPLOY_DIR"
@@ -76,14 +76,14 @@ install -d -o root -g root -m 0755 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 install -o root -g root -m 0444 verify-production-release.mjs materialize-release-skills.mjs production-release-contract.json "$TRUSTED_GATE_DIR/"
 install -o root -g root -m 0555 production-release-orchestrator.sh "$TRUSTED_DEPLOY_DIR/"
 install -o root -g root -m 0444 production-release-safety.sh "$TRUSTED_DEPLOY_DIR/lib/"
-install -o root -g root -m 0444 v8.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
-install -o root -g root -m 0444 v8-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
+install -o root -g root -m 0444 v9.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
+install -o root -g root -m 0444 v9-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
 chmod 0555 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c "$INDEPENDENT_GATE_MANIFEST")
 (cd "$TRUSTED_DEPLOY_DIR" && sha256sum -c "$INDEPENDENT_DEPLOY_MANIFEST")
 ```
 
-Existing versioned directories are never overwritten. A gate policy change requires v9. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v8 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
+Existing versioned directories are never overwritten. A gate policy change requires v10. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v9 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
 
 ## 3. Launch the copy-on-write orchestrator
 
@@ -94,7 +94,7 @@ ROOT=/opt/ai-relay/clowder-ai-jd
 TARGET_SHA=<exact-merged-main-sha>
 OLD_SHA=<recorded-old-sha>
 LABEL=${TARGET_SHA:0:12}
-ORCHESTRATOR="$ROOT/deploy-scripts/v8/production-release-orchestrator.sh"
+ORCHESTRATOR="$ROOT/deploy-scripts/v9/production-release-orchestrator.sh"
 
 test "$(stat -c '%a:%U:%G' "$ORCHESTRATOR")" = 555:root:root
 tmux new-session -d -s "agent-studio-release-$LABEL" \
@@ -102,6 +102,8 @@ tmux new-session -d -s "agent-studio-release-$LABEL" \
 ```
 
 The orchestrator acquires the host lock, verifies identities, clones a new release, validates the pre-provisioned gate, copies only a regular-file/directory config authority, uses the external Node 22.23.1/pnpm 9.15.4 toolchain, performs frozen install/build/check inside a uniquely named systemd scope, and stops at `STAGE_READY`. A build scope that retains any detached process is killed and fails the release before root performs candidate synchronization. After smoke, the candidate is recursively frozen root-owned with no group/world-writable files or directories and a clean tracked Git tree; the same check is repeated after the final state synchronization.
+
+After the staged web build and the final config refresh, the release-external verifier runs a trusted pre-secret gate against the exact staged code tree and the independently provisioned v9 contract. This gate must pass before `LUCCC_API_KEY` is read from the production process environment. Both secret injection and staging launch are guarded by that result, so an untrusted candidate never receives the key.
 
 ## 4. Isolated acceptance before approve-stage
 
@@ -128,7 +130,7 @@ The private tmux server is addressed with the same `-L` socket used at launch. I
 
 Before stopping production, the orchestrator:
 
-- snapshots Redis 6399 key/value hashes without writing Redis;
+- snapshots Redis 6399 key/value hashes without writing Redis; every SCAN and DUMP is checked explicitly through mode-0600 temporary files, and any SCAN or DUMP failure removes partial files and never publishes a completed digest;
 - creates an immutable rollback pointer and a root 0700 one-command rollback script;
 - after staging fully stops, transfers the production root, releases parent, and complete candidate tree to root authority before any destructive synchronization; future clones are root-precreated and temporarily delegated only for the build;
 - preflights or creates both systemd drop-in directories and validates them as root-owned, non-symlinked 0755 directories;
