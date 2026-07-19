@@ -309,6 +309,28 @@ STAGE_ENV_LOCAL=
 STAGE_SESSION=stage-session
 STAGE_TMUX_SOCKET=stage-socket-$$
 STAGE_SCOPE_UNIT=agent-studio-stage-candidate.scope
+diagnose_real_stage_test() {
+  local status=$1 line=$2 identity port
+  trap - ERR
+  printf 'real-tmux failure line=%s status=%s active=%s launch_pending=%s\\n' \
+    "$line" "$status" "\${STAGE_ACTIVE:-unset}" "\${STAGE_LAUNCH_PENDING:-unset}" >&2
+  printf 'tmux_socket_path=%s exists=%s scope_gone=%s identities=%s\\n' \
+    "\${STAGE_TMUX_SOCKET_PATH:-unset}" "$([ -n "\${STAGE_TMUX_SOCKET_PATH:-}" ] && [ -e "$STAGE_TMUX_SOCKET_PATH" ] && printf yes || printf no)" \
+    "$(systemd_scope_is_empty_or_gone "$STAGE_SCOPE_UNIT" && printf yes || printf no)" \
+    "$(printf '%s\\n' "\${STAGE_PROCESS_IDENTITIES:-}" | grep -Ec '^[0-9]+:[0-9]+$' || true)" >&2
+  while IFS= read -r identity; do
+    [ -n "$identity" ] || continue
+    if captured_stage_identity_is_current "$identity"; then printf 'survivor=%s\\n' "$identity" >&2; fi
+  done <<< "\${STAGE_PROCESS_IDENTITIES:-}"
+  for port in 3103 3104 4110 6398; do
+    if stage_port_is_listening "$port"; then printf 'listening_port=%s\\n' "$port" >&2; fi
+  done
+  if run_as_clowder_in "$ROOT" tmux -L "$STAGE_TMUX_SOCKET" has-session 2>/dev/null; then
+    printf 'tmux_session_survived=yes\\n' >&2
+  fi
+  exit "$status"
+}
+trap 'diagnose_real_stage_test "$?" "$LINENO"' ERR
 stop_stage_scope() { return 0; }
 systemd_scope_is_empty_or_gone() { return 0; }
 run_as_clowder_in() { local directory=$1; shift; (cd "$directory" && "$@"); }
