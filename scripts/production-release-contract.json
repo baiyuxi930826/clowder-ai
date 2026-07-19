@@ -459,16 +459,18 @@
             "install -o root -g root -m 0600 /dev/null \"$RELEASE_STATUS\"",
             "chmod 0700 \"$ROLLBACK_SCRIPT\"",
             "release-gates/v7",
+            "release-gates/v8",
             "release-gates/v9",
             "release-gates/v10",
-            "v10 is the active gate"
+            "release-gates/v11",
+            "v11 is the active gate"
           ]
         },
         {
-          "label": "v10 release-external orchestrator",
+          "label": "v11 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v10",
+            "TRUSTED_GATE_VERSION=v11",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -498,7 +500,7 @@
           ]
         },
         {
-          "label": "v10 trusted pre-build and pre-secret verifier",
+          "label": "v11 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -510,7 +512,7 @@
           ]
         },
         {
-          "label": "v10 fail-closed release safety library",
+          "label": "v11 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -560,7 +562,7 @@
           ]
         },
         {
-          "label": "v10 release orchestrator P1 regressions",
+          "label": "v11 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -604,13 +606,15 @@
           ]
         },
         {
-          "label": "v10 trusted verifier phase regressions",
+          "label": "v11 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",
             "supports a pristine pre-build phase while requiring candidate config to be absent",
             "keeps tracked-tree drift fail-closed in pre-build",
             "keeps lineage, trusted contract, protected markers, and required skills fail-closed in pre-build",
+            "accepts one unquoted systemd Environment path assignment per line",
+            "rejects systemd Environment escape and specifier expansion syntax",
             "rejects pre-secret candidate config drift from the selected authority",
             "rejects an arbitrary matching directory as the pre-secret config authority"
           ]
