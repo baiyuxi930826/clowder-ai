@@ -676,7 +676,7 @@ wait "$child" 2>/dev/null || true`,
     const buildScope = orchestrator.match(/run_candidate_build_scope\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
     const install = buildScope.indexOf('pnpm install --frozen-lockfile');
     const rebuild = buildScope.indexOf('pnpm --filter @agent-studio/api rebuild better-sqlite3');
-    const load = buildScope.indexOf("require('better-sqlite3')");
+    const load = buildScope.indexOf('require(\\"better-sqlite3\\")');
     const apiBuild = buildScope.indexOf('pnpm --filter @agent-studio/api build');
     assert.ok(install >= 0 && rebuild > install, 'native rebuild must happen after frozen install');
     assert.ok(load > rebuild && apiBuild > load, 'native load must pass before package builds');
@@ -685,6 +685,48 @@ wait "$child" 2>/dev/null || true`,
     assert.match(guard, /immutable release.*refusing.*rebuild/i);
     const immutableBranch = guard.indexOf('AGENT_STUDIO_IMMUTABLE_RELEASE');
     assert.ok(immutableBranch >= 0 && immutableBranch < guard.indexOf('pnpm -C "$PROJECT_DIR/packages/api" rebuild'));
+  });
+
+  it('executes the native addon probe after the outer Bash command string is parsed', async () => {
+    const orchestrator = (await readFile(orchestratorUrl, 'utf8')).replaceAll('\r', '');
+    const buildScope = orchestrator.match(/run_candidate_build_scope\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    assert.notEqual(buildScope, '');
+
+    const dir = await mkdtemp(join(tmpdir(), 'release-native-probe-quote-'));
+    const apiDir = join(dir, 'packages', 'api');
+    const moduleDir = join(apiDir, 'node_modules', 'better-sqlite3');
+    const captured = join(dir, 'captured-build-scope.sh');
+    await mkdir(moduleDir, { recursive: true });
+    await writeFile(
+      join(moduleDir, 'index.js'),
+      "module.exports = class Database { constructor(path) { if (path !== ':memory:') throw new Error(path); } close() {} };\n",
+    );
+
+    try {
+      const result = bash(`${buildScope}
+CANDIDATE_SOURCE_TRUST_VERIFIED=1
+RELEASE_LABEL=test
+NEW=${JSON.stringify(bashPath(dir))}
+NODE_BIN=/unused
+NODE_VERSION=v22.23.1
+systemctl() { printf 'not-found\\n'; }
+systemd_scope_is_empty_or_gone() { return 0; }
+timeout() {
+  while [ "$#" -gt 0 ]; do
+    if [ "$1" = -c ]; then printf '%s\\n' "$2" > ${JSON.stringify(bashPath(captured))}; return 0; fi
+    shift
+  done
+  return 1
+}
+run_candidate_build_scope
+probe=$(grep -F 'node -e' ${JSON.stringify(bashPath(captured))})
+cd ${JSON.stringify(bashPath(dir))}
+eval "$probe"
+`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it(

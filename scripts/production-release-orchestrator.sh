@@ -201,7 +201,7 @@ run_candidate_build_scope() {
         test "$(pnpm --version)" = 9.15.4
         pnpm install --frozen-lockfile
         pnpm --filter @agent-studio/api rebuild better-sqlite3
-        (cd packages/api && node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.close();")
+        (cd packages/api && node -e "const Database = require(\"better-sqlite3\"); const db = new Database(\":memory:\"); db.close();")
         pnpm --filter @agent-studio/api build
         pnpm --filter @agent-studio/mcp-server build
         pnpm --filter @agent-studio/web build
