@@ -1258,6 +1258,11 @@ ensure_api_native_addons() {
         return 0
     fi
 
+    if [ "${AGENT_STUDIO_IMMUTABLE_RELEASE:-0}" = "1" ]; then
+        echo "immutable release native addon probe failed; refusing startup-time rebuild of better-sqlite3" >&2
+        return 1
+    fi
+
     echo ""
     echo -e "${YELLOW}检测到 API native 依赖与当前 Node 不匹配，重建 better-sqlite3...${NC}"
     run_logged_step "better-sqlite3 rebuild" 20 pnpm -C "$PROJECT_DIR/packages/api" rebuild better-sqlite3

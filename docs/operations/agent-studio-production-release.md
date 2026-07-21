@@ -1,4 +1,4 @@
-# Agent Studio production release (v11)
+# Agent Studio production release (v12)
 
 This runbook is the canonical copy-on-write release path for Baiyuxi Agent Studio. It preserves the currently running release, production Redis 6399, release-external SQLite/uploads/config, Baiyuxi branding, session naming, Stitch, Grok/skills, and Atlas bounded continuation.
 
@@ -26,7 +26,7 @@ install -o root -g root -m 0600 /dev/null "$RELEASE_STATUS"
 chmod 0700 "$ROLLBACK_SCRIPT"
 ```
 
-`release-gates/v7`, `release-gates/v8`, `release-gates/v9`, and `release-gates/v10` are retained as historical evidence only; v11 is the active gate and must not be bootstrapped from a candidate.
+`release-gates/v7`, `release-gates/v8`, `release-gates/v9`, `release-gates/v10`, and `release-gates/v11` are retained as historical evidence only; v12 is the active gate and must not be bootstrapped from a candidate.
 
 ## 1. Establish immutable identities
 
@@ -46,7 +46,7 @@ printf 'old=%s\nold_sha=%s\ntarget_sha=%s\n' "$OLD" "$OLD_SHA" "$TARGET_SHA"
 
 Record the values before any candidate is created. If `current`, remote `main`, or either service changes before launch, stop and repeat preflight.
 
-## 2. Provision the independent v11 trust boundary
+## 2. Provision the independent v12 trust boundary
 
 Gate provisioning is a separate operator action from candidate construction. It uses a clean, independently checked GitHub `main` checkout at the exact merged SHA. It must not read the three gate files from `$NEW`, a candidate release, `current`, or a failed release.
 
@@ -65,10 +65,10 @@ On the trusted operator machine, compute both manifests from the independently f
 
 ```bash
 ROOT=/opt/ai-relay/clowder-ai-jd
-TRUSTED_GATE_DIR="$ROOT/release-gates/v11"
-INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v11.INDEPENDENT-SHA256SUMS"
-TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v11"
-INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v11.INDEPENDENT-SHA256SUMS"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v12"
+INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v12.INDEPENDENT-SHA256SUMS"
+TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v12"
+INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v12.INDEPENDENT-SHA256SUMS"
 
 for authority in / /opt /opt/ai-relay "$ROOT" "$ROOT/data" "$ROOT/deploy-scripts" "$ROOT/release-gates"; do
   test -d "$authority" && test ! -L "$authority"
@@ -84,25 +84,27 @@ install -d -o root -g root -m 0755 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 install -o root -g root -m 0444 verify-production-release.mjs materialize-release-skills.mjs production-release-contract.json "$TRUSTED_GATE_DIR/"
 install -o root -g root -m 0555 production-release-orchestrator.sh "$TRUSTED_DEPLOY_DIR/"
 install -o root -g root -m 0444 production-release-safety.sh "$TRUSTED_DEPLOY_DIR/lib/"
-install -o root -g root -m 0444 v11.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
-install -o root -g root -m 0444 v11-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
+install -o root -g root -m 0444 v12.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
+install -o root -g root -m 0444 v12-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
 chmod 0555 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c "$INDEPENDENT_GATE_MANIFEST")
 (cd "$TRUSTED_DEPLOY_DIR" && sha256sum -c "$INDEPENDENT_DEPLOY_MANIFEST")
 ```
 
-Existing versioned directories are never overwritten. A later gate policy change requires a new versioned directory. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v11 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
+Existing versioned directories are never overwritten. A later gate policy change requires a new versioned directory. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v12 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
 
 ## 3. Launch the copy-on-write orchestrator
 
 Launch as root from an external SSM shell or root-owned tmux session, never from Agent Studio itself:
+
+AWS-RunShellScript defaults to `/bin/sh`. Never send `set -o pipefail` directly to the implicit SSM shell. Every SSM payload for this runbook must either stay strictly POSIX (`set -eu`, no Bash syntax) or immediately replace the interpreter with an explicit Bash entrypoint such as `commands=["exec /usr/bin/env bash -lc '...'"]`. The release and rollback commands use the explicit Bash form.
 
 ```bash
 ROOT=/opt/ai-relay/clowder-ai-jd
 TARGET_SHA=<exact-merged-main-sha>
 OLD_SHA=<recorded-old-sha>
 LABEL=${TARGET_SHA:0:12}
-ORCHESTRATOR="$ROOT/deploy-scripts/v11/production-release-orchestrator.sh"
+ORCHESTRATOR="$ROOT/deploy-scripts/v12/production-release-orchestrator.sh"
 
 test "$(stat -c '%a:%U:%G' "$ORCHESTRATOR")" = 555:root:root
 tmux new-session -d -s "agent-studio-release-$LABEL" \
@@ -111,7 +113,7 @@ tmux new-session -d -s "agent-studio-release-$LABEL" \
 
 The orchestrator validates the complete production-root ancestry before reading its release-external bundle or opening the host lock. It clones the exact SHA without production config, runs the release-external trusted pre-build gate (`pre-build`), and only then permits candidate-controlled install/build/check inside a uniquely named bounded systemd scope. Both the main build and the isolated staging web build are bracketed by trusted gates that reject production config paths and build-loadable dotenv inputs. The orchestrator does not copy production config into either build tree or inject `LUCCC_API_KEY` into either build process; candidate code executes only after its exact source and protected capabilities pass the independent pre-build trust verdict. A build scope that retains any detached process is killed and fails the release.
 
-After every candidate-controlled build has finished, root atomically refreshes `.env` and `.agent-studio` into NEW and STAGE_CODE. The release-external verifier then runs the trusted pre-secret gate (`pre-secret`) against the exact staged tree and independently provisioned v11 contract. That gate is mandatory before `LUCCC_API_KEY` is read. Only after its verdict does the orchestrator read the key exactly once from the production process environment, scan controlled paths for its value, and launch staging. There is no probe or trust-bypass mode.
+After every candidate-controlled build has finished, root atomically refreshes `.env` and `.agent-studio` into NEW and STAGE_CODE. The release-external verifier then runs the trusted pre-secret gate (`pre-secret`) against the exact staged tree and independently provisioned v12 contract. That gate is mandatory before `LUCCC_API_KEY` is read. Only after its verdict does the orchestrator read the key exactly once from the production process environment, scan controlled paths for its value, and launch staging. There is no probe or trust-bypass mode.
 
 ## 4. Isolated acceptance before approve-stage
 
@@ -144,11 +146,11 @@ Before stopping production, the orchestrator:
 - preflights or creates both systemd drop-in directories and validates them as root-owned, non-symlinked 0755 directories;
 - selects an existing shared persistent root only after proving both running service mount namespaces and both loaded drop-ins use it; when both namespaces still resolve to OLD, OLD remains the authority; any mixed namespace fails closed;
 - validates/creates `$ROOT/data/runtime/release-config`, rejects symlinks and every non-regular/non-directory child, and retains the pre-cutover authority backup;
-- installs and validates both BindPaths drop-ins as one transaction while production is still running;
+- installs and validates all four BindPaths drop-ins as one transaction while production is still running: shared `.env` and `.agent-studio` for both units, plus API `packages/api/data/logs` and web `packages/web/public/vendor` for the main unit;
 - syncs shared state into a fresh same-parent directory beside NEW, revalidates NEW after the copy, and uses bounded rename/restore instead of running `rsync --delete` against the live candidate target;
 - runs the trusted gate.
 
-The drop-in transaction snapshots both targets as present/absent before either write, uses same-directory atomic file replacement, performs `daemon-reload`, and verifies both units loaded the exact drop-in path. A failure before the cutover boundary restores both original states and reloads systemd. At the cutover boundary the transaction is committed; later rollback deliberately keeps the shared BindPaths so post-cutover writes remain visible from OLD.
+The drop-in transaction snapshots all four targets as present/absent before any write, uses same-directory atomic file replacement, performs `daemon-reload`, and verifies both units loaded the exact drop-in paths. A failure before the cutover boundary restores all original states and reloads systemd. The logs drop-in pins production PATH to the same external Node 22.23.1 toolchain used to rebuild and probe `better-sqlite3`, and sets `AGENT_STUDIO_IMMUTABLE_RELEASE=1`, so startup can probe but can never rebuild inside a frozen release. The logs and vendor sources are regular, non-symlinked release-external directories; the trusted verifier rejects symlinks, FIFOs, sockets, and other special entries. At the cutover boundary the transaction is committed; later rollback deliberately keeps the shared BindPaths so post-cutover writes remain visible from OLD.
 
 It then deliberately executes:
 
@@ -158,7 +160,7 @@ systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service
 
 The migration phase is durably recorded as `provisional` while the running namespaces still use OLD and as `authoritative` only after final synchronization. After both services stop, a provisional OLD authority receives one final atomic OLD-to-persistent refresh before persistent-to-NEW synchronization. An already authoritative persistent root is never overwritten from OLD. The orchestrator then freezes both OLD and NEW, verifies their exact Git identities and clean tracked trees, reruns the trusted gate, rechecks `abort` at every cutover boundary, atomically changes `current`, and restarts both services. Any failure after the cutover boundary calls the generated external rollback path.
 
-Rollback keeps the persistent BindPaths installed, so writes made after cutover remain visible after returning to OLD. The generated script validates its independent manifest before sourcing safety code, acquires the same host lock, rejects a stale pointer or dirty/mutable OLD tree, and converts post-lock preflight or signal failures into `ROLLBACK_FAILED`. A dirty/mutable NEW is recorded as a warning but cannot block emergency recovery to verified OLD. Rollback is successful only after bounded verification of `current=OLD`, both services active, API 3004 healthy, web 3003 reachable, both listener PIDs in the expected systemd cgroup, OLD Git identity, both exact drop-ins loaded, and both service mount namespaces resolving `.env` and `.agent-studio` to the persistent root by device/inode equality. Otherwise status is `ROLLBACK_FAILED`; it must never claim `ROLLED_BACK` or explicitly release the release lock on an unverified recovery.
+Rollback keeps the persistent BindPaths installed, so writes made after cutover remain visible after returning to OLD. The generated script validates its independent manifest before sourcing safety code, acquires the same host lock, rejects a stale pointer or dirty/mutable OLD tree, and converts post-lock preflight or signal failures into `ROLLBACK_FAILED`. A dirty/mutable NEW is recorded as a warning but cannot block emergency recovery to verified OLD. Disaster recovery first repoints `current=OLD`, reloads systemd, restarts both services, and completes bounded health, cgroup, Git identity, exact four-drop-in, and four-mount namespace verification. Only after OLD is verified healthy does it attempt the legacy-config migration follow-up; a follow-up failure is recorded as `migration_followup=failed` without turning a healthy recovery into `ROLLBACK_FAILED` or stopping OLD again. Health or pointer failures still produce `ROLLBACK_FAILED` and must never claim `ROLLED_BACK`.
 
 ## 6. Production acceptance before approve-production
 

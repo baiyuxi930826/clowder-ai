@@ -172,7 +172,7 @@ async function readContract(candidateRoot, contractPath) {
     );
   }
   const contract = JSON.parse(trustedContent);
-  if (contract.version !== 4) throw new Error(`Unsupported production release contract version: ${contract.version}`);
+  if (contract.version !== 5) throw new Error(`Unsupported production release contract version: ${contract.version}`);
   if (!contract.sourceOrigin || typeof contract.sourceOrigin !== 'string') {
     throw new Error('Production release contract must pin sourceOrigin');
   }
@@ -200,6 +200,50 @@ async function readContract(candidateRoot, contractPath) {
     if (!isAbsolute(mount.targetPath) || !['file', 'directory'].includes(mount.kind)) {
       throw new Error(`Invalid persistent release mount: ${mount.candidatePath}`);
     }
+  }
+  const immutableRuntimeState = contract.immutableRuntimeState;
+  if (!immutableRuntimeState || !isAbsolute(immutableRuntimeState.rootPath)) {
+    throw new Error('Production release contract must pin an absolute immutableRuntimeState.rootPath');
+  }
+  if (!Array.isArray(immutableRuntimeState.mounts) || immutableRuntimeState.mounts.length === 0) {
+    throw new Error('Production release contract must declare immutable runtime mounts');
+  }
+  const immutableStatePaths = new Set();
+  for (const mount of immutableRuntimeState.mounts) {
+    assertSafeRelativePath(mount.statePath);
+    assertSafeRelativePath(mount.candidatePath);
+    if (!isAbsolute(mount.targetPath) || mount.kind !== 'directory' || typeof mount.dynamic !== 'boolean') {
+      throw new Error(`Invalid immutable runtime mount: ${mount.candidatePath}`);
+    }
+    if (immutableStatePaths.has(mount.statePath)) {
+      throw new Error(`Duplicate immutable runtime mount: ${mount.statePath}`);
+    }
+    immutableStatePaths.add(mount.statePath);
+  }
+  if (!Array.isArray(immutableRuntimeState.bindFiles) || immutableRuntimeState.bindFiles.length === 0) {
+    throw new Error('Production release contract must declare immutable runtime bind files');
+  }
+  const boundStatePaths = [];
+  for (const bindFile of immutableRuntimeState.bindFiles) {
+    if (
+      !isAbsolute(bindFile.path) ||
+      !Array.isArray(bindFile.mountStatePaths) ||
+      bindFile.mountStatePaths.length === 0
+    ) {
+      throw new Error(`Invalid immutable runtime bind file: ${bindFile.path ?? '(missing)'}`);
+    }
+    for (const statePath of bindFile.mountStatePaths) {
+      if (!immutableStatePaths.has(statePath)) throw new Error(`Unknown immutable runtime mount: ${statePath}`);
+      boundStatePaths.push(statePath);
+    }
+    for (const [key, value] of Object.entries(bindFile.environment ?? {})) {
+      if (!/^[A-Z][A-Z0-9_]*$/.test(key) || typeof value !== 'string' || value.length === 0) {
+        throw new Error(`Invalid immutable runtime environment entry: ${key}`);
+      }
+    }
+  }
+  if (JSON.stringify(boundStatePaths.sort()) !== JSON.stringify([...immutableStatePaths].sort())) {
+    throw new Error('Every immutable runtime mount must be bound exactly once');
   }
   for (const item of contract.buildArtifacts ?? []) {
     assertSafeRelativePath(item.path);
@@ -482,6 +526,79 @@ function parseSystemdBindPaths(content, bindFilePath) {
   return bindings.sort();
 }
 
+function parseImmutableRuntimeDropin(content, bindFilePath) {
+  const bindings = [];
+  const environment = new Map();
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line === '[Service]') continue;
+    const bindMatch = line.match(/^BindPaths=(\S+)$/);
+    if (bindMatch) {
+      bindings.push(bindMatch[1]);
+      continue;
+    }
+    const envMatch =
+      line.match(/^Environment="([A-Z][A-Z0-9_]*)=([^"\\%\r\n]+)"$/) ??
+      line.match(/^Environment=([A-Z][A-Z0-9_]*)=([^\s"'\\%\r\n]+)$/);
+    if (!envMatch || environment.has(envMatch[1])) {
+      throw new Error(`Unsupported immutable runtime directive in ${bindFilePath}: ${line}`);
+    }
+    environment.set(envMatch[1], envMatch[2]);
+  }
+  return { bindings: bindings.sort(), environment };
+}
+
+async function assertImmutableRuntimeState(currentRoot, candidateRoot, contract, options) {
+  const immutable = contract.immutableRuntimeState;
+  const rootState = await lstat(immutable.rootPath).catch(() => null);
+  if (!rootState?.isDirectory() || rootState.isSymbolicLink()) {
+    throw new Error(`Immutable runtime state root must be a regular directory: ${immutable.rootPath}`);
+  }
+  const immutableRoot = await realpath(immutable.rootPath);
+  if (isWithin(currentRoot, immutableRoot) || isWithin(candidateRoot, immutableRoot)) {
+    throw new Error(`Immutable runtime state root must not live inside a release: ${immutableRoot}`);
+  }
+  const mounts = new Map(immutable.mounts.map((mount) => [mount.statePath, mount]));
+  for (const mount of immutable.mounts) {
+    const [sourceDigest, targetDigest] = await Promise.all([
+      snapshotMutableState(immutableRoot, { path: mount.statePath, kind: mount.kind }, 'Immutable runtime state'),
+      snapshotMutableState(candidateRoot, { path: mount.candidatePath, kind: mount.kind }, 'Candidate runtime target'),
+    ]);
+    if (sourceDigest === null || targetDigest === null) {
+      throw new Error(`Immutable runtime mount is missing: ${mount.candidatePath}`);
+    }
+  }
+  for (const bindFile of immutable.bindFiles) {
+    const bindState = await lstat(bindFile.path).catch(() => null);
+    if (!bindState?.isFile() || bindState.isSymbolicLink()) {
+      throw new Error(`Immutable runtime bind file must be a regular file: ${bindFile.path}`);
+    }
+    if (process.platform !== 'win32') {
+      const expectedOwnerUid = options.expectedPersistentBindOwnerUid ?? 0;
+      if (bindState.uid !== expectedOwnerUid || (bindState.mode & 0o022) !== 0) {
+        throw new Error(
+          `Immutable runtime bind file must be root-owned and not group/world writable: ${bindFile.path}`,
+        );
+      }
+    }
+    const parsed = parseImmutableRuntimeDropin(await readFile(bindFile.path, 'utf8'), bindFile.path);
+    const expectedBindings = bindFile.mountStatePaths
+      .map((statePath) => {
+        const mount = mounts.get(statePath);
+        return `${resolve(immutable.rootPath, mount.statePath)}:${mount.targetPath}`;
+      })
+      .sort();
+    if (JSON.stringify(parsed.bindings) !== JSON.stringify(expectedBindings)) {
+      throw new Error(`Immutable runtime bind contract mismatch: ${bindFile.path}`);
+    }
+    const expectedEnvironment = new Map(Object.entries(bindFile.environment ?? {}));
+    if (JSON.stringify([...parsed.environment].sort()) !== JSON.stringify([...expectedEnvironment].sort())) {
+      throw new Error(`Immutable runtime environment contract mismatch: ${bindFile.path}`);
+    }
+  }
+  return immutable.mounts.length;
+}
+
 async function assertPersistentReleaseState(currentRoot, candidateRoot, contract, options) {
   const persistentState = contract.persistentReleaseState;
   const rootState = await lstat(persistentState.rootPath).catch(() => null);
@@ -715,6 +832,8 @@ export async function verifyProductionRelease(options) {
     contract,
     options,
   );
+  const immutableRuntimeState =
+    phase === 'full' ? await assertImmutableRuntimeState(currentRoot, candidateRoot, contract, options) : 0;
   const contractMarkers = contract.protectedCapabilities.flatMap((capability) =>
     [...capability.sourceMarkers, ...capability.testMarkers].map((marker) => ({ capabilityId: capability.id, marker })),
   );
@@ -741,6 +860,7 @@ export async function verifyProductionRelease(options) {
     candidateHead,
     preservedPaths: phase === 'pre-build' ? 0 : (contract.preservedPaths?.length ?? 0),
     persistentReleaseState,
+    immutableRuntimeState,
     buildArtifacts: phase === 'pre-build' ? 0 : (contract.buildArtifacts?.length ?? 0),
     protectedCapabilities: contract.protectedCapabilities.length,
     contractMarkers: contractMarkers.length,
@@ -795,7 +915,7 @@ async function main() {
   console.log(`current=${result.currentRoot} (${result.currentHead})`);
   console.log(`candidate=${result.candidateRoot} (${result.candidateHead})`);
   console.log(
-    `verified=${result.preservedPaths} preserved paths, ${result.persistentReleaseState} persistent release mounts, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.protectedCapabilities} protected capabilities (${result.contractMarkers} markers), ${result.externalEnvironmentRequirements} external environment requirements, ${result.skills} skills x ${result.skillProviders} providers`,
+    `verified=${result.preservedPaths} preserved paths, ${result.persistentReleaseState} persistent release mounts, ${result.immutableRuntimeState} immutable runtime mounts, ${result.buildArtifacts} build artifacts, ${result.runtimePaths} external runtime paths, ${result.protectedCapabilities} protected capabilities (${result.contractMarkers} markers), ${result.externalEnvironmentRequirements} external environment requirements, ${result.skills} skills x ${result.skillProviders} providers`,
   );
 }
 

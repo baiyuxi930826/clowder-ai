@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -420,7 +420,7 @@ printf '%s' "$AGENT_STUDIO_MCP_SERVER_PATH"
   assert.equal(output, explicitPath);
 });
 
-test('ensure_api_native_addons rebuilds better-sqlite3 after Node ABI drift', () => {
+test('ensure_api_native_addons rebuilds better-sqlite3 after Node ABI drift in development', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
   const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-native-rebuild-'));
   const binDir = join(tempRoot, 'bin');
@@ -472,6 +472,42 @@ printf 'ok'
 
     assert.match(output, /ok$/);
     assert.match(readFileSync(pnpmLog, 'utf8'), /rebuild better-sqlite3/);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('ensure_api_native_addons fails immutable production startup without rebuilding', () => {
+  const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-native-immutable-'));
+  const binDir = join(tempRoot, 'bin');
+  const apiDir = join(tempRoot, 'packages', 'api');
+  const pnpmLog = join(tempRoot, 'pnpm.log');
+
+  try {
+    mkdirSync(binDir, { recursive: true });
+    mkdirSync(apiDir, { recursive: true });
+    writeFileSync(join(apiDir, 'package.json'), '{"name":"@agent-studio/api"}\n');
+    writeFileSync(join(binDir, 'node'), '#!/bin/bash\nexit 42\n', { mode: 0o755 });
+    writeFileSync(join(binDir, 'pnpm'), `#!/bin/bash\nprintf '%s\\n' "$*" >> "${pnpmLog}"\nexit 0\n`, { mode: 0o755 });
+
+    const result = spawnSync(
+      'bash',
+      [
+        '-lc',
+        `source "${scriptPath}" --source-only >/dev/null 2>&1
+trap - EXIT INT TERM
+PROJECT_DIR="${tempRoot}"
+PATH="${binDir}:$PATH"
+AGENT_STUDIO_IMMUTABLE_RELEASE=1
+ensure_api_native_addons`,
+      ],
+      { encoding: 'utf8', env: baseShellEnv() },
+    );
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /immutable release native addon probe failed/);
+    assert.equal(existsSync(pnpmLog), false);
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

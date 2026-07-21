@@ -394,7 +394,39 @@ verify_persistent_bind_namespaces() {
   verify_bind_dropin_contract clowder-ai-jd.service "${PERSISTENT_BIND_MAIN:?}" || return 1
   verify_bind_dropin_contract clowder-ai-jd-auth.service "${PERSISTENT_BIND_AUTH:?}" || return 1
   verify_unit_bind_namespace clowder-ai-jd.service || return 1
-  verify_unit_bind_namespace clowder-ai-jd-auth.service
+  verify_unit_bind_namespace clowder-ai-jd-auth.service || return 1
+  [ -z "${PERSISTENT_LOG_BIND_MAIN:-}" ] || verify_immutable_runtime_bind_namespace
+}
+
+verify_immutable_runtime_bind_namespace() {
+  local unit=clowder-ai-jd.service pid logs_target vendor_target
+  verify_immutable_runtime_bind_contract "$unit" "${PERSISTENT_LOG_BIND_MAIN:?}" logs || return 1
+  verify_immutable_runtime_bind_contract "$unit" "${PERSISTENT_VENDOR_BIND_MAIN:?}" web-public-vendor || return 1
+  pid=$(systemctl show "$unit" --property MainPID --value)
+  case "$pid" in ''|0|*[!0-9]*) return 1 ;; esac
+  logs_target=/proc/$pid/root${ROOT:?}/current/packages/api/data/logs
+  vendor_target=/proc/$pid/root$ROOT/current/packages/web/public/vendor
+  [ "$(stat -Lc '%d:%i' "$logs_target")" = "$(stat -Lc '%d:%i' "${PERSISTENT_WRITES_ROOT:?}/logs")" ] || return 1
+  [ "$(stat -Lc '%d:%i' "$vendor_target")" = "$(stat -Lc '%d:%i' "$PERSISTENT_WRITES_ROOT/web-public-vendor")" ]
+}
+
+verify_immutable_runtime_bind_contract() {
+  local unit=$1 dropin=$2 state_path=$3 target
+  [ -f "$dropin" ] && [ ! -L "$dropin" ] || return 1
+  [ "$(stat -c '%a:%U:%G' "$dropin")" = 644:root:root ] || return 1
+  case "$state_path" in
+    logs)
+      target=${ROOT:?}/current/packages/api/data/logs
+      grep -Fxq 'Environment=AGENT_STUDIO_IMMUTABLE_RELEASE=1' "$dropin" || return 1
+      grep -Fxq "Environment=PATH=${NODE_BIN:?}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" "$dropin" || return 1
+      grep -Fxq "Environment=LOG_DIR=$ROOT/current/packages/api/data/logs/api" "$dropin" || return 1
+      grep -Fxq "Environment=AUDIT_LOG_DIR=${PERSISTENT_WRITES_ROOT:?}/audit-logs" "$dropin" || return 1
+      ;;
+    web-public-vendor) target=${ROOT:?}/current/packages/web/public/vendor ;;
+    *) return 1 ;;
+  esac
+  grep -Fxq "BindPaths=${PERSISTENT_WRITES_ROOT:?}/$state_path:$target" "$dropin" || return 1
+  systemctl show "$unit" --property DropInPaths --value | grep -Fq "$dropin"
 }
 
 verify_listener_in_unit_cgroup() {
@@ -413,11 +445,10 @@ verify_listener_in_unit_cgroup() {
 rollback_release() {
   local failed_command=${1:-unknown}
   local rollback_error=''
+  local migration_followup=ok
 
   if ! cleanup_stage_env; then
     rollback_error=cleanup_stage_env
-  elif ! finalize_legacy_config_migration; then
-    rollback_error=finalize_legacy_config_migration
   elif ! ln -sfn "$OLD" "$ROOT/current"; then
     rollback_error=restore_current_pointer
   elif ! systemctl daemon-reload; then
@@ -433,8 +464,12 @@ rollback_release() {
     return 1
   fi
 
+  if ! finalize_legacy_config_migration post-recovery; then
+    migration_followup=failed
+  fi
+
   ROLLBACK_DONE=1
-  write_status "ROLLED_BACK failed_command=$failed_command current=$(readlink -f "$ROOT/current")"
+  write_status "ROLLED_BACK failed_command=$failed_command current=$(readlink -f "$ROOT/current") migration_followup=$migration_followup"
   return 0
 }
 
@@ -549,7 +584,7 @@ preflight_systemd_dropin_dirs() {
 
 preflight_systemd_dropin_targets() {
   local target parent
-  for target in "${PERSISTENT_BIND_MAIN:?}" "${PERSISTENT_BIND_AUTH:?}"; do
+  while IFS= read -r target; do
     parent=$(dirname -- "$target")
     assert_root_safe_directory "$parent" 755 || return 1
     if [ -L "$target" ]; then
@@ -560,7 +595,42 @@ preflight_systemd_dropin_targets() {
       [ -f "$target" ] || return 1
       [ "$(stat -c '%a:%U:%G' "$target")" = 644:root:root ] || return 1
     fi
-  done
+  done < <(bind_transaction_targets)
+}
+
+bind_transaction_targets() {
+  printf '%s\n' "${PERSISTENT_BIND_MAIN:?}" "${PERSISTENT_BIND_AUTH:?}"
+  [ -z "${PERSISTENT_LOG_BIND_MAIN:-}" ] || printf '%s\n' "$PERSISTENT_LOG_BIND_MAIN"
+  [ -z "${PERSISTENT_VENDOR_BIND_MAIN:-}" ] || printf '%s\n' "$PERSISTENT_VENDOR_BIND_MAIN"
+}
+
+bind_transaction_label() {
+  case "$1" in
+    "${PERSISTENT_BIND_MAIN:?}") printf 'main-config\n' ;;
+    "${PERSISTENT_BIND_AUTH:?}") printf 'auth-config\n' ;;
+    "${PERSISTENT_LOG_BIND_MAIN:-__missing__}") printf 'main-logs\n' ;;
+    "${PERSISTENT_VENDOR_BIND_MAIN:-__missing__}") printf 'main-vendor\n' ;;
+    *) return 1 ;;
+  esac
+}
+
+bind_transaction_template() {
+  case "$1" in
+    "${PERSISTENT_BIND_MAIN:?}"|"${PERSISTENT_BIND_AUTH:?}") printf '%s\n' "${BIND_TEMPLATE:?}" ;;
+    "${PERSISTENT_LOG_BIND_MAIN:-__missing__}") printf '%s\n' "${LOG_BIND_TEMPLATE:?}" ;;
+    "${PERSISTENT_VENDOR_BIND_MAIN:-__missing__}") printf '%s\n' "${VENDOR_BIND_TEMPLATE:?}" ;;
+    *) return 1 ;;
+  esac
+}
+
+bind_transaction_unit() {
+  case "$1" in
+    "${PERSISTENT_BIND_AUTH:?}") printf 'clowder-ai-jd-auth.service\n' ;;
+    "${PERSISTENT_BIND_MAIN:?}"|"${PERSISTENT_LOG_BIND_MAIN:-__missing__}"|"${PERSISTENT_VENDOR_BIND_MAIN:-__missing__}")
+      printf 'clowder-ai-jd.service\n'
+      ;;
+    *) return 1 ;;
+  esac
 }
 
 assert_root_readonly_file() {
@@ -741,10 +811,18 @@ config_authorities_equal() {
 }
 
 finalize_legacy_config_migration() {
-  local phase backup
+  local mode=${1:-planned-stop} phase backup
   [ -n "${PERSISTENT_MIGRATION_PHASE_FILE:-}" ] || return 0
   phase=$(cat "$PERSISTENT_MIGRATION_PHASE_FILE") || return 1
   [ "$phase" = provisional ] || { [ "$phase" = authoritative ]; return; }
+  if [ "$mode" = post-recovery ]; then
+    if [ -n "${PERSISTENT_MIGRATION_FOLLOWUP_FILE:-}" ]; then
+      write_root_control_state_atomically "$PERSISTENT_MIGRATION_FOLLOWUP_FILE" \
+        "pending phase=provisional current=$(readlink -f "${ROOT:?}/current" 2>/dev/null)"
+    fi
+    return 1
+  fi
+  [ "$mode" = planned-stop ] || return 1
   systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service || return 1
   if ! config_authorities_equal "${OLD:?}" "${PERSISTENT_CONFIG_ROOT:?}"; then
     backup=${PERSISTENT_STATE_BACKUP:?}
@@ -764,6 +842,12 @@ install_bind_dropin_atomically() {
   if [ -n "${BIND_TEMPLATE:-}" ] && [ "$source" = "$BIND_TEMPLATE" ]; then
     [ "$(sha256sum "$source" | awk '{print $1}')" = "${BIND_TEMPLATE_SHA256:?}" ] || return 1
   fi
+  if [ -n "${LOG_BIND_TEMPLATE:-}" ] && [ "$source" = "$LOG_BIND_TEMPLATE" ]; then
+    [ "$(sha256sum "$source" | awk '{print $1}')" = "${LOG_BIND_TEMPLATE_SHA256:?}" ] || return 1
+  fi
+  if [ -n "${VENDOR_BIND_TEMPLATE:-}" ] && [ "$source" = "$VENDOR_BIND_TEMPLATE" ]; then
+    [ "$(sha256sum "$source" | awk '{print $1}')" = "${VENDOR_BIND_TEMPLATE_SHA256:?}" ] || return 1
+  fi
   parent=$(dirname -- "$target")
   assert_root_safe_directory "$parent" 755 || return 1
   [ ! -L "$target" ] || return 1
@@ -774,16 +858,22 @@ install_bind_dropin_atomically() {
 }
 
 begin_bind_dropin_transaction() {
-  local target label state_file
+  local target label state_file template unit
   preflight_systemd_dropin_dirs
   preflight_systemd_dropin_targets
   assert_regular_nonsymlink "${BIND_TEMPLATE:?}" || return 1
   [ "$(sha256sum "$BIND_TEMPLATE" | awk '{print $1}')" = "${BIND_TEMPLATE_SHA256:?}" ] || return 1
+  if [ -n "${PERSISTENT_LOG_BIND_MAIN:-}" ]; then
+    assert_regular_nonsymlink "${LOG_BIND_TEMPLATE:?}" || return 1
+    [ "$(sha256sum "$LOG_BIND_TEMPLATE" | awk '{print $1}')" = "${LOG_BIND_TEMPLATE_SHA256:?}" ] || return 1
+    assert_regular_nonsymlink "${VENDOR_BIND_TEMPLATE:?}" || return 1
+    [ "$(sha256sum "$VENDOR_BIND_TEMPLATE" | awk '{print $1}')" = "${VENDOR_BIND_TEMPLATE_SHA256:?}" ] || return 1
+  fi
   BIND_BACKUP_DIR=${CONTROL:?CONTROL is required}/bind-dropin-backup
   test ! -e "$BIND_BACKUP_DIR" && test ! -L "$BIND_BACKUP_DIR"
   install -d -o root -g root -m 0700 "$BIND_BACKUP_DIR"
-  for target in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH"; do
-    case "$target" in *clowder-ai-jd.service.d/*) label=main ;; *clowder-ai-jd-auth.service.d/*) label=auth ;; *) return 1 ;; esac
+  while IFS= read -r target; do
+    label=$(bind_transaction_label "$target") || return 1
     state_file=$BIND_BACKUP_DIR/$label.state
     if [ -e "$target" ]; then
       cp -a -- "$target" "$BIND_BACKUP_DIR/$label.conf"
@@ -793,23 +883,29 @@ begin_bind_dropin_transaction() {
     fi
     chown root:root "$state_file"
     chmod 0600 "$state_file"
-  done
+  done < <(bind_transaction_targets)
   BIND_TRANSACTION_ACTIVE=1
-  install_bind_dropin_atomically "$BIND_TEMPLATE" "$PERSISTENT_BIND_MAIN"
-  install_bind_dropin_atomically "$BIND_TEMPLATE" "$PERSISTENT_BIND_AUTH"
+  while IFS= read -r target; do
+    template=$(bind_transaction_template "$target") || return 1
+    install_bind_dropin_atomically "$template" "$target"
+  done < <(bind_transaction_targets)
   systemctl daemon-reload
   [ "$(systemctl show clowder-ai-jd.service --property LoadState --value)" = loaded ]
   [ "$(systemctl show clowder-ai-jd-auth.service --property LoadState --value)" = loaded ]
   systemctl show clowder-ai-jd.service --property DropInPaths --value | grep -Fq "$PERSISTENT_BIND_MAIN"
   systemctl show clowder-ai-jd-auth.service --property DropInPaths --value | grep -Fq "$PERSISTENT_BIND_AUTH"
+  while IFS= read -r target; do
+    unit=$(bind_transaction_unit "$target") || return 1
+    systemctl show "$unit" --property DropInPaths --value | grep -Fq "$target"
+  done < <(bind_transaction_targets)
 }
 
 restore_bind_dropin_transaction() {
   local target label state
   [ "${BIND_TRANSACTION_ACTIVE:-0}" -eq 1 ] || return 0
   preflight_systemd_dropin_dirs || return 1
-  for target in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH"; do
-    case "$target" in *clowder-ai-jd.service.d/*) label=main ;; *clowder-ai-jd-auth.service.d/*) label=auth ;; *) return 1 ;; esac
+  while IFS= read -r target; do
+    label=$(bind_transaction_label "$target") || return 1
     state=$(cat "$BIND_BACKUP_DIR/$label.state")
     case "$state" in
       present) install_bind_dropin_atomically "$BIND_BACKUP_DIR/$label.conf" "$target" ;;
@@ -819,17 +915,17 @@ restore_bind_dropin_transaction() {
         ;;
       *) return 1 ;;
     esac
-  done
+  done < <(bind_transaction_targets)
   systemctl daemon-reload
-  for target in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH"; do
-    case "$target" in *clowder-ai-jd.service.d/*) label=main ;; *) label=auth ;; esac
+  while IFS= read -r target; do
+    label=$(bind_transaction_label "$target") || return 1
     state=$(cat "$BIND_BACKUP_DIR/$label.state")
     if [ "$state" = present ]; then
       cmp -s "$BIND_BACKUP_DIR/$label.conf" "$target" || return 1
     else
       [ ! -e "$target" ] && [ ! -L "$target" ] || return 1
     fi
-  done
+  done < <(bind_transaction_targets)
   write_root_control_state_atomically "$BIND_BACKUP_DIR/transaction.state" restored
   BIND_TRANSACTION_ACTIVE=0
 }

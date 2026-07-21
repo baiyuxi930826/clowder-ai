@@ -668,6 +668,25 @@ wait "$child" 2>/dev/null || true`,
     assert.doesNotMatch(throughStageBuild, /(?:cp|safe_copy|safe_sync)[^\n]*\$CONFIG_SOURCE/);
   });
 
+  it('prebuilds better-sqlite3 with the pinned production Node and makes immutable startup read-only', async () => {
+    const [orchestrator, startDev] = await Promise.all([
+      readFile(orchestratorUrl, 'utf8'),
+      readFile(new URL('./start-dev.sh', import.meta.url), 'utf8'),
+    ]);
+    const buildScope = orchestrator.match(/run_candidate_build_scope\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    const install = buildScope.indexOf('pnpm install --frozen-lockfile');
+    const rebuild = buildScope.indexOf('pnpm --filter @agent-studio/api rebuild better-sqlite3');
+    const load = buildScope.indexOf("require('better-sqlite3')");
+    const apiBuild = buildScope.indexOf('pnpm --filter @agent-studio/api build');
+    assert.ok(install >= 0 && rebuild > install, 'native rebuild must happen after frozen install');
+    assert.ok(load > rebuild && apiBuild > load, 'native load must pass before package builds');
+    const guard = startDev.match(/ensure_api_native_addons\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    assert.match(guard, /AGENT_STUDIO_IMMUTABLE_RELEASE/);
+    assert.match(guard, /immutable release.*refusing.*rebuild/i);
+    const immutableBranch = guard.indexOf('AGENT_STUDIO_IMMUTABLE_RELEASE');
+    assert.ok(immutableBranch >= 0 && immutableBranch < guard.indexOf('pnpm -C "$PROJECT_DIR/packages/api" rebuild'));
+  });
+
   it(
     'rejects writable or symlinked production-root ancestry before controlled paths are used',
     { skip: process.platform === 'win32' ? 'Linux ownership and lstat integration runs in CI' : false },
@@ -984,8 +1003,13 @@ RELEASE_LOCK_FILE=${JSON.stringify(`${root}/deploy-scripts/release.lock`)}
 PERSISTENT_CONFIG_ROOT=${JSON.stringify(`${root}/persistent`)}
 PERSISTENT_BIND_MAIN=${JSON.stringify(`${root}/main.conf`)}
 PERSISTENT_BIND_AUTH=${JSON.stringify(`${root}/auth.conf`)}
+PERSISTENT_WRITES_ROOT=${JSON.stringify(`${root}/runtime`)}
+NODE_BIN=${JSON.stringify(`${root}/node/bin`)}
+PERSISTENT_LOG_BIND_MAIN=${JSON.stringify(`${root}/logs.conf`)}
+PERSISTENT_VENDOR_BIND_MAIN=${JSON.stringify(`${root}/vendor.conf`)}
 PERSISTENT_STATE_BACKUP=${JSON.stringify(`${root}/persistent.backup`)}
 PERSISTENT_MIGRATION_PHASE_FILE=${JSON.stringify(`${root}/phase`)}
+PERSISTENT_MIGRATION_FOLLOWUP_FILE=${JSON.stringify(`${root}/followup`)}
 CLOWDER_UID=1000
 CLOWDER_GID=1000
 TRUSTED_DEPLOY_DIR=${JSON.stringify(`${root}/trusted`)}
@@ -1243,7 +1267,44 @@ touch ${JSON.stringify(bashPath(join(destination, '.agent-studio', 'write-probe'
     }
   });
 
-  it('finalizes provisional OLD writes before rollback can restart with BindPaths', async () => {
+  it('restores and verifies OLD before a non-blocking legacy migration follow-up', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-rollback-order-'));
+    const root = join(dir, 'root');
+    const old = join(root, 'releases', 'old');
+    const current = join(root, 'current');
+    const status = join(dir, 'status');
+    const calls = join(dir, 'calls');
+    await mkdir(old, { recursive: true });
+    await symlink(join(root, 'releases', 'new'), current, 'dir');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+OLD=${JSON.stringify(bashPath(old))}
+RELEASE_STATUS=${JSON.stringify(bashPath(status))}
+ROLLBACK_DONE=0
+cleanup_stage_env() { return 0; }
+ln() { printf 'pointer\\n' >> ${JSON.stringify(bashPath(calls))}; rm -rf -- "$3"; command ln -s "$2" "$3"; }
+systemctl() { printf 'systemctl:%s\\n' "$*" >> ${JSON.stringify(bashPath(calls))}; return 0; }
+verify_rollback_health() { printf 'health\\n' >> ${JSON.stringify(bashPath(calls))}; return 0; }
+finalize_legacy_config_migration() { printf 'migration\\n' >> ${JSON.stringify(bashPath(calls))}; return 42; }
+rollback_release test-failure
+test "$ROLLBACK_DONE" -eq 1
+grep -Fq 'migration_followup=failed' "$RELEASE_STATUS"`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      const order = (await readFile(calls, 'utf8')).trim().split(/\r?\n/);
+      assert.deepEqual(order, [
+        'pointer',
+        'systemctl:daemon-reload',
+        'systemctl:restart clowder-ai-jd.service clowder-ai-jd-auth.service',
+        'health',
+        'migration',
+      ]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('finalizes provisional OLD writes during the planned stopped migration window', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'release-migration-rollback-'));
     const runtime = join(dir, 'runtime');
     const old = join(dir, 'old');
@@ -1309,7 +1370,7 @@ test ! -e ${JSON.stringify(bashPath(systemctlCalled))}`);
     }
   });
 
-  it('treats both BindPaths drop-ins as one restorable pre-cutover transaction', async () => {
+  it('treats config, API logs, and web vendor BindPaths as one restorable four-file transaction', async () => {
     const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
     assert.match(safety, /begin_bind_dropin_transaction\(\)/);
     assert.match(safety, /restore_bind_dropin_transaction\(\)/);
@@ -1325,19 +1386,31 @@ test ! -e ${JSON.stringify(bashPath(systemctlCalled))}`);
     const authDir = join(dir, 'clowder-ai-jd-auth.service.d');
     const main = join(mainDir, '35-persistent-release-state.conf');
     const auth = join(authDir, '35-persistent-release-state.conf');
+    const logs = join(mainDir, '36-persistent-logs.conf');
+    const vendor = join(mainDir, '37-persistent-web-vendor.conf');
     const template = join(dir, 'new.conf');
+    const logsTemplate = join(dir, 'logs.conf');
+    const vendorTemplate = join(dir, 'vendor.conf');
     const control = join(dir, 'control');
     await mkdir(mainDir);
     await mkdir(authDir);
     await writeFile(main, 'OLD-MAIN\n');
     await writeFile(template, 'NEW-BIND\n');
+    await writeFile(logsTemplate, 'NEW-LOGS\n');
+    await writeFile(vendorTemplate, 'NEW-VENDOR\n');
     try {
       const result = bash(
         `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
 PERSISTENT_BIND_MAIN=${JSON.stringify(bashPath(main))}
 PERSISTENT_BIND_AUTH=${JSON.stringify(bashPath(auth))}
+PERSISTENT_LOG_BIND_MAIN=${JSON.stringify(bashPath(logs))}
+PERSISTENT_VENDOR_BIND_MAIN=${JSON.stringify(bashPath(vendor))}
 BIND_TEMPLATE=${JSON.stringify(bashPath(template))}
 BIND_TEMPLATE_SHA256=$(sha256sum "$BIND_TEMPLATE" | awk '{print $1}')
+LOG_BIND_TEMPLATE=${JSON.stringify(bashPath(logsTemplate))}
+LOG_BIND_TEMPLATE_SHA256=$(sha256sum "$LOG_BIND_TEMPLATE" | awk '{print $1}')
+VENDOR_BIND_TEMPLATE=${JSON.stringify(bashPath(vendorTemplate))}
+VENDOR_BIND_TEMPLATE_SHA256=$(sha256sum "$VENDOR_BIND_TEMPLATE" | awk '{print $1}')
 CONTROL=${JSON.stringify(bashPath(control))}
 BIND_TRANSACTION_ACTIVE=0
 preflight_systemd_dropin_dirs() { return 0; }
@@ -1351,21 +1424,44 @@ systemctl() {
   case "$*" in
     *'LoadState'*) printf 'loaded\\n' ;;
     *clowder-ai-jd-auth*'DropInPaths'*) printf '%s\\n' "$PERSISTENT_BIND_AUTH" ;;
-    *'DropInPaths'*) printf '%s\\n' "$PERSISTENT_BIND_MAIN" ;;
+    *'DropInPaths'*) printf '%s\\n' "$PERSISTENT_BIND_MAIN" "$PERSISTENT_LOG_BIND_MAIN" "$PERSISTENT_VENDOR_BIND_MAIN" ;;
   esac
   return 0
 }
 begin_bind_dropin_transaction
 test "$(cat "$PERSISTENT_BIND_MAIN")" = NEW-BIND
 test "$(cat "$PERSISTENT_BIND_AUTH")" = NEW-BIND
+test "$(cat "$PERSISTENT_LOG_BIND_MAIN")" = NEW-LOGS
+test "$(cat "$PERSISTENT_VENDOR_BIND_MAIN")" = NEW-VENDOR
 restore_bind_dropin_transaction
 test "$(cat "$PERSISTENT_BIND_MAIN")" = OLD-MAIN
-test ! -e "$PERSISTENT_BIND_AUTH"`,
+test ! -e "$PERSISTENT_BIND_AUTH"
+test ! -e "$PERSISTENT_LOG_BIND_MAIN"
+test ! -e "$PERSISTENT_VENDOR_BIND_MAIN"`,
       );
       assert.equal(result.status, 0, result.stderr || result.stdout);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('verifies all four live mount namespaces by exact device and inode identity', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=/opt/ai-relay/clowder-ai-jd
+PERSISTENT_WRITES_ROOT=/runtime
+PERSISTENT_LOG_BIND_MAIN=/logs.conf
+PERSISTENT_VENDOR_BIND_MAIN=/vendor.conf
+verify_immutable_runtime_bind_contract() { return 0; }
+systemctl() { printf '123\\n'; }
+stat() {
+  case "$*" in
+    *packages/api/data/logs*|*/runtime/logs*) printf '1:10\\n' ;;
+    *packages/web/public/vendor*|*/runtime/web-public-vendor*) printf '1:20\\n' ;;
+    *) return 1 ;;
+  esac
+}
+verify_immutable_runtime_bind_namespace`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
   });
 
   it('restores both BindPaths targets when the second transactional install fails', async () => {
