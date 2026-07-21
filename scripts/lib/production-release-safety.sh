@@ -710,8 +710,9 @@ safe_sync_directory_atomically() {
   if ! rsync -a --delete "$source/" "$temp/"; then
     return 1
   fi
-  chown "$target_uid:$target_gid" "$temp" || return 1
+  chown -R -h "$target_uid:$target_gid" "$temp" || return 1
   chmod "$target_mode" "$temp" || return 1
+  [ -z "$(find -P "$temp" \( ! -uid "$target_uid" -o ! -gid "$target_gid" \) -print -quit)" ] || return 1
   [ -z "$(find "$temp" -type l -print -quit)" ] || return 1
   [ "$(realpath -m "$destination")" = "$(realpath -m "$candidate_root")/$relative" ] || return 1
   [ -d "$destination" ] && [ ! -L "$destination" ] || return 1
