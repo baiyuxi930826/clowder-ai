@@ -31,7 +31,10 @@ GROK_ENV_FILE=/etc/systemd/system/clowder-ai-jd.service.d/25-grok.conf
 PERSISTENT_CONFIG_ROOT=$RUNTIME_ROOT/release-config
 PERSISTENT_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/35-persistent-release-state.conf
 PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persistent-release-state.conf
-TRUSTED_GATE_VERSION=v11
+PERSISTENT_WRITES_ROOT=$RUNTIME_ROOT
+PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf
+PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
+TRUSTED_GATE_VERSION=v12
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -116,10 +119,15 @@ ROLLBACK_FILE=''
 ROLLBACK_SCRIPT=''
 BIND_TEMPLATE=''
 BIND_TEMPLATE_SHA256=''
+LOG_BIND_TEMPLATE=''
+LOG_BIND_TEMPLATE_SHA256=''
+VENDOR_BIND_TEMPLATE=''
+VENDOR_BIND_TEMPLATE_SHA256=''
 BIND_TRANSACTION_ACTIVE=0
 CONFIG_SOURCE=''
 PERSISTENT_STATE_BACKUP=$RUNTIME_ROOT/release-config.pre-$RELEASE_LABEL
 PERSISTENT_MIGRATION_PHASE_FILE=$CONTROL/persistent-migration.phase
+PERSISTENT_MIGRATION_FOLLOWUP_FILE=$CONTROL/persistent-migration.followup
 CANDIDATE_FROZEN=0
 
 run_as_clowder_in() {
@@ -192,9 +200,12 @@ run_candidate_build_scope() {
         test "$(node -v)" = "$3"
         test "$(pnpm --version)" = 9.15.4
         pnpm install --frozen-lockfile
+        pnpm --filter @agent-studio/api rebuild better-sqlite3
+        (cd packages/api && node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.close();")
         pnpm --filter @agent-studio/api build
         pnpm --filter @agent-studio/mcp-server build
         pnpm --filter @agent-studio/web build
+        install -d -m 0755 packages/api/data/logs
         pnpm check
         node scripts/materialize-release-skills.mjs --root "$1"
       ' bash "$NEW" "$NODE_BIN" "$NODE_VERSION" || result=$?
@@ -342,6 +353,12 @@ release_lock() {
 cleanup_cutover_temps() {
   if [ -n "$BIND_TEMPLATE" ] && [ -f "$BIND_TEMPLATE" ] && [ ! -L "$BIND_TEMPLATE" ]; then
     rm -f -- "$BIND_TEMPLATE"
+  fi
+  if [ -n "$LOG_BIND_TEMPLATE" ] && [ -f "$LOG_BIND_TEMPLATE" ] && [ ! -L "$LOG_BIND_TEMPLATE" ]; then
+    rm -f -- "$LOG_BIND_TEMPLATE"
+  fi
+  if [ -n "$VENDOR_BIND_TEMPLATE" ] && [ -f "$VENDOR_BIND_TEMPLATE" ] && [ ! -L "$VENDOR_BIND_TEMPLATE" ]; then
+    rm -f -- "$VENDOR_BIND_TEMPLATE"
   fi
 }
 
@@ -795,8 +812,13 @@ RELEASE_LOCK_FILE=$RELEASE_LOCK_FILE
 PERSISTENT_CONFIG_ROOT=$PERSISTENT_CONFIG_ROOT
 PERSISTENT_BIND_MAIN=$PERSISTENT_BIND_MAIN
 PERSISTENT_BIND_AUTH=$PERSISTENT_BIND_AUTH
+PERSISTENT_WRITES_ROOT=$PERSISTENT_WRITES_ROOT
+NODE_BIN=$NODE_BIN
+PERSISTENT_LOG_BIND_MAIN=$PERSISTENT_LOG_BIND_MAIN
+PERSISTENT_VENDOR_BIND_MAIN=$PERSISTENT_VENDOR_BIND_MAIN
 PERSISTENT_STATE_BACKUP=$PERSISTENT_STATE_BACKUP
 PERSISTENT_MIGRATION_PHASE_FILE=$PERSISTENT_MIGRATION_PHASE_FILE
+PERSISTENT_MIGRATION_FOLLOWUP_FILE=$PERSISTENT_MIGRATION_FOLLOWUP_FILE
 CLOWDER_UID=$CLOWDER_UID
 CLOWDER_GID=$CLOWDER_GID
 TRUSTED_DEPLOY_DIR=$TRUSTED_DEPLOY_DIR
@@ -868,6 +890,13 @@ prepare_persistent_state_and_dropins() {
       "$PERSISTENT_STATE_BACKUP" "$CLOWDER_UID" "$CLOWDER_GID"
   fi
   assert_release_config_authority "$PERSISTENT_CONFIG_ROOT"
+  for writable in "$PERSISTENT_WRITES_ROOT/logs" "$PERSISTENT_WRITES_ROOT/audit-logs" "$PERSISTENT_WRITES_ROOT/web-public-vendor"; do
+    if [ -L "$writable" ] || { [ -e "$writable" ] && [ ! -d "$writable" ]; }; then return 1; fi
+    if [ ! -d "$writable" ]; then install -d -o clowder -g clowder -m 0755 "$writable"; fi
+    [ "$(stat -c '%U:%G' "$writable")" = clowder:clowder ]
+    [ "$(stat -c '%a' "$writable")" = 755 ]
+    [ -z "$(find -P "$writable" ! -type f ! -type d -print -quit)" ]
+  done
 
   BIND_TEMPLATE=$CONTROL/persistent-release-bind.conf
   install_root_text_atomically "$BIND_TEMPLATE" 0644 700 <<EOF
@@ -876,13 +905,33 @@ BindPaths=$PERSISTENT_CONFIG_ROOT/.env:$ROOT/current/.env
 BindPaths=$PERSISTENT_CONFIG_ROOT/.agent-studio:$ROOT/current/.agent-studio
 EOF
   BIND_TEMPLATE_SHA256=$(sha256sum "$BIND_TEMPLATE" | awk '{print $1}')
+  LOG_BIND_TEMPLATE=$CONTROL/persistent-logs-bind.conf
+  install_root_text_atomically "$LOG_BIND_TEMPLATE" 0644 700 <<EOF
+[Service]
+Environment=AGENT_STUDIO_IMMUTABLE_RELEASE=1
+Environment=PATH=$NODE_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=LOG_DIR=$ROOT/current/packages/api/data/logs/api
+Environment=AUDIT_LOG_DIR=$PERSISTENT_WRITES_ROOT/audit-logs
+BindPaths=$PERSISTENT_WRITES_ROOT/logs:$ROOT/current/packages/api/data/logs
+EOF
+  LOG_BIND_TEMPLATE_SHA256=$(sha256sum "$LOG_BIND_TEMPLATE" | awk '{print $1}')
+  VENDOR_BIND_TEMPLATE=$CONTROL/persistent-web-vendor-bind.conf
+  install_root_text_atomically "$VENDOR_BIND_TEMPLATE" 0644 700 <<EOF
+[Service]
+BindPaths=$PERSISTENT_WRITES_ROOT/web-public-vendor:$ROOT/current/packages/web/public/vendor
+EOF
+  VENDOR_BIND_TEMPLATE_SHA256=$(sha256sum "$VENDOR_BIND_TEMPLATE" | awk '{print $1}')
   preflight_systemd_dropin_targets
   begin_bind_dropin_transaction
-  for bind_file in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH"; do
+  for bind_file in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH" "$PERSISTENT_LOG_BIND_MAIN" "$PERSISTENT_VENDOR_BIND_MAIN"; do
     test -f "$bind_file"
     test ! -L "$bind_file"
     test "$(stat -c '%a:%U:%G' "$bind_file")" = 644:root:root
-    cmp -s "$BIND_TEMPLATE" "$bind_file"
+    case "$bind_file" in
+      "$PERSISTENT_BIND_MAIN"|"$PERSISTENT_BIND_AUTH") cmp -s "$BIND_TEMPLATE" "$bind_file" ;;
+      "$PERSISTENT_LOG_BIND_MAIN") cmp -s "$LOG_BIND_TEMPLATE" "$bind_file" ;;
+      "$PERSISTENT_VENDOR_BIND_MAIN") cmp -s "$VENDOR_BIND_TEMPLATE" "$bind_file" ;;
+    esac
   done
 }
 

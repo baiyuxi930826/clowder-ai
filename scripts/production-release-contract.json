@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "sourceOrigin": "https://github.com/baiyuxi930826/clowder-ai.git",
   "runtimeEnvironmentFilePath": "/etc/systemd/system/clowder-ai-jd.service.d/30-persistent-runtime.conf",
   "preservedPaths": [],
@@ -21,6 +21,41 @@
         "candidatePath": ".agent-studio",
         "targetPath": "/opt/ai-relay/clowder-ai-jd/current/.agent-studio",
         "kind": "directory"
+      }
+    ]
+  },
+  "immutableRuntimeState": {
+    "rootPath": "/opt/ai-relay/clowder-ai-jd/data/runtime",
+    "bindFiles": [
+      {
+        "path": "/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf",
+        "mountStatePaths": ["logs"],
+        "environment": {
+          "AGENT_STUDIO_IMMUTABLE_RELEASE": "1",
+          "PATH": "/opt/ai-relay/clowder-ai-jd/toolchains/node-v22.23.1-linux-x64/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LOG_DIR": "/opt/ai-relay/clowder-ai-jd/current/packages/api/data/logs/api",
+          "AUDIT_LOG_DIR": "/opt/ai-relay/clowder-ai-jd/data/runtime/audit-logs"
+        }
+      },
+      {
+        "path": "/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf",
+        "mountStatePaths": ["web-public-vendor"]
+      }
+    ],
+    "mounts": [
+      {
+        "statePath": "logs",
+        "candidatePath": "packages/api/data/logs",
+        "targetPath": "/opt/ai-relay/clowder-ai-jd/current/packages/api/data/logs",
+        "kind": "directory",
+        "dynamic": true
+      },
+      {
+        "statePath": "web-public-vendor",
+        "candidatePath": "packages/web/public/vendor",
+        "targetPath": "/opt/ai-relay/clowder-ai-jd/current/packages/web/public/vendor",
+        "kind": "directory",
+        "dynamic": false
       }
     ]
   },
@@ -463,14 +498,17 @@
             "release-gates/v9",
             "release-gates/v10",
             "release-gates/v11",
-            "v11 is the active gate"
+            "release-gates/v12",
+            "v12 is the active gate",
+            "AWS-RunShellScript defaults to `/bin/sh`",
+            "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v11 release-external orchestrator",
+          "label": "v12 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v11",
+            "TRUSTED_GATE_VERSION=v12",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -485,6 +523,11 @@
             "if ! redis-cli -p 6399 --scan",
             "if ! redis-cli -p 6399 --raw DUMP",
             "run_candidate_build_scope",
+            "pnpm --filter @agent-studio/api rebuild better-sqlite3",
+            "Environment=AGENT_STUDIO_IMMUTABLE_RELEASE=1",
+            "Environment=PATH=$NODE_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "PERSISTENT_LOG_BIND_MAIN",
+            "PERSISTENT_VENDOR_BIND_MAIN",
             "launch_stage_scope",
             "freeze_candidate_for_cutover",
             "freeze_old_release_for_rollback",
@@ -500,19 +543,20 @@
           ]
         },
         {
-          "label": "v11 trusted pre-build and pre-secret verifier",
+          "label": "v12 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
             "assertPreBuildCandidateConfigAbsent",
             "Pre-build dotenv input must be absent",
             "assertPreSecretConfigAuthority",
+            "assertImmutableRuntimeState",
             "Unsupported verification phase",
             "--phase full|pre-build|pre-secret"
           ]
         },
         {
-          "label": "v11 fail-closed release safety library",
+          "label": "v12 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -522,6 +566,7 @@
             "stop_systemd_scope_bounded()",
             "verify_rollback_health()",
             "verify_persistent_bind_namespaces()",
+            "verify_immutable_runtime_bind_namespace()",
             "verify_listener_in_unit_cgroup()",
             "unit_namespace_matches_authority()",
             "ROLLBACK_FAILED",
@@ -546,6 +591,14 @@
             "restore_bind_dropin_transaction()",
             "resolve_control_markers()"
           ]
+        },
+        {
+          "label": "immutable production native addon guard",
+          "path": "scripts/start-dev.sh",
+          "contains": [
+            "AGENT_STUDIO_IMMUTABLE_RELEASE",
+            "immutable release native addon probe failed; refusing startup-time rebuild of better-sqlite3"
+          ]
         }
       ],
       "testMarkers": [
@@ -562,7 +615,7 @@
           ]
         },
         {
-          "label": "v11 release orchestrator P1 regressions",
+          "label": "v12 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -573,6 +626,7 @@
             "reaps a terminated scope launcher after its PID identity is gone",
             "runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY",
             "runs a trusted pre-build gate before candidate commands and keeps production config out of builds",
+            "prebuilds better-sqlite3 with the pinned production Node and makes immutable startup read-only",
             "rejects writable or symlinked production-root ancestry before controlled paths are used",
             "bootstraps production-root ancestry before trusted bundle reads and lock creation",
             "writes an empty stage completion marker required by the full trusted gate",
@@ -595,9 +649,11 @@
             "sets an explicit traversable owner and mode",
             "rejects writable or dirty release trees after freeze",
             "atomically refreshes mutable authority and retains the pre-cutover backup",
-            "finalizes provisional OLD writes before rollback can restart with BindPaths",
+            "restores and verifies OLD before a non-blocking legacy migration follow-up",
+            "finalizes provisional OLD writes during the planned stopped migration window",
             "preserves post-cutover persistent writes during authoritative rollback-after-write",
-            "treats both BindPaths drop-ins as one restorable pre-cutover transaction",
+            "treats config, API logs, and web vendor BindPaths as one restorable four-file transaction",
+            "verifies all four live mount namespaces by exact device and inode identity",
             "restores both BindPaths targets when the second transactional install fails",
             "crosses the cutover boundary only after the BindPaths commit marker is durable",
             "refuses a symlinked BindPaths target without changing its external sentinel",
@@ -606,7 +662,7 @@
           ]
         },
         {
-          "label": "v11 trusted verifier phase regressions",
+          "label": "v12 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",
@@ -617,6 +673,14 @@
             "rejects systemd Environment escape and specifier expansion syntax",
             "rejects pre-secret candidate config drift from the selected authority",
             "rejects an arbitrary matching directory as the pre-secret config authority"
+          ]
+        },
+        {
+          "label": "immutable native addon startup regression",
+          "path": "packages/api/test/start-dev-script.test.js",
+          "contains": [
+            "rebuilds better-sqlite3 after Node ABI drift in development",
+            "fails immutable production startup without rebuilding"
           ]
         }
       ]

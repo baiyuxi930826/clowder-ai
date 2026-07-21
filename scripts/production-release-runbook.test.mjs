@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,21 +12,39 @@ const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.m
 const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
 const contractUrl = new URL('./production-release-contract.json', import.meta.url);
 
-describe('production release v11 runbook', () => {
+describe('production release v12 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v11"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v12"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v11/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v12/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
+  });
+
+  it('pins SSM execution to explicit bash instead of inheriting AWS-RunShellScript sh', async () => {
+    const runbook = await readFile(runbookUrl, 'utf8');
+    assert.match(runbook, /AWS-RunShellScript defaults to `\/bin\/sh`/);
+    assert.match(runbook, /commands=\["exec \/usr\/bin\/env bash/);
+    assert.match(runbook, /Never send `set -o pipefail` directly to the implicit SSM shell/);
+    if (process.platform !== 'win32') {
+      const wrapped = spawnSync(
+        '/bin/sh',
+        ['-c', "exec /usr/bin/env bash -c 'set -o pipefail; printf explicit-bash'"],
+        {
+          encoding: 'utf8',
+        },
+      );
+      assert.equal(wrapped.status, 0, wrapped.stderr);
+      assert.equal(wrapped.stdout, 'explicit-bash');
+    }
   });
 
   it('documents two approvals, isolated ports, process-only secrets, and bounded rollback', async () => {
@@ -114,7 +133,7 @@ describe('production release v11 runbook', () => {
       readFile(orchestratorUrl, 'utf8'),
       readFile(safetyUrl, 'utf8'),
     ]);
-    assert.equal(contract.version, 4);
+    assert.equal(contract.version, 5);
     assert.deepEqual(contract.preservedPaths, []);
     assert.equal(contract.persistentReleaseState.rootPath, '/opt/ai-relay/clowder-ai-jd/data/runtime/release-config');
     assert.equal(contract.persistentReleaseState.bindFilePaths.length, 2);
@@ -130,6 +149,29 @@ describe('production release v11 runbook', () => {
     assert.match(orchestrator, /verify_persistent_bind_namespaces/);
     assert.match(safety, /verify_unit_bind_namespace clowder-ai-jd\.service/);
     assert.match(safety, /verify_unit_bind_namespace clowder-ai-jd-auth\.service/);
+    assert.equal(contract.immutableRuntimeState.rootPath, '/opt/ai-relay/clowder-ai-jd/data/runtime');
+    assert.deepEqual(
+      contract.immutableRuntimeState.bindFiles.map(({ path }) => path),
+      [
+        '/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf',
+        '/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf',
+      ],
+    );
+    assert.deepEqual(
+      contract.immutableRuntimeState.mounts.map(({ statePath, targetPath }) => [statePath, targetPath]),
+      [
+        ['logs', '/opt/ai-relay/clowder-ai-jd/current/packages/api/data/logs'],
+        ['web-public-vendor', '/opt/ai-relay/clowder-ai-jd/current/packages/web/public/vendor'],
+      ],
+    );
+    assert.match(orchestrator, /Environment=AGENT_STUDIO_IMMUTABLE_RELEASE=1/);
+    assert.match(orchestrator, /Environment=PATH=\$NODE_BIN:\/usr\/local\/sbin:/);
+    assert.match(orchestrator, /BindPaths=\$PERSISTENT_WRITES_ROOT\/logs:\$ROOT\/current\/packages\/api\/data\/logs/);
+    assert.match(
+      orchestrator,
+      /BindPaths=\$PERSISTENT_WRITES_ROOT\/web-public-vendor:\$ROOT\/current\/packages\/web\/public\/vendor/,
+    );
+    assert.match(safety, /verify_immutable_runtime_bind_namespace/);
     const rollback = safety.match(/rollback_release\(\) \{[\s\S]*?^\}/m)?.[0];
     assert.ok(rollback);
     assert.doesNotMatch(rollback, /rm -f[^\n]*PERSISTENT_BIND/);

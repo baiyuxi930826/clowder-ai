@@ -41,6 +41,9 @@ async function createFixture() {
   const persistentBindFileMain = join(sandbox, '35-persistent-release-state-main.conf');
   const persistentBindFileAuth = join(sandbox, '35-persistent-release-state-auth.conf');
   const persistentMountRoot = join(sandbox, 'service-current');
+  const immutableRuntimeRoot = join(sandbox, 'immutable-runtime');
+  const immutableLogBindFile = join(sandbox, '36-persistent-logs.conf');
+  const immutableVendorBindFile = join(sandbox, '37-persistent-web-vendor.conf');
   const grokEnvFile = join(sandbox, '25-grok.conf');
   const grokCli = join(sandbox, 'grok-bin', 'grok');
   const grokHome = join(sandbox, 'grok-home');
@@ -74,9 +77,15 @@ async function createFixture() {
   await write(join(persistentRoot, '.agent-studio', 'accounts.json'), '{"account":"grok"}\n');
   await write(join(persistentRoot, '.agent-studio', 'tool-usage-archive.jsonl'), '{"tool":"fixture"}\n');
   await write(join(persistentRoot, '.agent-studio', 'packs', 'fixture', 'manifest.json'), '{"name":"fixture"}\n');
+  await mkdir(join(immutableRuntimeRoot, 'logs'), { recursive: true });
+  await mkdir(join(immutableRuntimeRoot, 'web-public-vendor'), { recursive: true });
+  for (const root of [currentRoot, candidateRoot]) {
+    await mkdir(join(root, 'packages', 'api', 'data', 'logs'), { recursive: true });
+    await mkdir(join(root, 'packages', 'web', 'public', 'vendor'), { recursive: true });
+  }
 
   const contract = {
-    version: 4,
+    version: 5,
     sourceOrigin,
     preservedPaths: ['.env', '.agent-studio/accounts.json'],
     persistentReleaseState: {
@@ -89,6 +98,33 @@ async function createFixture() {
           candidatePath: '.agent-studio',
           targetPath: join(persistentMountRoot, '.agent-studio'),
           kind: 'directory',
+        },
+      ],
+    },
+    immutableRuntimeState: {
+      rootPath: immutableRuntimeRoot,
+      bindFiles: [
+        {
+          path: immutableLogBindFile,
+          mountStatePaths: ['logs'],
+          environment: { AGENT_STUDIO_IMMUTABLE_RELEASE: '1' },
+        },
+        { path: immutableVendorBindFile, mountStatePaths: ['web-public-vendor'] },
+      ],
+      mounts: [
+        {
+          statePath: 'logs',
+          candidatePath: 'packages/api/data/logs',
+          targetPath: join(persistentMountRoot, 'packages/api/data/logs'),
+          kind: 'directory',
+          dynamic: true,
+        },
+        {
+          statePath: 'web-public-vendor',
+          candidatePath: 'packages/web/public/vendor',
+          targetPath: join(persistentMountRoot, 'packages/web/public/vendor'),
+          kind: 'directory',
+          dynamic: false,
         },
       ],
     },
@@ -126,6 +162,14 @@ async function createFixture() {
     .join('\n')}\n`;
   await writeFile(persistentBindFileMain, bindContent);
   await writeFile(persistentBindFileAuth, bindContent);
+  await writeFile(
+    immutableLogBindFile,
+    `[Service]\nEnvironment=AGENT_STUDIO_IMMUTABLE_RELEASE=1\nBindPaths=${join(immutableRuntimeRoot, 'logs')}:${join(persistentMountRoot, 'packages/api/data/logs')}\n`,
+  );
+  await writeFile(
+    immutableVendorBindFile,
+    `[Service]\nBindPaths=${join(immutableRuntimeRoot, 'web-public-vendor')}:${join(persistentMountRoot, 'packages/web/public/vendor')}\n`,
+  );
   await mkdir(join(runtimeRoot, 'transcripts'), { recursive: true });
   await write(join(runtimeRoot, 'evidence.sqlite'), 'sqlite fixture\n');
   await writeFile(
@@ -164,6 +208,9 @@ async function createFixture() {
     persistentRoot,
     persistentBindFileMain,
     persistentBindFileAuth,
+    immutableRuntimeRoot,
+    immutableLogBindFile,
+    immutableVendorBindFile,
     expectedPersistentBindOwnerUid: typeof process.getuid === 'function' ? process.getuid() : 0,
     externalEnvFiles: { grok: grokEnvFile },
     grokCli,
@@ -213,6 +260,7 @@ describe('verify-production-release', () => {
     const result = await verifyProductionRelease(fixture);
     assert.equal(result.preservedPaths, 2);
     assert.equal(result.persistentReleaseState, 2);
+    assert.equal(result.immutableRuntimeState, 2);
     assert.equal(result.buildArtifacts, 1);
     assert.equal(result.runtimePaths, 2);
     assert.equal(result.protectedCapabilities, 1);
@@ -387,6 +435,30 @@ describe('verify-production-release', () => {
       `[Service]\nBindPaths=${join(fixture.persistentRoot, '.env')}:${join(fixture.sandbox, 'service-current', '.env')}\n`,
     );
     await assert.rejects(verifyProductionRelease(fixture), /Persistent release bind contract mismatch/);
+  });
+
+  it('rejects an immutable runtime bind file that drops its exact writable mount', async () => {
+    const fixture = await createFixture();
+    await writeFile(fixture.immutableLogBindFile, '[Service]\nEnvironment=AGENT_STUDIO_IMMUTABLE_RELEASE=1\n');
+    await assert.rejects(verifyProductionRelease(fixture), /Immutable runtime bind contract mismatch/);
+  });
+
+  it('rejects symlinks and FIFOs in release-external writable runtime mounts', async (context) => {
+    const symlinkFixture = await createFixture();
+    const outside = join(symlinkFixture.sandbox, 'outside-log');
+    await writeFile(outside, 'sentinel\n');
+    await symlink(outside, join(symlinkFixture.immutableRuntimeRoot, 'logs', 'escape'));
+    await assert.rejects(verifyProductionRelease(symlinkFixture), /must not contain symlinks/);
+
+    if (process.platform === 'win32') {
+      context.diagnostic('FIFO coverage runs on Linux CI');
+      return;
+    }
+    const fifoFixture = await createFixture();
+    const fifo = join(fifoFixture.immutableRuntimeRoot, 'logs', 'unexpected.fifo');
+    const created = spawnSync('mkfifo', [fifo], { encoding: 'utf8' });
+    assert.equal(created.status, 0, created.stderr);
+    await assert.rejects(verifyProductionRelease(fifoFixture), /unsupported filesystem entry/);
   });
 
   it('rejects a stale or missing build identity stamp', async () => {
