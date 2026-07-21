@@ -502,16 +502,17 @@
             "release-gates/v13",
             "release-gates/v14",
             "release-gates/v15",
-            "v15 is the active gate",
+            "release-gates/v16",
+            "v16 is the active gate",
             "AWS-RunShellScript defaults to `/bin/sh`",
             "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v15 release-external orchestrator",
+          "label": "v16 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v15",
+            "TRUSTED_GATE_VERSION=v16",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -531,6 +532,10 @@
             "Environment=PATH=$NODE_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "PERSISTENT_LOG_BIND_MAIN",
             "PERSISTENT_VENDOR_BIND_MAIN",
+            "OLD_SYSTEMD_BACKUP_DIR",
+            "capture_old_systemd_identity",
+            "normalize_release_config_authority_owner",
+            "sudo -H -u clowder test -r",
             "launch_stage_scope",
             "systemd-run --scope --collect",
             "printf '%s\\n' \"$LUCCC_API_KEY\"",
@@ -548,7 +553,7 @@
           ]
         },
         {
-          "label": "v15 trusted pre-build and pre-secret verifier",
+          "label": "v16 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -561,7 +566,7 @@
           ]
         },
         {
-          "label": "v15 fail-closed release safety library",
+          "label": "v16 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -588,6 +593,14 @@
             "safe_sync_directory_atomically()",
             "chown -R -h \"$target_uid:$target_gid\" \"$temp\"",
             "replace_config_authority_atomically()",
+            "normalize_release_config_authority_owner()",
+            "chown -R -h \"$owner_uid:$owner_gid\" \"$temp\"",
+            "capture_old_systemd_identity()",
+            "restore_rollback_systemd_identity()",
+            "verify_old_systemd_identity()",
+            "verify_loaded_old_systemd_dropins()",
+            "verify_rollback_config_authority()",
+            "evidence_dir=",
             "assert_immutable_release_tree()",
             "freeze_release_tree()",
             "write_root_control_state_atomically()",
@@ -621,7 +634,7 @@
           ]
         },
         {
-          "label": "v15 release orchestrator P1 regressions",
+          "label": "v16 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -658,6 +671,12 @@
             "rejects writable or dirty release trees after freeze",
             "atomically refreshes mutable authority and retains the pre-cutover backup",
             "restores and verifies OLD before a non-blocking legacy migration follow-up",
+            "does not let staging cleanup failure block an otherwise healthy OLD recovery",
+            "fails closed before OLD restart when systemd identity restoration is partial",
+            "captures OLD systemd identity before the bind transaction",
+            "fails OLD health when any restored managed drop-in is not loaded by systemd",
+            "never runs staging cleanup before cutover rollback has restored and verified OLD",
+            "restores OLD runtime compatibility while retaining authoritative shared config and vendor mounts",
             "finalizes provisional OLD writes during the planned stopped migration window",
             "preserves post-cutover persistent writes during authoritative rollback-after-write",
             "treats config, API logs, and web vendor BindPaths as one restorable four-file transaction",
@@ -670,7 +689,7 @@
           ]
         },
         {
-          "label": "v15 trusted verifier phase regressions",
+          "label": "v16 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",
