@@ -1,4 +1,4 @@
-# Agent Studio production release (v14)
+# Agent Studio production release (v15)
 
 This runbook is the canonical copy-on-write release path for Baiyuxi Agent Studio. It preserves the currently running release, production Redis 6399, release-external SQLite/uploads/config, Baiyuxi branding, session naming, Stitch, Grok/skills, and Atlas bounded continuation.
 
@@ -26,7 +26,7 @@ install -o root -g root -m 0600 /dev/null "$RELEASE_STATUS"
 chmod 0700 "$ROLLBACK_SCRIPT"
 ```
 
-`release-gates/v7`, `release-gates/v8`, `release-gates/v9`, `release-gates/v10`, `release-gates/v11`, `release-gates/v12`, and `release-gates/v13` are retained as historical evidence only; v14 is the active gate and must not be bootstrapped from a candidate.
+`release-gates/v7`, `release-gates/v8`, `release-gates/v9`, `release-gates/v10`, `release-gates/v11`, `release-gates/v12`, `release-gates/v13`, and `release-gates/v14` are retained as historical evidence only; v15 is the active gate and must not be bootstrapped from a candidate.
 
 ## 1. Establish immutable identities
 
@@ -46,7 +46,7 @@ printf 'old=%s\nold_sha=%s\ntarget_sha=%s\n' "$OLD" "$OLD_SHA" "$TARGET_SHA"
 
 Record the values before any candidate is created. If `current`, remote `main`, or either service changes before launch, stop and repeat preflight.
 
-## 2. Provision the independent v14 trust boundary
+## 2. Provision the independent v15 trust boundary
 
 Gate provisioning is a separate operator action from candidate construction. It uses a clean, independently checked GitHub `main` checkout at the exact merged SHA. It must not read the three gate files from `$NEW`, a candidate release, `current`, or a failed release.
 
@@ -65,10 +65,10 @@ On the trusted operator machine, compute both manifests from the independently f
 
 ```bash
 ROOT=/opt/ai-relay/clowder-ai-jd
-TRUSTED_GATE_DIR="$ROOT/release-gates/v14"
-INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v14.INDEPENDENT-SHA256SUMS"
-TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v14"
-INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v14.INDEPENDENT-SHA256SUMS"
+TRUSTED_GATE_DIR="$ROOT/release-gates/v15"
+INDEPENDENT_GATE_MANIFEST="$ROOT/release-gates/v15.INDEPENDENT-SHA256SUMS"
+TRUSTED_DEPLOY_DIR="$ROOT/deploy-scripts/v15"
+INDEPENDENT_DEPLOY_MANIFEST="$ROOT/deploy-scripts/v15.INDEPENDENT-SHA256SUMS"
 
 for authority in / /opt /opt/ai-relay "$ROOT" "$ROOT/data" "$ROOT/deploy-scripts" "$ROOT/release-gates"; do
   test -d "$authority" && test ! -L "$authority"
@@ -84,14 +84,14 @@ install -d -o root -g root -m 0755 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 install -o root -g root -m 0444 verify-production-release.mjs materialize-release-skills.mjs production-release-contract.json "$TRUSTED_GATE_DIR/"
 install -o root -g root -m 0555 production-release-orchestrator.sh "$TRUSTED_DEPLOY_DIR/"
 install -o root -g root -m 0444 production-release-safety.sh "$TRUSTED_DEPLOY_DIR/lib/"
-install -o root -g root -m 0444 v14.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
-install -o root -g root -m 0444 v14-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
+install -o root -g root -m 0444 v15.INDEPENDENT-SHA256SUMS "$INDEPENDENT_GATE_MANIFEST"
+install -o root -g root -m 0444 v15-orchestrator.INDEPENDENT-SHA256SUMS "$INDEPENDENT_DEPLOY_MANIFEST"
 chmod 0555 "$TRUSTED_GATE_DIR" "$TRUSTED_DEPLOY_DIR" "$TRUSTED_DEPLOY_DIR/lib"
 (cd "$TRUSTED_GATE_DIR" && sha256sum -c "$INDEPENDENT_GATE_MANIFEST")
 (cd "$TRUSTED_DEPLOY_DIR" && sha256sum -c "$INDEPENDENT_DEPLOY_MANIFEST")
 ```
 
-Existing versioned directories are never overwritten. A later gate policy change requires a new versioned directory. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v14 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
+Existing versioned directories are never overwritten. A later gate policy change requires a new versioned directory. The candidate's checked-in contract must remain byte-identical to the pre-provisioned v15 contract. The orchestrator only calls `verify_preprovisioned_trusted_gate`; it contains no gate bootstrap path.
 
 ## 3. Launch the copy-on-write orchestrator
 
@@ -104,7 +104,7 @@ ROOT=/opt/ai-relay/clowder-ai-jd
 TARGET_SHA=<exact-merged-main-sha>
 OLD_SHA=<recorded-old-sha>
 LABEL=${TARGET_SHA:0:12}
-ORCHESTRATOR="$ROOT/deploy-scripts/v14/production-release-orchestrator.sh"
+ORCHESTRATOR="$ROOT/deploy-scripts/v15/production-release-orchestrator.sh"
 
 test "$(stat -c '%a:%U:%G' "$ORCHESTRATOR")" = 555:root:root
 tmux new-session -d -s "agent-studio-release-$LABEL" \
@@ -113,7 +113,7 @@ tmux new-session -d -s "agent-studio-release-$LABEL" \
 
 The orchestrator validates the complete production-root ancestry before reading its release-external bundle or opening the host lock. It clones the exact SHA without production config, runs the release-external trusted pre-build gate (`pre-build`), and only then permits candidate-controlled install/build/check inside a uniquely named bounded systemd scope. Both the main build and the isolated staging web build are bracketed by trusted gates that reject production config paths and build-loadable dotenv inputs. The orchestrator does not copy production config into either build tree or inject `LUCCC_API_KEY` into either build process; candidate code executes only after its exact source and protected capabilities pass the independent pre-build trust verdict. A build scope that retains any detached process is killed and fails the release.
 
-After every candidate-controlled build has finished, root atomically refreshes `.env` and `.agent-studio` into NEW and STAGE_CODE. The atomic directory sync recursively assigns the requested target uid/gid while preserving sensitive file modes, so a root-owned `0600` source credential becomes a `clowder`-owned `0600` staging credential rather than an unreadable copy. The release-external verifier then runs the trusted pre-secret gate (`pre-secret`) against the exact staged tree and independently provisioned v14 contract. That gate is mandatory before `LUCCC_API_KEY` is read. Only after its verdict does the orchestrator read the key exactly once from the production process environment, scan controlled paths for its value, and pass it over the transient scope's standard input. The key is exported only inside the unprivileged staging child; it is never a `sudo --preserve-env` entry or command-line argument, so systemd/sudo command logging cannot persist the value. There is no probe or trust-bypass mode.
+After every candidate-controlled build has finished, root atomically refreshes `.env` and `.agent-studio` into NEW and STAGE_CODE. The atomic directory sync recursively assigns the requested target uid/gid while preserving sensitive file modes, so a root-owned `0600` source credential becomes a `clowder`-owned `0600` staging credential rather than an unreadable copy. The release-external verifier then runs the trusted pre-secret gate (`pre-secret`) against the exact staged tree and independently provisioned v15 contract. That gate is mandatory before `LUCCC_API_KEY` is read. Only after its verdict does the orchestrator read the key exactly once from the production process environment, scan controlled paths for its value, and pass it through the standard input inherited by the transient scope. `systemd-run --scope` inherits stdin and must not be combined with the incompatible `--pipe` option. The key is exported only inside the unprivileged staging child; it is never a `sudo --preserve-env` entry or command-line argument, so systemd/sudo command logging cannot persist the value. There is no probe or trust-bypass mode.
 
 ## 4. Isolated acceptance before approve-stage
 
