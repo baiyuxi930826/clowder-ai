@@ -1727,6 +1727,7 @@ PERSISTENT_LOG_BIND_MAIN=/logs.conf
 PERSISTENT_VENDOR_BIND_MAIN=/vendor.conf
 verify_immutable_runtime_bind_contract() { return 0; }
 systemctl() { printf '123\\n'; }
+readlink() { printf '%s\\n' "$ROOT/releases/candidate"; }
 stat() {
   case "$*" in
     *packages/api/data/logs*|*/runtime/logs*) printf '1:10\\n' ;;
@@ -1734,6 +1735,38 @@ stat() {
     *) return 1 ;;
   esac
 }
+verify_immutable_runtime_bind_namespace`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
+  it('resolves current before entering a service mount namespace for BindPaths inode checks', () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=/opt/ai-relay/clowder-ai-jd
+PERSISTENT_CONFIG_ROOT=/runtime/release-config
+PERSISTENT_WRITES_ROOT=/runtime
+PERSISTENT_LOG_BIND_MAIN=/logs.conf
+PERSISTENT_VENDOR_BIND_MAIN=/vendor.conf
+assert_release_config_authority() { return 0; }
+verify_immutable_runtime_bind_contract() { return 0; }
+systemctl() { printf '123\\n'; }
+readlink() {
+  if [ "$1" = -f ] && [ "$2" = "$ROOT/current" ]; then
+    printf '%s\\n' "$ROOT/releases/candidate"
+  else
+    return 1
+  fi
+}
+stat() {
+  case "$*" in
+    */proc/123/root/opt/ai-relay/clowder-ai-jd/releases/candidate/.env*|*/runtime/release-config/.env*) printf '1:10\\n' ;;
+    */proc/123/root/opt/ai-relay/clowder-ai-jd/releases/candidate/.agent-studio*|*/runtime/release-config/.agent-studio*) printf '1:20\\n' ;;
+    */proc/123/root/opt/ai-relay/clowder-ai-jd/releases/candidate/packages/api/data/logs*|*/runtime/logs*) printf '1:30\\n' ;;
+    */proc/123/root/opt/ai-relay/clowder-ai-jd/releases/candidate/packages/web/public/vendor*|*/runtime/web-public-vendor*) printf '1:40\\n' ;;
+    *'/current/'*) printf '9:99\\n' ;;
+    *) return 1 ;;
+  esac
+}
+verify_unit_bind_namespace clowder-ai-jd.service
 verify_immutable_runtime_bind_namespace`);
     assert.equal(result.status, 0, result.stderr || result.stdout);
   });

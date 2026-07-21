@@ -12,18 +12,18 @@ const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.m
 const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
 const contractUrl = new URL('./production-release-contract.json', import.meta.url);
 
-describe('production release v16 runbook', () => {
+describe('production release v17 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v16"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v17"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v16/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v17/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);

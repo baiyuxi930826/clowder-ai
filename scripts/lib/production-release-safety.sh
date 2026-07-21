@@ -380,13 +380,21 @@ verify_unit_bind_namespace() {
   unit_namespace_matches_authority "$1" "${PERSISTENT_CONFIG_ROOT:?}"
 }
 
-unit_namespace_matches_authority() {
-  local unit=$1 authority=$2 pid namespace_env namespace_state
-  assert_release_config_authority "$authority" || return 1
-  pid=$(systemctl show "$unit" --property MainPID --value)
+service_namespace_current_release_root() {
+  local unit=$1 pid current_release
+  pid=$(systemctl show "$unit" --property MainPID --value) || return 1
   case "$pid" in ''|0|*[!0-9]*) return 1 ;; esac
-  namespace_env=/proc/$pid/root$ROOT/current/.env
-  namespace_state=/proc/$pid/root$ROOT/current/.agent-studio
+  current_release=$(readlink -f "${ROOT:?ROOT is required}/current") || return 1
+  [ "$(dirname -- "$current_release")" = "$ROOT/releases" ] || return 1
+  printf '/proc/%s/root%s\n' "$pid" "$current_release"
+}
+
+unit_namespace_matches_authority() {
+  local unit=$1 authority=$2 namespace_release namespace_env namespace_state
+  assert_release_config_authority "$authority" || return 1
+  namespace_release=$(service_namespace_current_release_root "$unit") || return 1
+  namespace_env=$namespace_release/.env
+  namespace_state=$namespace_release/.agent-studio
   [ "$(stat -Lc '%d:%i' "$namespace_env")" = "$(stat -Lc '%d:%i' "$authority/.env")" ] || return 1
   [ "$(stat -Lc '%d:%i' "$namespace_state")" = "$(stat -Lc '%d:%i' "$authority/.agent-studio")" ]
 }
@@ -400,13 +408,12 @@ verify_persistent_bind_namespaces() {
 }
 
 verify_immutable_runtime_bind_namespace() {
-  local unit=clowder-ai-jd.service pid logs_target vendor_target
+  local unit=clowder-ai-jd.service namespace_release logs_target vendor_target
   verify_immutable_runtime_bind_contract "$unit" "${PERSISTENT_LOG_BIND_MAIN:?}" logs || return 1
   verify_immutable_runtime_bind_contract "$unit" "${PERSISTENT_VENDOR_BIND_MAIN:?}" web-public-vendor || return 1
-  pid=$(systemctl show "$unit" --property MainPID --value)
-  case "$pid" in ''|0|*[!0-9]*) return 1 ;; esac
-  logs_target=/proc/$pid/root${ROOT:?}/current/packages/api/data/logs
-  vendor_target=/proc/$pid/root$ROOT/current/packages/web/public/vendor
+  namespace_release=$(service_namespace_current_release_root "$unit") || return 1
+  logs_target=$namespace_release/packages/api/data/logs
+  vendor_target=$namespace_release/packages/web/public/vendor
   [ "$(stat -Lc '%d:%i' "$logs_target")" = "$(stat -Lc '%d:%i' "${PERSISTENT_WRITES_ROOT:?}/logs")" ] || return 1
   [ "$(stat -Lc '%d:%i' "$vendor_target")" = "$(stat -Lc '%d:%i' "$PERSISTENT_WRITES_ROOT/web-public-vendor")" ]
 }
