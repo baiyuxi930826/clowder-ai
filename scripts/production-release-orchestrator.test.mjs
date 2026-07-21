@@ -847,7 +847,8 @@ INDEPENDENT_GATE_MANIFEST=${JSON.stringify(bashPath(manifest))}`;
   it('injects LUCCC_API_KEY only through process environment and forbids disk or log leakage', async () => {
     const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
     assert.match(orchestrator, /inject_stage_secret_from_process/);
-    assert.match(orchestrator, /--preserve-env=LUCCC_API_KEY/);
+    assert.doesNotMatch(orchestrator, /--preserve-env=LUCCC_API_KEY/);
+    assert.match(orchestrator, /printf '%s\\n' "\$LUCCC_API_KEY" \|[\s\S]*systemd-run --scope --pipe/);
     assert.match(orchestrator, /verify_controlled_secret_absence/);
     assert.match(orchestrator, /verify_stage_process_secret_gone/);
     const stageEnv = orchestrator.match(
@@ -905,6 +906,52 @@ STAGE_LOG=${JSON.stringify(bashPath(log))}
 verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
       );
       assert.notEqual(leakedRunner.status, 0, 'an assignment in the staging runner must be rejected');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the staging secret out of the transient scope command line', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const launch = orchestrator
+      .match(/launch_stage_scope\(\) \{[\s\S]*?\n\}\n\nrun_candidate_build_scope\(\)/)?.[0]
+      ?.replace(/\n\nrun_candidate_build_scope\(\)[\s\S]*$/, '');
+    assert.ok(launch, 'launch_stage_scope must be extractable');
+    const dir = await mkdtemp(join(tmpdir(), 'release-stage-secret-pipe-'));
+    const args = join(dir, 'args');
+    const stdin = join(dir, 'stdin');
+    try {
+      const result = bash(`${launch}
+CAPTURE_ARGS=${JSON.stringify(bashPath(args))}
+CAPTURE_STDIN=${JSON.stringify(bashPath(stdin))}
+systemd-run() {
+  printf '%s\\n' "$@" > "$CAPTURE_ARGS"
+  cat > "$CAPTURE_STDIN"
+  sleep 1
+}
+systemctl() {
+  case "$*" in
+    *'--property LoadState --value'*) printf 'not-found\\n' ;;
+    *'is-active --quiet'*) return 0 ;;
+    *) return 0 ;;
+  esac
+}
+run_as_clowder_in() { return 0; }
+STAGE_TRUST_VERIFIED=1
+RELEASE_LABEL=test-stage
+STAGE_TMUX_SOCKET=test-socket
+STAGE_SESSION=test-session
+STAGE_CODE=/safe/stage/code
+STAGE_RUNNER=/safe/stage/run-stage.sh
+ROOT=/safe/root
+LUCCC_API_KEY=hidden-stage-secret
+launch_stage_scope
+wait "$STAGE_SCOPE_LAUNCHER_PID" || true
+! grep -F 'hidden-stage-secret' "$CAPTURE_ARGS"
+grep -Fx 'hidden-stage-secret' "$CAPTURE_STDIN"
+test "$STAGE_ACTIVE" = 1
+test "$STAGE_LAUNCH_PENDING" = 0`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -1234,11 +1281,15 @@ safe_sync_directory_atomically ${JSON.stringify(bashPath(source))} ${JSON.string
       const candidate = join(dir, 'candidate');
       await mkdir(source, { recursive: true });
       await mkdir(join(candidate, '.agent-studio'), { recursive: true });
-      await writeFile(join(source, 'state'), 'PERSISTENT\n');
+      await writeFile(join(source, 'credentials.json'), '{"secret":"test-only"}\n', { mode: 0o600 });
       try {
+        const safety = await readFile(safetyUrl, 'utf8');
+        assert.match(safety, /chown -R -h "\$target_uid:\$target_gid" "\$temp"/);
         const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
 safe_sync_directory_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(candidate))} .agent-studio "$(id -u)" "$(id -u)" "$(id -g)" 750
 test "$(stat -c '%u:%g:%a' ${JSON.stringify(bashPath(join(candidate, '.agent-studio')))})" = "$(id -u):$(id -g):750"
+test "$(stat -c '%u:%g:%a' ${JSON.stringify(bashPath(join(candidate, '.agent-studio', 'credentials.json')))})" = "$(id -u):$(id -g):600"
+test -r ${JSON.stringify(bashPath(join(candidate, '.agent-studio', 'credentials.json')))}
 touch ${JSON.stringify(bashPath(join(candidate, '.agent-studio', 'write-probe')))}`);
         assert.equal(result.status, 0, result.stderr || result.stdout);
       } finally {

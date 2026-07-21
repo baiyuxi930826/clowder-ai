@@ -34,7 +34,7 @@ PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persist
 PERSISTENT_WRITES_ROOT=$RUNTIME_ROOT
 PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf
 PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
-TRUSTED_GATE_VERSION=v13
+TRUSTED_GATE_VERSION=v14
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -150,11 +150,15 @@ launch_stage_scope() {
   case "$STAGE_SCOPE_UNIT" in agent-studio-stage-*.scope) ;; *) return 1 ;; esac
   [ "$(systemctl show "$STAGE_SCOPE_UNIT" --property LoadState --value 2>/dev/null || true)" = not-found ]
   STAGE_LAUNCH_PENDING=1
-  systemd-run --scope --collect --unit="$STAGE_SCOPE_UNIT" --property=KillMode=control-group \
-    sudo --preserve-env=LUCCC_API_KEY -H -u clowder bash -c '
+  printf '%s\n' "$LUCCC_API_KEY" | \
+    systemd-run --scope --pipe --collect --unit="$STAGE_SCOPE_UNIT" --property=KillMode=control-group \
+    sudo -H -u clowder bash -c '
       set -Eeuo pipefail
       umask 0022
       test "$(umask)" = 0022
+      IFS= read -r LUCCC_API_KEY
+      test -n "$LUCCC_API_KEY"
+      export LUCCC_API_KEY
       root=$1
       socket=$2
       session=$3
@@ -227,7 +231,6 @@ inject_stage_secret_from_process() {
     case "$entry" in LUCCC_API_KEY=*) LUCCC_API_KEY=${entry#LUCCC_API_KEY=} ;; esac
   done < "/proc/$production_pid/environ"
   test -n "$LUCCC_API_KEY"
-  export LUCCC_API_KEY
 }
 
 assert_control_marker() {
