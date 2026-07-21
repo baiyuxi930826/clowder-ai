@@ -34,7 +34,7 @@ PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persist
 PERSISTENT_WRITES_ROOT=$RUNTIME_ROOT
 PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf
 PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
-TRUSTED_GATE_VERSION=v14
+TRUSTED_GATE_VERSION=v15
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -151,7 +151,7 @@ launch_stage_scope() {
   [ "$(systemctl show "$STAGE_SCOPE_UNIT" --property LoadState --value 2>/dev/null || true)" = not-found ]
   STAGE_LAUNCH_PENDING=1
   printf '%s\n' "$LUCCC_API_KEY" | \
-    systemd-run --scope --pipe --collect --unit="$STAGE_SCOPE_UNIT" --property=KillMode=control-group \
+    systemd-run --scope --collect --unit="$STAGE_SCOPE_UNIT" --property=KillMode=control-group \
     sudo -H -u clowder bash -c '
       set -Eeuo pipefail
       umask 0022

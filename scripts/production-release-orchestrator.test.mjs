@@ -848,7 +848,8 @@ INDEPENDENT_GATE_MANIFEST=${JSON.stringify(bashPath(manifest))}`;
     const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
     assert.match(orchestrator, /inject_stage_secret_from_process/);
     assert.doesNotMatch(orchestrator, /--preserve-env=LUCCC_API_KEY/);
-    assert.match(orchestrator, /printf '%s\\n' "\$LUCCC_API_KEY" \|[\s\S]*systemd-run --scope --pipe/);
+    assert.match(orchestrator, /printf '%s\\n' "\$LUCCC_API_KEY" \|[\s\S]*systemd-run --scope --collect/);
+    assert.doesNotMatch(orchestrator, /systemd-run --scope --pipe/);
     assert.match(orchestrator, /verify_controlled_secret_absence/);
     assert.match(orchestrator, /verify_stage_process_secret_gone/);
     const stageEnv = orchestrator.match(
@@ -911,7 +912,7 @@ verify_controlled_secret_absence ${JSON.stringify(bashPath(dir))}`,
     }
   });
 
-  it('keeps the staging secret out of the transient scope command line', async () => {
+  it('uses scope-compatible inherited stdin while keeping the staging secret out of the command line', async () => {
     const orchestrator = await readFile(orchestratorUrl, 'utf8');
     const launch = orchestrator
       .match(/launch_stage_scope\(\) \{[\s\S]*?\n\}\n\nrun_candidate_build_scope\(\)/)?.[0]

@@ -501,16 +501,17 @@
             "release-gates/v12",
             "release-gates/v13",
             "release-gates/v14",
-            "v14 is the active gate",
+            "release-gates/v15",
+            "v15 is the active gate",
             "AWS-RunShellScript defaults to `/bin/sh`",
             "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v14 release-external orchestrator",
+          "label": "v15 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v14",
+            "TRUSTED_GATE_VERSION=v15",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -531,7 +532,7 @@
             "PERSISTENT_LOG_BIND_MAIN",
             "PERSISTENT_VENDOR_BIND_MAIN",
             "launch_stage_scope",
-            "systemd-run --scope --pipe",
+            "systemd-run --scope --collect",
             "printf '%s\\n' \"$LUCCC_API_KEY\"",
             "freeze_candidate_for_cutover",
             "freeze_old_release_for_rollback",
@@ -547,7 +548,7 @@
           ]
         },
         {
-          "label": "v14 trusted pre-build and pre-secret verifier",
+          "label": "v15 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -560,7 +561,7 @@
           ]
         },
         {
-          "label": "v14 fail-closed release safety library",
+          "label": "v15 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -620,7 +621,7 @@
           ]
         },
         {
-          "label": "v14 release orchestrator P1 regressions",
+          "label": "v15 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -633,7 +634,7 @@
             "runs a trusted pre-build gate before candidate commands and keeps production config out of builds",
             "prebuilds better-sqlite3 with the pinned production Node and makes immutable startup read-only",
             "executes the native addon probe after the outer Bash command string is parsed",
-            "keeps the staging secret out of the transient scope command line",
+            "uses scope-compatible inherited stdin while keeping the staging secret out of the command line",
             "rejects writable or symlinked production-root ancestry before controlled paths are used",
             "bootstraps production-root ancestry before trusted bundle reads and lock creation",
             "writes an empty stage completion marker required by the full trusted gate",
@@ -669,7 +670,7 @@
           ]
         },
         {
-          "label": "v14 trusted verifier phase regressions",
+          "label": "v15 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",
