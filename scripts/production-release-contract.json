@@ -499,16 +499,17 @@
             "release-gates/v10",
             "release-gates/v11",
             "release-gates/v12",
-            "v12 is the active gate",
+            "release-gates/v13",
+            "v13 is the active gate",
             "AWS-RunShellScript defaults to `/bin/sh`",
             "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v12 release-external orchestrator",
+          "label": "v13 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v12",
+            "TRUSTED_GATE_VERSION=v13",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -543,7 +544,7 @@
           ]
         },
         {
-          "label": "v12 trusted pre-build and pre-secret verifier",
+          "label": "v13 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -556,7 +557,7 @@
           ]
         },
         {
-          "label": "v12 fail-closed release safety library",
+          "label": "v13 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -615,7 +616,7 @@
           ]
         },
         {
-          "label": "v12 release orchestrator P1 regressions",
+          "label": "v13 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -627,6 +628,7 @@
             "runs the trusted pre-secret gate on staged code before reading or injecting LUCCC_API_KEY",
             "runs a trusted pre-build gate before candidate commands and keeps production config out of builds",
             "prebuilds better-sqlite3 with the pinned production Node and makes immutable startup read-only",
+            "executes the native addon probe after the outer Bash command string is parsed",
             "rejects writable or symlinked production-root ancestry before controlled paths are used",
             "bootstraps production-root ancestry before trusted bundle reads and lock creation",
             "writes an empty stage completion marker required by the full trusted gate",
@@ -662,7 +664,7 @@
           ]
         },
         {
-          "label": "v12 trusted verifier phase regressions",
+          "label": "v13 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",

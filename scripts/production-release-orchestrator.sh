@@ -34,7 +34,7 @@ PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persist
 PERSISTENT_WRITES_ROOT=$RUNTIME_ROOT
 PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf
 PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
-TRUSTED_GATE_VERSION=v12
+TRUSTED_GATE_VERSION=v13
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -201,7 +201,7 @@ run_candidate_build_scope() {
         test "$(pnpm --version)" = 9.15.4
         pnpm install --frozen-lockfile
         pnpm --filter @agent-studio/api rebuild better-sqlite3
-        (cd packages/api && node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.close();")
+        (cd packages/api && node -e "const Database = require(\"better-sqlite3\"); const db = new Database(\":memory:\"); db.close();")
         pnpm --filter @agent-studio/api build
         pnpm --filter @agent-studio/mcp-server build
         pnpm --filter @agent-studio/web build
