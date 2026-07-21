@@ -355,7 +355,8 @@ verify_rollback_health() {
       && systemctl is-active --quiet clowder-ai-jd-auth.service \
       && curl -fsS --max-time 2 http://127.0.0.1:3004/api/health >/dev/null \
       && curl -fsS --max-time 2 http://127.0.0.1:3003/ >/dev/null \
-      && verify_persistent_bind_namespaces \
+      && verify_old_systemd_identity \
+      && verify_rollback_config_authority \
       && verify_listener_in_unit_cgroup 3004 clowder-ai-jd.service \
       && verify_listener_in_unit_cgroup 3003 clowder-ai-jd.service \
       && [ "$(git -c safe.directory="$OLD" -C "$OLD" rev-parse HEAD)" = "${EXPECTED_OLD_SHA:?EXPECTED_OLD_SHA is required}" ]; then
@@ -446,11 +447,12 @@ rollback_release() {
   local failed_command=${1:-unknown}
   local rollback_error=''
   local migration_followup=ok
+  local cleanup_followup=ok
 
-  if ! cleanup_stage_env; then
-    rollback_error=cleanup_stage_env
-  elif ! ln -sfn "$OLD" "$ROOT/current"; then
+  if ! ln -sfn "$OLD" "$ROOT/current"; then
     rollback_error=restore_current_pointer
+  elif ! restore_rollback_systemd_identity; then
+    rollback_error=restore_systemd_identity
   elif ! systemctl daemon-reload; then
     rollback_error=systemctl_daemon_reload
   elif ! systemctl restart clowder-ai-jd.service clowder-ai-jd-auth.service; then
@@ -460,16 +462,19 @@ rollback_release() {
   fi
 
   if [ -n "$rollback_error" ]; then
-    write_status "ROLLBACK_FAILED failed_command=$failed_command rollback_error=$rollback_error current=$(readlink -f "$ROOT/current" 2>/dev/null)"
+    write_status "ROLLBACK_FAILED failed_command=$failed_command rollback_error=$rollback_error current=$(readlink -f "$ROOT/current" 2>/dev/null) evidence_dir=${OLD_SYSTEMD_BACKUP_DIR:-unavailable}"
     return 1
   fi
 
+  if ! cleanup_stage_env; then
+    cleanup_followup=failed
+  fi
   if ! finalize_legacy_config_migration post-recovery; then
     migration_followup=failed
   fi
 
   ROLLBACK_DONE=1
-  write_status "ROLLED_BACK failed_command=$failed_command current=$(readlink -f "$ROOT/current") migration_followup=$migration_followup"
+  write_status "ROLLED_BACK failed_command=$failed_command current=$(readlink -f "$ROOT/current") cleanup=$cleanup_followup migration_followup=$migration_followup evidence_dir=${OLD_SYSTEMD_BACKUP_DIR:-unavailable}"
   return 0
 }
 
@@ -633,6 +638,260 @@ bind_transaction_unit() {
   esac
 }
 
+old_systemd_identity_targets() {
+  printf '%s\t%s\t%s\n' \
+    main-unit "${OLD_SYSTEMD_MAIN_UNIT:?}" restore \
+    auth-unit "${OLD_SYSTEMD_AUTH_UNIT:?}" restore \
+    main-grok "${GROK_ENV_FILE:?}" restore \
+    main-runtime "${RUNTIME_ENV_FILE:?}" restore \
+    main-config "${PERSISTENT_BIND_MAIN:?}" shared-config \
+    auth-config "${PERSISTENT_BIND_AUTH:?}" shared-config \
+    main-logs "${PERSISTENT_LOG_BIND_MAIN:?}" restore \
+    main-vendor "${PERSISTENT_VENDOR_BIND_MAIN:?}" shared-vendor
+}
+
+old_systemd_identity_units() {
+  printf '%s\t%s\n' main clowder-ai-jd.service auth clowder-ai-jd-auth.service
+}
+
+persistent_config_is_authoritative() {
+  [ -n "${PERSISTENT_MIGRATION_PHASE_FILE:-}" ] || return 1
+  [ -f "$PERSISTENT_MIGRATION_PHASE_FILE" ] && [ ! -L "$PERSISTENT_MIGRATION_PHASE_FILE" ] || return 1
+  [ "$(cat "$PERSISTENT_MIGRATION_PHASE_FILE")" = authoritative ]
+}
+
+verify_shared_config_dropin_file() {
+  local dropin=$1
+  [ -f "$dropin" ] && [ ! -L "$dropin" ] || return 1
+  [ "$(stat -c '%a:%U:%G' "$dropin")" = 644:root:root ] || return 1
+  [ "$(wc -l < "$dropin")" -eq 3 ] || return 1
+  grep -Fxq '[Service]' "$dropin" || return 1
+  grep -Fxq "BindPaths=${PERSISTENT_CONFIG_ROOT:?}/.env:${ROOT:?}/current/.env" "$dropin" || return 1
+  grep -Fxq "BindPaths=$PERSISTENT_CONFIG_ROOT/.agent-studio:$ROOT/current/.agent-studio" "$dropin"
+}
+
+verify_shared_vendor_dropin_file() {
+  local dropin=$1
+  [ -f "$dropin" ] && [ ! -L "$dropin" ] || return 1
+  [ "$(stat -c '%a:%U:%G' "$dropin")" = 644:root:root ] || return 1
+  [ "$(wc -l < "$dropin")" -eq 2 ] || return 1
+  grep -Fxq '[Service]' "$dropin" || return 1
+  grep -Fxq "BindPaths=${PERSISTENT_WRITES_ROOT:?}/web-public-vendor:${ROOT:?}/current/packages/web/public/vendor" "$dropin"
+}
+
+capture_old_systemd_identity() {
+  local label target policy state mode unit_label unit property file manifest_temp
+  local backup_dir=${OLD_SYSTEMD_BACKUP_DIR:?}
+  [ ! -e "$backup_dir" ] && [ ! -L "$backup_dir" ] || return 1
+  install -d -o root -g root -m 0700 "$backup_dir" || return 1
+  while IFS=$'\t' read -r label target policy; do
+    [ -n "$label" ] && [ -n "$target" ] && [ -n "$policy" ] || return 1
+    [ ! -L "$target" ] || return 1
+    state=$backup_dir/$label.state
+    if [ -e "$target" ]; then
+      [ -f "$target" ] && [ "$(stat -c '%U:%G' "$target")" = root:root ] || return 1
+      mode=$(stat -c '%a' "$target") || return 1
+      case "$mode" in ''|*[!0-7]*) return 1 ;; esac
+      [ $((8#$mode & 8#022)) -eq 0 ] || return 1
+      install -o root -g root -m 0600 "$target" "$backup_dir/$label.conf" || return 1
+      printf 'present:%s\n' "$mode" > "$state"
+    else
+      printf 'absent\n' > "$state"
+    fi
+    chown root:root "$state" && chmod 0600 "$state" || return 1
+  done < <(old_systemd_identity_targets)
+  while IFS=$'\t' read -r unit_label unit; do
+    for property in FragmentPath DropInPaths ExecStart Environment BindPaths; do
+      file=$backup_dir/$unit_label.$property
+      systemctl show "$unit" --property "$property" --value > "$file" || return 1
+      chown root:root "$file" && chmod 0600 "$file" || return 1
+    done
+  done < <(old_systemd_identity_units)
+  manifest_temp=$backup_dir/.SHA256SUMS.tmp
+  : > "$manifest_temp"
+  while IFS= read -r file; do
+    (cd "$backup_dir" && sha256sum "$(basename -- "$file")") >> "$manifest_temp" || return 1
+  done < <(find -P "$backup_dir" -maxdepth 1 -type f ! -name '.SHA256SUMS.tmp' ! -name SHA256SUMS -print | sort)
+  chown root:root "$manifest_temp" && chmod 0600 "$manifest_temp" || return 1
+  mv -T -- "$manifest_temp" "$backup_dir/SHA256SUMS" || return 1
+  verify_old_systemd_identity_bundle
+}
+
+verify_old_systemd_identity_bundle() {
+  local backup_dir=${OLD_SYSTEMD_BACKUP_DIR:?} manifest=$OLD_SYSTEMD_BACKUP_DIR/SHA256SUMS
+  [ -d "$backup_dir" ] && [ ! -L "$backup_dir" ] || return 1
+  [ "$(stat -c '%a:%U:%G' "$backup_dir")" = 700:root:root ] || return 1
+  [ -f "$manifest" ] && [ ! -L "$manifest" ] || return 1
+  [ "$(stat -c '%a:%U:%G' "$manifest")" = 600:root:root ] || return 1
+  (cd "$backup_dir" && sha256sum -c SHA256SUMS >/dev/null)
+}
+
+restore_old_systemd_file() {
+  local label=$1 target=$2 state mode parent temp
+  state=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$label.state") || return 1
+  case "$state" in
+    present:*)
+      mode=${state#present:}
+      case "$mode" in ''|*[!0-7]*) return 1 ;; esac
+      parent=$(dirname -- "$target")
+      assert_root_safe_directory "$parent" 755 || return 1
+      [ ! -L "$target" ] || return 1
+      temp=$(mktemp "$parent/.$(basename -- "$target").rollback.XXXXXX") || return 1
+      install -o root -g root -m "$mode" "$OLD_SYSTEMD_BACKUP_DIR/$label.conf" "$temp" || return 1
+      mv -T -- "$temp" "$target"
+      ;;
+    absent)
+      [ ! -L "$target" ] || return 1
+      rm -f -- "$target"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+verify_restored_old_systemd_file() {
+  local label=$1 target=$2 state mode
+  state=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$label.state") || return 1
+  case "$state" in
+    present:*)
+      mode=${state#present:}
+      [ -f "$target" ] && [ ! -L "$target" ] || return 1
+      [ "$(stat -c '%a:%U:%G' "$target")" = "$mode:root:root" ] || return 1
+      cmp -s "$OLD_SYSTEMD_BACKUP_DIR/$label.conf" "$target"
+      ;;
+    absent) [ ! -e "$target" ] && [ ! -L "$target" ] ;;
+    *) return 1 ;;
+  esac
+}
+
+restore_rollback_systemd_identity() {
+  local label target policy
+  verify_old_systemd_identity_bundle || return 1
+  while IFS=$'\t' read -r label target policy; do
+    case "$policy" in
+      shared-config)
+        if persistent_config_is_authoritative && verify_shared_config_dropin_file "$target"; then :
+        else restore_old_systemd_file "$label" "$target" || return 1
+        fi
+        ;;
+      shared-vendor)
+        if persistent_config_is_authoritative && verify_shared_vendor_dropin_file "$target"; then :
+        else restore_old_systemd_file "$label" "$target" || return 1
+        fi
+        ;;
+      restore) restore_old_systemd_file "$label" "$target" || return 1 ;;
+      *) return 1 ;;
+    esac
+  done < <(old_systemd_identity_targets)
+  verify_restored_old_systemd_files || return 1
+  write_root_control_state_atomically "$OLD_SYSTEMD_BACKUP_DIR/rollback.state" systemd-files-restored
+}
+
+verify_restored_old_systemd_files() {
+  local label target policy
+  verify_old_systemd_identity_bundle || return 1
+  while IFS=$'\t' read -r label target policy; do
+    case "$policy" in
+      shared-config)
+        if persistent_config_is_authoritative; then verify_shared_config_dropin_file "$target" || return 1
+        else verify_restored_old_systemd_file "$label" "$target" || return 1
+        fi
+        ;;
+      shared-vendor)
+        if persistent_config_is_authoritative; then verify_shared_vendor_dropin_file "$target" || return 1
+        else verify_restored_old_systemd_file "$label" "$target" || return 1
+        fi
+        ;;
+      restore) verify_restored_old_systemd_file "$label" "$target" || return 1 ;;
+      *) return 1 ;;
+    esac
+  done < <(old_systemd_identity_targets)
+}
+
+old_systemd_identity_dropins() {
+  printf '%s\t%s\t%s\t%s\n' \
+    main-grok "${GROK_ENV_FILE:?}" restore clowder-ai-jd.service \
+    main-runtime "${RUNTIME_ENV_FILE:?}" restore clowder-ai-jd.service \
+    main-config "${PERSISTENT_BIND_MAIN:?}" shared-config clowder-ai-jd.service \
+    auth-config "${PERSISTENT_BIND_AUTH:?}" shared-config clowder-ai-jd-auth.service \
+    main-logs "${PERSISTENT_LOG_BIND_MAIN:?}" restore clowder-ai-jd.service \
+    main-vendor "${PERSISTENT_VENDOR_BIND_MAIN:?}" shared-vendor clowder-ai-jd.service
+}
+
+loaded_dropin_paths_contain() {
+  local paths=$1 expected=$2 path
+  for path in $paths; do
+    [ "$path" = "$expected" ] && return 0
+  done
+  return 1
+}
+
+verify_loaded_old_systemd_dropins() {
+  local label target policy unit state paths expect_loaded
+  while IFS=$'\t' read -r label target policy unit; do
+    expect_loaded=0
+    case "$policy" in
+      shared-config|shared-vendor)
+        if persistent_config_is_authoritative; then
+          expect_loaded=1
+        else
+          state=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$label.state") || return 1
+          case "$state" in present:*) expect_loaded=1 ;; absent) ;; *) return 1 ;; esac
+        fi
+        ;;
+      restore)
+        state=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$label.state") || return 1
+        case "$state" in present:*) expect_loaded=1 ;; absent) ;; *) return 1 ;; esac
+        ;;
+      *) return 1 ;;
+    esac
+    paths=$(systemctl show "$unit" --property DropInPaths --value) || return 1
+    if [ "$expect_loaded" -eq 1 ]; then
+      loaded_dropin_paths_contain "$paths" "$target" || return 1
+    elif loaded_dropin_paths_contain "$paths" "$target"; then
+      return 1
+    fi
+  done < <(old_systemd_identity_dropins)
+}
+
+verify_old_systemd_identity() {
+  local unit_label unit property expected actual
+  verify_restored_old_systemd_files || return 1
+  while IFS=$'\t' read -r unit_label unit; do
+    for property in FragmentPath ExecStart Environment; do
+      expected=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$unit_label.$property") || return 1
+      actual=$(systemctl show "$unit" --property "$property" --value) || return 1
+      [ "$actual" = "$expected" ] || return 1
+    done
+  done < <(old_systemd_identity_units)
+  verify_loaded_old_systemd_dropins || return 1
+  if persistent_config_is_authoritative; then
+    verify_bind_dropin_contract clowder-ai-jd.service "${PERSISTENT_BIND_MAIN:?}" || return 1
+    verify_bind_dropin_contract clowder-ai-jd-auth.service "${PERSISTENT_BIND_AUTH:?}" || return 1
+    verify_shared_vendor_dropin_file "${PERSISTENT_VENDOR_BIND_MAIN:?}" || return 1
+    systemctl show clowder-ai-jd.service --property DropInPaths --value | grep -Fq "$PERSISTENT_VENDOR_BIND_MAIN" || return 1
+  else
+    while IFS=$'\t' read -r unit_label unit; do
+      for property in DropInPaths BindPaths; do
+        expected=$(cat "$OLD_SYSTEMD_BACKUP_DIR/$unit_label.$property") || return 1
+        actual=$(systemctl show "$unit" --property "$property" --value) || return 1
+        [ "$actual" = "$expected" ] || return 1
+      done
+    done < <(old_systemd_identity_units)
+  fi
+}
+
+verify_rollback_config_authority() {
+  if persistent_config_is_authoritative; then
+    verify_bind_dropin_contract clowder-ai-jd.service "${PERSISTENT_BIND_MAIN:?}" || return 1
+    verify_bind_dropin_contract clowder-ai-jd-auth.service "${PERSISTENT_BIND_AUTH:?}" || return 1
+    verify_unit_bind_namespace clowder-ai-jd.service || return 1
+    verify_unit_bind_namespace clowder-ai-jd-auth.service
+  else
+    unit_namespace_matches_authority clowder-ai-jd.service "${OLD:?}" || return 1
+    unit_namespace_matches_authority clowder-ai-jd-auth.service "$OLD"
+  fi
+}
+
 assert_root_readonly_file() {
   local path=$1
   [ -f "$path" ] || return 1
@@ -684,6 +943,14 @@ assert_release_config_authority() {
   [ -d "$authority/.agent-studio" ] && [ ! -L "$authority/.agent-studio" ] || return 1
   [ -z "$(find -P "$authority/.agent-studio" -type l -print -quit)" ] || return 1
   [ -z "$(find -P "$authority/.agent-studio" ! -type f ! -type d -print -quit)" ]
+}
+
+normalize_release_config_authority_owner() {
+  local authority=$1 owner_uid=$2 owner_gid=$3
+  assert_release_config_authority "$authority" || return 1
+  chown -R -h "$owner_uid:$owner_gid" "$authority" || return 1
+  [ "$(stat -c '%u:%g' "$authority")" = "$owner_uid:$owner_gid" ] || return 1
+  [ -z "$(find -P "$authority" \( ! -uid "$owner_uid" -o ! -gid "$owner_gid" \) -print -quit)" ]
 }
 
 safe_sync_directory_atomically() {
@@ -790,7 +1057,7 @@ replace_config_authority_atomically() {
   [ ! -L "$temp" ] || return 1
   cp -a -- "$source/.env" "$temp/.env"
   cp -a -- "$source/.agent-studio" "$temp/.agent-studio"
-  chown "$owner_uid:$owner_gid" "$temp"
+  chown -R -h "$owner_uid:$owner_gid" "$temp"
   chmod 0750 "$temp"
   assert_release_config_authority "$temp" || return 1
   if [ "$had_destination" -eq 1 ]; then

@@ -34,7 +34,9 @@ PERSISTENT_BIND_AUTH=/etc/systemd/system/clowder-ai-jd-auth.service.d/35-persist
 PERSISTENT_WRITES_ROOT=$RUNTIME_ROOT
 PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persistent-logs.conf
 PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
-TRUSTED_GATE_VERSION=v15
+OLD_SYSTEMD_MAIN_UNIT=/etc/systemd/system/clowder-ai-jd.service
+OLD_SYSTEMD_AUTH_UNIT=/etc/systemd/system/clowder-ai-jd-auth.service
+TRUSTED_GATE_VERSION=v16
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -128,6 +130,7 @@ CONFIG_SOURCE=''
 PERSISTENT_STATE_BACKUP=$RUNTIME_ROOT/release-config.pre-$RELEASE_LABEL
 PERSISTENT_MIGRATION_PHASE_FILE=$CONTROL/persistent-migration.phase
 PERSISTENT_MIGRATION_FOLLOWUP_FILE=$CONTROL/persistent-migration.followup
+OLD_SYSTEMD_BACKUP_DIR=$CONTROL/old-systemd-manifest
 CANDIDATE_FROZEN=0
 
 run_as_clowder_in() {
@@ -369,7 +372,6 @@ on_error() {
   local exit_code=$1
   local failed_command=$2
   trap - ERR INT TERM
-  cleanup_stage_env || true
   if [ "$CUTOVER_STARTED" -eq 1 ] && [ "$ROLLBACK_DONE" -eq 0 ]; then
     if ! rollback_release "$failed_command"; then
       cleanup_cutover_temps
@@ -412,7 +414,6 @@ final_secret_scan_after_cleanup() {
 
 on_signal() {
   local exit_code=$1 signal_name=$2
-  cleanup_stage_env || true
   on_error "$exit_code" "$signal_name"
 }
 
@@ -819,6 +820,11 @@ PERSISTENT_WRITES_ROOT=$PERSISTENT_WRITES_ROOT
 NODE_BIN=$NODE_BIN
 PERSISTENT_LOG_BIND_MAIN=$PERSISTENT_LOG_BIND_MAIN
 PERSISTENT_VENDOR_BIND_MAIN=$PERSISTENT_VENDOR_BIND_MAIN
+OLD_SYSTEMD_MAIN_UNIT=$OLD_SYSTEMD_MAIN_UNIT
+OLD_SYSTEMD_AUTH_UNIT=$OLD_SYSTEMD_AUTH_UNIT
+GROK_ENV_FILE=$GROK_ENV_FILE
+RUNTIME_ENV_FILE=$RUNTIME_ENV_FILE
+OLD_SYSTEMD_BACKUP_DIR=$OLD_SYSTEMD_BACKUP_DIR
 PERSISTENT_STATE_BACKUP=$PERSISTENT_STATE_BACKUP
 PERSISTENT_MIGRATION_PHASE_FILE=$PERSISTENT_MIGRATION_PHASE_FILE
 PERSISTENT_MIGRATION_FOLLOWUP_FILE=$PERSISTENT_MIGRATION_FOLLOWUP_FILE
@@ -892,7 +898,15 @@ prepare_persistent_state_and_dropins() {
     replace_config_authority_atomically "$OLD" "$PERSISTENT_CONFIG_ROOT" "$CLOWDER_UID" \
       "$PERSISTENT_STATE_BACKUP" "$CLOWDER_UID" "$CLOWDER_GID"
   fi
+  normalize_release_config_authority_owner "$PERSISTENT_CONFIG_ROOT" "$CLOWDER_UID" "$CLOWDER_GID"
   assert_release_config_authority "$PERSISTENT_CONFIG_ROOT"
+  [ -z "$(find -P "$PERSISTENT_CONFIG_ROOT" \( ! -uid "$CLOWDER_UID" -o ! -gid "$CLOWDER_GID" \) -print -quit)" ]
+  sudo -H -u clowder test -x "$PERSISTENT_CONFIG_ROOT"
+  sudo -H -u clowder test -r "$PERSISTENT_CONFIG_ROOT/.env"
+  sudo -H -u clowder find "$PERSISTENT_CONFIG_ROOT/.agent-studio" -type d -exec test -x '{}' ';'
+  if [ -e "$PERSISTENT_CONFIG_ROOT/.agent-studio/credentials.json" ]; then
+    sudo -H -u clowder test -r "$PERSISTENT_CONFIG_ROOT/.agent-studio/credentials.json"
+  fi
   for writable in "$PERSISTENT_WRITES_ROOT/logs" "$PERSISTENT_WRITES_ROOT/audit-logs" "$PERSISTENT_WRITES_ROOT/web-public-vendor"; do
     if [ -L "$writable" ] || { [ -e "$writable" ] && [ ! -d "$writable" ]; }; then return 1; fi
     if [ ! -d "$writable" ]; then install -d -o clowder -g clowder -m 0755 "$writable"; fi
@@ -925,6 +939,7 @@ BindPaths=$PERSISTENT_WRITES_ROOT/web-public-vendor:$ROOT/current/packages/web/p
 EOF
   VENDOR_BIND_TEMPLATE_SHA256=$(sha256sum "$VENDOR_BIND_TEMPLATE" | awk '{print $1}')
   preflight_systemd_dropin_targets
+  capture_old_systemd_identity
   begin_bind_dropin_transaction
   for bind_file in "$PERSISTENT_BIND_MAIN" "$PERSISTENT_BIND_AUTH" "$PERSISTENT_LOG_BIND_MAIN" "$PERSISTENT_VENDOR_BIND_MAIN"; do
     test -f "$bind_file"

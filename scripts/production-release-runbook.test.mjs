@@ -12,18 +12,18 @@ const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.m
 const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
 const contractUrl = new URL('./production-release-contract.json', import.meta.url);
 
-describe('production release v15 runbook', () => {
+describe('production release v16 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v15"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v16"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v15/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v16/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
@@ -147,6 +147,11 @@ describe('production release v15 runbook', () => {
     assert.match(orchestrator, /BindPaths=\$PERSISTENT_CONFIG_ROOT\/\.env:\$ROOT\/current\/\.env/);
     assert.match(orchestrator, /BindPaths=\$PERSISTENT_CONFIG_ROOT\/\.agent-studio:\$ROOT\/current\/\.agent-studio/);
     assert.match(orchestrator, /verify_persistent_bind_namespaces/);
+    assert.match(orchestrator, /normalize_release_config_authority_owner "\$PERSISTENT_CONFIG_ROOT"/);
+    assert.match(
+      orchestrator,
+      /sudo -H -u clowder test -r "\$PERSISTENT_CONFIG_ROOT\/\.agent-studio\/credentials\.json"/,
+    );
     assert.match(safety, /verify_unit_bind_namespace clowder-ai-jd\.service/);
     assert.match(safety, /verify_unit_bind_namespace clowder-ai-jd-auth\.service/);
     assert.equal(contract.immutableRuntimeState.rootPath, '/opt/ai-relay/clowder-ai-jd/data/runtime');
@@ -172,9 +177,22 @@ describe('production release v15 runbook', () => {
       /BindPaths=\$PERSISTENT_WRITES_ROOT\/web-public-vendor:\$ROOT\/current\/packages\/web\/public\/vendor/,
     );
     assert.match(safety, /verify_immutable_runtime_bind_namespace/);
+    const capture = orchestrator.indexOf('capture_old_systemd_identity');
+    const bindTransaction = orchestrator.indexOf('begin_bind_dropin_transaction');
+    assert.ok(
+      capture >= 0 && capture < bindTransaction,
+      'OLD systemd identity must be captured before the transaction',
+    );
+    assert.match(safety, /restore_rollback_systemd_identity/);
+    assert.match(safety, /verify_old_systemd_identity/);
+    assert.match(safety, /persistent_config_is_authoritative/);
     const rollback = safety.match(/rollback_release\(\) \{[\s\S]*?^\}/m)?.[0];
     assert.ok(rollback);
     assert.doesNotMatch(rollback, /rm -f[^\n]*PERSISTENT_BIND/);
+    assert.ok(
+      rollback.indexOf('verify_rollback_health') < rollback.indexOf('cleanup_stage_env'),
+      'staging cleanup must be a post-health best-effort follow-up',
+    );
   });
 
   it('pins every checked-in canonical skill as a required minimum', async () => {

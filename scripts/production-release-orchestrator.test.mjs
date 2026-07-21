@@ -1097,6 +1097,11 @@ PERSISTENT_WRITES_ROOT=${JSON.stringify(`${root}/runtime`)}
 NODE_BIN=${JSON.stringify(`${root}/node/bin`)}
 PERSISTENT_LOG_BIND_MAIN=${JSON.stringify(`${root}/logs.conf`)}
 PERSISTENT_VENDOR_BIND_MAIN=${JSON.stringify(`${root}/vendor.conf`)}
+OLD_SYSTEMD_MAIN_UNIT=${JSON.stringify(`${root}/clowder-ai-jd.service`)}
+OLD_SYSTEMD_AUTH_UNIT=${JSON.stringify(`${root}/clowder-ai-jd-auth.service`)}
+GROK_ENV_FILE=${JSON.stringify(`${root}/25-grok.conf`)}
+RUNTIME_ENV_FILE=${JSON.stringify(`${root}/30-runtime.conf`)}
+OLD_SYSTEMD_BACKUP_DIR=${JSON.stringify(`${root}/old-systemd-manifest`)}
 PERSISTENT_STATE_BACKUP=${JSON.stringify(`${root}/persistent.backup`)}
 PERSISTENT_MIGRATION_PHASE_FILE=${JSON.stringify(`${root}/phase`)}
 PERSISTENT_MIGRATION_FOLLOWUP_FILE=${JSON.stringify(`${root}/followup`)}
@@ -1341,15 +1346,21 @@ assert_immutable_release_tree ${JSON.stringify(bashPath(release))} "$(id -u)"`);
     await mkdir(join(destination, '.agent-studio'), { recursive: true });
     await writeFile(join(source, '.env'), 'VERSION=new\n');
     await writeFile(join(source, '.agent-studio', 'state'), 'NEW-STATE\n');
+    await writeFile(join(source, '.agent-studio', 'credentials.json'), '{"secret":"test-only"}\n', { mode: 0o600 });
     await writeFile(join(destination, '.env'), 'VERSION=old\n');
     await writeFile(join(destination, '.agent-studio', 'state'), 'OLD-STATE\n');
     try {
+      const safety = await readFile(safetyUrl, 'utf8');
+      const replace = safety.match(/replace_config_authority_atomically\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+      assert.match(replace, /chown -R -h "\$owner_uid:\$owner_gid" "\$temp"/);
       const result = bash(
         `source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
 replace_config_authority_atomically ${JSON.stringify(bashPath(source))} ${JSON.stringify(bashPath(destination))} "$(id -u)" ${JSON.stringify(bashPath(backup))} "$(id -u)" "$(id -g)"
 test "$(stat -c '%u' ${JSON.stringify(bashPath(destination))})" = "$(id -u)"
+test "$(stat -c '%u:%g' ${JSON.stringify(bashPath(join(destination, '.env')))})" = "$(id -u):$(id -g)"
 if [ ${JSON.stringify(process.platform)} != win32 ]; then
   test "$(stat -c '%a' ${JSON.stringify(bashPath(destination))})" = 750
+  test "$(stat -c '%u:%g:%a' ${JSON.stringify(bashPath(join(destination, '.agent-studio', 'credentials.json')))})" = "$(id -u):$(id -g):600"
 fi
 touch ${JSON.stringify(bashPath(join(destination, '.agent-studio', 'write-probe')))}`,
       );
@@ -1376,8 +1387,9 @@ ROOT=${JSON.stringify(bashPath(root))}
 OLD=${JSON.stringify(bashPath(old))}
 RELEASE_STATUS=${JSON.stringify(bashPath(status))}
 ROLLBACK_DONE=0
-cleanup_stage_env() { return 0; }
+cleanup_stage_env() { printf 'cleanup-stage\\n' >> ${JSON.stringify(bashPath(calls))}; return 0; }
 ln() { printf 'pointer\\n' >> ${JSON.stringify(bashPath(calls))}; rm -rf -- "$3"; command ln -s "$2" "$3"; }
+restore_rollback_systemd_identity() { printf 'restore-systemd-identity\\n' >> ${JSON.stringify(bashPath(calls))}; return 0; }
 systemctl() { printf 'systemctl:%s\\n' "$*" >> ${JSON.stringify(bashPath(calls))}; return 0; }
 verify_rollback_health() { printf 'health\\n' >> ${JSON.stringify(bashPath(calls))}; return 0; }
 finalize_legacy_config_migration() { printf 'migration\\n' >> ${JSON.stringify(bashPath(calls))}; return 42; }
@@ -1388,11 +1400,179 @@ grep -Fq 'migration_followup=failed' "$RELEASE_STATUS"`);
       const order = (await readFile(calls, 'utf8')).trim().split(/\r?\n/);
       assert.deepEqual(order, [
         'pointer',
+        'restore-systemd-identity',
         'systemctl:daemon-reload',
         'systemctl:restart clowder-ai-jd.service clowder-ai-jd-auth.service',
         'health',
+        'cleanup-stage',
         'migration',
       ]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not let staging cleanup failure block an otherwise healthy OLD recovery', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-rollback-cleanup-followup-'));
+    const root = join(dir, 'root');
+    const old = join(root, 'releases', 'old');
+    const status = join(dir, 'status');
+    await mkdir(old, { recursive: true });
+    await symlink(join(root, 'releases', 'new'), join(root, 'current'), 'dir');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+OLD=${JSON.stringify(bashPath(old))}
+RELEASE_STATUS=${JSON.stringify(bashPath(status))}
+ROLLBACK_DONE=0
+ln() { rm -rf -- "$3"; command ln -s "$2" "$3"; }
+cleanup_stage_env() { return 42; }
+restore_rollback_systemd_identity() { return 0; }
+systemctl() { return 0; }
+verify_rollback_health() { return 0; }
+finalize_legacy_config_migration() { return 0; }
+rollback_release test-cleanup-failure
+test "$ROLLBACK_DONE" -eq 1
+grep -Fq 'cleanup=failed' "$RELEASE_STATUS"`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      assert.match(await readFile(status, 'utf8'), /cleanup=failed/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails closed before OLD restart when systemd identity restoration is partial', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-rollback-partial-systemd-'));
+    const root = join(dir, 'root');
+    const old = join(root, 'releases', 'old');
+    const status = join(dir, 'status');
+    const calls = join(dir, 'calls');
+    const evidence = join(dir, 'old-systemd-manifest');
+    await mkdir(old, { recursive: true });
+    await mkdir(evidence);
+    await symlink(join(root, 'releases', 'new'), join(root, 'current'), 'dir');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+ROOT=${JSON.stringify(bashPath(root))}
+OLD=${JSON.stringify(bashPath(old))}
+RELEASE_STATUS=${JSON.stringify(bashPath(status))}
+OLD_SYSTEMD_BACKUP_DIR=${JSON.stringify(bashPath(evidence))}
+ROLLBACK_DONE=0
+ln() { rm -rf -- "$3"; command ln -s "$2" "$3"; }
+cleanup_stage_env() { return 0; }
+restore_rollback_systemd_identity() { return 23; }
+systemctl() { printf '%s\\n' "$*" >> ${JSON.stringify(bashPath(calls))}; return 0; }
+verify_rollback_health() { return 0; }
+finalize_legacy_config_migration() { return 0; }
+rollback_release test-partial-restore`);
+      assert.notEqual(result.status, 0, 'partial systemd restoration must fail rollback');
+      await assert.rejects(readFile(calls), { code: 'ENOENT' });
+      const failure = await readFile(status, 'utf8');
+      assert.match(failure, /rollback_error=restore_systemd_identity/);
+      assert.match(failure, /evidence_dir=/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('captures OLD systemd identity before the bind transaction and verifies OLD-specific rollback health', async () => {
+    const [orchestrator, safety] = await Promise.all([readFile(orchestratorUrl, 'utf8'), readFile(safetyUrl, 'utf8')]);
+    const capture = orchestrator.indexOf('capture_old_systemd_identity');
+    const bindTransaction = orchestrator.indexOf('begin_bind_dropin_transaction');
+    const productionStop = orchestrator.indexOf('systemctl stop clowder-ai-jd.service clowder-ai-jd-auth.service');
+    assert.ok(capture >= 0 && capture < bindTransaction && bindTransaction < productionStop);
+    assert.match(orchestrator, /OLD_SYSTEMD_BACKUP_DIR=/);
+    assert.match(orchestrator, /OLD_SYSTEMD_BACKUP_DIR=\$OLD_SYSTEMD_BACKUP_DIR/);
+    const rollbackHealth = safety.match(/verify_rollback_health\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    assert.match(rollbackHealth, /verify_old_systemd_identity/);
+    assert.match(rollbackHealth, /verify_rollback_config_authority/);
+    assert.doesNotMatch(rollbackHealth, /verify_persistent_bind_namespaces/);
+    assert.doesNotMatch(rollbackHealth, /verify_immutable_runtime_bind_namespace/);
+    assert.match(safety, /verify_loaded_old_systemd_dropins\(\)/);
+    assert.match(safety, /verify_loaded_old_systemd_dropins \|\| return 1/);
+  });
+
+  it('fails OLD health when any restored managed drop-in is not loaded by systemd', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-old-dropin-load-'));
+    const backup = join(dir, 'backup');
+    const logs = join(dir, '36-logs.conf');
+    const config = join(dir, '35-config.conf');
+    await mkdir(backup);
+    await writeFile(join(backup, 'main-logs.state'), 'present:644\n');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+OLD_SYSTEMD_BACKUP_DIR=${JSON.stringify(bashPath(backup))}
+old_systemd_identity_dropins() {
+  printf '%s\\t%s\\t%s\\t%s\\n' \\
+    main-logs ${JSON.stringify(bashPath(logs))} restore clowder-ai-jd.service \\
+    main-config ${JSON.stringify(bashPath(config))} shared-config clowder-ai-jd-auth.service
+}
+persistent_config_is_authoritative() { return 0; }
+systemctl() {
+  case "$2" in
+    clowder-ai-jd.service) printf '%s\\n' ${JSON.stringify(bashPath(logs))} ;;
+    clowder-ai-jd-auth.service) printf '%s\\n' ${JSON.stringify(bashPath(config))} ;;
+    *) return 1 ;;
+  esac
+}
+verify_loaded_old_systemd_dropins
+systemctl() { printf '%s\\n' ${JSON.stringify(bashPath(config))}; }
+if verify_loaded_old_systemd_dropins; then exit 91; fi`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('never runs staging cleanup before cutover rollback has restored and verified OLD', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const onError = orchestrator.match(/on_error\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    const onSignal = orchestrator.match(/on_signal\(\) \{[\s\S]*?^\}/m)?.[0] ?? '';
+    const cutoverBranch = onError.slice(0, onError.indexOf('else'));
+    assert.match(cutoverBranch, /rollback_release "\$failed_command"/);
+    assert.doesNotMatch(cutoverBranch, /cleanup_stage_env/);
+    assert.doesNotMatch(onSignal, /cleanup_stage_env/);
+  });
+
+  it('restores OLD runtime compatibility while retaining authoritative shared config and vendor mounts', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'release-rollback-systemd-policy-'));
+    const main = join(dir, 'main-config.conf');
+    const auth = join(dir, 'auth-config.conf');
+    const logs = join(dir, 'main-logs.conf');
+    const vendor = join(dir, 'main-vendor.conf');
+    const backup = join(dir, 'backup');
+    await mkdir(backup);
+    await writeFile(main, 'SHARED-CONFIG\n');
+    await writeFile(auth, 'SHARED-CONFIG\n');
+    await writeFile(logs, 'NEW-RUNTIME\n');
+    await writeFile(vendor, 'SHARED-VENDOR\n');
+    await writeFile(join(backup, 'main-logs.state'), 'present:644\n');
+    await writeFile(join(backup, 'main-logs.conf'), 'OLD-RUNTIME\n');
+    try {
+      const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+OLD_SYSTEMD_BACKUP_DIR=${JSON.stringify(bashPath(backup))}
+old_systemd_identity_targets() {
+  printf '%s\\t%s\\t%s\\n' \\
+    main-config ${JSON.stringify(bashPath(main))} shared-config \\
+    auth-config ${JSON.stringify(bashPath(auth))} shared-config \\
+    main-logs ${JSON.stringify(bashPath(logs))} restore \\
+    main-vendor ${JSON.stringify(bashPath(vendor))} shared-vendor
+}
+verify_old_systemd_identity_bundle() { return 0; }
+persistent_config_is_authoritative() { return 0; }
+verify_shared_config_dropin_file() { grep -Fxq SHARED-CONFIG "$1"; }
+verify_shared_vendor_dropin_file() { grep -Fxq SHARED-VENDOR "$1"; }
+verify_restored_old_systemd_file() { [ "$1" != main-logs ] || grep -Fxq OLD-RUNTIME "$2"; }
+assert_root_safe_directory() { return 0; }
+install() { local source="\${@: -2:1}" target="\${@: -1}"; cp -- "$source" "$target"; chmod 0644 "$target"; }
+write_root_control_state_atomically() { printf '%s\\n' "$2" > "$1"; }
+restore_rollback_systemd_identity
+test "$(cat ${JSON.stringify(bashPath(main))})" = SHARED-CONFIG
+test "$(cat ${JSON.stringify(bashPath(auth))})" = SHARED-CONFIG
+test "$(cat ${JSON.stringify(bashPath(logs))})" = OLD-RUNTIME
+test "$(cat ${JSON.stringify(bashPath(vendor))})" = SHARED-VENDOR
+test "$(cat "$OLD_SYSTEMD_BACKUP_DIR/rollback.state")" = systemd-files-restored`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
