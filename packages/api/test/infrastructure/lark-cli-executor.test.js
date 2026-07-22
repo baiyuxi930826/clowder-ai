@@ -21,9 +21,8 @@ function noopLog() {
   };
 }
 
-const { LarkCliExecutor, LarkApiError, LarkCliUnavailableError, LarkCliProtocolError } = await import(
-  '../../dist/infrastructure/enterprise/LarkCliExecutor.js'
-);
+const { LarkCliExecutor, LarkApiError, LarkCliUnavailableError, LarkCliProtocolError, buildLarkCliEnvironment } =
+  await import('../../dist/infrastructure/enterprise/LarkCliExecutor.js');
 
 describe('LarkCliExecutor', () => {
   let executor;
@@ -31,6 +30,20 @@ describe('LarkCliExecutor', () => {
   beforeEach(() => {
     executor = new LarkCliExecutor(noopLog());
     executor._resetCache();
+  });
+
+  it('pins Atlas commands to an isolated config directory without inheriting a default profile', () => {
+    const env = buildLarkCliEnvironment('/var/lib/clowder/atlas-lark-cli', {
+      PATH: '/usr/bin',
+      LARKSUITE_CLI_CONFIG_DIR: '/var/lib/hermes/lark-cli',
+      LARKSUITE_CLI_PROFILE: 'hermes',
+    });
+    assert.equal(env.PATH, '/usr/bin');
+    assert.equal(env.LARKSUITE_CLI_CONFIG_DIR, '/var/lib/clowder/atlas-lark-cli');
+    assert.equal(env.LARKSUITE_CLI_PROFILE, undefined);
+
+    const isolated = new LarkCliExecutor(noopLog(), undefined, '/var/lib/clowder/atlas-lark-cli');
+    assert.equal(isolated['childEnv'].LARKSUITE_CLI_CONFIG_DIR, '/var/lib/clowder/atlas-lark-cli');
   });
 
   describe('isAvailable()', () => {

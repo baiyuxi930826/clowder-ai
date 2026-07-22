@@ -171,6 +171,157 @@ describe('LarkActionService', () => {
       });
       await assert.rejects(() => service.createBase({ name: 'x' }), /no base_token/);
     });
+
+    it('creates a named first table with the requested schema', async () => {
+      const fields = [
+        { type: 'text', name: '任务目标' },
+        { type: 'text', name: '任务ID' },
+      ];
+      mockExec.setResponse('base', '+base-create', {
+        ok: true,
+        identity: 'user',
+        data: {
+          base: { app_token: 'BASE_TASKS', name: 'Atlas 任务台账', url: 'https://feishu.cn/base/BASE_TASKS' },
+          table: { table_id: 'tbl_tasks', name: 'Atlas 任务' },
+          created: true,
+        },
+      });
+
+      const result = await service.createBase({
+        name: 'Atlas 任务台账',
+        tableName: 'Atlas 任务',
+        fields,
+        identity: 'user',
+      });
+
+      assert.equal(result.appToken, 'BASE_TASKS');
+      assert.equal(result.tableId, 'tbl_tasks');
+      assert.equal(mockExec.calls[0].flags['table-name'], 'Atlas 任务');
+      assert.equal(mockExec.calls[0].flags.fields, JSON.stringify(fields));
+      assert.equal(mockExec.calls[0].flags.as, 'user');
+    });
+  });
+
+  describe('Base records', () => {
+    it('searches a projected task key and returns record IDs', async () => {
+      mockExec.setResponse('base', '+record-search', {
+        ok: true,
+        identity: 'user',
+        data: {
+          fields: ['任务ID'],
+          record_id_list: ['rec_existing'],
+          data: [['run-123']],
+          has_more: false,
+        },
+      });
+
+      const result = await service.searchBaseRecords({
+        appToken: 'base-1',
+        tableId: 'table-1',
+        keyword: 'run-123',
+        searchFields: ['任务ID'],
+        selectFields: ['任务ID'],
+        identity: 'user',
+      });
+
+      assert.deepEqual(result.recordIds, ['rec_existing']);
+      assert.deepEqual(JSON.parse(mockExec.calls[0].flags.json), {
+        keyword: 'run-123',
+        search_fields: ['任务ID'],
+        select_fields: ['任务ID'],
+        offset: 0,
+        limit: 10,
+      });
+      assert.equal(mockExec.calls[0].flags.format, 'json');
+    });
+
+    it('creates a Base record and returns its record ID', async () => {
+      mockExec.setResponse('base', '+record-upsert', {
+        ok: true,
+        identity: 'user',
+        data: { record: { record_id: 'rec_new', fields: { 任务ID: 'run-1' } }, created: true },
+      });
+
+      const result = await service.upsertBaseRecord({
+        appToken: 'base-1',
+        tableId: 'table-1',
+        fields: { 任务ID: 'run-1', 状态: 'running' },
+        identity: 'user',
+      });
+
+      assert.equal(result.recordId, 'rec_new');
+      assert.equal(mockExec.calls[0].flags['record-id'], undefined);
+      assert.deepEqual(JSON.parse(mockExec.calls[0].flags.json), { 任务ID: 'run-1', 状态: 'running' });
+    });
+
+    it('updates a Base record when recordId is known', async () => {
+      mockExec.setResponse('base', '+record-upsert', {
+        ok: true,
+        identity: 'user',
+        data: { record: { id: 'rec_existing' }, updated: true },
+      });
+
+      const result = await service.upsertBaseRecord({
+        appToken: 'base-1',
+        tableId: 'table-1',
+        recordId: 'rec_existing',
+        fields: { 状态: 'completed' },
+        identity: 'bot',
+      });
+
+      assert.equal(result.recordId, 'rec_existing');
+      assert.equal(mockExec.calls[0].flags['record-id'], 'rec_existing');
+      assert.equal(mockExec.calls[0].flags.as, 'bot');
+    });
+  });
+
+  describe('Base tables', () => {
+    it('lists tables in an existing Base', async () => {
+      mockExec.setResponse('base', '+table-list', {
+        ok: true,
+        identity: 'user',
+        data: {
+          tables: [
+            { id: 'tbl_mail', name: '邮件总览' },
+            { table_id: 'tbl_rules', name: '同步规则' },
+          ],
+        },
+      });
+
+      const result = await service.listBaseTables({ appToken: 'base-existing', identity: 'user' });
+
+      assert.deepEqual(result, [
+        { tableId: 'tbl_mail', name: '邮件总览' },
+        { tableId: 'tbl_rules', name: '同步规则' },
+      ]);
+      assert.equal(mockExec.calls[0].command, '+table-list');
+      assert.equal(mockExec.calls[0].flags['base-token'], 'base-existing');
+      assert.equal(mockExec.calls[0].flags.limit, 100);
+    });
+
+    it('creates a typed table inside an existing Base', async () => {
+      const fields = [
+        { type: 'text', name: '任务目标' },
+        { type: 'text', name: '任务ID' },
+      ];
+      mockExec.setResponse('base', '+table-create', {
+        ok: true,
+        identity: 'user',
+        data: { table: { id: 'tbl_atlas', name: 'Atlas 任务' } },
+      });
+
+      const result = await service.createBaseTable({
+        appToken: 'base-existing',
+        name: 'Atlas 任务',
+        fields,
+        identity: 'user',
+      });
+
+      assert.deepEqual(result, { tableId: 'tbl_atlas', name: 'Atlas 任务' });
+      assert.equal(mockExec.calls[0].command, '+table-create');
+      assert.equal(mockExec.calls[0].flags.name, 'Atlas 任务');
+      assert.equal(mockExec.calls[0].flags.fields, JSON.stringify(fields));
+    });
   });
 
   describe('createTask()', () => {

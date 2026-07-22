@@ -45,12 +45,65 @@ export interface LarkDocsCreateResponse extends LarkBaseResponse {
 export interface LarkBaseCreateResponse extends LarkBaseResponse {
   data?: {
     base?: {
-      base_token: string;
+      base_token?: string;
+      app_token?: string;
       name: string;
       url: string;
       folder_token?: string;
     };
+    table?: {
+      table_id?: string;
+      id?: string;
+      name?: string;
+    };
     created?: boolean;
+  };
+}
+
+/** lark-cli base +table-list */
+export interface LarkBaseTableListResponse extends LarkBaseResponse {
+  data?: {
+    tables?: Array<{
+      id?: string;
+      table_id?: string;
+      name?: string;
+    }>;
+    total?: number;
+  };
+}
+
+/** lark-cli base +table-create */
+export interface LarkBaseTableCreateResponse extends LarkBaseResponse {
+  data?: {
+    table?: {
+      id?: string;
+      table_id?: string;
+      name?: string;
+    };
+  };
+}
+
+/** lark-cli base +record-search --format json */
+export interface LarkBaseRecordSearchResponse extends LarkBaseResponse {
+  data?: {
+    fields?: string[];
+    field_id_list?: string[];
+    record_id_list?: string[];
+    data?: unknown[][];
+    has_more?: boolean;
+  };
+}
+
+/** lark-cli base +record-upsert */
+export interface LarkBaseRecordUpsertResponse extends LarkBaseResponse {
+  data?: {
+    record?: {
+      record_id?: string;
+      id?: string;
+      fields?: Record<string, unknown>;
+    };
+    created?: boolean;
+    updated?: boolean;
   };
 }
 
@@ -106,6 +159,23 @@ export interface LarkBaseHandle {
   appToken: string;
   url: string;
   name: string;
+  tableId?: string;
+}
+
+export interface LarkBaseTableHandle {
+  tableId: string;
+  name: string;
+}
+
+export interface LarkBaseRecordSearchResult {
+  recordIds: string[];
+  records: Array<{ recordId: string; fields: Record<string, unknown> }>;
+  hasMore: boolean;
+}
+
+export interface LarkBaseRecordHandle {
+  recordId: string;
+  created: boolean;
 }
 
 export interface LarkTaskHandle {

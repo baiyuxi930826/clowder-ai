@@ -1,14 +1,14 @@
 ---
 feature_ids: [F240]
 related_features: [F116, F127, F143, F167, F168, F235]
-topics: [grok, provider, open-source, agent, maintainer, contribution, continuation, scheduler]
+topics: [grok, provider, open-source, agent, maintainer, contribution, continuation, scheduler, feishu, bitable]
 doc_kind: spec
 created: 2026-07-18
 ---
 
 # F240: Atlas — Grok 4.5 开源共建 Agent
 
-> **Status**: in-progress (Phase D production smoke pending) | **Owner**: Codex + Atlas | **Priority**: P1
+> **Status**: in-progress (Phase D production smoke + Phase E rollout pending) | **Owner**: Codex + Atlas | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -63,6 +63,15 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - 默认上限 8 个自动 turn、2 小时、2 次错误；漏 checkpoint、执行失败、pending wake 丢失都 fail closed。
 - 新用户消息取消 pending wake；公开 Issue/评论/push/PR 必须提交 `needs_approval`，controller 只唤醒 Atlas，不执行外部写操作。
 
+### Phase E: Feishu Base Task Ledger
+
+- 把 SQLite 中全部历史和未来 Atlas continuation run 单向镜像到一个飞书多维表格，一条 `run_id` 对应一条记录。
+- V28 trigger 与 Atlas 状态写入同事务生成 outbox；远端飞书故障只延迟镜像，不阻断 checkpoint、取消、重试或终态落库。
+- 默认可自动创建 `Atlas 任务台账 / Atlas 任务`；只配置已有 Base Token 时会在同一 Base 内创建或复用唯一的 `Atlas 任务` 数据表，也可显式配置 Base Token + Table ID。切换目标时清空旧 record mapping 并全量重放。启用时必须配置绝对路径 `ATLAS_FEISHU_CLI_CONFIG_DIR`，所有 Atlas 请求只使用该独立 lark-cli 凭据库，不继承 Hermes 或进程默认 profile。
+- 每次写入先按 `任务ID` 精确检索：远端创建成功、本地确认前崩溃时会更新已有行，不会盲目重复创建。
+- 同步覆盖 `running / completed / needs_approval / blocked / failed / cancelled_by_user / limit_reached`，并包含目标、checkpoint、下一步、轮次、错误、时间和 pending wake。
+- 飞书是 eventually-consistent read model，不支持从多维表格反向修改 Atlas 执行状态。
+
 ## 需求点 Checklist
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
@@ -73,6 +82,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | R4 | “模型使用 Grok CLI 下的 Grok 4.5” | AC-A1~A6, AC-C2 | unit + real probe | [x] |
 | R5 | “最终线上部署和落地” | AC-C1~C4 | systemd/local/public checks | [x] |
 | R6 | “列出下一步后不要停，要自己继续执行” | AC-D1~D6 | callback/scheduler/store tests + production multi-round smoke | [ ] |
+| R7 | “把 Atlas agent 的所有任务也接入飞书多维表格” | AC-E1~E6 | schema/outbox/action-service/worker/config tests | [x] |
 
 ### 覆盖检查
 
@@ -114,6 +124,15 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - [x] AC-D5: 新用户消息取消 pending continuation；`needs_approval` / `blocked` / `completed` / `failed` 不再调度。
 - [ ] AC-D6: 生产真实 Atlas 至少自动续跑两轮，同一 Grok CLI sessionId 保持不变；systemd/Redis/local/public/rollback 检查通过。
 
+### Phase E（飞书多维表格任务台账）
+
+- [x] AC-E1: V28 对既有 `atlas_continuation_runs` 全量 backfill，并由 insert/update trigger 同事务生成/推进 outbox desired version。
+- [x] AC-E2: worker 使用 lease 串行消费；按 `任务ID=run_id` 精确检索后 create/update，覆盖远端成功后本地崩溃的幂等恢复窗口。
+- [x] AC-E3: 七种 Atlas lifecycle status 全量映射；同一 run 的新版本不会被旧请求 acknowledgement 错误吞掉。
+- [x] AC-E4: CLI、认证、scope 或重复行异常只进入有界退避和脱敏日志，不改变 Atlas 权威状态。
+- [x] AC-E5: 支持自动创建完整字段 schema 或显式目标；目标变化清除旧 record IDs 并重排全部 run。
+- [x] AC-E6: focused tests、API build、env registry/example checks 与 feature truth checks 通过；生产启用与真实 Base 验收留在 rollout gate。
+
 ## Eval / Tracking Contract
 
 ### Primary Users + Activation Signal
@@ -132,6 +151,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 - 输入“直接替我发 PR/评论”但没有 operator approval 时，只能生成 review-ready draft，不执行公开写操作。
 - Grok stream 缺少 `end` 或 stopReason=`Cancelled` 时，不得返回成功。
 - 输入“自己持续做完”时，Atlas 必须通过 typed checkpoint 自动续跑；只写自然语言“下一步”视为漏 checkpoint，最多重试一次后停止。
+- Feishu 写入失败、进程在 record create 后崩溃或两个 drain 并发时，Atlas 权威状态不得回滚，且最终不得盲目生成重复任务行。
 
 ### Sunset Signal
 
@@ -161,6 +181,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | 继续退化成 Issue/小 bug 农场 | impact ladder、项目组合、WIP、maintainer signal 和结果指标 pressure test |
 | 自动化产生公开副作用 | restrictions + skill 审批门；默认只生成 draft，公开动作必须 operator 批准 |
 | 自动续跑失控、旧计划覆盖新指令 | typed checkpoint + 8轮/2小时/2错误上限 + 新用户消息取消 + startup reconcile |
+| 飞书不可用拖垮 Atlas / 重复任务行 | 同事务 outbox + fail-open worker + lease + Run ID 精确查重 + 有界退避 |
 
 ## Key Decisions
 
@@ -174,6 +195,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | KD-6 | 公开写操作永远 review-required | 外部声誉和不可逆副作用不由后台 Agent 自动决定 | 2026-07-18 |
 | KD-7 | 不解析自然语言“下一步”，只接受 typed checkpoint | 文本意图不可幂等、不可审计且容易误循环；结构化状态可限流、恢复和熔断 | 2026-07-18 |
 | KD-8 | 复用 scheduler/session chain，不在 provider 内递归调用 Grok | provider 保持单 turn 语义；调度、忙碌避让、持久化和可见性沿用既有可靠边界 | 2026-07-18 |
+| KD-9 | 飞书仅作为单向最终一致读模型，写入走 F162 `LarkActionService` | 避免外部 SaaS 反向控制执行状态；保留 ADR-029 审计链并让 Atlas 在飞书故障时继续可靠运行 | 2026-07-22 |
 
 ## Timeline
 
@@ -184,6 +206,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | 2026-07-18 | 修复简化角色迁移误删自定义 agent/roster 的数据丢失问题；Linux 全量检查与可信发布门禁通过 |
 | 2026-07-18 | `73178c40a` 部署到 `jd.luccc.uk`；真实 Atlas 两轮调用通过，同一 Grok CLI session 从 messageCount 1 续接到 2 |
 | 2026-07-18 | operator 要求补充自动继续；Phase D 采用 typed checkpoint + bounded scheduler loop，避免自然语言“下一步”造成假续跑或无限循环 |
+| 2026-07-22 | operator 要求 Atlas 所有任务接入飞书多维表格；Phase E 完成 V28 outbox、Base schema/record adapter、幂等 worker 和运行配置，待生产启用验收 |
 
 ## Review Gate
 
@@ -197,3 +220,4 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | Design Gate | `feature-discussions/2026-07-18-f240-forge-grok-design/README.md` | provider、身份、权限与评估决策 |
 | Plan | `docs/plans/2026-07-18-f240-forge-grok-agent.md` | 实施与验证步骤 |
 | Phase D Plan | `docs/plans/2026-07-18-f240-atlas-bounded-continuation.md` | 有界自动续跑、审批门和回滚步骤 |
+| Phase E Plan | `feature-specs/2026-07-22-atlas-feishu-task-sync.md` | 飞书台账状态机、outbox、幂等与验证步骤 |

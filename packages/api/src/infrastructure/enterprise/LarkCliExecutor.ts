@@ -27,6 +27,23 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 /** Flag value type: strings, numbers, booleans accepted */
 export type LarkFlagValue = string | number | boolean;
 
+/**
+ * Build an isolated child environment for a dedicated lark-cli credential store.
+ * The inherited profile is deliberately removed so a process-wide Hermes/default
+ * profile can never override the Atlas config directory.
+ */
+export function buildLarkCliEnvironment(
+  configDir: string,
+  baseEnv: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const {
+    LARKSUITE_CLI_CONFIG_DIR: _inheritedConfigDir,
+    LARKSUITE_CLI_PROFILE: _inheritedProfile,
+    ...inherited
+  } = baseEnv;
+  return { ...inherited, LARKSUITE_CLI_CONFIG_DIR: configDir };
+}
+
 /** Thrown when lark-cli returns ok: false */
 export class LarkApiError extends Error {
   public readonly code: number;
@@ -82,17 +99,19 @@ export class LarkCliExecutor {
   private available: boolean | null = null;
   private readonly log: FastifyBaseLogger;
   private readonly timeoutMs: number;
+  private readonly childEnv: NodeJS.ProcessEnv | undefined;
 
-  constructor(log: FastifyBaseLogger, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  constructor(log: FastifyBaseLogger, timeoutMs = DEFAULT_TIMEOUT_MS, isolatedConfigDir?: string) {
     this.log = log;
     this.timeoutMs = timeoutMs;
+    this.childEnv = isolatedConfigDir ? buildLarkCliEnvironment(isolatedConfigDir) : undefined;
   }
 
   /** Check if lark-cli is available. Result is cached after first check. */
   async isAvailable(): Promise<boolean> {
     if (this.available !== null) return this.available;
     try {
-      const { stdout } = await execFileAsync('lark-cli', ['--version'], { timeout: 5_000 });
+      const { stdout } = await execFileAsync('lark-cli', ['--version'], { timeout: 5_000, env: this.childEnv });
       this.log.info({ version: stdout.trim() }, '[LarkCli] lark-cli detected');
       this.available = true;
     } catch {
@@ -138,6 +157,7 @@ export class LarkCliExecutor {
       const { stdout, stderr } = await execFileAsync('lark-cli', args, {
         timeout: this.timeoutMs,
         maxBuffer: 10 * 1024 * 1024,
+        env: this.childEnv,
       });
 
       if (stderr.trim()) {

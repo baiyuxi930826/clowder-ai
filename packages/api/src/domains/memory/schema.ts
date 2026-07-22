@@ -66,7 +66,7 @@ END`,
 END`,
 ];
 
-export const CURRENT_SCHEMA_VERSION = 27;
+export const CURRENT_SCHEMA_VERSION = 28;
 
 // F163 Phase A: experiment infrastructure tables (cohorts, suggestions, logs)
 export const SCHEMA_V13_TABLES = `
@@ -777,6 +777,66 @@ export function applyMigrations(db: Database.Database): void {
         ON atlas_continuation_runs(last_checkpoint_invocation_id);
     `);
     db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(27, new Date().toISOString());
+  }
+
+  // V28: F240 Phase E — durable one-way Atlas task mirror to Feishu Base.
+  // Triggers keep the outbox write in the same transaction as the authoritative
+  // Atlas run mutation. Remote delivery remains asynchronous and fail-open.
+  if (currentVersion < 28) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS atlas_feishu_sync_target (
+        singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+        base_token TEXT NOT NULL,
+        table_id TEXT NOT NULL,
+        url TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS atlas_feishu_sync_outbox (
+        run_id TEXT PRIMARY KEY REFERENCES atlas_continuation_runs(run_id) ON DELETE CASCADE,
+        desired_updated_at INTEGER NOT NULL,
+        synced_updated_at INTEGER,
+        record_id TEXT,
+        attempt_count INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        lease_owner TEXT,
+        lease_until INTEGER,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_atlas_feishu_sync_pending
+        ON atlas_feishu_sync_outbox(next_attempt_at, lease_until, desired_updated_at);
+
+      INSERT INTO atlas_feishu_sync_outbox (run_id, desired_updated_at, updated_at)
+      SELECT run_id, updated_at, updated_at FROM atlas_continuation_runs WHERE 1
+      ON CONFLICT(run_id) DO NOTHING;
+
+      CREATE TRIGGER IF NOT EXISTS atlas_feishu_sync_ai
+      AFTER INSERT ON atlas_continuation_runs BEGIN
+        INSERT INTO atlas_feishu_sync_outbox (run_id, desired_updated_at, updated_at)
+        VALUES (NEW.run_id, NEW.updated_at, NEW.updated_at)
+        ON CONFLICT(run_id) DO UPDATE SET
+          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at + 1, excluded.desired_updated_at),
+          attempt_count = 0,
+          next_attempt_at = 0,
+          last_error = NULL,
+          updated_at = excluded.updated_at;
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS atlas_feishu_sync_au
+      AFTER UPDATE ON atlas_continuation_runs BEGIN
+        INSERT INTO atlas_feishu_sync_outbox (run_id, desired_updated_at, updated_at)
+        VALUES (NEW.run_id, NEW.updated_at, NEW.updated_at)
+        ON CONFLICT(run_id) DO UPDATE SET
+          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at + 1, excluded.desired_updated_at),
+          attempt_count = 0,
+          next_attempt_at = 0,
+          last_error = NULL,
+          updated_at = excluded.updated_at;
+      END;
+    `);
+    db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(28, new Date().toISOString());
   }
 }
 

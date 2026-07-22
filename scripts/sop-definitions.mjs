@@ -108,7 +108,7 @@ function collectYamlFiles(dirPath) {
 function loadDefinitionFile(repoRoot, filePath) {
   const raw = readFileSync(filePath, 'utf-8');
   const parsed = YAML.parse(raw);
-  return normalizeDefinition(parsed, relative(repoRoot, filePath));
+  return normalizeDefinition(parsed, relative(repoRoot, filePath).replaceAll('\\', '/'));
 }
 
 function requireString(value, path, errors) {

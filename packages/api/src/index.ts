@@ -957,6 +957,45 @@ async function main(): Promise<void> {
     messageStore,
     socketManager,
   });
+  let atlasFeishuTaskSyncService: { start(): Promise<void>; stop(): void } | null = null;
+  const { readAtlasFeishuTaskSyncConfig } = await import(
+    './domains/agents/services/agents/continuation/AtlasFeishuTaskSyncConfig.js'
+  );
+  const atlasFeishuConfig = readAtlasFeishuTaskSyncConfig();
+  if (atlasFeishuConfig) {
+    const { AtlasFeishuTaskSyncStore } = await import(
+      './domains/agents/services/agents/continuation/AtlasFeishuTaskSyncStore.js'
+    );
+    const { AtlasFeishuTaskSyncService } = await import(
+      './domains/agents/services/agents/continuation/AtlasFeishuTaskSyncService.js'
+    );
+    const { LarkCliExecutor } = await import('./infrastructure/enterprise/LarkCliExecutor.js');
+    const { LarkActionService } = await import('./infrastructure/enterprise/LarkActionService.js');
+    const atlasFeishuSyncStore = new AtlasFeishuTaskSyncStore(schedulerDb);
+    const atlasFeishuActionService = new LarkActionService(
+      new LarkCliExecutor(app.log, undefined, atlasFeishuConfig.cliConfigDir),
+      app.log,
+    );
+    atlasFeishuTaskSyncService = new AtlasFeishuTaskSyncService({
+      store: atlasFeishuSyncStore,
+      actionService: atlasFeishuActionService,
+      log: app.log,
+      identity: atlasFeishuConfig.identity,
+      intervalMs: atlasFeishuConfig.intervalMs,
+      ...(atlasFeishuConfig.explicitTarget ? { explicitTarget: atlasFeishuConfig.explicitTarget } : {}),
+      ...(atlasFeishuConfig.existingBaseToken ? { existingBaseToken: atlasFeishuConfig.existingBaseToken } : {}),
+    });
+    app.log.info(
+      {
+        targetMode: atlasFeishuConfig.explicitTarget
+          ? 'configured-table'
+          : atlasFeishuConfig.existingBaseToken
+            ? 'configured-base'
+            : 'auto-create',
+      },
+      '[api] F240: Atlas Feishu task sync enabled',
+    );
+  }
 
   // ── F139 Phase 2+3A+3B: Schedule panel API routes ──
   const { scheduleRoutes } = await import('./routes/schedule.js');
@@ -3232,6 +3271,10 @@ async function main(): Promise<void> {
     acpPoolRegistry.clear();
   });
 
+  app.addHook('onClose', async () => {
+    atlasFeishuTaskSyncService?.stop();
+  });
+
   // F101: register onClose hook BEFORE listen (Fastify forbids addHook after listen).
   // The actual recovery player is assigned post-listen; stopAllLoops is a no-op if null.
   let f101RecoveryPlayer: { stopAllLoops(): void } | null = null;
@@ -3892,6 +3935,7 @@ async function main(): Promise<void> {
       '[api] F240: stopped stale Atlas continuation runs during startup reconciliation',
     );
   }
+  await atlasFeishuTaskSyncService?.start();
 
   // F192 livefix OQ-17: Register daily + weekly eval domain tasks (reads eval-domains/*.yaml, triggers eval agents)
   const { createEvalDomainDailySpec, createEvalDomainWeeklySpec } = await import(

@@ -20,6 +20,13 @@ import { LarkApiError, type LarkCliExecutor } from './LarkCliExecutor.js';
 import type {
   LarkBaseCreateResponse,
   LarkBaseHandle,
+  LarkBaseRecordHandle,
+  LarkBaseRecordSearchResponse,
+  LarkBaseRecordSearchResult,
+  LarkBaseRecordUpsertResponse,
+  LarkBaseTableCreateResponse,
+  LarkBaseTableHandle,
+  LarkBaseTableListResponse,
   LarkCalendarCreateResponse,
   LarkCalendarEventHandle,
   LarkContactSearchResponse,
@@ -48,6 +55,43 @@ export interface CreateBaseOpts {
   folderToken?: string;
   /** e.g. "Asia/Shanghai" */
   timeZone?: string;
+  /** Optional custom first table name. Use together with fields. */
+  tableName?: string;
+  /** Current lark-cli field JSON definitions for the custom first table. */
+  fields?: Array<Record<string, unknown>>;
+  /** Explicit CLI identity for unattended workflows. */
+  identity?: 'user' | 'bot';
+}
+
+export interface SearchBaseRecordsOpts {
+  appToken: string;
+  tableId: string;
+  keyword: string;
+  searchFields: string[];
+  selectFields?: string[];
+  offset?: number;
+  limit?: number;
+  identity?: 'user' | 'bot';
+}
+
+export interface ListBaseTablesOpts {
+  appToken: string;
+  identity?: 'user' | 'bot';
+}
+
+export interface CreateBaseTableOpts {
+  appToken: string;
+  name: string;
+  fields?: Array<Record<string, unknown>>;
+  identity?: 'user' | 'bot';
+}
+
+export interface UpsertBaseRecordOpts {
+  appToken: string;
+  tableId: string;
+  recordId?: string;
+  fields: Record<string, unknown>;
+  identity?: 'user' | 'bot';
 }
 
 export interface CreateTaskOpts {
@@ -135,13 +179,103 @@ export class LarkActionService {
       name: opts.name,
       ...(opts.folderToken ? { 'folder-token': opts.folderToken } : {}),
       ...(opts.timeZone ? { 'time-zone': opts.timeZone } : {}),
+      ...(opts.tableName ? { 'table-name': opts.tableName } : {}),
+      ...(opts.fields ? { fields: JSON.stringify(opts.fields) } : {}),
+      ...(opts.identity ? { as: opts.identity } : {}),
     });
     const base = res.data?.base;
-    if (!base?.base_token) {
+    const appToken = base?.base_token ?? base?.app_token;
+    if (!appToken) {
       throw new Error(`Lark base +base-create returned no base_token: ${JSON.stringify(res)}`);
     }
-    const url = base.url ?? `https://feishu.cn/base/${base.base_token}`;
-    return { appToken: base.base_token, url, name: base.name ?? opts.name };
+    const url = base?.url ?? `https://feishu.cn/base/${appToken}`;
+    const tableId = res.data?.table?.table_id ?? res.data?.table?.id;
+    return { appToken, url, name: base?.name ?? opts.name, ...(tableId ? { tableId } : {}) };
+  }
+
+  async listBaseTables(opts: ListBaseTablesOpts): Promise<LarkBaseTableHandle[]> {
+    this.audit('listBaseTables', { appToken: redactToken(opts.appToken) });
+    const res = await this.executor.exec<LarkBaseTableListResponse>('base', '+table-list', {
+      'base-token': opts.appToken,
+      limit: 100,
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    return (res.data?.tables ?? []).map((table) => {
+      const tableId = table.id ?? table.table_id;
+      if (!tableId) {
+        throw new Error(`Lark base +table-list returned a table without id: ${JSON.stringify(table)}`);
+      }
+      return { tableId, name: table.name ?? tableId };
+    });
+  }
+
+  async createBaseTable(opts: CreateBaseTableOpts): Promise<LarkBaseTableHandle> {
+    this.audit('createBaseTable', { appToken: redactToken(opts.appToken), name: opts.name });
+    const res = await this.executor.exec<LarkBaseTableCreateResponse>('base', '+table-create', {
+      'base-token': opts.appToken,
+      name: opts.name,
+      ...(opts.fields ? { fields: JSON.stringify(opts.fields) } : {}),
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    const table = res.data?.table;
+    const tableId = table?.id ?? table?.table_id;
+    if (!tableId) {
+      throw new Error(`Lark base +table-create returned no table id: ${JSON.stringify(res)}`);
+    }
+    return { tableId, name: table?.name ?? opts.name };
+  }
+
+  async searchBaseRecords(opts: SearchBaseRecordsOpts): Promise<LarkBaseRecordSearchResult> {
+    this.audit('searchBaseRecords', {
+      appToken: redactToken(opts.appToken),
+      tableId: opts.tableId,
+      searchFields: opts.searchFields,
+    });
+    const res = await this.executor.exec<LarkBaseRecordSearchResponse>('base', '+record-search', {
+      'base-token': opts.appToken,
+      'table-id': opts.tableId,
+      json: JSON.stringify({
+        keyword: opts.keyword,
+        search_fields: opts.searchFields,
+        ...(opts.selectFields?.length ? { select_fields: opts.selectFields } : {}),
+        offset: opts.offset ?? 0,
+        limit: opts.limit ?? 10,
+      }),
+      format: 'json',
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    const recordIds = res.data?.record_id_list ?? [];
+    const fieldNames = res.data?.fields ?? [];
+    const rows = res.data?.data ?? [];
+    return {
+      recordIds,
+      records: recordIds.map((recordId, index) => ({
+        recordId,
+        fields: Object.fromEntries(fieldNames.map((fieldName, fieldIndex) => [fieldName, rows[index]?.[fieldIndex]])),
+      })),
+      hasMore: res.data?.has_more ?? false,
+    };
+  }
+
+  async upsertBaseRecord(opts: UpsertBaseRecordOpts): Promise<LarkBaseRecordHandle> {
+    this.audit('upsertBaseRecord', {
+      appToken: redactToken(opts.appToken),
+      tableId: opts.tableId,
+      recordId: opts.recordId ?? null,
+      fieldNames: Object.keys(opts.fields),
+    });
+    const res = await this.executor.exec<LarkBaseRecordUpsertResponse>('base', '+record-upsert', {
+      'base-token': opts.appToken,
+      'table-id': opts.tableId,
+      ...(opts.recordId ? { 'record-id': opts.recordId } : {}),
+      json: JSON.stringify(opts.fields),
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    const recordId = res.data?.record?.record_id ?? res.data?.record?.id ?? opts.recordId;
+    if (!recordId) {
+      throw new Error(`Lark base +record-upsert returned no record_id: ${JSON.stringify(res)}`);
+    }
+    return { recordId, created: res.data?.created === true };
   }
 
   async createTask(opts: CreateTaskOpts): Promise<LarkTaskHandle> {
@@ -287,4 +421,9 @@ function isScopeOrPermissionError(err: LarkApiError): boolean {
   if (type.includes('permission') || type.includes('scope') || type.includes('forbidden')) return true;
   // Common Lark permission/scope codes (99991664 scope_denied, 99991668 forbidden, 1254xxx contact-scope)
   return err.code === 99991664 || err.code === 99991668 || (err.code >= 1254000 && err.code <= 1254999);
+}
+
+function redactToken(token: string): string {
+  if (token.length <= 8) return '***';
+  return `${token.slice(0, 4)}…${token.slice(-4)}`;
 }
