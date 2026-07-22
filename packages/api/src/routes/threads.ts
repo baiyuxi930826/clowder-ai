@@ -289,17 +289,27 @@ const autoTitleSchema = z
   })
   .strict();
 
+const titleListMarkerPrefixPattern = /^\s*(?:[-*+]\s+|\d+[.)]\s+)/u;
+
 function normalizeTitleText(input: string): string {
   return input
+    .replace(titleListMarkerPrefixPattern, '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/\[[^\]]+\]\([^)]+\)/g, (match) => match.replace(/^\[|\]\([^)]+\)$/g, ''))
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/(^|\s)@[a-zA-Z0-9_\-\u4e00-\u9fff]+/g, ' ')
     .replace(/[#"*_`>|~]/g, ' ')
-    .replace(/[，。！？；：、,.!?;:()[\]{}<>]/g, ' ')
+    .replace(/[，。！？；：、,.!?;:()[\]{}<>]/g, (char, offset, text) =>
+      char === '.' && /\d/.test(text.at(offset - 1) ?? '') && /\d/.test(text.at(offset + 1) ?? '') ? '.' : ' ',
+    )
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+interface AutoTitleCandidate {
+  text: string;
+  message: StoredMessage;
 }
 
 function stripTitleLeadIn(input: string): string {
@@ -342,7 +352,7 @@ function compactGeneratedThreadTitle(input: string): string {
       .map((line) => line.trim())
       .find((line) => line.length > 0) ?? input;
   const titleLine = firstTitleLine
-    .replace(/^(?:#{1,6}|\*|-|\d+[.)])\s*/u, '')
+    .replace(/^(?:#{1,6}\s*|[*-]\s+|\d+[.)]\s+)/u, '')
     .replace(/^(?:title|标题|建议标题)\s*[:：]\s*/iu, '')
     .replace(/^["'“”‘’]+|["'“”‘’]+$/gu, '')
     .trim();
@@ -388,21 +398,21 @@ function extractPromptTerms(prompt: string | undefined): PromptScoringTerms {
 function chooseAutoTitleSource(messages: StoredMessage[], prompt?: string): string {
   const delivered = messages.filter((message) => !message.deletedAt && !message._tombstone && message.content.trim());
   const promptTerms = extractPromptTerms(prompt);
-  const candidates: string[] = [];
+  const candidates: AutoTitleCandidate[] = [];
   for (const message of delivered) {
     const lines = message.content
       .split(/[\r\n。！？.!?]+/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
-    candidates.push(...lines);
+    candidates.push(...lines.map((line) => ({ text: line, message })));
   }
   candidates.sort((a, b) => {
-    const aScore = scoreTitleCandidate(a, promptTerms);
-    const bScore = scoreTitleCandidate(b, promptTerms);
+    const aScore = scoreTitleCandidate(a.text, promptTerms, a.message);
+    const bScore = scoreTitleCandidate(b.text, promptTerms, b.message);
     if (aScore !== bScore) return bScore - aScore;
-    return Math.abs(28 - a.length) - Math.abs(28 - b.length);
+    return Math.abs(28 - a.text.length) - Math.abs(28 - b.text.length);
   });
-  return candidates[0] ?? '';
+  return candidates[0]?.text ?? '';
 }
 
 function autoTitleMessageOrderTime(message: StoredMessage): number {
@@ -440,12 +450,17 @@ function prepareAutoTitleMessages(messages: StoredMessage[]): StoredMessage[] {
 function scoreTitleCandidate(
   candidate: string,
   promptTerms: PromptScoringTerms = { positive: [], negative: [] },
+  message?: StoredMessage,
 ): number {
   const normalizedCandidate = normalizeTitleText(candidate).toLowerCase();
+  const acknowledgementOnly = isAcknowledgementOnlyAutoTitleCandidate(normalizedCandidate);
   let score = 0;
+  if (!message?.agentId && !acknowledgementOnly) score += 14;
+  else if (message?.agentId) score -= 3;
   if (/自动|重命名|命名|标题|菜单|按钮/.test(candidate)) score += 6;
   if (/实现|新增|修复|设计|整理|调研|分析|review|测试/i.test(candidate)) score += 3;
-  if (/^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate)) score -= 10;
+  if (acknowledgementOnly) score -= 10;
+  if (isProcessAutoTitleCandidate(candidate, message)) score -= 24;
   for (const term of promptTerms.positive) {
     if (term && normalizedCandidate.includes(term)) score += 4;
   }
@@ -455,6 +470,29 @@ function scoreTitleCandidate(
   if (candidate.length >= 8 && candidate.length <= 80) score += 2;
   if (/^(?:请|根据|要求|命名要)/.test(candidate)) score -= 3;
   return score;
+}
+
+function isAcknowledgementOnlyAutoTitleCandidate(normalizedCandidate: string): boolean {
+  return /^(?:继续|好的|好|ok|okay|收到|明白|是|嗯)$/i.test(normalizedCandidate);
+}
+
+function isProcessAutoTitleCandidate(candidate: string, message?: StoredMessage): boolean {
+  const hasBulletPrefix = titleListMarkerPrefixPattern.test(candidate);
+  const markerCandidate = hasBulletPrefix ? candidate.replace(titleListMarkerPrefixPattern, '') : candidate;
+  const normalizedCandidate = normalizeTitleText(markerCandidate).toLowerCase();
+  const isAgentAuthored = Boolean(message?.agentId);
+  const hasProcessStatusPrefix =
+    /^(?:what|why|tradeoff|open questions|next action|verification|worktree|branch|head|base)\s*[:：-]/i.test(
+      markerCandidate,
+    ) || /^(?:结论|当前|下一步|关键发现|实现细节|红灯|提交后|自检证据)[:：]/u.test(markerCandidate);
+  return (
+    (hasBulletPrefix && isAgentAuthored) ||
+    hasProcessStatusPrefix ||
+    (isAgentAuthored &&
+      (/\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(markerCandidate) ||
+        /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(markerCandidate) ||
+        /(?:thread title|evidence index|dirty\/flush|node_modules|pnpm|tsc|vitest)/i.test(normalizedCandidate)))
+  );
 }
 
 function buildAutoThreadTitle(thread: Thread, messages: StoredMessage[], prompt?: string): string | null {

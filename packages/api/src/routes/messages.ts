@@ -462,7 +462,8 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     // streak on this thread's active worklist (no-op if none).
     resetStreak(resolvedThreadId);
 
-    // Ensure thread exists and auto-title on first message
+    // Ensure thread exists. Title generation is candidate-only and must not
+    // persist until the user explicitly applies it via PATCH /api/threads/:id.
     if (resolvedThreadId !== 'default' && opts.threadStore) {
       const thread = await opts.threadStore.get(resolvedThreadId);
 
@@ -474,14 +475,6 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           detail: '请先创建对话后再发送消息。如果对话已被删除，请新建一个。',
           code: 'THREAD_NOT_FOUND',
         };
-      } else if (thread.title === null) {
-        // Auto-title existing untitled thread
-        const autoTitle = content.length > 30 ? `${content.slice(0, 30)}...` : content;
-        await opts.threadStore.updateTitle(resolvedThreadId, autoTitle);
-        opts.socketManager.broadcastToRoom(`thread:${resolvedThreadId}`, 'thread_updated', {
-          threadId: resolvedThreadId,
-          title: autoTitle,
-        });
       }
     }
 
