@@ -11,19 +11,21 @@ const runbookUrl = new URL('../docs/operations/agent-studio-production-release.m
 const orchestratorUrl = new URL('./production-release-orchestrator.sh', import.meta.url);
 const safetyUrl = new URL('./lib/production-release-safety.sh', import.meta.url);
 const contractUrl = new URL('./production-release-contract.json', import.meta.url);
+const ciWorkflowUrl = new URL('../.github/workflows/ci.yml', import.meta.url);
+const windowsSmokeWorkflowUrl = new URL('../.github/workflows/windows-smoke.yml', import.meta.url);
 
-describe('production release v16 runbook', () => {
+describe('production release v17 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v16"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v17"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v16/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v17/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
@@ -45,6 +47,21 @@ describe('production release v16 runbook', () => {
       assert.equal(wrapped.status, 0, wrapped.stderr);
       assert.equal(wrapped.stdout, 'explicit-bash');
     }
+  });
+
+  it('keeps fork pull request code off every self-hosted runner', async () => {
+    const [ciWorkflow, windowsSmokeWorkflow] = await Promise.all([
+      readFile(ciWorkflowUrl, 'utf8'),
+      readFile(windowsSmokeWorkflowUrl, 'utf8'),
+    ]);
+    const trustedEventGuard =
+      "if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository";
+
+    assert.equal(ciWorkflow.match(/runs-on: \[self-hosted,/g)?.length, 4);
+    assert.equal(ciWorkflow.split(trustedEventGuard).length - 1, 4);
+    assert.equal(windowsSmokeWorkflow.match(/runs-on: \[self-hosted,/g)?.length, 1);
+    assert.equal(windowsSmokeWorkflow.split(trustedEventGuard).length - 1, 1);
+    assert.doesNotMatch(`${ciWorkflow}\n${windowsSmokeWorkflow}`, /pull_request_target:/);
   });
 
   it('documents two approvals, isolated ports, process-only secrets, and bounded rollback', async () => {

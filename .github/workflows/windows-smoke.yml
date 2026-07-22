@@ -20,17 +20,21 @@ concurrency:
   group: windows-smoke-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+
 jobs:
   test-windows:
     name: Test (Windows)
-    runs-on: windows-latest
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, X64, atlas-windows]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @agent-studio/shared build
       - run: pnpm --filter @agent-studio/api build

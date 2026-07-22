@@ -503,16 +503,17 @@
             "release-gates/v14",
             "release-gates/v15",
             "release-gates/v16",
-            "v16 is the active gate",
+            "release-gates/v17",
+            "v17 is the active gate",
             "AWS-RunShellScript defaults to `/bin/sh`",
             "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v16 release-external orchestrator",
+          "label": "v17 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v16",
+            "TRUSTED_GATE_VERSION=v17",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -553,7 +554,7 @@
           ]
         },
         {
-          "label": "v16 trusted pre-build and pre-secret verifier",
+          "label": "v17 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -566,7 +567,7 @@
           ]
         },
         {
-          "label": "v16 fail-closed release safety library",
+          "label": "v17 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -634,7 +635,7 @@
           ]
         },
         {
-          "label": "v16 release orchestrator P1 regressions",
+          "label": "v17 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -681,6 +682,7 @@
             "preserves post-cutover persistent writes during authoritative rollback-after-write",
             "treats config, API logs, and web vendor BindPaths as one restorable four-file transaction",
             "verifies all four live mount namespaces by exact device and inode identity",
+            "resolves current before entering a service mount namespace for BindPaths inode checks",
             "restores both BindPaths targets when the second transactional install fails",
             "crosses the cutover boundary only after the BindPaths commit marker is durable",
             "refuses a symlinked BindPaths target without changing its external sentinel",
@@ -689,7 +691,7 @@
           ]
         },
         {
-          "label": "v16 trusted verifier phase regressions",
+          "label": "v17 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",

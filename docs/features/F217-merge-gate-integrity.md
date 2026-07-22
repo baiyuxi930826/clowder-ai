@@ -8,11 +8,19 @@ created: 2026-05-30
 
 # F217: Merge Gate Integrity — 检查覆盖 + 强制力 + 元守护
 
-> **Status**: done（2026-06-02 闭环 — self-hosted 撤除 merged + Rulesets 不配 KD-10；私有仓治理 = main-green + 本地 gate + 跨智能体 review 家规）| **Owner**: Ethan/Ethan (Opus-4.8) | **Priority**: P1
+> **Status**: done（2026-06-02 私有仓治理闭环；2026-07-22 `clowder-ai` CI 执行器改为本机 self-hosted，见下方运行修订）| **Owner**: Ethan/Ethan (Opus-4.8) | **Priority**: P1
 
-## 🎯 最终结论（2026-06-02 operator拍板 — 推翻 self-hosted CI）
+## 运行修订（2026-07-22，覆盖本文仅关于 `clowder-ai` 执行器的旧结论）
 
-**五轮收敛的终点**：私有仓**砍掉 self-hosted CI + 不配 Rulesets**，强制力靠 `main-green 纪律 + 本地 gate/hook + 跨智能体 review 家规`；只有**开源仓**才用 GitHub-hosted CI。
+operator 已决定让公开仓 `clowder-ai` 的核心 PR 检查继续由 GitHub Actions 编排，但执行器从 GitHub-hosted 改为本机 self-hosted，以避免托管分钟/计费阻断。Linux job 使用 Docker runner 标签 `[self-hosted, Linux, X64, atlas-linux]`，Windows smoke 使用服务 runner 标签 `[self-hosted, Windows, X64, atlas-windows]`。GitHub check-run 仍是合入真相源；不得以本地手工 status 代替。
+
+Self-hosted job 必须带可信事件门禁：仅接受 `main` push，或 `pull_request.head.repo.full_name == github.repository` 的同仓分支 PR。Fork PR 的贡献者代码不得 checkout/安装/执行到 Atlas 本机 Runner；需要接纳外部贡献时，由 maintainer 先审查，再镜像/cherry-pick 到受信同仓分支触发完整检查。禁止使用 `pull_request_target` 执行贡献者代码。
+
+当前已配置的执行池是四个隔离 Linux Docker runner（`atlas-linux-docker-desktop-3` 至 `-6`）和一个自动启动的 Windows runner（`atlas-windows-dev-desktop-main`）。Runner 离线、重复接单或旧 run 延迟 lease 必须先恢复执行池并等其空闲，不能通过反复 cancel/rerun、轮换 concurrency key 或改回 hosted runner 绕过。本文 2026-06-02 关于私有仓 `agent-studio` 不启用 self-hosted CI/Rulesets 的决策不变；下文保留为决策历史。
+
+## 🎯 历史结论（2026-06-02 operator拍板 — 推翻私有仓 self-hosted CI）
+
+**五轮收敛当时的终点**：私有仓**砍掉 self-hosted CI + 不配 Rulesets**，强制力靠 `main-green 纪律 + 本地 gate/hook + 跨智能体 review 家规`；开源仓保留 GitHub Actions CI。`clowder-ai` 的 Actions 执行器后来已由上方 2026-07-22 运行修订改为本机 self-hosted。
 
 operator cost-benefit 一刀：**智能体违规概率 < 1%**（全自己智能体，本地都跑 `pnpm gate`）。self-hosted CI 为防这 < 1% 违规，代价 = 每 PR 慢 ~19min + 烤 Mac（M4 Max 12 P-core 满载发热）+ 重复跑一遍本地已过的 gate——**不值得**。
 
@@ -21,13 +29,13 @@ operator cost-benefit 一刀：**智能体违规概率 < 1%**（全自己智能�
 | | 强制力 | 为什么 |
 |---|---|---|
 | **私有仓 agent-studio** | main-green 纪律 + 本地 gate/hook + **跨智能体 review 家规**（KD-9）| 全自己智能体 < 1% 违规；"不是一个智能体说了算"靠家规文化（review 必须跨个体）而非 Rulesets——require-PR 会撞 shared-state 家规死锁（KD-10）|
-| **开源仓 clowder-ai** | GitHub-hosted CI（已有 ubuntu-latest）| public 免费无限 + 外部贡献者本地 hook 不可信——**这才真需要 CI** |
+| **开源仓 clowder-ai** | GitHub Actions check + 可信事件门禁 + 本机 self-hosted Linux/Windows runner（2026-07-22 修订）| 保留服务端 check-run；同仓受信代码的执行成本落在本机 Docker/Windows，不消耗 GitHub-hosted 分钟；fork 代码先经 maintainer 审查和同仓镜像 |
 
 **保留 / 砍掉**：
 - ✅ 保留 **main-green invariant（KD-7）** — 治 A2 的核心，纪律不靠 CI
 - ✅ 保留 **本地 gate + pre-push hook**（自己智能体 merge 前跑全量 = operator说的"合入前跑"）
 - ✅ **跨智能体 review 家规（KD-9）** — A1 靠家规文化（已有"review 必须跨个体"），**不配 Rulesets require reviews**（KD-10：require-PR 撞 shared-state 死锁 + bypass 不干净 + < 1% 不值，团队 ⊗ Owen收敛）
-- ❌ 砍 **self-hosted CI required（KD-2/3）+ runner** — 慢+热+重复，< 1% 违规不值
+- ❌ 私有仓砍 **self-hosted CI required（KD-2/3）+ runner** — 慢+热+重复，< 1% 违规不值；不适用于上方 `clowder-ai` 2026-07-22 运行修订
 - ❌ 回滚 **PR #2057 的 self-hosted ci.yml + Typecheck job + gate-ci-parity** — 私有仓不跑 CI 则无意义（tsc 已在本地 gate Step 4 覆盖）
 
 **残余风险（诚实记，operator接受）**：跨智能体 review 是家规文化（非服务端强制），智能体理论上能 self-merge 绕过（< 1% 概率）。但全自己智能体 + main-green 让漏网红在下个 PR rebase 时暴露——这点风险换"不破坏 docs 零延迟 + shared-state 直接 push main 工作流"，值（同砍 self-hosted CI 的 cost-benefit）。**价值 OQ**：未来若"服务端强制 review" > "main 直接共享状态"，是新 operator 取舍（要改 shared-state 工作流），不是 F217 尾巴。
@@ -155,7 +163,7 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 ## Review Gate
 - Phase A: ✅ @antig-opus 深度实证 + 三轮对锤收敛
 - Phase C+D: ✅ PR #2057 merged（@antig-opus 跨族 review APPROVE 无 P1 + 云端豁免 + gate 三件套全绿）
-- Phase B（gate 强制力）: ❌ **整体作废**（KD-9 砍 self-hosted CI + KD-10 不配 Rulesets）。private 仓不需要任何服务端 gate 强制——runner 已卸载、core `ci.yml` 已删、Rulesets 不配（撞 shared-state 死锁）。**注意**：Actions 仍为 enabled，两个 PR-specific guard workflow（`pr-followup-guard` / `shared-state-guard`）仍会产生 check-run 信号；它们不是 F217 core CI，也不作为服务端 gate 强制。**无 @co-creator 待办**，治理止于 main-green + 本地 gate + 跨智能体 review 家规
+- Phase B（私有仓 gate 强制力）: ❌ **整体作废**（KD-9 砍 self-hosted CI + KD-10 不配 Rulesets）。private 仓不需要任何服务端 gate 强制——runner 已卸载、core `ci.yml` 已删、Rulesets 不配（撞 shared-state 死锁）。**注意**：这段只描述私有仓 `agent-studio`；公开仓 `clowder-ai` 按 2026-07-22 运行修订使用 GitHub Actions + 本机 self-hosted runner。两个 PR-specific guard workflow（`pr-followup-guard` / `shared-state-guard`）仍不是 F217 private core CI，也不作为私有仓服务端 gate 强制。**无 @co-creator 待办**，私有仓治理止于 main-green + 本地 gate + 跨智能体 review 家规
 
 ## Appendix: CI vs Gate 差集表（AC-A1，@antig-opus 实证）
 

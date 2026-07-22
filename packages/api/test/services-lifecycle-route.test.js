@@ -49,6 +49,14 @@ function restoreOwner(previousOwner) {
   else process.env.DEFAULT_OWNER_USER_ID = previousOwner;
 }
 
+async function waitUntil(predicate, message, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() >= deadline) assert.fail(message);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 function portablePath(value) {
   return value.replaceAll('\\', '/');
 }
@@ -214,13 +222,15 @@ describe('service lifecycle write routes', () => {
       },
     });
     try {
-      const first = app.inject({
-        method: 'POST',
-        url: '/api/services/whisper-stt/install',
-        headers: SESSION_HEADERS,
-        payload: { model: 'mlx-community/whisper-large-v3-turbo' },
-      });
-      while (!started) await new Promise((resolve) => setImmediate(resolve));
+      const first = Promise.resolve(
+        app.inject({
+          method: 'POST',
+          url: '/api/services/whisper-stt/install',
+          headers: SESSION_HEADERS,
+          payload: { model: 'mlx-community/whisper-large-v3-turbo' },
+        }),
+      );
+      await waitUntil(() => started, 'install runner did not start');
 
       const second = await app.inject({
         method: 'POST',
@@ -265,13 +275,15 @@ describe('service lifecycle write routes', () => {
       },
     });
     try {
-      const first = app.inject({
-        method: 'POST',
-        url: '/api/services/whisper-stt/install',
-        headers: SESSION_HEADERS,
-        payload: { model: 'large-v3-turbo', port: 19902 },
-      });
-      while (!started) await new Promise((resolve) => setImmediate(resolve));
+      const first = Promise.resolve(
+        app.inject({
+          method: 'POST',
+          url: '/api/services/whisper-stt/install',
+          headers: SESSION_HEADERS,
+          payload: { model: 'large-v3-turbo', port: 19902 },
+        }),
+      );
+      await waitUntil(() => started, 'install runner did not start');
 
       assert.deepEqual(
         configs.get('whisper-stt'),
@@ -332,13 +344,15 @@ describe('service lifecycle write routes', () => {
       },
     });
     try {
-      const install = app.inject({
-        method: 'POST',
-        url: '/api/services/whisper-stt/install',
-        headers: SESSION_HEADERS,
-        payload: { model: 'mlx-community/whisper-large-v3-turbo' },
-      });
-      while (!started) await new Promise((resolve) => setImmediate(resolve));
+      const install = Promise.resolve(
+        app.inject({
+          method: 'POST',
+          url: '/api/services/whisper-stt/install',
+          headers: SESSION_HEADERS,
+          payload: { model: 'mlx-community/whisper-large-v3-turbo' },
+        }),
+      );
+      await waitUntil(() => started, 'install runner did not start');
 
       const listRes = await app.inject({
         method: 'GET',
@@ -423,6 +437,7 @@ describe('service lifecycle write routes', () => {
     const configs = new Map([['whisper-stt', { installed: true, enabled: false }]]);
     const app = await buildApp({
       lifecycle: {
+        findPidsByPort: async () => [],
         serviceConfig: {
           get: (id) => configs.get(id) ?? { enabled: false },
           set: (id, patch) => {
@@ -439,12 +454,14 @@ describe('service lifecycle write routes', () => {
       },
     });
     try {
-      const uninstall = app.inject({
-        method: 'POST',
-        url: '/api/services/whisper-stt/uninstall',
-        headers: SESSION_HEADERS,
-      });
-      while (!started) await new Promise((resolve) => setImmediate(resolve));
+      const uninstall = Promise.resolve(
+        app.inject({
+          method: 'POST',
+          url: '/api/services/whisper-stt/uninstall',
+          headers: SESSION_HEADERS,
+        }),
+      );
+      await waitUntil(() => started, 'uninstall runner did not start');
 
       const listRes = await app.inject({
         method: 'GET',

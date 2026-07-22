@@ -106,7 +106,7 @@ export class TmuxGateway {
   /** Create a new pane (creates session if needed) */
   async createPane(worktreeId: string, opts: CreatePaneOpts = {}): Promise<string> {
     const sock = this.socketName(worktreeId);
-    const shell = opts.shell ?? process.env.SHELL ?? '/bin/zsh';
+    const shell = opts.shell ?? process.env.SHELL ?? '/bin/bash';
     const cwd = opts.cwd ?? process.env.HOME ?? '/tmp';
     const cols = opts.cols ?? 80;
     const rows = opts.rows ?? 24;

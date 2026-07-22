@@ -30,6 +30,22 @@ describeTmux('TmuxGateway', () => {
     assert.equal(gateway.socketName('foo'), 'agentstudio-foo');
   });
 
+  it('uses the Bash runtime contract when SHELL is absent', async () => {
+    const worktree = `${TEST_WORKTREE}-no-shell`;
+    const originalShell = process.env.SHELL;
+    const noShellGateway = new TmuxGateway();
+
+    try {
+      delete process.env.SHELL;
+      const paneId = await noShellGateway.createPane(worktree, { cwd: '/tmp' });
+      assert.match(paneId, /^%\d+$/);
+    } finally {
+      if (originalShell === undefined) delete process.env.SHELL;
+      else process.env.SHELL = originalShell;
+      await noShellGateway.destroyServer(worktree);
+    }
+  });
+
   it('ensureServer creates tmux server and returns socket name', async () => {
     const sock = await gateway.ensureServer(TEST_WORKTREE);
     assert.equal(sock, `agentstudio-${TEST_WORKTREE}`);
