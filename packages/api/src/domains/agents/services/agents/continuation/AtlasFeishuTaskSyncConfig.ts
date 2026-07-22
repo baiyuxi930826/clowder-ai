@@ -30,7 +30,9 @@ export function readAtlasFeishuTaskSyncConfig(
   const intervalRaw = env.ATLAS_FEISHU_SYNC_INTERVAL_MS?.trim();
   const intervalMs = intervalRaw ? Number(intervalRaw) : DEFAULT_INTERVAL_MS;
   if (!Number.isInteger(intervalMs) || intervalMs < MIN_INTERVAL_MS || intervalMs > MAX_INTERVAL_MS) {
-    throw new Error(`ATLAS_FEISHU_SYNC_INTERVAL_MS must be an integer between ${MIN_INTERVAL_MS} and ${MAX_INTERVAL_MS}`);
+    throw new Error(
+      `ATLAS_FEISHU_SYNC_INTERVAL_MS must be an integer between ${MIN_INTERVAL_MS} and ${MAX_INTERVAL_MS}`,
+    );
   }
 
   return {

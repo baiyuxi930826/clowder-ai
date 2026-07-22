@@ -1,9 +1,6 @@
 import type { LarkActionService } from '../../../../../infrastructure/enterprise/LarkActionService.js';
 import type { AtlasContinuationRun, AtlasContinuationStatus } from './AtlasContinuationStore.js';
-import {
-  type AtlasFeishuSyncTarget,
-  AtlasFeishuTaskSyncStore,
-} from './AtlasFeishuTaskSyncStore.js';
+import { type AtlasFeishuSyncTarget, AtlasFeishuTaskSyncStore } from './AtlasFeishuTaskSyncStore.js';
 
 const DEFAULT_BASE_NAME = 'Atlas 任务台账';
 const DEFAULT_TABLE_NAME = 'Atlas 任务';
@@ -152,25 +149,15 @@ export class AtlasFeishuTaskSyncService {
       if (!claimed) break;
       try {
         const recordId = await this.syncOne(target, claimed.run);
-        if (!this.deps.store.acknowledge(
-          claimed.run.runId,
-          this.workerId,
-          claimed.desiredUpdatedAt,
-          recordId,
-          this.now(),
-        )) {
+        if (
+          !this.deps.store.acknowledge(claimed.run.runId, this.workerId, claimed.desiredUpdatedAt, recordId, this.now())
+        ) {
           throw new Error(`lost outbox lease while acknowledging run ${claimed.run.runId}`);
         }
         synced++;
       } catch (error) {
         failed++;
-        this.deps.store.fail(
-          claimed.run.runId,
-          this.workerId,
-          claimed.desiredUpdatedAt,
-          safeError(error),
-          this.now(),
-        );
+        this.deps.store.fail(claimed.run.runId, this.workerId, claimed.desiredUpdatedAt, safeError(error), this.now());
         this.deps.log.warn(
           { runId: claimed.run.runId, error: safeError(error) },
           '[AtlasFeishuSync] task mirror failed; retry scheduled',

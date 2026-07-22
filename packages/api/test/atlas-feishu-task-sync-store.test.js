@@ -79,7 +79,10 @@ describe('F240 Phase E AtlasFeishuTaskSyncStore', () => {
       assert.equal(job.attemptCount, 1);
       assert.equal(job.lastError, 'scope denied');
       assert.ok(job.nextAttemptAt > 110);
-      assert.equal(db.prepare("SELECT status FROM atlas_continuation_runs WHERE run_id = 'run-fail'").get().status, 'blocked');
+      assert.equal(
+        db.prepare("SELECT status FROM atlas_continuation_runs WHERE run_id = 'run-fail'").get().status,
+        'blocked',
+      );
     } finally {
       db.close();
     }

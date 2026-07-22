@@ -111,10 +111,9 @@ export class AtlasFeishuTaskSyncStore {
         return 'created' as const;
       }
       if (current.baseToken === target.baseToken && current.tableId === target.tableId) {
-        this.db.prepare('UPDATE atlas_feishu_sync_target SET url = ?, updated_at = ? WHERE singleton_id = 1').run(
-          target.url,
-          now,
-        );
+        this.db
+          .prepare('UPDATE atlas_feishu_sync_target SET url = ?, updated_at = ? WHERE singleton_id = 1')
+          .run(target.url, now);
         return 'unchanged' as const;
       }
       this.db
