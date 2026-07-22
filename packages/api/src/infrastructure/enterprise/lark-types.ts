@@ -141,6 +141,7 @@ export interface LarkBaseHandle {
 
 export interface LarkBaseRecordSearchResult {
   recordIds: string[];
+  records: Array<{ recordId: string; fields: Record<string, unknown> }>;
   hasMore: boolean;
 }
 

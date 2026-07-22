@@ -197,8 +197,15 @@ export class LarkActionService {
       format: 'json',
       ...(opts.identity ? { as: opts.identity } : {}),
     });
+    const recordIds = res.data?.record_id_list ?? [];
+    const fieldNames = res.data?.fields ?? [];
+    const rows = res.data?.data ?? [];
     return {
-      recordIds: res.data?.record_id_list ?? [],
+      recordIds,
+      records: recordIds.map((recordId, index) => ({
+        recordId,
+        fields: Object.fromEntries(fieldNames.map((fieldName, fieldIndex) => [fieldName, rows[index]?.[fieldIndex]])),
+      })),
       hasMore: res.data?.has_more ?? false,
     };
   }
