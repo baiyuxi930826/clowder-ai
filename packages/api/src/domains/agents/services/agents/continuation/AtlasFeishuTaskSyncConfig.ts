@@ -8,6 +8,7 @@ export interface AtlasFeishuTaskSyncConfig {
   identity: 'user' | 'bot';
   intervalMs: number;
   explicitTarget?: AtlasFeishuSyncTarget;
+  existingBaseToken?: string;
 }
 
 export function readAtlasFeishuTaskSyncConfig(
@@ -18,8 +19,8 @@ export function readAtlasFeishuTaskSyncConfig(
 
   const baseToken = env.ATLAS_FEISHU_BASE_TOKEN?.trim() ?? '';
   const tableId = env.ATLAS_FEISHU_TABLE_ID?.trim() ?? '';
-  if (Boolean(baseToken) !== Boolean(tableId)) {
-    throw new Error('ATLAS_FEISHU_BASE_TOKEN and ATLAS_FEISHU_TABLE_ID must be set together');
+  if (tableId && !baseToken) {
+    throw new Error('ATLAS_FEISHU_TABLE_ID requires ATLAS_FEISHU_BASE_TOKEN');
   }
 
   const identityRaw = env.ATLAS_FEISHU_IDENTITY?.trim().toLowerCase() || 'user';
@@ -39,6 +40,7 @@ export function readAtlasFeishuTaskSyncConfig(
     identity: identityRaw,
     intervalMs,
     ...(baseToken && tableId ? { explicitTarget: { baseToken, tableId, url: null } } : {}),
+    ...(baseToken && !tableId ? { existingBaseToken: baseToken } : {}),
   };
 }
 

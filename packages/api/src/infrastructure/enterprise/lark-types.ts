@@ -60,6 +60,29 @@ export interface LarkBaseCreateResponse extends LarkBaseResponse {
   };
 }
 
+/** lark-cli base +table-list */
+export interface LarkBaseTableListResponse extends LarkBaseResponse {
+  data?: {
+    tables?: Array<{
+      id?: string;
+      table_id?: string;
+      name?: string;
+    }>;
+    total?: number;
+  };
+}
+
+/** lark-cli base +table-create */
+export interface LarkBaseTableCreateResponse extends LarkBaseResponse {
+  data?: {
+    table?: {
+      id?: string;
+      table_id?: string;
+      name?: string;
+    };
+  };
+}
+
 /** lark-cli base +record-search --format json */
 export interface LarkBaseRecordSearchResponse extends LarkBaseResponse {
   data?: {
@@ -137,6 +160,11 @@ export interface LarkBaseHandle {
   url: string;
   name: string;
   tableId?: string;
+}
+
+export interface LarkBaseTableHandle {
+  tableId: string;
+  name: string;
 }
 
 export interface LarkBaseRecordSearchResult {

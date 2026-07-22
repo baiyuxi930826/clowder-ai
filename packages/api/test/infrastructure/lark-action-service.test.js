@@ -275,6 +275,55 @@ describe('LarkActionService', () => {
     });
   });
 
+  describe('Base tables', () => {
+    it('lists tables in an existing Base', async () => {
+      mockExec.setResponse('base', '+table-list', {
+        ok: true,
+        identity: 'user',
+        data: {
+          tables: [
+            { id: 'tbl_mail', name: '邮件总览' },
+            { table_id: 'tbl_rules', name: '同步规则' },
+          ],
+        },
+      });
+
+      const result = await service.listBaseTables({ appToken: 'base-existing', identity: 'user' });
+
+      assert.deepEqual(result, [
+        { tableId: 'tbl_mail', name: '邮件总览' },
+        { tableId: 'tbl_rules', name: '同步规则' },
+      ]);
+      assert.equal(mockExec.calls[0].command, '+table-list');
+      assert.equal(mockExec.calls[0].flags['base-token'], 'base-existing');
+      assert.equal(mockExec.calls[0].flags.limit, 100);
+    });
+
+    it('creates a typed table inside an existing Base', async () => {
+      const fields = [
+        { type: 'text', name: '任务目标' },
+        { type: 'text', name: '任务ID' },
+      ];
+      mockExec.setResponse('base', '+table-create', {
+        ok: true,
+        identity: 'user',
+        data: { table: { id: 'tbl_atlas', name: 'Atlas 任务' } },
+      });
+
+      const result = await service.createBaseTable({
+        appToken: 'base-existing',
+        name: 'Atlas 任务',
+        fields,
+        identity: 'user',
+      });
+
+      assert.deepEqual(result, { tableId: 'tbl_atlas', name: 'Atlas 任务' });
+      assert.equal(mockExec.calls[0].command, '+table-create');
+      assert.equal(mockExec.calls[0].flags.name, 'Atlas 任务');
+      assert.equal(mockExec.calls[0].flags.fields, JSON.stringify(fields));
+    });
+  });
+
   describe('createTask()', () => {
     it('creates a task and maps the response', async () => {
       mockExec.setResponse('task', '+create', {

@@ -42,7 +42,7 @@ export const ATLAS_FEISHU_TASK_FIELDS: Array<Record<string, unknown>> = [
 
 type AtlasFeishuActionService = Pick<
   LarkActionService,
-  'isAvailable' | 'createBase' | 'searchBaseRecords' | 'upsertBaseRecord'
+  'isAvailable' | 'createBase' | 'listBaseTables' | 'createBaseTable' | 'searchBaseRecords' | 'upsertBaseRecord'
 >;
 
 interface SyncLogger {
@@ -57,6 +57,7 @@ export interface AtlasFeishuTaskSyncServiceDeps {
   log: SyncLogger;
   identity: 'user' | 'bot';
   explicitTarget?: AtlasFeishuSyncTarget;
+  existingBaseToken?: string;
   intervalMs: number;
   now?: () => number;
   workerId?: string;
@@ -87,6 +88,39 @@ export class AtlasFeishuTaskSyncService {
       return this.deps.explicitTarget;
     }
     const existing = this.deps.store.getTarget();
+    if (this.deps.existingBaseToken) {
+      if (existing?.baseToken === this.deps.existingBaseToken) return existing;
+      if (!(await this.deps.actionService.isAvailable())) {
+        throw new Error('lark-cli unavailable; Atlas task table was not attached to the existing Base');
+      }
+      const tables = await this.deps.actionService.listBaseTables({
+        appToken: this.deps.existingBaseToken,
+        identity: this.deps.identity,
+      });
+      const exact = tables.filter((table) => table.name === DEFAULT_TABLE_NAME);
+      if (exact.length > 1) {
+        throw new Error(`multiple ${DEFAULT_TABLE_NAME} tables exist in configured Base`);
+      }
+      const table =
+        exact[0] ??
+        (await this.deps.actionService.createBaseTable({
+          appToken: this.deps.existingBaseToken,
+          name: DEFAULT_TABLE_NAME,
+          fields: ATLAS_FEISHU_TASK_FIELDS,
+          identity: this.deps.identity,
+        }));
+      const target = {
+        baseToken: this.deps.existingBaseToken,
+        tableId: table.tableId,
+        url: `https://feishu.cn/base/${this.deps.existingBaseToken}?table=${table.tableId}`,
+      };
+      this.deps.store.setTarget(target, this.now());
+      this.deps.log.info(
+        { tableId: target.tableId, reused: Boolean(exact[0]) },
+        '[AtlasFeishuSync] attached Atlas task table to configured Base',
+      );
+      return target;
+    }
     if (existing) return existing;
     if (!(await this.deps.actionService.isAvailable())) {
       throw new Error('lark-cli unavailable; Atlas Feishu task sync target was not created');

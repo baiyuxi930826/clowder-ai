@@ -987,7 +987,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'ATLAS_FEISHU_BASE_TOKEN',
     defaultValue: '(未设置 → 首次启用时自动创建专用 Base)',
-    description: 'Atlas 任务台账 Base Token；与 ATLAS_FEISHU_TABLE_ID 成对设置',
+    description: '目标 Base Token；仅填此项会在现有 Base 内创建或复用“Atlas 任务”数据表',
     category: 'connector',
     sensitive: true,
     runtimeEditable: false,
@@ -996,7 +996,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'ATLAS_FEISHU_TABLE_ID',
     defaultValue: '(未设置 → 首次启用时自动创建专用数据表)',
-    description: 'Atlas 任务台账数据表 ID；与 ATLAS_FEISHU_BASE_TOKEN 成对设置',
+    description: '可选的现有 Atlas 任务数据表 ID；设置时必须同时提供 Base Token',
     category: 'connector',
     sensitive: false,
     runtimeEditable: false,

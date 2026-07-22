@@ -24,6 +24,9 @@ import type {
   LarkBaseRecordSearchResponse,
   LarkBaseRecordSearchResult,
   LarkBaseRecordUpsertResponse,
+  LarkBaseTableCreateResponse,
+  LarkBaseTableHandle,
+  LarkBaseTableListResponse,
   LarkCalendarCreateResponse,
   LarkCalendarEventHandle,
   LarkContactSearchResponse,
@@ -68,6 +71,18 @@ export interface SearchBaseRecordsOpts {
   selectFields?: string[];
   offset?: number;
   limit?: number;
+  identity?: 'user' | 'bot';
+}
+
+export interface ListBaseTablesOpts {
+  appToken: string;
+  identity?: 'user' | 'bot';
+}
+
+export interface CreateBaseTableOpts {
+  appToken: string;
+  name: string;
+  fields?: Array<Record<string, unknown>>;
   identity?: 'user' | 'bot';
 }
 
@@ -176,6 +191,38 @@ export class LarkActionService {
     const url = base?.url ?? `https://feishu.cn/base/${appToken}`;
     const tableId = res.data?.table?.table_id ?? res.data?.table?.id;
     return { appToken, url, name: base?.name ?? opts.name, ...(tableId ? { tableId } : {}) };
+  }
+
+  async listBaseTables(opts: ListBaseTablesOpts): Promise<LarkBaseTableHandle[]> {
+    this.audit('listBaseTables', { appToken: redactToken(opts.appToken) });
+    const res = await this.executor.exec<LarkBaseTableListResponse>('base', '+table-list', {
+      'base-token': opts.appToken,
+      limit: 100,
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    return (res.data?.tables ?? []).map((table) => {
+      const tableId = table.id ?? table.table_id;
+      if (!tableId) {
+        throw new Error(`Lark base +table-list returned a table without id: ${JSON.stringify(table)}`);
+      }
+      return { tableId, name: table.name ?? tableId };
+    });
+  }
+
+  async createBaseTable(opts: CreateBaseTableOpts): Promise<LarkBaseTableHandle> {
+    this.audit('createBaseTable', { appToken: redactToken(opts.appToken), name: opts.name });
+    const res = await this.executor.exec<LarkBaseTableCreateResponse>('base', '+table-create', {
+      'base-token': opts.appToken,
+      name: opts.name,
+      ...(opts.fields ? { fields: JSON.stringify(opts.fields) } : {}),
+      ...(opts.identity ? { as: opts.identity } : {}),
+    });
+    const table = res.data?.table;
+    const tableId = table?.id ?? table?.table_id;
+    if (!tableId) {
+      throw new Error(`Lark base +table-create returned no table id: ${JSON.stringify(res)}`);
+    }
+    return { tableId, name: table?.name ?? opts.name };
   }
 
   async searchBaseRecords(opts: SearchBaseRecordsOpts): Promise<LarkBaseRecordSearchResult> {

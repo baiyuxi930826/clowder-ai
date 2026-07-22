@@ -44,6 +44,44 @@ describe('F240 Phase E AtlasFeishuTaskSyncService', () => {
     }
   });
 
+  it('creates or reuses an Atlas task table inside a configured existing Base', async () => {
+    const fixture = await createFixture({ existingBaseToken: 'hermes-base' });
+    try {
+      const target = await fixture.service.ensureTarget();
+
+      assert.deepEqual(target, {
+        baseToken: 'hermes-base',
+        tableId: 'table-created',
+        url: 'https://feishu.cn/base/hermes-base?table=table-created',
+      });
+      assert.equal(fixture.action.createCalls.length, 0);
+      assert.equal(fixture.action.listTableCalls.length, 1);
+      assert.equal(fixture.action.createTableCalls.length, 1);
+      assert.equal(fixture.action.createTableCalls[0].name, 'Atlas 任务');
+      assert.ok(fixture.action.createTableCalls[0].fields.some((field) => field.name === '任务ID'));
+
+      await fixture.service.ensureTarget();
+      assert.equal(fixture.action.createTableCalls.length, 1);
+    } finally {
+      fixture.db.close();
+    }
+  });
+
+  it('reuses one exact Atlas task table after a create-success crash', async () => {
+    const fixture = await createFixture({
+      existingBaseToken: 'hermes-base',
+      tables: [{ tableId: 'table-existing', name: 'Atlas 任务' }],
+    });
+    try {
+      const target = await fixture.service.ensureTarget();
+
+      assert.equal(target.tableId, 'table-existing');
+      assert.equal(fixture.action.createTableCalls.length, 0);
+    } finally {
+      fixture.db.close();
+    }
+  });
+
   it('backfills a run by exact Run ID lookup and creates one remote row', async () => {
     const fixture = await createFixture({ explicitTarget: { baseToken: 'base-1', tableId: 'table-1', url: null } });
     try {
@@ -160,6 +198,7 @@ async function createFixture(options = {}) {
     log,
     identity: 'user',
     explicitTarget: options.explicitTarget,
+    existingBaseToken: options.existingBaseToken,
     now: () => 10_000,
     workerId: 'worker-test',
     intervalMs: 60_000,
@@ -172,6 +211,8 @@ class MockActionService {
     this.options = options;
   }
   createCalls = [];
+  listTableCalls = [];
+  createTableCalls = [];
   searchCalls = [];
   upsertCalls = [];
 
@@ -187,6 +228,16 @@ class MockActionService {
       name: opts.name,
       url: 'https://feishu.cn/base/base-created',
     };
+  }
+
+  async listBaseTables(opts) {
+    this.listTableCalls.push(opts);
+    return this.options.tables ?? [];
+  }
+
+  async createBaseTable(opts) {
+    this.createTableCalls.push(opts);
+    return { tableId: 'table-created', name: opts.name };
   }
 
   async searchBaseRecords(opts) {

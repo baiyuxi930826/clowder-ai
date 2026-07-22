@@ -14,7 +14,7 @@
 
 ## Finish line
 
-Starting the API with `ATLAS_FEISHU_SYNC_ENABLED=true` produces or reuses one Base named `Atlas 任务台账`, backfills every existing `atlas_continuation_runs` row, and keeps exactly one row per `run_id` current for all future state transitions.
+Starting the API with `ATLAS_FEISHU_SYNC_ENABLED=true` produces or reuses an `Atlas 任务` table (inside a configured existing Base when only its token is supplied, otherwise in a dedicated `Atlas 任务台账` Base), backfills every existing `atlas_continuation_runs` row, and keeps exactly one row per `run_id` current for all future state transitions.
 
 Not building: two-way edits from Feishu into Atlas, Feishu Task-v2 objects, arbitrary Base schema migration, or public deployment in this change.
 

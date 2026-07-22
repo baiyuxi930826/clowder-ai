@@ -9,7 +9,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
     assert.equal(readAtlasFeishuTaskSyncConfig({}), null);
   });
 
-  it('supports auto-create and explicit target modes', async () => {
+  it('supports dedicated Base, existing Base, and explicit table modes', async () => {
     const { readAtlasFeishuTaskSyncConfig } = await import(
       '../dist/domains/agents/services/agents/continuation/AtlasFeishuTaskSyncConfig.js'
     );
@@ -17,6 +17,13 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
     assert.equal(auto.explicitTarget, undefined);
     assert.equal(auto.identity, 'user');
     assert.equal(auto.intervalMs, 15_000);
+
+    const existingBase = readAtlasFeishuTaskSyncConfig({
+      ATLAS_FEISHU_SYNC_ENABLED: 'true',
+      ATLAS_FEISHU_BASE_TOKEN: 'existing-base-token',
+    });
+    assert.equal(existingBase.existingBaseToken, 'existing-base-token');
+    assert.equal(existingBase.explicitTarget, undefined);
 
     const explicit = readAtlasFeishuTaskSyncConfig({
       ATLAS_FEISHU_SYNC_ENABLED: 'true',
@@ -30,7 +37,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
     assert.equal(explicit.intervalMs, 30_000);
   });
 
-  it('rejects partial targets and invalid worker bounds', async () => {
+  it('rejects a table without a Base and invalid worker bounds', async () => {
     const { readAtlasFeishuTaskSyncConfig } = await import(
       '../dist/domains/agents/services/agents/continuation/AtlasFeishuTaskSyncConfig.js'
     );
@@ -38,9 +45,9 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       () =>
         readAtlasFeishuTaskSyncConfig({
           ATLAS_FEISHU_SYNC_ENABLED: 'true',
-          ATLAS_FEISHU_BASE_TOKEN: 'base-only',
+          ATLAS_FEISHU_TABLE_ID: 'table-only',
         }),
-      /must be set together/,
+      /requires ATLAS_FEISHU_BASE_TOKEN/,
     );
     assert.throws(
       () =>
