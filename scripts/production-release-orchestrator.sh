@@ -36,7 +36,7 @@ PERSISTENT_LOG_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/36-persiste
 PERSISTENT_VENDOR_BIND_MAIN=/etc/systemd/system/clowder-ai-jd.service.d/37-persistent-web-vendor.conf
 OLD_SYSTEMD_MAIN_UNIT=/etc/systemd/system/clowder-ai-jd.service
 OLD_SYSTEMD_AUTH_UNIT=/etc/systemd/system/clowder-ai-jd-auth.service
-TRUSTED_GATE_VERSION=v17
+TRUSTED_GATE_VERSION=v18
 TRUSTED_GATE_DIR=$ROOT/release-gates/$TRUSTED_GATE_VERSION
 INDEPENDENT_GATE_MANIFEST=$ROOT/release-gates/$TRUSTED_GATE_VERSION.INDEPENDENT-SHA256SUMS
 TRUSTED_CONTRACT=$TRUSTED_GATE_DIR/production-release-contract.json
@@ -734,7 +734,48 @@ write_clowder_text_atomically "$NEW/.stage-complete" 0644 "$NEW" </dev/null
 freeze_candidate_for_cutover
 
 snapshot_core_redis_state() {
-  local destination=$1 spec label pattern key key_hash value_hash output_file scan_file dump_file
+  local destination=$1 spec label pattern key key_hash value_hash output_file scan_file value_file canonical_file redis_type redis_type_after
+  local -a redis_command
+  canonicalize_redis_value() {
+    local type=$1 source=$2 destination_file=$3
+    "$NODE_BIN/node" - "$type" "$source" "$destination_file" <<'NODEJS'
+const fs = require('node:fs');
+
+const [type, source, destination] = process.argv.slice(2);
+const { TextDecoder } = require('node:util');
+const sourceBytes = fs.readFileSync(source);
+const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(sourceBytes));
+const encoded = (entry) => JSON.stringify(entry);
+const compareEncoded = (left, right) => {
+  const encodedLeft = encoded(left);
+  const encodedRight = encoded(right);
+  return encodedLeft < encodedRight ? -1 : encodedLeft > encodedRight ? 1 : 0;
+};
+let canonical;
+
+if (type === 'hash') {
+  let entries;
+  if (Array.isArray(value)) {
+    if (value.length % 2 !== 0) throw new Error('odd Redis hash response');
+    entries = [];
+    for (let index = 0; index < value.length; index += 2) entries.push([value[index], value[index + 1]]);
+  } else if (value !== null && typeof value === 'object') {
+    entries = Object.entries(value);
+  } else {
+    throw new Error('invalid Redis hash response');
+  }
+  entries.sort((left, right) => compareEncoded(left[0], right[0]));
+  canonical = entries;
+} else if (type === 'set') {
+  if (!Array.isArray(value)) throw new Error('invalid Redis set response');
+  canonical = [...value].sort(compareEncoded);
+} else {
+  canonical = value;
+}
+
+fs.writeFileSync(destination, `${type}\n${JSON.stringify(canonical)}\n`, { encoding: 'utf8' });
+NODEJS
+  }
   mkdir -p "$destination"
   for spec in \
     'threads|agent-studio:thread:*' \
@@ -746,32 +787,56 @@ snapshot_core_redis_state() {
     pattern=${spec#*|}
     output_file=$(mktemp "$destination/.$label.sha256.XXXXXX") || return 1
     scan_file=$(mktemp "$destination/.$label.scan.XXXXXX") || { rm -f -- "$output_file"; return 1; }
-    dump_file=$(mktemp "$destination/.$label.dump.XXXXXX") || {
+    value_file=$(mktemp "$destination/.$label.value.XXXXXX") || {
       rm -f -- "$output_file" "$scan_file"
       return 1
     }
-    chmod 0600 "$output_file" "$scan_file" "$dump_file"
+    canonical_file=$(mktemp "$destination/.$label.canonical.XXXXXX") || {
+      rm -f -- "$output_file" "$scan_file" "$value_file"
+      return 1
+    }
+    chmod 0600 "$output_file" "$scan_file" "$value_file" "$canonical_file"
     if ! redis-cli -p 6399 --scan --pattern "$pattern" > "$scan_file"; then
-      rm -f -- "$output_file" "$scan_file" "$dump_file"
+      rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
       return 1
     fi
     while IFS= read -r key; do
       [ -n "$key" ] || continue
       key_hash=$(printf '%s' "$key" | sha256sum | awk '{print $1}')
-      if ! redis-cli -p 6399 --raw DUMP "$key" > "$dump_file"; then
-        rm -f -- "$output_file" "$scan_file" "$dump_file"
+      if ! redis_type=$(redis-cli -p 6399 --raw TYPE "$key"); then
+        rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
         return 1
       fi
-      if [ "$(wc -c < "$dump_file")" -le 1 ]; then
-        rm -f -- "$output_file" "$scan_file" "$dump_file"
+      case "$redis_type" in
+        string) redis_command=(GET "$key") ;;
+        list) redis_command=(LRANGE "$key" 0 -1) ;;
+        set) redis_command=(SMEMBERS "$key") ;;
+        zset) redis_command=(ZRANGE "$key" 0 -1 WITHSCORES) ;;
+        hash) redis_command=(HGETALL "$key") ;;
+        stream) redis_command=(XRANGE "$key" - +) ;;
+        *)
+          rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
+          return 1
+          ;;
+      esac
+      if ! redis-cli -p 6399 --json "${redis_command[@]}" > "$value_file"; then
+        rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
         return 1
       fi
-      value_hash=$(sha256sum "$dump_file" | awk '{print $1}')
+      if ! redis_type_after=$(redis-cli -p 6399 --raw TYPE "$key") || [ "$redis_type_after" != "$redis_type" ]; then
+        rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
+        return 1
+      fi
+      if ! canonicalize_redis_value "$redis_type" "$value_file" "$canonical_file"; then
+        rm -f -- "$output_file" "$scan_file" "$value_file" "$canonical_file"
+        return 1
+      fi
+      value_hash=$(sha256sum "$canonical_file" | awk '{print $1}')
       printf '%s %s\n' "$key_hash" "$value_hash" >> "$output_file"
     done < "$scan_file"
     LC_ALL=C sort -u -o "$output_file" "$output_file"
     mv -T -- "$output_file" "$destination/$label.sha256"
-    rm -f -- "$scan_file" "$dump_file"
+    rm -f -- "$scan_file" "$value_file" "$canonical_file"
   done
 }
 

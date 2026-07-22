@@ -686,6 +686,26 @@ verify_shared_vendor_dropin_file() {
   grep -Fxq "BindPaths=${PERSISTENT_WRITES_ROOT:?}/web-public-vendor:${ROOT:?}/current/packages/web/public/vendor" "$dropin"
 }
 
+read_systemd_identity_property() {
+  local unit=$1 property=$2 raw stable
+  raw=$(systemctl show "$unit" --property "$property" --value) || return 1
+  if [ "$property" = ExecStart ]; then
+    stable=$(printf '%s\n' "$raw" | sed -E \
+      -e 's/ ; start_time=\[[^]]*\]//g' \
+      -e 's/ ; stop_time=\[[^]]*\]//g' \
+      -e 's/ ; pid=[^ ;}]*//g' \
+      -e 's/ ; code=[^ ;}]*//g' \
+      -e 's/ ; status=[^ ;}]*//g') || return 1
+    [ "$stable" != "$raw" ] || return 1
+    case "$stable" in
+      *' ; start_time='*|*' ; stop_time='*|*' ; pid='*|*' ; code='*|*' ; status='*) return 1 ;;
+    esac
+    printf '%s\n' "$stable"
+  else
+    printf '%s\n' "$raw"
+  fi
+}
+
 capture_old_systemd_identity() {
   local label target policy state mode unit_label unit property file manifest_temp
   local backup_dir=${OLD_SYSTEMD_BACKUP_DIR:?}
@@ -710,7 +730,7 @@ capture_old_systemd_identity() {
   while IFS=$'\t' read -r unit_label unit; do
     for property in FragmentPath DropInPaths ExecStart Environment BindPaths; do
       file=$backup_dir/$unit_label.$property
-      systemctl show "$unit" --property "$property" --value > "$file" || return 1
+      read_systemd_identity_property "$unit" "$property" > "$file" || return 1
       chown root:root "$file" && chmod 0600 "$file" || return 1
     done
   done < <(old_systemd_identity_units)
@@ -866,7 +886,7 @@ verify_old_systemd_identity() {
   while IFS=$'\t' read -r unit_label unit; do
     for property in FragmentPath ExecStart Environment; do
       expected=$(cat "${OLD_SYSTEMD_BACKUP_DIR:?}/$unit_label.$property") || return 1
-      actual=$(systemctl show "$unit" --property "$property" --value) || return 1
+      actual=$(read_systemd_identity_property "$unit" "$property") || return 1
       [ "$actual" = "$expected" ] || return 1
     done
   done < <(old_systemd_identity_units)
