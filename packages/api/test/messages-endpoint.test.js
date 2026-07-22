@@ -674,6 +674,60 @@ describe('GET /api/messages summary + pagination contract', () => {
 });
 
 describe('POST /api/messages orphan rejection (#21)', () => {
+  it('does not auto-persist a generated title when posting the first message to an untitled thread', async () => {
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { InvocationRegistry } = await import(
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
+    );
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { messagesRoutes } = await import('../dist/routes/messages.js');
+
+    const threadStore = new ThreadStore();
+    const thread = threadStore.create('alice', null);
+    const titleUpdates = [];
+    const originalUpdateTitle = threadStore.updateTitle.bind(threadStore);
+    threadStore.updateTitle = (threadId, title) => {
+      titleUpdates.push({ threadId, title });
+      return originalUpdateTitle(threadId, title);
+    };
+    const broadcasts = [];
+
+    const app = Fastify();
+    await app.register(messagesRoutes, {
+      registry: new InvocationRegistry(),
+      messageStore: new MessageStore(),
+      socketManager: {
+        broadcastAgentMessage: () => {},
+        broadcastToRoom: (room, event, payload) => broadcasts.push({ room, event, payload }),
+      },
+      router: {
+        async resolveTargetsAndIntent() {
+          return { targetAgents: [], intent: 'chat', hasMentions: false };
+        },
+      },
+      threadStore,
+    });
+    await app.ready();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/messages',
+      payload: {
+        content: '请根据这个需求实现自动命名候选，但不要直接覆盖原始标题。',
+        userId: 'alice',
+        threadId: thread.id,
+      },
+    });
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(JSON.parse(res.body).code, 'NO_TARGETS');
+    assert.equal((await threadStore.get(thread.id)).title, null);
+    assert.deepEqual(titleUpdates, []);
+    assert.equal(broadcasts.some((call) => call.event === 'thread_updated' && call.payload?.title !== undefined), false);
+
+    await app.close();
+  });
+
   it('returns 400 when threadId does not exist', async () => {
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
