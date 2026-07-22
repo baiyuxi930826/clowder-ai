@@ -23,7 +23,7 @@ concurrency:
 jobs:
   test-windows:
     name: Test (Windows)
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64, atlas-windows]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
