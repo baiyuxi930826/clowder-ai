@@ -151,16 +151,14 @@ export function buildGeneratedSopDefinitionsSource(runtimeDefinitions) {
 function formatGeneratedSource(source) {
   const tempDir = mkdtempSync(join(tmpdir(), 'agent-studio-sop-definitions-'));
   const tempFile = join(tempDir, 'sop-definition.generated.ts');
+  const biomeArgs = ['format', '--write', '--config-path', 'biome.json', '--vcs-use-ignore-file=false', tempFile];
   try {
     writeFileSync(tempFile, source, 'utf-8');
-    execFileSync(
-      'pnpm',
-      ['biome', 'format', '--write', '--config-path', 'biome.json', '--vcs-use-ignore-file=false', tempFile],
-      {
-        cwd: repoRoot,
-        stdio: 'pipe',
-      },
-    );
+    const biomeCli = join(repoRoot, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
+    execFileSync(process.execPath, [biomeCli, ...biomeArgs], {
+      cwd: repoRoot,
+      stdio: 'pipe',
+    });
     return readFileSync(tempFile, 'utf-8');
   } finally {
     rmSync(tempDir, { force: true, recursive: true });
