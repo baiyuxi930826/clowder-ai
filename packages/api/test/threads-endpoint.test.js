@@ -1021,6 +1021,47 @@ describe('Thread API', () => {
     await isolated.close();
   });
 
+  it('POST /api/threads/:id/auto-title preserves user-authored PR review goals', async () => {
+    const { threadsRoutes } = await import('../dist/routes/threads.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const localMessageStore = new MessageStore();
+    const isolated = Fastify();
+    await isolated.register(threadsRoutes, { threadStore, messageStore: localMessageStore });
+    await isolated.ready();
+
+    const thread = threadStore.create('alice', 'Old Thread Title');
+    const startedAt = Date.now();
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: null,
+      content: 'Implement a PR review dashboard',
+      mentions: [],
+      timestamp: startedAt,
+    });
+    localMessageStore.append({
+      threadId: thread.id,
+      userId: 'alice',
+      agentId: 'opus',
+      content: 'Dashboard metrics',
+      mentions: [],
+      timestamp: startedAt + 1,
+    });
+
+    const res = await isolated.inject({
+      method: 'POST',
+      url: `/api/threads/${thread.id}/auto-title`,
+      headers: { 'x-agent-studio-user': 'alice' },
+      payload: { prompt: '生成一个简洁标题' },
+    });
+
+    assert.equal(res.statusCode, 200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.title, 'Implement a PR review dashboard');
+
+    await isolated.close();
+  });
+
   it('POST /api/threads/:id/auto-title can use an injected generator and sanitizes the result', async () => {
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');

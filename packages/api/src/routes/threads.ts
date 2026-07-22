@@ -480,15 +480,20 @@ function isProcessAutoTitleCandidate(candidate: string, message?: StoredMessage)
   const hasBulletPrefix = titleListMarkerPrefixPattern.test(candidate);
   const markerCandidate = hasBulletPrefix ? candidate.replace(titleListMarkerPrefixPattern, '') : candidate;
   const normalizedCandidate = normalizeTitleText(markerCandidate).toLowerCase();
-  return (
-    (hasBulletPrefix && Boolean(message?.agentId)) ||
-    /^(?:what|why|tradeoff|open questions|next action|verification|worktree|branch|head|base)\b/i.test(
+  const isAgentAuthored = Boolean(message?.agentId);
+  const hasProcessStatusPrefix =
+    /^(?:what|why|tradeoff|open questions|next action|verification|worktree|branch|head|base)\s*[:：-]/i.test(
       markerCandidate,
-    ) ||
-    /^(?:结论|当前|下一步|关键发现|实现细节|红灯|提交后|自检证据)[:：]/u.test(markerCandidate) ||
-    /\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(markerCandidate) ||
-    /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(markerCandidate) ||
-    /(?:thread title|evidence index|dirty\/flush|node_modules|pnpm|tsc|vitest)/i.test(normalizedCandidate)
+    ) || /^(?:结论|当前|下一步|关键发现|实现细节|红灯|提交后|自检证据)[:：]/u.test(markerCandidate);
+  return (
+    (hasBulletPrefix && isAgentAuthored) ||
+    hasProcessStatusPrefix ||
+    (isAgentAuthored &&
+      (/\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(markerCandidate) ||
+        /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(
+          markerCandidate,
+        ) ||
+        /(?:thread title|evidence index|dirty\/flush|node_modules|pnpm|tsc|vitest)/i.test(normalizedCandidate)))
   );
 }
 
