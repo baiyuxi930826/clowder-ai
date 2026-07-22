@@ -13,13 +13,18 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
     const { readAtlasFeishuTaskSyncConfig } = await import(
       '../dist/domains/agents/services/agents/continuation/AtlasFeishuTaskSyncConfig.js'
     );
-    const auto = readAtlasFeishuTaskSyncConfig({ ATLAS_FEISHU_SYNC_ENABLED: 'true' });
+    const auto = readAtlasFeishuTaskSyncConfig({
+      ATLAS_FEISHU_SYNC_ENABLED: 'true',
+      ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
+    });
     assert.equal(auto.explicitTarget, undefined);
     assert.equal(auto.identity, 'user');
     assert.equal(auto.intervalMs, 15_000);
+    assert.equal(auto.cliConfigDir, '/var/lib/clowder/atlas-lark-cli');
 
     const existingBase = readAtlasFeishuTaskSyncConfig({
       ATLAS_FEISHU_SYNC_ENABLED: 'true',
+      ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
       ATLAS_FEISHU_BASE_TOKEN: 'existing-base-token',
     });
     assert.equal(existingBase.existingBaseToken, 'existing-base-token');
@@ -27,6 +32,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
 
     const explicit = readAtlasFeishuTaskSyncConfig({
       ATLAS_FEISHU_SYNC_ENABLED: 'true',
+      ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
       ATLAS_FEISHU_BASE_TOKEN: 'base-token',
       ATLAS_FEISHU_TABLE_ID: 'table-id',
       ATLAS_FEISHU_IDENTITY: 'bot',
@@ -45,6 +51,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       () =>
         readAtlasFeishuTaskSyncConfig({
           ATLAS_FEISHU_SYNC_ENABLED: 'true',
+          ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
           ATLAS_FEISHU_TABLE_ID: 'table-only',
         }),
       /requires ATLAS_FEISHU_BASE_TOKEN/,
@@ -53,6 +60,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       () =>
         readAtlasFeishuTaskSyncConfig({
           ATLAS_FEISHU_SYNC_ENABLED: 'true',
+          ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
           ATLAS_FEISHU_IDENTITY: 'admin',
         }),
       /user or bot/,
@@ -61,9 +69,28 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       () =>
         readAtlasFeishuTaskSyncConfig({
           ATLAS_FEISHU_SYNC_ENABLED: 'true',
+          ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
           ATLAS_FEISHU_SYNC_INTERVAL_MS: '100',
         }),
       /between 5000 and 300000/,
+    );
+  });
+
+  it('requires an absolute Atlas-only lark-cli config directory', async () => {
+    const { readAtlasFeishuTaskSyncConfig } = await import(
+      '../dist/domains/agents/services/agents/continuation/AtlasFeishuTaskSyncConfig.js'
+    );
+    assert.throws(
+      () => readAtlasFeishuTaskSyncConfig({ ATLAS_FEISHU_SYNC_ENABLED: 'true' }),
+      /ATLAS_FEISHU_CLI_CONFIG_DIR is required/,
+    );
+    assert.throws(
+      () =>
+        readAtlasFeishuTaskSyncConfig({
+          ATLAS_FEISHU_SYNC_ENABLED: 'true',
+          ATLAS_FEISHU_CLI_CONFIG_DIR: './shared-lark-config',
+        }),
+      /must be absolute/,
     );
   });
 
@@ -72,6 +99,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
     const byName = new Map(ENV_VARS.map((entry) => [entry.name, entry]));
     for (const name of [
       'ATLAS_FEISHU_SYNC_ENABLED',
+      'ATLAS_FEISHU_CLI_CONFIG_DIR',
       'ATLAS_FEISHU_BASE_TOKEN',
       'ATLAS_FEISHU_TABLE_ID',
       'ATLAS_FEISHU_IDENTITY',

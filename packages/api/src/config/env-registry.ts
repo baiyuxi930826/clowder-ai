@@ -985,6 +985,15 @@ export const ENV_VARS: EnvDefinition[] = [
     allowedValues: ['false', 'true'],
   },
   {
+    name: 'ATLAS_FEISHU_CLI_CONFIG_DIR',
+    defaultValue: '(未设置 → 不允许启用)',
+    description: 'Atlas 专用 lark-cli 凭据目录；必须为绝对路径，禁止回落到 Hermes 或默认身份',
+    category: 'connector',
+    sensitive: false,
+    runtimeEditable: false,
+    exampleRecommended: true,
+  },
+  {
     name: 'ATLAS_FEISHU_BASE_TOKEN',
     defaultValue: '(未设置 → 首次启用时自动创建专用 Base)',
     description: '目标 Base Token；仅填此项会在现有 Base 内创建或复用“Atlas 任务”数据表',

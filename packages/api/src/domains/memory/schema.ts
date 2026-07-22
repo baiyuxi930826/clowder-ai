@@ -817,7 +817,7 @@ export function applyMigrations(db: Database.Database): void {
         INSERT INTO atlas_feishu_sync_outbox (run_id, desired_updated_at, updated_at)
         VALUES (NEW.run_id, NEW.updated_at, NEW.updated_at)
         ON CONFLICT(run_id) DO UPDATE SET
-          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at, excluded.desired_updated_at),
+          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at + 1, excluded.desired_updated_at),
           attempt_count = 0,
           next_attempt_at = 0,
           last_error = NULL,
@@ -829,7 +829,7 @@ export function applyMigrations(db: Database.Database): void {
         INSERT INTO atlas_feishu_sync_outbox (run_id, desired_updated_at, updated_at)
         VALUES (NEW.run_id, NEW.updated_at, NEW.updated_at)
         ON CONFLICT(run_id) DO UPDATE SET
-          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at, excluded.desired_updated_at),
+          desired_updated_at = MAX(atlas_feishu_sync_outbox.desired_updated_at + 1, excluded.desired_updated_at),
           attempt_count = 0,
           next_attempt_at = 0,
           last_error = NULL,

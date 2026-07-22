@@ -972,7 +972,10 @@ async function main(): Promise<void> {
     const { LarkCliExecutor } = await import('./infrastructure/enterprise/LarkCliExecutor.js');
     const { LarkActionService } = await import('./infrastructure/enterprise/LarkActionService.js');
     const atlasFeishuSyncStore = new AtlasFeishuTaskSyncStore(schedulerDb);
-    const atlasFeishuActionService = new LarkActionService(new LarkCliExecutor(app.log), app.log);
+    const atlasFeishuActionService = new LarkActionService(
+      new LarkCliExecutor(app.log, undefined, atlasFeishuConfig.cliConfigDir),
+      app.log,
+    );
     atlasFeishuTaskSyncService = new AtlasFeishuTaskSyncService({
       store: atlasFeishuSyncStore,
       actionService: atlasFeishuActionService,

@@ -39,6 +39,9 @@ describe('F240 Phase E AtlasFeishuTaskSyncService', () => {
       assert.ok(create.fields.some((field) => field.name === '任务ID' && field.type === 'text'));
       assert.ok(create.fields.some((field) => field.name === '状态' && field.type === 'select'));
       assert.deepEqual(fixture.store.getTarget(), target);
+      const serializedLogs = JSON.stringify(fixture.logs);
+      assert.doesNotMatch(serializedLogs, /base-created/);
+      assert.doesNotMatch(serializedLogs, /https:\/\/feishu\.cn\/base\//);
     } finally {
       fixture.db.close();
     }
@@ -190,8 +193,9 @@ async function createFixture(options = {}) {
   applyMigrations(db);
   const store = new AtlasFeishuTaskSyncStore(db);
   const action = new MockActionService(options);
-  const noop = () => {};
-  const log = { info: noop, warn: noop, error: noop };
+  const logs = [];
+  const capture = (...args) => logs.push(args);
+  const log = { info: capture, warn: capture, error: capture };
   const service = new AtlasFeishuTaskSyncService({
     store,
     actionService: action,
@@ -203,7 +207,7 @@ async function createFixture(options = {}) {
     workerId: 'worker-test',
     intervalMs: 60_000,
   });
-  return { db, store, action, service };
+  return { db, store, action, service, logs };
 }
 
 class MockActionService {

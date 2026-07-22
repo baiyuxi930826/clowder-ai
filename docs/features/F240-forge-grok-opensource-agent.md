@@ -67,7 +67,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 
 - 把 SQLite 中全部历史和未来 Atlas continuation run 单向镜像到一个飞书多维表格，一条 `run_id` 对应一条记录。
 - V28 trigger 与 Atlas 状态写入同事务生成 outbox；远端飞书故障只延迟镜像，不阻断 checkpoint、取消、重试或终态落库。
-- 默认可自动创建 `Atlas 任务台账 / Atlas 任务`；只配置已有 Base Token 时会在同一 Base 内创建或复用唯一的 `Atlas 任务` 数据表，也可显式配置 Base Token + Table ID。切换目标时清空旧 record mapping 并全量重放。
+- 默认可自动创建 `Atlas 任务台账 / Atlas 任务`；只配置已有 Base Token 时会在同一 Base 内创建或复用唯一的 `Atlas 任务` 数据表，也可显式配置 Base Token + Table ID。切换目标时清空旧 record mapping 并全量重放。启用时必须配置绝对路径 `ATLAS_FEISHU_CLI_CONFIG_DIR`，所有 Atlas 请求只使用该独立 lark-cli 凭据库，不继承 Hermes 或进程默认 profile。
 - 每次写入先按 `任务ID` 精确检索：远端创建成功、本地确认前崩溃时会更新已有行，不会盲目重复创建。
 - 同步覆盖 `running / completed / needs_approval / blocked / failed / cancelled_by_user / limit_reached`，并包含目标、checkpoint、下一步、轮次、错误、时间和 pending wake。
 - 飞书是 eventually-consistent read model，不支持从多维表格反向修改 Atlas 执行状态。

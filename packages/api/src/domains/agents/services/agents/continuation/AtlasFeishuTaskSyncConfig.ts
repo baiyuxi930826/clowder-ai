@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import type { AtlasFeishuSyncTarget } from './AtlasFeishuTaskSyncStore.js';
 
 const DEFAULT_INTERVAL_MS = 15_000;
@@ -5,6 +6,7 @@ const MIN_INTERVAL_MS = 5_000;
 const MAX_INTERVAL_MS = 300_000;
 
 export interface AtlasFeishuTaskSyncConfig {
+  cliConfigDir: string;
   identity: 'user' | 'bot';
   intervalMs: number;
   explicitTarget?: AtlasFeishuSyncTarget;
@@ -16,6 +18,14 @@ export function readAtlasFeishuTaskSyncConfig(
 ): AtlasFeishuTaskSyncConfig | null {
   const enabled = normalizeBoolean(env.ATLAS_FEISHU_SYNC_ENABLED);
   if (!enabled) return null;
+
+  const cliConfigDir = env.ATLAS_FEISHU_CLI_CONFIG_DIR?.trim() ?? '';
+  if (!cliConfigDir) {
+    throw new Error('ATLAS_FEISHU_CLI_CONFIG_DIR is required when Atlas Feishu sync is enabled');
+  }
+  if (!isAbsolute(cliConfigDir)) {
+    throw new Error('ATLAS_FEISHU_CLI_CONFIG_DIR must be absolute');
+  }
 
   const baseToken = env.ATLAS_FEISHU_BASE_TOKEN?.trim() ?? '';
   const tableId = env.ATLAS_FEISHU_TABLE_ID?.trim() ?? '';
@@ -37,6 +47,7 @@ export function readAtlasFeishuTaskSyncConfig(
   }
 
   return {
+    cliConfigDir,
     identity: identityRaw,
     intervalMs,
     ...(baseToken && tableId ? { explicitTarget: { baseToken, tableId, url: null } } : {}),

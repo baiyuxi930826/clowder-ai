@@ -68,6 +68,26 @@ describe('F240 Phase E AtlasFeishuTaskSyncStore', () => {
     }
   });
 
+  it('keeps a second mutation pending when updated_at is unchanged within one millisecond', async () => {
+    const { store, db } = await createStore();
+    try {
+      insertRun(db, { runId: 'run-same-ms', updatedAt: 10 });
+      const first = store.claimNext(100, 'worker-a', 50);
+      assert.equal(first.desiredUpdatedAt, 10);
+      assert.equal(store.acknowledge('run-same-ms', 'worker-a', first.desiredUpdatedAt, 'rec-1', 101), true);
+
+      db.prepare(
+        "UPDATE atlas_continuation_runs SET checkpoint = 'same millisecond', updated_at = 10 WHERE run_id = ?",
+      ).run('run-same-ms');
+
+      const second = store.claimNext(102, 'worker-b', 50);
+      assert.equal(second.run.checkpoint, 'same millisecond');
+      assert.ok(second.desiredUpdatedAt > first.desiredUpdatedAt);
+    } finally {
+      db.close();
+    }
+  });
+
   it('requeues a failed row with bounded backoff without changing the Atlas run', async () => {
     const { store, db } = await createStore();
     try {

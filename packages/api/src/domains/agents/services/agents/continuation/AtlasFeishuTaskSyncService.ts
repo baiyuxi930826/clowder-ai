@@ -137,10 +137,7 @@ export class AtlasFeishuTaskSyncService {
     }
     const target = { baseToken: base.appToken, tableId: base.tableId, url: base.url };
     this.deps.store.setTarget(target, this.now());
-    this.deps.log.info(
-      { tableId: target.tableId, url: target.url },
-      '[AtlasFeishuSync] created dedicated Atlas task Base',
-    );
+    this.deps.log.info({ tableId: target.tableId }, '[AtlasFeishuSync] created dedicated Atlas task Base');
     return target;
   }
 
