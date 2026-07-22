@@ -17,7 +17,7 @@ on:
       - 'assets/**'
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-self-hosted-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
