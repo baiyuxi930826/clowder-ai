@@ -723,7 +723,10 @@ describe('POST /api/messages orphan rejection (#21)', () => {
     assert.equal(JSON.parse(res.body).code, 'NO_TARGETS');
     assert.equal((await threadStore.get(thread.id)).title, null);
     assert.deepEqual(titleUpdates, []);
-    assert.equal(broadcasts.some((call) => call.event === 'thread_updated' && call.payload?.title !== undefined), false);
+    assert.equal(
+      broadcasts.some((call) => call.event === 'thread_updated' && call.payload?.title !== undefined),
+      false,
+    );
 
     await app.close();
   });
