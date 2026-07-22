@@ -23,6 +23,7 @@ concurrency:
 jobs:
   lint:
     name: Lint
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Linux, X64, atlas-linux]
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +38,7 @@ jobs:
 
   build:
     name: Build
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Linux, X64, atlas-linux]
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +53,7 @@ jobs:
 
   test:
     name: Test (Public)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Linux, X64, atlas-linux]
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +69,7 @@ jobs:
 
   dir-size:
     name: Directory Size Guard
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Linux, X64, atlas-linux]
     steps:
       - uses: actions/checkout@v4

@@ -14,6 +14,8 @@ created: 2026-05-30
 
 operator 已决定让公开仓 `clowder-ai` 的核心 PR 检查继续由 GitHub Actions 编排，但执行器从 GitHub-hosted 改为本机 self-hosted，以避免托管分钟/计费阻断。Linux job 使用 Docker runner 标签 `[self-hosted, Linux, X64, atlas-linux]`，Windows smoke 使用服务 runner 标签 `[self-hosted, Windows, X64, atlas-windows]`。GitHub check-run 仍是合入真相源；不得以本地手工 status 代替。
 
+Self-hosted job 必须带可信事件门禁：仅接受 `main` push，或 `pull_request.head.repo.full_name == github.repository` 的同仓分支 PR。Fork PR 的贡献者代码不得 checkout/安装/执行到 Atlas 本机 Runner；需要接纳外部贡献时，由 maintainer 先审查，再镜像/cherry-pick 到受信同仓分支触发完整检查。禁止使用 `pull_request_target` 执行贡献者代码。
+
 当前已配置的执行池是四个隔离 Linux Docker runner（`atlas-linux-docker-desktop-3` 至 `-6`）和一个自动启动的 Windows runner（`atlas-windows-dev-desktop-main`）。Runner 离线、重复接单或旧 run 延迟 lease 必须先恢复执行池并等其空闲，不能通过反复 cancel/rerun、轮换 concurrency key 或改回 hosted runner 绕过。本文 2026-06-02 关于私有仓 `agent-studio` 不启用 self-hosted CI/Rulesets 的决策不变；下文保留为决策历史。
 
 ## 🎯 历史结论（2026-06-02 operator拍板 — 推翻私有仓 self-hosted CI）
@@ -27,7 +29,7 @@ operator cost-benefit 一刀：**智能体违规概率 < 1%**（全自己智能�
 | | 强制力 | 为什么 |
 |---|---|---|
 | **私有仓 agent-studio** | main-green 纪律 + 本地 gate/hook + **跨智能体 review 家规**（KD-9）| 全自己智能体 < 1% 违规；"不是一个智能体说了算"靠家规文化（review 必须跨个体）而非 Rulesets——require-PR 会撞 shared-state 家规死锁（KD-10）|
-| **开源仓 clowder-ai** | GitHub Actions check + 本机 self-hosted Linux/Windows runner（2026-07-22 修订）| 保留服务端 check-run 与外部贡献验证；执行成本落在本机 Docker/Windows，不消耗 GitHub-hosted 分钟 |
+| **开源仓 clowder-ai** | GitHub Actions check + 可信事件门禁 + 本机 self-hosted Linux/Windows runner（2026-07-22 修订）| 保留服务端 check-run；同仓受信代码的执行成本落在本机 Docker/Windows，不消耗 GitHub-hosted 分钟；fork 代码先经 maintainer 审查和同仓镜像 |
 
 **保留 / 砍掉**：
 - ✅ 保留 **main-green invariant（KD-7）** — 治 A2 的核心，纪律不靠 CI
