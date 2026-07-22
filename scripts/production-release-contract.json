@@ -504,16 +504,16 @@
             "release-gates/v15",
             "release-gates/v16",
             "release-gates/v17",
-            "v17 is the active gate",
+            "v18 is the active gate",
             "AWS-RunShellScript defaults to `/bin/sh`",
             "commands=[\"exec /usr/bin/env bash"
           ]
         },
         {
-          "label": "v17 release-external orchestrator",
+          "label": "v18 release-external orchestrator",
           "path": "scripts/production-release-orchestrator.sh",
           "contains": [
-            "TRUSTED_GATE_VERSION=v17",
+            "TRUSTED_GATE_VERSION=v18",
             "verify_preprovisioned_deploy_bundle",
             "acquire_release_lock",
             "verify_controlled_secret_absence",
@@ -526,7 +526,8 @@
             "bootstrap_assert_root_owned_no_symlink_ancestry \"$ROOT/release-gates\"",
             "snapshot_core_redis_state()",
             "if ! redis-cli -p 6399 --scan",
-            "if ! redis-cli -p 6399 --raw DUMP",
+            "canonicalize_redis_value()",
+            "if ! redis-cli -p 6399 --json",
             "run_candidate_build_scope",
             "pnpm --filter @agent-studio/api rebuild better-sqlite3",
             "Environment=AGENT_STUDIO_IMMUTABLE_RELEASE=1",
@@ -554,7 +555,7 @@
           ]
         },
         {
-          "label": "v17 trusted pre-build and pre-secret verifier",
+          "label": "v18 trusted pre-build and pre-secret verifier",
           "path": "scripts/verify-production-release.mjs",
           "contains": [
             "assertStageNotComplete",
@@ -567,7 +568,7 @@
           ]
         },
         {
-          "label": "v17 fail-closed release safety library",
+          "label": "v18 fail-closed release safety library",
           "path": "scripts/lib/production-release-safety.sh",
           "contains": [
             "safe_shutdown_stage_redis()",
@@ -597,6 +598,7 @@
             "normalize_release_config_authority_owner()",
             "chown -R -h \"$owner_uid:$owner_gid\" \"$temp\"",
             "capture_old_systemd_identity()",
+            "read_systemd_identity_property()",
             "restore_rollback_systemd_identity()",
             "verify_old_systemd_identity()",
             "verify_loaded_old_systemd_dropins()",
@@ -635,7 +637,7 @@
           ]
         },
         {
-          "label": "v17 release orchestrator P1 regressions",
+          "label": "v18 release orchestrator P1 regressions",
           "path": "scripts/production-release-orchestrator.test.mjs",
           "contains": [
             "does not shut down Redis when the staging dir mismatches",
@@ -652,7 +654,9 @@
             "rejects writable or symlinked production-root ancestry before controlled paths are used",
             "bootstraps production-root ancestry before trusted bundle reads and lock creation",
             "writes an empty stage completion marker required by the full trusted gate",
-            "fails closed on Redis SCAN or DUMP errors without publishing a digest",
+            "fails closed on Redis SCAN or semantic value-read errors without publishing a digest",
+            "hashes Redis logical values so hash field order changes across restart do not trip the guard",
+            "fails closed when redis-cli JSON contains invalid UTF-8 instead of hashing replacement characters",
             "verifies stopped staging processes by captured identity rather than raw PID existence",
             "stops a real private tmux server",
             "bounds transient systemd scope termination",
@@ -675,6 +679,8 @@
             "does not let staging cleanup failure block an otherwise healthy OLD recovery",
             "fails closed before OLD restart when systemd identity restoration is partial",
             "captures OLD systemd identity before the bind transaction",
+            "ignores volatile systemd ExecStart runtime metadata but still detects command identity drift",
+            "retains every ExecStart command while removing volatile runtime metadata",
             "fails OLD health when any restored managed drop-in is not loaded by systemd",
             "never runs staging cleanup before cutover rollback has restored and verified OLD",
             "restores OLD runtime compatibility while retaining authoritative shared config and vendor mounts",
@@ -691,7 +697,7 @@
           ]
         },
         {
-          "label": "v17 trusted verifier phase regressions",
+          "label": "v18 trusted verifier phase regressions",
           "path": "scripts/verify-production-release.test.mjs",
           "contains": [
             "supports a strict pre-secret phase before staging without accepting a stage marker",

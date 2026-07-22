@@ -14,18 +14,18 @@ const contractUrl = new URL('./production-release-contract.json', import.meta.ur
 const ciWorkflowUrl = new URL('../.github/workflows/ci.yml', import.meta.url);
 const windowsSmokeWorkflowUrl = new URL('../.github/workflows/windows-smoke.yml', import.meta.url);
 
-describe('production release v17 runbook', () => {
+describe('production release v18 runbook', () => {
   it('uses the committed release-external orchestrator and an independent immutable gate', async () => {
     const [runbook, orchestrator] = await Promise.all([
       readFile(runbookUrl, 'utf8'),
       readFile(orchestratorUrl, 'utf8'),
     ]);
-    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v17"/);
+    assert.match(runbook, /TRUSTED_GATE_DIR="\$ROOT\/release-gates\/v18"/);
     assert.match(runbook, /INDEPENDENT_GATE_MANIFEST/);
     assert.match(runbook, /production-release-orchestrator\.sh/);
     assert.match(runbook, /must not read the three gate files from `\$NEW`/);
     assert.match(runbook, /Existing versioned directories are never overwritten/);
-    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v17/);
+    assert.match(orchestrator, /TRUSTED_GATE_VERSION=v18/);
     assert.match(orchestrator, /verify_preprovisioned_trusted_gate/);
     assert.doesNotMatch(orchestrator, /install[^\n]*\$NEW\/scripts\/verify-production-release/);
     assert.doesNotMatch(orchestrator, /mkdir[^\n]*TRUSTED_GATE_DIR/);
@@ -83,7 +83,7 @@ describe('production release v17 runbook', () => {
     assert.match(runbook, /does not copy production config into either build tree or inject `LUCCC_API_KEY`/);
     assert.match(runbook, /complete production-root ancestry/);
     assert.match(runbook, /before `LUCCC_API_KEY` is read/);
-    assert.match(runbook, /SCAN or DUMP failure/);
+    assert.match(runbook, /any read or canonicalization failure/);
     assert.match(runbook, /never publishes a completed digest/);
     assert.match(orchestrator, /--phase pre-secret --config-authority "\$CONFIG_SOURCE"/);
     assert.match(orchestrator, /--phase pre-build/);

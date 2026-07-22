@@ -964,36 +964,102 @@ test "$STAGE_LAUNCH_PENDING" = 0`);
     assert.doesNotMatch(orchestrator, /stage_complete_utc=.*\.stage-complete/);
   });
 
-  it('fails closed on Redis SCAN or DUMP errors without publishing a digest', async () => {
+  it('fails closed on Redis SCAN or semantic value-read errors without publishing a digest', async () => {
     const orchestrator = await readFile(orchestratorUrl, 'utf8');
     const functionMatch = orchestrator.match(/snapshot_core_redis_state\(\) \{[\s\S]*?\n\}\n\ntest "\$\(redis-cli/);
     assert.ok(functionMatch, 'snapshot_core_redis_state must be extractable for a fake Redis regression');
     const snapshotFunction = functionMatch[0].replace(/\n\ntest "\$\(redis-cli[\s\S]*$/, '');
     const dir = await mkdtemp(join(tmpdir(), 'release-redis-snapshot-'));
     const scanDestination = join(dir, 'scan-failure');
-    const dumpDestination = join(dir, 'dump-failure');
+    const valueReadDestination = join(dir, 'value-read-failure');
     try {
       const scanFailure = bash(`${snapshotFunction}
 redis-cli() {
   case "$*" in
     *--scan*) printf 'partial-key\\n'; return 42 ;;
-    *DUMP*) printf 'value'; return 0 ;;
+    *' TYPE '*) printf 'hash\\n'; return 0 ;;
+    *' HGETALL '*) printf '{"field":"value"}\\n'; return 0 ;;
   esac
 }
 if snapshot_core_redis_state ${JSON.stringify(bashPath(scanDestination))}; then exit 20; fi
 test ! -e ${JSON.stringify(bashPath(join(scanDestination, 'threads.sha256')))}`);
       assert.equal(scanFailure.status, 0, scanFailure.stderr || scanFailure.stdout);
 
-      const dumpFailure = bash(`${snapshotFunction}
+      const valueReadFailure = bash(`${snapshotFunction}
 redis-cli() {
   case "$*" in
     *--scan*) printf 'one-key\\n'; return 0 ;;
-    *DUMP*) printf 'partial-value'; return 43 ;;
+    *' TYPE '*) printf 'hash\\n'; return 0 ;;
+    *' HGETALL '*) printf '{"field":"partial-value"}\\n'; return 43 ;;
   esac
 }
-if snapshot_core_redis_state ${JSON.stringify(bashPath(dumpDestination))}; then exit 21; fi
-test ! -e ${JSON.stringify(bashPath(join(dumpDestination, 'threads.sha256')))}`);
-      assert.equal(dumpFailure.status, 0, dumpFailure.stderr || dumpFailure.stdout);
+NODE_BIN=$(dirname "$(command -v node)")
+if snapshot_core_redis_state ${JSON.stringify(bashPath(valueReadDestination))}; then exit 21; fi
+test ! -e ${JSON.stringify(bashPath(join(valueReadDestination, 'threads.sha256')))}`);
+      assert.equal(valueReadFailure.status, 0, valueReadFailure.stderr || valueReadFailure.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('hashes Redis logical values so hash field order changes across restart do not trip the guard', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const functionMatch = orchestrator.match(/snapshot_core_redis_state\(\) \{[\s\S]*?\n\}\n\ntest "\$\(redis-cli/);
+    assert.ok(functionMatch, 'snapshot_core_redis_state must be extractable for a fake Redis regression');
+    const snapshotFunction = functionMatch[0].replace(/\n\ntest "\$\(redis-cli[\s\S]*$/, '');
+    assert.doesNotMatch(snapshotFunction, /\bDUMP\b/, 'raw DUMP bytes are unstable across Redis restarts');
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-semantic-snapshot-'));
+    const before = join(dir, 'before');
+    const after = join(dir, 'after');
+    try {
+      const result = bash(`${snapshotFunction}
+redis-cli() {
+  case "$*" in
+    *--scan*) printf 'logical-hash-key\\n' ;;
+    *' TYPE '*) printf 'hash\\n' ;;
+    *' HGETALL '*)
+      if [ "$HASH_ORDER" = ab ]; then
+        printf '{"field-a":"value-a","field-b":"value-b"}\\n'
+      else
+        printf '{"field-b":"value-b","field-a":"value-a"}\\n'
+      fi
+      ;;
+    *) return 44 ;;
+  esac
+}
+NODE_BIN=$(dirname "$(command -v node)")
+HASH_ORDER=ab snapshot_core_redis_state ${JSON.stringify(bashPath(before))}
+HASH_ORDER=ba snapshot_core_redis_state ${JSON.stringify(bashPath(after))}
+for before_digest in ${JSON.stringify(bashPath(before))}/*.sha256; do
+  label=$(basename "$before_digest")
+  cmp "$before_digest" ${JSON.stringify(`${bashPath(after)}/$label`)}
+done`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails closed when redis-cli JSON contains invalid UTF-8 instead of hashing replacement characters', async () => {
+    const orchestrator = await readFile(orchestratorUrl, 'utf8');
+    const functionMatch = orchestrator.match(/snapshot_core_redis_state\(\) \{[\s\S]*?\n\}\n\ntest "\$\(redis-cli/);
+    assert.ok(functionMatch, 'snapshot_core_redis_state must be extractable for a fake Redis regression');
+    const snapshotFunction = functionMatch[0].replace(/\n\ntest "\$\(redis-cli[\s\S]*$/, '');
+    const dir = await mkdtemp(join(tmpdir(), 'release-redis-invalid-utf8-'));
+    try {
+      const result = bash(`${snapshotFunction}
+redis-cli() {
+  case "$*" in
+    *--scan*) printf 'binary-key\\n' ;;
+    *' TYPE '*) printf 'string\\n' ;;
+    *' GET '*) printf '%s' '"\\\\u0000'; printf '\\377'; printf '%s\\n' 'A"' ;;
+    *) return 44 ;;
+  esac
+}
+NODE_BIN=$(dirname "$(command -v node)")
+if snapshot_core_redis_state ${JSON.stringify(bashPath(dir))}; then exit 20; fi
+test ! -e ${JSON.stringify(bashPath(join(dir, 'threads.sha256')))}`);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -1490,6 +1556,46 @@ rollback_release test-partial-restore`);
     assert.doesNotMatch(rollbackHealth, /verify_immutable_runtime_bind_namespace/);
     assert.match(safety, /verify_loaded_old_systemd_dropins\(\)/);
     assert.match(safety, /verify_loaded_old_systemd_dropins \|\| return 1/);
+  });
+
+  it('ignores volatile systemd ExecStart runtime metadata but still detects command identity drift', async () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+systemctl() {
+  case "$SYSTEMD_SAMPLE" in
+    before) printf '{ path=/safe/start ; argv[]=/safe/start --old ; ignore_errors=no ; start_time=[before] ; stop_time=[n/a] ; pid=101 ; code=(null) ; status=0/0 }\\n' ;;
+    after) printf '{ path=/safe/start ; argv[]=/safe/start --old ; ignore_errors=no ; start_time=[after] ; stop_time=[n/a] ; pid=202 ; code=(null) ; status=0/0 }\\n' ;;
+    changed) printf '{ path=/safe/start ; argv[]=/safe/start --new ; ignore_errors=no ; start_time=[after] ; stop_time=[n/a] ; pid=202 ; code=(null) ; status=0/0 }\\n' ;;
+    *) return 1 ;;
+  esac
+}
+SYSTEMD_SAMPLE=before
+before=$(read_systemd_identity_property sample.service ExecStart)
+SYSTEMD_SAMPLE=after
+after=$(read_systemd_identity_property sample.service ExecStart)
+test "$before" = "$after"
+SYSTEMD_SAMPLE=changed
+changed=$(read_systemd_identity_property sample.service ExecStart)
+test "$before" != "$changed"`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+
+  it('retains every ExecStart command while removing volatile runtime metadata', async () => {
+    const result = bash(`source ${JSON.stringify(bashPath(fileURLToPath(safetyUrl)))}
+systemctl() {
+  case "$SYSTEMD_SAMPLE" in
+    before) printf '{ path=/safe/one ; argv[]=/safe/one --old ; ignore_errors=no ; start_time=[before] ; pid=101 ; status=0/0 } ; { path=/safe/two ; argv[]=/safe/two --old ; ignore_errors=no ; start_time=[before] ; pid=102 ; status=0/0 }\\n' ;;
+    after) printf '{ path=/safe/one ; argv[]=/safe/one --old ; ignore_errors=no ; start_time=[after] ; pid=201 ; status=0/0 } ; { path=/safe/two ; argv[]=/safe/two --CHANGED ; ignore_errors=yes ; start_time=[after] ; pid=202 ; status=0/0 }\\n' ;;
+    *) return 1 ;;
+  esac
+}
+SYSTEMD_SAMPLE=before
+before=$(read_systemd_identity_property sample.service ExecStart)
+SYSTEMD_SAMPLE=after
+after=$(read_systemd_identity_property sample.service ExecStart)
+test "$before" != "$after"
+printf '%s\\n' "$before" | grep -Fq 'argv[]=/safe/two --old'
+printf '%s\\n' "$after" | grep -Fq 'argv[]=/safe/two --CHANGED'`);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
   });
 
   it('fails OLD health when any restored managed drop-in is not loaded by systemd', async () => {
