@@ -20,6 +20,10 @@ concurrency:
   group: windows-smoke-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+
 jobs:
   test-windows:
     name: Test (Windows)
@@ -30,7 +34,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @agent-studio/shared build
       - run: pnpm --filter @agent-studio/api build
