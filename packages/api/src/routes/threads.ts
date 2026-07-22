@@ -490,9 +490,7 @@ function isProcessAutoTitleCandidate(candidate: string, message?: StoredMessage)
     hasProcessStatusPrefix ||
     (isAgentAuthored &&
       (/\b(?:review|merge|merged|pr|commit|worktree|branch|head|base)\b/i.test(markerCandidate) ||
-        /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(
-          markerCandidate,
-        ) ||
+        /(?:持久化|脏标记|放行|未合入|合入|复核结论|不能视为完成|下一轮实现|代码 review)/u.test(markerCandidate) ||
         /(?:thread title|evidence index|dirty\/flush|node_modules|pnpm|tsc|vitest)/i.test(normalizedCandidate)))
   );
 }
