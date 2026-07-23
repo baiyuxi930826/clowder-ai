@@ -185,9 +185,7 @@ export class AtlasFeishuTaskSyncService {
         // Resolve both exact rows before either remote write. A duplicate in
         // either table must fail closed without partially mutating the other.
         const existingRecordId = await this.findPrimaryRecordId(target, claimed.run);
-        const existingIssueRecordId = issueTarget
-          ? await this.findIssueRecordId(issueTarget, claimed.run)
-          : undefined;
+        const existingIssueRecordId = issueTarget ? await this.findIssueRecordId(issueTarget, claimed.run) : undefined;
         const recordId = await this.writePrimaryOne(target, claimed.run, existingRecordId);
         const issueRecordId = issueTarget
           ? await this.writeIssueOne(issueTarget, claimed.run, existingIssueRecordId)
