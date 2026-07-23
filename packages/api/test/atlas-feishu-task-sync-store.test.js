@@ -30,6 +30,73 @@ describe('F240 Phase E AtlasFeishuTaskSyncStore', () => {
     }
   });
 
+  it('V29 rolls back a partial migration and succeeds after the conflicting schema is repaired', async () => {
+    const { applyMigrations } = await import('../dist/domains/memory/schema.js');
+    const db = new Database(':memory:');
+    try {
+      applyMigrations(db);
+      db.exec(`
+        DELETE FROM schema_version WHERE version = 29;
+        DROP TABLE atlas_feishu_issue_sync_target;
+        DROP TRIGGER atlas_feishu_sync_ai;
+        DROP TRIGGER atlas_feishu_sync_au;
+        ALTER TABLE atlas_feishu_sync_outbox RENAME TO atlas_feishu_sync_outbox_v29;
+        CREATE TABLE atlas_feishu_sync_outbox (
+          run_id TEXT PRIMARY KEY REFERENCES atlas_continuation_runs(run_id) ON DELETE CASCADE,
+          desired_updated_at INTEGER NOT NULL,
+          synced_updated_at INTEGER,
+          record_id TEXT,
+          attempt_count INTEGER NOT NULL DEFAULT 0,
+          next_attempt_at INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          lease_owner TEXT,
+          lease_until INTEGER,
+          updated_at INTEGER NOT NULL,
+          issue_record_id TEXT
+        );
+        DROP TABLE atlas_feishu_sync_outbox_v29;
+      `);
+
+      assert.throws(() => applyMigrations(db), /duplicate column name/i);
+      assert.equal(
+        db.prepare("SELECT COUNT(*) AS count FROM pragma_table_info('atlas_feishu_sync_outbox') WHERE name = ?")
+          .get('issue_synced_updated_at').count,
+        0,
+      );
+      assert.equal(
+        db.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = ?")
+          .get('atlas_feishu_issue_sync_target').count,
+        0,
+      );
+      assert.equal(db.prepare('SELECT MAX(version) AS version FROM schema_version').get().version, 28);
+
+      db.exec(`
+        ALTER TABLE atlas_feishu_sync_outbox RENAME TO atlas_feishu_sync_outbox_conflict;
+        CREATE TABLE atlas_feishu_sync_outbox (
+          run_id TEXT PRIMARY KEY REFERENCES atlas_continuation_runs(run_id) ON DELETE CASCADE,
+          desired_updated_at INTEGER NOT NULL,
+          synced_updated_at INTEGER,
+          record_id TEXT,
+          attempt_count INTEGER NOT NULL DEFAULT 0,
+          next_attempt_at INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          lease_owner TEXT,
+          lease_until INTEGER,
+          updated_at INTEGER NOT NULL
+        );
+        DROP TABLE atlas_feishu_sync_outbox_conflict;
+      `);
+      applyMigrations(db);
+
+      const columns = db.prepare("SELECT name FROM pragma_table_info('atlas_feishu_sync_outbox')").all();
+      assert.ok(columns.some((column) => column.name === 'issue_synced_updated_at'));
+      assert.ok(columns.some((column) => column.name === 'issue_record_id'));
+      assert.equal(db.prepare('SELECT MAX(version) AS version FROM schema_version').get().version, 29);
+    } finally {
+      db.close();
+    }
+  });
+
   it('leases one pending row to only one worker until the lease expires', async () => {
     const { store, db } = await createStore();
     try {
@@ -124,6 +191,38 @@ describe('F240 Phase E AtlasFeishuTaskSyncStore', () => {
       assert.equal(job.recordId, null);
       assert.equal(job.syncedUpdatedAt, null);
       assert.equal(store.claimNext(201, 'worker-b', 50).run.runId, 'run-target');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('tracks an Issue-table target independently and backfills only its delivery state', async () => {
+    const { store, db } = await createStore();
+    try {
+      insertRun(db, { runId: 'run-issue-target', updatedAt: 10 });
+      store.setTarget({ baseToken: 'base-a', tableId: 'table-primary', url: null }, 100);
+      store.setIssueTarget({ baseToken: 'base-a', tableId: 'table-issue-a', url: null }, 100);
+      const claimed = store.claimNext(101, 'worker-a', 50, true);
+      assert.equal(
+        store.acknowledge('run-issue-target', 'worker-a', claimed.desiredUpdatedAt, 'rec-primary', 102, 'rec-issue-a'),
+        true,
+      );
+
+      const synced = store.getJob('run-issue-target');
+      assert.equal(synced.recordId, 'rec-primary');
+      assert.equal(synced.syncedUpdatedAt, 10);
+      assert.equal(synced.issueRecordId, 'rec-issue-a');
+      assert.equal(synced.issueSyncedUpdatedAt, 10);
+      assert.equal(store.claimNext(103, 'worker-b', 50, true), null);
+
+      assert.equal(store.setIssueTarget({ baseToken: 'base-a', tableId: 'table-issue-b', url: null }, 200), 'changed');
+      const requeued = store.getJob('run-issue-target');
+      assert.equal(requeued.recordId, 'rec-primary');
+      assert.equal(requeued.syncedUpdatedAt, 10);
+      assert.equal(requeued.issueRecordId, null);
+      assert.equal(requeued.issueSyncedUpdatedAt, null);
+      assert.equal(store.claimNext(201, 'worker-c', 50, false), null);
+      assert.equal(store.claimNext(201, 'worker-c', 50, true).run.runId, 'run-issue-target');
     } finally {
       db.close();
     }

@@ -10,8 +10,14 @@ export interface AtlasFeishuTaskSyncConfig {
   identity: 'user' | 'bot';
   intervalMs: number;
   explicitTarget?: AtlasFeishuSyncTarget;
+  issueTarget?: AtlasFeishuSyncTarget;
   existingBaseToken?: string;
 }
+
+type AtlasFeishuTaskSyncTargets = Pick<
+  AtlasFeishuTaskSyncConfig,
+  'explicitTarget' | 'issueTarget' | 'existingBaseToken'
+>;
 
 export function readAtlasFeishuTaskSyncConfig(
   env: Record<string, string | undefined> = process.env,
@@ -25,12 +31,6 @@ export function readAtlasFeishuTaskSyncConfig(
   }
   if (!isAbsolute(cliConfigDir)) {
     throw new Error('ATLAS_FEISHU_CLI_CONFIG_DIR must be absolute');
-  }
-
-  const baseToken = env.ATLAS_FEISHU_BASE_TOKEN?.trim() ?? '';
-  const tableId = env.ATLAS_FEISHU_TABLE_ID?.trim() ?? '';
-  if (tableId && !baseToken) {
-    throw new Error('ATLAS_FEISHU_TABLE_ID requires ATLAS_FEISHU_BASE_TOKEN');
   }
 
   const identityRaw = env.ATLAS_FEISHU_IDENTITY?.trim().toLowerCase() || 'user';
@@ -50,9 +50,29 @@ export function readAtlasFeishuTaskSyncConfig(
     cliConfigDir,
     identity: identityRaw,
     intervalMs,
+    ...readSyncTargets(env),
+  };
+}
+
+function readSyncTargets(env: Record<string, string | undefined>): AtlasFeishuTaskSyncTargets {
+  const baseToken = env.ATLAS_FEISHU_BASE_TOKEN?.trim() ?? '';
+  const tableId = env.ATLAS_FEISHU_TABLE_ID?.trim() ?? '';
+  const issueTableId = env.ATLAS_FEISHU_ISSUE_TABLE_ID?.trim() ?? '';
+
+  requireBaseToken(tableId, baseToken, 'ATLAS_FEISHU_TABLE_ID');
+  requireBaseToken(issueTableId, baseToken, 'ATLAS_FEISHU_ISSUE_TABLE_ID');
+
+  return {
     ...(baseToken && tableId ? { explicitTarget: { baseToken, tableId, url: null } } : {}),
+    ...(baseToken && issueTableId ? { issueTarget: { baseToken, tableId: issueTableId, url: null } } : {}),
     ...(baseToken && !tableId ? { existingBaseToken: baseToken } : {}),
   };
+}
+
+function requireBaseToken(tableId: string, baseToken: string, envName: string): void {
+  if (tableId && !baseToken) {
+    throw new Error(`${envName} requires ATLAS_FEISHU_BASE_TOKEN`);
+  }
 }
 
 function normalizeBoolean(value: string | undefined): boolean {

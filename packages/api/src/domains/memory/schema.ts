@@ -66,7 +66,7 @@ END`,
 END`,
 ];
 
-export const CURRENT_SCHEMA_VERSION = 28;
+export const CURRENT_SCHEMA_VERSION = 29;
 
 // F163 Phase A: experiment infrastructure tables (cohorts, suggestions, logs)
 export const SCHEMA_V13_TABLES = `
@@ -837,6 +837,27 @@ export function applyMigrations(db: Database.Database): void {
       END;
     `);
     db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(28, new Date().toISOString());
+  }
+
+  // V29: F240 Issue-table mirror — retain the primary Atlas task ledger while
+  // tracking an independently configured secondary projection and revision.
+  if (currentVersion < 29) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS atlas_feishu_issue_sync_target (
+          singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+          base_token TEXT NOT NULL,
+          table_id TEXT NOT NULL,
+          url TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+
+        ALTER TABLE atlas_feishu_sync_outbox ADD COLUMN issue_synced_updated_at INTEGER;
+        ALTER TABLE atlas_feishu_sync_outbox ADD COLUMN issue_record_id TEXT;
+      `);
+      db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(29, new Date().toISOString());
+    })();
   }
 }
 

@@ -89,9 +89,9 @@ describe('V19 migration — F200 recall_events + edge traversal columns', () => 
     db.close();
   });
 
-  it('CURRENT_SCHEMA_VERSION is 28', async () => {
+  it('CURRENT_SCHEMA_VERSION is 29', async () => {
     const { CURRENT_SCHEMA_VERSION } = await import('../../dist/domains/memory/schema.js');
-    assert.equal(CURRENT_SCHEMA_VERSION, 28);
+    assert.equal(CURRENT_SCHEMA_VERSION, 29);
   });
 
   it('can insert and read recall_events', async () => {

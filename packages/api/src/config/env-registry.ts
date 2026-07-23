@@ -1012,6 +1012,15 @@ export const ENV_VARS: EnvDefinition[] = [
     exampleRecommended: true,
   },
   {
+    name: 'ATLAS_FEISHU_ISSUE_TABLE_ID',
+    defaultValue: '(未设置 → 不启用第二张开源 Issue 跟踪表)',
+    description: '可选的 Atlas 开源 Issue 跟踪表 ID；与通用任务表并行同步，必须同时提供 Base Token',
+    category: 'connector',
+    sensitive: false,
+    runtimeEditable: false,
+    exampleRecommended: true,
+  },
+  {
     name: 'ATLAS_FEISHU_IDENTITY',
     defaultValue: 'user',
     description: 'Atlas 多维表格写入身份：user 或 bot',

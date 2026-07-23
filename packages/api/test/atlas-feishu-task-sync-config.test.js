@@ -35,10 +35,12 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
       ATLAS_FEISHU_BASE_TOKEN: 'base-token',
       ATLAS_FEISHU_TABLE_ID: 'table-id',
+      ATLAS_FEISHU_ISSUE_TABLE_ID: 'issue-table-id',
       ATLAS_FEISHU_IDENTITY: 'bot',
       ATLAS_FEISHU_SYNC_INTERVAL_MS: '30000',
     });
     assert.deepEqual(explicit.explicitTarget, { baseToken: 'base-token', tableId: 'table-id', url: null });
+    assert.deepEqual(explicit.issueTarget, { baseToken: 'base-token', tableId: 'issue-table-id', url: null });
     assert.equal(explicit.identity, 'bot');
     assert.equal(explicit.intervalMs, 30_000);
   });
@@ -55,6 +57,15 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
           ATLAS_FEISHU_TABLE_ID: 'table-only',
         }),
       /requires ATLAS_FEISHU_BASE_TOKEN/,
+    );
+    assert.throws(
+      () =>
+        readAtlasFeishuTaskSyncConfig({
+          ATLAS_FEISHU_SYNC_ENABLED: 'true',
+          ATLAS_FEISHU_CLI_CONFIG_DIR: '/var/lib/clowder/atlas-lark-cli',
+          ATLAS_FEISHU_ISSUE_TABLE_ID: 'issue-table-only',
+        }),
+      /ATLAS_FEISHU_ISSUE_TABLE_ID requires ATLAS_FEISHU_BASE_TOKEN/,
     );
     assert.throws(
       () =>
@@ -102,6 +113,7 @@ describe('F240 Phase E Atlas Feishu runtime config', () => {
       'ATLAS_FEISHU_CLI_CONFIG_DIR',
       'ATLAS_FEISHU_BASE_TOKEN',
       'ATLAS_FEISHU_TABLE_ID',
+      'ATLAS_FEISHU_ISSUE_TABLE_ID',
       'ATLAS_FEISHU_IDENTITY',
       'ATLAS_FEISHU_SYNC_INTERVAL_MS',
     ]) {
