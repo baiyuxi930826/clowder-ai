@@ -216,7 +216,7 @@ operator 希望把一次 Grok 开源贡献会话沉淀成 Clowder AI 中可长�
 | 2026-07-18 | `73178c40a` 部署到 `jd.luccc.uk`；真实 Atlas 两轮调用通过，同一 Grok CLI session 从 messageCount 1 续接到 2 |
 | 2026-07-18 | operator 要求补充自动继续；Phase D 采用 typed checkpoint + bounded scheduler loop，避免自然语言“下一步”造成假续跑或无限循环 |
 | 2026-07-22 | operator 要求 Atlas 所有任务接入飞书多维表格；Phase E 完成 V28 outbox、Base schema/record adapter、幂等 worker 和运行配置，待生产启用验收 |
-| 2026-07-23 | operator 指定开源 Issue 跟踪表并要求完成线上接入；Phase E 增加 V29 双目标投影、独立确认状态与 `atlas-run:` 幂等键，并完成生产双表验收 |
+| 2026-07-23 | Phase E 双目标投影 merged (PR #34)：增加 V29 独立确认状态与 `atlas-run:` 幂等键，并完成生产双表验收 |
 
 ## Review Gate
 
