@@ -59,12 +59,14 @@ describe('F240 Phase E AtlasFeishuTaskSyncStore', () => {
 
       assert.throws(() => applyMigrations(db), /duplicate column name/i);
       assert.equal(
-        db.prepare("SELECT COUNT(*) AS count FROM pragma_table_info('atlas_feishu_sync_outbox') WHERE name = ?")
+        db
+          .prepare("SELECT COUNT(*) AS count FROM pragma_table_info('atlas_feishu_sync_outbox') WHERE name = ?")
           .get('issue_synced_updated_at').count,
         0,
       );
       assert.equal(
-        db.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = ?")
+        db
+          .prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = ?")
           .get('atlas_feishu_issue_sync_target').count,
         0,
       );
