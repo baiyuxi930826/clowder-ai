@@ -15,6 +15,8 @@ export interface AtlasFeishuSyncJob {
   desiredUpdatedAt: number;
   syncedUpdatedAt: number | null;
   recordId: string | null;
+  issueSyncedUpdatedAt: number | null;
+  issueRecordId: string | null;
   attemptCount: number;
   nextAttemptAt: number;
   lastError: string | null;
@@ -27,6 +29,8 @@ interface RawSyncJob {
   desired_updated_at: number;
   synced_updated_at: number | null;
   record_id: string | null;
+  issue_synced_updated_at: number | null;
+  issue_record_id: string | null;
   attempt_count: number;
   next_attempt_at: number;
   last_error: string | null;
@@ -62,6 +66,8 @@ const JOB_SELECT = `
     o.desired_updated_at,
     o.synced_updated_at,
     o.record_id,
+    o.issue_synced_updated_at,
+    o.issue_record_id,
     o.attempt_count,
     o.next_attempt_at,
     o.last_error,
@@ -140,23 +146,77 @@ export class AtlasFeishuTaskSyncStore {
     })();
   }
 
+  getIssueTarget(): AtlasFeishuSyncTarget | null {
+    const row = this.db
+      .prepare('SELECT base_token, table_id, url FROM atlas_feishu_issue_sync_target WHERE singleton_id = 1')
+      .get() as RawTarget | undefined;
+    return row ? { baseToken: row.base_token, tableId: row.table_id, url: row.url } : null;
+  }
+
+  setIssueTarget(target: AtlasFeishuSyncTarget, now: number): 'created' | 'unchanged' | 'changed' {
+    return this.db.transaction(() => {
+      const current = this.getIssueTarget();
+      if (!current) {
+        this.db
+          .prepare(
+            `INSERT INTO atlas_feishu_issue_sync_target
+              (singleton_id, base_token, table_id, url, created_at, updated_at)
+             VALUES (1, ?, ?, ?, ?, ?)`,
+          )
+          .run(target.baseToken, target.tableId, target.url, now, now);
+        return 'created' as const;
+      }
+      if (current.baseToken === target.baseToken && current.tableId === target.tableId) {
+        this.db
+          .prepare('UPDATE atlas_feishu_issue_sync_target SET url = ?, updated_at = ? WHERE singleton_id = 1')
+          .run(target.url, now);
+        return 'unchanged' as const;
+      }
+      this.db
+        .prepare(
+          `UPDATE atlas_feishu_issue_sync_target
+           SET base_token = ?, table_id = ?, url = ?, updated_at = ?
+           WHERE singleton_id = 1`,
+        )
+        .run(target.baseToken, target.tableId, target.url, now);
+      this.db
+        .prepare(
+          `UPDATE atlas_feishu_sync_outbox
+           SET issue_record_id = NULL,
+               issue_synced_updated_at = NULL,
+               attempt_count = 0,
+               next_attempt_at = 0,
+               last_error = NULL,
+               lease_owner = NULL,
+               lease_until = NULL,
+               updated_at = ?`,
+        )
+        .run(now);
+      return 'changed' as const;
+    })();
+  }
+
   getJob(runId: string): AtlasFeishuSyncJob | null {
     const row = this.db.prepare(`${JOB_SELECT} WHERE o.run_id = ?`).get(runId) as RawSyncJob | undefined;
     return row ? toJob(row) : null;
   }
 
-  claimNext(now: number, leaseOwner: string, leaseMs: number): AtlasFeishuSyncJob | null {
+  claimNext(now: number, leaseOwner: string, leaseMs: number, issueSyncEnabled = false): AtlasFeishuSyncJob | null {
     return this.db.transaction(() => {
       const candidate = this.db
         .prepare(
           `SELECT run_id FROM atlas_feishu_sync_outbox
-           WHERE (synced_updated_at IS NULL OR desired_updated_at > synced_updated_at)
+           WHERE (
+               synced_updated_at IS NULL
+               OR desired_updated_at > synced_updated_at
+               OR (? = 1 AND (issue_synced_updated_at IS NULL OR desired_updated_at > issue_synced_updated_at))
+             )
              AND next_attempt_at <= ?
              AND (lease_until IS NULL OR lease_until <= ?)
            ORDER BY desired_updated_at ASC, run_id ASC
            LIMIT 1`,
         )
-        .get(now, now) as { run_id: string } | undefined;
+        .get(issueSyncEnabled ? 1 : 0, now, now) as { run_id: string } | undefined;
       if (!candidate) return null;
       const changed = this.db
         .prepare(
@@ -170,7 +230,14 @@ export class AtlasFeishuTaskSyncStore {
     })();
   }
 
-  acknowledge(runId: string, leaseOwner: string, snapshotUpdatedAt: number, recordId: string, now: number): boolean {
+  acknowledge(
+    runId: string,
+    leaseOwner: string,
+    snapshotUpdatedAt: number,
+    recordId: string,
+    now: number,
+    issueRecordId?: string,
+  ): boolean {
     const result = this.db
       .prepare(
         `UPDATE atlas_feishu_sync_outbox
@@ -179,6 +246,12 @@ export class AtlasFeishuTaskSyncStore {
                ELSE synced_updated_at
              END,
              record_id = ?,
+             issue_synced_updated_at = CASE
+               WHEN ? IS NULL THEN issue_synced_updated_at
+               WHEN issue_synced_updated_at IS NULL OR issue_synced_updated_at < ? THEN ?
+               ELSE issue_synced_updated_at
+             END,
+             issue_record_id = CASE WHEN ? IS NULL THEN issue_record_id ELSE ? END,
              attempt_count = 0,
              next_attempt_at = 0,
              last_error = NULL,
@@ -187,7 +260,19 @@ export class AtlasFeishuTaskSyncStore {
              updated_at = ?
          WHERE run_id = ? AND lease_owner = ?`,
       )
-      .run(snapshotUpdatedAt, snapshotUpdatedAt, recordId, now, runId, leaseOwner);
+      .run(
+        snapshotUpdatedAt,
+        snapshotUpdatedAt,
+        recordId,
+        issueRecordId ?? null,
+        snapshotUpdatedAt,
+        snapshotUpdatedAt,
+        issueRecordId ?? null,
+        issueRecordId ?? null,
+        now,
+        runId,
+        leaseOwner,
+      );
     return result.changes === 1;
   }
 
@@ -236,6 +321,8 @@ function toJob(row: RawSyncJob): AtlasFeishuSyncJob {
     desiredUpdatedAt: row.desired_updated_at,
     syncedUpdatedAt: row.synced_updated_at,
     recordId: row.record_id,
+    issueSyncedUpdatedAt: row.issue_synced_updated_at,
+    issueRecordId: row.issue_record_id,
     attemptCount: row.attempt_count,
     nextAttemptAt: row.next_attempt_at,
     lastError: row.last_error,

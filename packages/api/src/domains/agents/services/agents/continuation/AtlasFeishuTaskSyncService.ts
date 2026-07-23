@@ -6,6 +6,7 @@ const DEFAULT_BASE_NAME = 'Atlas 任务台账';
 const DEFAULT_TABLE_NAME = 'Atlas 任务';
 const DEFAULT_LEASE_MS = 2 * 60_000;
 const DEFAULT_DRAIN_LIMIT = 100;
+const ISSUE_UNIQUE_KEY_FIELD = '唯一键';
 
 const ALL_STATUSES: AtlasContinuationStatus[] = [
   'running',
@@ -57,6 +58,7 @@ export interface AtlasFeishuTaskSyncServiceDeps {
   log: SyncLogger;
   identity: 'user' | 'bot';
   explicitTarget?: AtlasFeishuSyncTarget;
+  issueTarget?: AtlasFeishuSyncTarget;
   existingBaseToken?: string;
   intervalMs: number;
   now?: () => number;
@@ -173,15 +175,32 @@ export class AtlasFeishuTaskSyncService {
 
   private async drain(limit: number): Promise<AtlasFeishuDrainResult> {
     const target = await this.ensureTarget();
+    const issueTarget = this.deps.issueTarget ? this.ensureIssueTarget(this.deps.issueTarget) : undefined;
     let synced = 0;
     let failed = 0;
     for (let index = 0; index < limit; index++) {
-      const claimed = this.deps.store.claimNext(this.now(), this.workerId, this.leaseMs);
+      const claimed = this.deps.store.claimNext(this.now(), this.workerId, this.leaseMs, Boolean(issueTarget));
       if (!claimed) break;
       try {
-        const recordId = await this.syncOne(target, claimed.run);
+        // Resolve both exact rows before either remote write. A duplicate in
+        // either table must fail closed without partially mutating the other.
+        const existingRecordId = await this.findPrimaryRecordId(target, claimed.run);
+        const existingIssueRecordId = issueTarget
+          ? await this.findIssueRecordId(issueTarget, claimed.run)
+          : undefined;
+        const recordId = await this.writePrimaryOne(target, claimed.run, existingRecordId);
+        const issueRecordId = issueTarget
+          ? await this.writeIssueOne(issueTarget, claimed.run, existingIssueRecordId)
+          : undefined;
         if (
-          !this.deps.store.acknowledge(claimed.run.runId, this.workerId, claimed.desiredUpdatedAt, recordId, this.now())
+          !this.deps.store.acknowledge(
+            claimed.run.runId,
+            this.workerId,
+            claimed.desiredUpdatedAt,
+            recordId,
+            this.now(),
+            issueRecordId,
+          )
         ) {
           throw new Error(`lost outbox lease while acknowledging run ${claimed.run.runId}`);
         }
@@ -201,7 +220,15 @@ export class AtlasFeishuTaskSyncService {
     return { synced, failed };
   }
 
-  private async syncOne(target: AtlasFeishuSyncTarget, run: AtlasContinuationRun): Promise<string> {
+  private ensureIssueTarget(target: AtlasFeishuSyncTarget): AtlasFeishuSyncTarget {
+    this.deps.store.setIssueTarget(target, this.now());
+    return target;
+  }
+
+  private async findPrimaryRecordId(
+    target: AtlasFeishuSyncTarget,
+    run: AtlasContinuationRun,
+  ): Promise<string | undefined> {
     const found = await this.deps.actionService.searchBaseRecords({
       appToken: target.baseToken,
       tableId: target.tableId,
@@ -218,11 +245,58 @@ export class AtlasFeishuTaskSyncService {
     if (exact.length > 1) {
       throw new Error(`duplicate exact Feishu rows for Atlas run ${run.runId}`);
     }
+    return exact[0]?.recordId;
+  }
+
+  private async writePrimaryOne(
+    target: AtlasFeishuSyncTarget,
+    run: AtlasContinuationRun,
+    recordId: string | undefined,
+  ): Promise<string> {
     const result = await this.deps.actionService.upsertBaseRecord({
       appToken: target.baseToken,
       tableId: target.tableId,
-      ...(exact[0] ? { recordId: exact[0].recordId } : {}),
+      ...(recordId ? { recordId } : {}),
       fields: projectAtlasRunToBaseFields(run),
+      identity: this.deps.identity,
+    });
+    return result.recordId;
+  }
+
+  private async findIssueRecordId(
+    target: AtlasFeishuSyncTarget,
+    run: AtlasContinuationRun,
+  ): Promise<string | undefined> {
+    const uniqueKey = `atlas-run:${run.runId}`;
+    const found = await this.deps.actionService.searchBaseRecords({
+      appToken: target.baseToken,
+      tableId: target.tableId,
+      keyword: uniqueKey,
+      searchFields: [ISSUE_UNIQUE_KEY_FIELD],
+      selectFields: [ISSUE_UNIQUE_KEY_FIELD],
+      limit: 10,
+      identity: this.deps.identity,
+    });
+    if (found.hasMore) {
+      throw new Error(`duplicate check for Atlas Issue row ${uniqueKey} was truncated`);
+    }
+    const exact = found.records.filter((record) => record.fields[ISSUE_UNIQUE_KEY_FIELD] === uniqueKey);
+    if (exact.length > 1) {
+      throw new Error(`duplicate exact Feishu Issue rows for ${uniqueKey}`);
+    }
+    return exact[0]?.recordId;
+  }
+
+  private async writeIssueOne(
+    target: AtlasFeishuSyncTarget,
+    run: AtlasContinuationRun,
+    recordId: string | undefined,
+  ): Promise<string> {
+    const result = await this.deps.actionService.upsertBaseRecord({
+      appToken: target.baseToken,
+      tableId: target.tableId,
+      ...(recordId ? { recordId } : {}),
+      fields: projectAtlasRunToIssueFields(run),
       identity: this.deps.identity,
     });
     return result.recordId;
@@ -246,6 +320,21 @@ export function projectAtlasRunToBaseFields(run: AtlasContinuationRun): Record<s
     到期时间: formatShanghaiTime(run.expiresAt),
     待执行调度ID: run.pendingTaskId,
     是否终态: run.status !== 'running',
+  };
+}
+
+export function projectAtlasRunToIssueFields(run: AtlasContinuationRun): Record<string, unknown> {
+  return {
+    贡献任务: run.objective,
+    唯一键: `atlas-run:${run.runId}`,
+    任务类型: 'Atlas线上任务',
+    审核状态: run.status,
+    最新维护者动态: run.checkpoint,
+    下一步: run.nextStep,
+    来源Grok会话: run.threadId,
+    最后刷新: formatShanghaiTime(run.updatedAt),
+    是否需要跟进: ['running', 'needs_approval', 'blocked', 'failed', 'limit_reached'].includes(run.status),
+    贡献归属: 'Atlas 在线 Agent',
   };
 }
 

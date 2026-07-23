@@ -983,6 +983,7 @@ async function main(): Promise<void> {
       identity: atlasFeishuConfig.identity,
       intervalMs: atlasFeishuConfig.intervalMs,
       ...(atlasFeishuConfig.explicitTarget ? { explicitTarget: atlasFeishuConfig.explicitTarget } : {}),
+      ...(atlasFeishuConfig.issueTarget ? { issueTarget: atlasFeishuConfig.issueTarget } : {}),
       ...(atlasFeishuConfig.existingBaseToken ? { existingBaseToken: atlasFeishuConfig.existingBaseToken } : {}),
     });
     app.log.info(
@@ -992,6 +993,7 @@ async function main(): Promise<void> {
           : atlasFeishuConfig.existingBaseToken
             ? 'configured-base'
             : 'auto-create',
+        issueTableEnabled: Boolean(atlasFeishuConfig.issueTarget),
       },
       '[api] F240: Atlas Feishu task sync enabled',
     );
