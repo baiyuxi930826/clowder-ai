@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const Module = require('node:module');
 const { describe, it } = require('node:test');
 
 const configPath = path.resolve(__dirname, '../next.config.js');
@@ -25,6 +26,32 @@ function withEnv(overrides, run) {
       }
     }
   }
+}
+
+function capturePwaOptions() {
+  const originalLoad = Module._load;
+  let captured;
+
+  try {
+    Module._load = function captureNextPwa(request, parent, isMain) {
+      if (request === '@ducanh2912/next-pwa') {
+        return {
+          default: (options) => (config) => {
+            captured = options;
+            return config;
+          },
+        };
+      }
+      return originalLoad.call(this, request, parent, isMain);
+    };
+    delete require.cache[configPath];
+    require(configPath);
+  } finally {
+    Module._load = originalLoad;
+    delete require.cache[configPath];
+  }
+
+  return captured;
 }
 
 describe('next.config rewrites', () => {
@@ -70,5 +97,25 @@ describe('next.config rewrites', () => {
       'next.config.js requires @ducanh2912/next-pwa during next build, so it cannot live in devDependencies',
     );
     assert.equal(packageJson.devDependencies?.['@ducanh2912/next-pwa'], undefined);
+  });
+
+  it('never caches protected document navigations or the authenticated start URL', () => {
+    const options = capturePwaOptions();
+
+    assert.equal(options.cacheStartUrl, false);
+    assert.equal(options.dynamicStartUrl, false);
+    assert.equal(options.extendDefaultRuntimeCaching, false);
+
+    const navigationRule = options.workboxOptions.runtimeCaching.find(
+      (rule) => rule.handler === 'NetworkOnly' && typeof rule.urlPattern === 'function',
+    );
+    assert.ok(navigationRule, 'protected document navigations must have an explicit NetworkOnly rule');
+    assert.equal(
+      options.workboxOptions.runtimeCaching[0],
+      navigationRule,
+      'the navigation rule must run before narrower runtime cache rules',
+    );
+    assert.equal(navigationRule.urlPattern({ request: { mode: 'navigate' } }), true);
+    assert.equal(navigationRule.urlPattern({ request: { mode: 'cors' } }), false);
   });
 });
