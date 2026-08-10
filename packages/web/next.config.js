@@ -96,6 +96,11 @@ module.exports = withPWA({
   // filter runs, so they must be omitted at the plugin's public-glob stage.
   publicExcludes: ['!noprecache/**/*', '!vendor/**/*.css'],
   workboxOptions: {
+    // The legacy Workbox precache was populated while auth-gated asset URLs
+    // returned the login document. A new namespace is required because manifest
+    // revisions alone do not replace an already-matching poisoned cache entry.
+    cacheId: 'agent-studio-auth-recovery-20260810',
+    cleanupOutdatedCaches: true,
     disableDevLogs: true,
     runtimeCaching: [
       {

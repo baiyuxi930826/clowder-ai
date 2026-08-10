@@ -83,3 +83,19 @@ An already controlled client can bypass the old exact-root cache once with
 `/?auth-cache=20260810`. After the real login page loads, normal authentication
 and the now-public worker update path complete recovery without deleting all
 site data.
+
+## Poisoned precache namespace follow-up
+
+Making the worker and its manifest assets public fixed future fetches, but it
+did not repair a browser whose existing Workbox precache already held login
+HTML under immutable `/_next/static/chunks/*.js` keys. Because the manifest
+URLs and revisions still matched, the replacement worker reused those entries.
+React hydration then failed with `SyntaxError: Unexpected token '<'`: the shell
+was visible, while buttons and message submission had no client-side behavior.
+
+The web build now sets `workboxOptions.cacheId` to
+`agent-studio-auth-recovery-20260810`, forcing a clean precache generation, and
+enables `cleanupOutdatedCaches` so obsolete Workbox precaches are removed after
+the replacement worker activates. The configuration test pins both recovery
+properties. Production-build acceptance also requires the generated `sw.js` to
+contain the new cache namespace and outdated-cache cleanup call before release.
