@@ -59,3 +59,27 @@ The follow-up build is accepted only when its generated `public/sw.js` contains
 zero `/vendor/**/*.css` precache manifest entries, contains the vendor-style
 `NetworkOnly` route, and renders the three stylesheet links with the fresh
 `auth-cache-20260810` query key.
+
+## Service Worker control-plane follow-up
+
+The live Nginx auth gate originally protected `/sw.js` together with the
+application. Once the browser session expired, a worker update check therefore
+received the login redirect instead of JavaScript. That prevented the fixed
+worker from reaching exactly the clients that still had the poisoned cache.
+
+The production Nginx configuration now exposes the immutable Workbox worker
+imports, the exact `/sw.js` control endpoint, and only the build/public asset
+paths present in the worker precache manifest. `/sw.js` is always served with
+`no-cache, no-store, must-revalidate`; application, API, upload, and socket
+routes remain behind `auth_request`. Vendor access is restricted to the
+precache's WASM, MJS, ONNX, and worker-JS extensions; vendor CSS remains behind
+the auth gate. The repository copy and
+`check:deployment-configs` test make that separation reviewable and prevent a
+future broad public-path regression. Production acceptance fetches every
+generated precache URL without a session and rejects redirects or HTML content.
+Run it with `pnpm verify:jd-pwa-precache`.
+
+An already controlled client can bypass the old exact-root cache once with
+`/?auth-cache=20260810`. After the real login page loads, normal authentication
+and the now-public worker update path complete recovery without deleting all
+site data.
