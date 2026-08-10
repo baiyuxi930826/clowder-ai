@@ -161,6 +161,21 @@ describe('next.config rewrites', () => {
     );
   });
 
+  it('uses a new precache namespace after auth HTML poisoned the legacy cache', () => {
+    const options = capturePwaOptions();
+
+    assert.equal(
+      options.workboxOptions.cacheId,
+      'agent-studio-auth-recovery-20260810',
+      'a new cache namespace must force immutable chunks to be fetched again instead of reusing poisoned responses',
+    );
+    assert.equal(
+      options.workboxOptions.cleanupOutdatedCaches,
+      true,
+      'the replacement worker should remove obsolete Workbox precache generations after activation',
+    );
+  });
+
   it('uses a fresh URL for the stylesheets poisoned by the expired-session cache', () => {
     const layoutSource = fs.readFileSync(rootLayoutPath, 'utf8');
     const freshStyleUrls = layoutSource.match(
