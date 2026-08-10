@@ -168,9 +168,6 @@ describe('next.config rewrites', () => {
     );
 
     assert.equal(freshStyleUrls?.length, 3, 'all three poisoned stylesheet cache keys must be replaced');
-    assert.doesNotMatch(
-      layoutSource,
-      /\/(?:theme-tokens|console-tokens|console-shell)\.css\?v=workbench-2026/,
-    );
+    assert.doesNotMatch(layoutSource, /\/(?:theme-tokens|console-tokens|console-shell)\.css\?v=workbench-2026/);
   });
 });

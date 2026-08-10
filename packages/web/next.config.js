@@ -105,8 +105,7 @@ module.exports = withPWA({
       },
       {
         // Do not let an old Workbox cache replay auth-gate HTML as CSS.
-        urlPattern: ({ request, url }) =>
-          request.destination === 'style' && url.pathname.startsWith('/vendor/'),
+        urlPattern: ({ request, url }) => request.destination === 'style' && url.pathname.startsWith('/vendor/'),
         handler: 'NetworkOnly',
       },
       {
