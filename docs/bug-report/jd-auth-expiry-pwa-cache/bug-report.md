@@ -1,3 +1,8 @@
+---
+doc_kind: incident
+created: 2026-08-09
+---
+
 # `jd.luccc.uk` expired-session PWA cache incident
 
 ## Bug diagnosis capsule
