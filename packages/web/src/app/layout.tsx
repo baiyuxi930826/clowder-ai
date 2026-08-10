@@ -44,13 +44,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
-        <link rel="stylesheet" href="/vendor/app/theme-tokens.css?v=workbench-2026" />
+        <link rel="stylesheet" href="/vendor/app/theme-tokens.css?v=auth-cache-20260810" />
         <link rel="stylesheet" href="/vendor/app/agent-persona-tokens.css" />
         <link rel="stylesheet" href="/vendor/app/agent-persona-derived.css" />
         <link rel="stylesheet" href="/vendor/app/connector-tokens.css" />
         <link rel="stylesheet" href="/vendor/app/theme-extras.css" />
-        <link rel="stylesheet" href="/vendor/app/console-tokens.css?v=workbench-2026" />
-        <link rel="stylesheet" href="/vendor/app/console-shell.css?v=workbench-2026" />
+        <link rel="stylesheet" href="/vendor/app/console-tokens.css?v=auth-cache-20260810" />
+        <link rel="stylesheet" href="/vendor/app/console-shell.css?v=auth-cache-20260810" />
         <link rel="stylesheet" href="/vendor/app/console-controls.css" />
         <link rel="stylesheet" href="/vendor/app/werewolf-theme.css" />
         <link rel="stylesheet" href="/vendor/xterm/xterm.css" />

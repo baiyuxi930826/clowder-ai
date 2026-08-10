@@ -30,6 +30,14 @@ created: 2026-08-09
 - Disable start-URL precaching and dynamic start-URL caching.
 - Do not extend the package's default page/document runtime caches.
 - Register an explicit `NetworkOnly` rule for document navigations.
+- Exclude every auth-gated `/vendor/**/*.css` file at next-pwa's
+  `publicExcludes` stage; `workboxOptions.exclude` is too late because the
+  plugin has already converted `public/` files into additional manifest
+  entries.
+- Register an explicit `NetworkOnly` rule for `/vendor/` stylesheet requests.
+- Move the three known poisoned stylesheet URLs from `?v=workbench-2026` to
+  `?v=auth-cache-20260810`, so a browser still controlled by the old worker
+  recovers on its next normal reload instead of waiting for a worker update.
 - Preserve the existing `NetworkOnly` API/WebSocket rules, static image/font caching, and push-notification worker.
 
 ## Verification
@@ -37,3 +45,17 @@ created: 2026-08-09
 - Focused configuration test: `node --test test/next-config.test.cjs`.
 - Production web build plus generated `public/sw.js` manifest inspection.
 - Existing web tests, lint/check, and browser/public endpoint acceptance.
+
+## Production follow-up evidence
+
+The first production cutover removed cached navigations, but an already-open,
+authenticated Chrome session still reproduced the broken layout after a normal
+reload. The main Next.js stylesheet parsed 1,460 rules, while
+`theme-tokens.css`, `console-tokens.css`, and `console-shell.css` each parsed
+zero rules. Exporting those three observed browser resources showed that every
+`.css` response was actually the 8.3 KB login HTML document.
+
+The follow-up build is accepted only when its generated `public/sw.js` contains
+zero `/vendor/**/*.css` precache manifest entries, contains the vendor-style
+`NetworkOnly` route, and renders the three stylesheet links with the fresh
+`auth-cache-20260810` query key.

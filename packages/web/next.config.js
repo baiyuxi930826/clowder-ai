@@ -92,12 +92,21 @@ module.exports = withPWA({
   cacheStartUrl: false,
   dynamicStartUrl: false,
   extendDefaultRuntimeCaching: false,
+  // Public files are added to next-pwa's manifest before Workbox's `exclude`
+  // filter runs, so they must be omitted at the plugin's public-glob stage.
+  publicExcludes: ['!noprecache/**/*', '!vendor/**/*.css'],
   workboxOptions: {
     disableDevLogs: true,
     runtimeCaching: [
       {
         // Protected HTML must redirect to /login as soon as the auth cookie expires.
         urlPattern: ({ request }) => request.mode === 'navigate',
+        handler: 'NetworkOnly',
+      },
+      {
+        // Do not let an old Workbox cache replay auth-gate HTML as CSS.
+        urlPattern: ({ request, url }) =>
+          request.destination === 'style' && url.pathname.startsWith('/vendor/'),
         handler: 'NetworkOnly',
       },
       {
