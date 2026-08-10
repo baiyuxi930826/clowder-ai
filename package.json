@@ -80,6 +80,7 @@
     "release:verify": "node scripts/verify-production-release.mjs",
     "check:production-release": "node --test scripts/materialize-release-skills.test.mjs scripts/production-release-orchestrator.test.mjs scripts/production-release-runbook.test.mjs scripts/verify-production-release.test.mjs",
     "check:deployment-configs": "node --test deploy/auth-gate/server.test.mjs deploy/nginx/jd-luccc.test.mjs",
+    "verify:jd-pwa-precache": "node deploy/nginx/verify-jd-pwa-precache.mjs",
     "clean:stale-skill-links": "bash scripts/clean-stale-skill-links.sh",
     "rescue:claude:thinking": "node ./scripts/rescue-claude-thinking-signature.mjs",
     "proxy:anthropic": "node ./scripts/anthropic-proxy.mjs",
