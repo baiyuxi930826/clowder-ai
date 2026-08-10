@@ -40,9 +40,16 @@ test('service worker precache assets remain public after auth expiry', () => {
   assert.doesNotMatch(nextStatic, /auth_request/);
   assert.match(nextStatic, /proxy_pass http:\/\/127\.0\.0\.1:3003;/);
 
-  const publicAssets = locationBlock('location ~ ^/(?:avatars|concierge|icons|images|vendor)/');
+  const publicAssets = locationBlock('location ~ ^/(?:avatars|concierge|icons|images)/');
   assert.doesNotMatch(publicAssets, /auth_request/);
   assert.match(publicAssets, /proxy_pass http:\/\/127\.0\.0\.1:3003;/);
+
+  const vendorAssets = locationBlock(
+    String.raw`location ~ ^/vendor/(?:esbuild/[^/]+\.wasm|onnxruntime/[^/]+\.(?:mjs|wasm)|vad/[^/]+\.(?:js|onnx))$`,
+  );
+  assert.doesNotMatch(vendorAssets, /auth_request/);
+  assert.match(vendorAssets, /proxy_pass http:\/\/127\.0\.0\.1:3003;/);
+  assert.doesNotMatch(vendorAssets, /css/);
 
   const manifest = locationBlock('location = /manifest.json');
   assert.doesNotMatch(manifest, /auth_request/);

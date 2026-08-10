@@ -71,7 +71,9 @@ The production Nginx configuration now exposes the immutable Workbox worker
 imports, the exact `/sw.js` control endpoint, and only the build/public asset
 paths present in the worker precache manifest. `/sw.js` is always served with
 `no-cache, no-store, must-revalidate`; application, API, upload, and socket
-routes remain behind `auth_request`. The repository copy and
+routes remain behind `auth_request`. Vendor access is restricted to the
+precache's WASM, MJS, ONNX, and worker-JS extensions; vendor CSS remains behind
+the auth gate. The repository copy and
 `check:deployment-configs` test make that separation reviewable and prevent a
 future broad public-path regression. Production acceptance fetches every
 generated precache URL without a session and rejects redirects or HTML content.
