@@ -86,13 +86,20 @@ module.exports = withPWA({
   dest: 'public',
   disable: process.env.NODE_ENV === 'development' && !enablePwaInDev,
   reloadOnOnline: true,
-  // Start URL is a static shell; precache it so PWA cold-open does not block on network.
+  // The production start URL is auth-gated and must never survive an expired
+  // session in a service-worker cache. Keep the worker for push notifications
+  // and immutable assets, but always resolve document navigations from network.
+  cacheStartUrl: false,
   dynamicStartUrl: false,
-  // Keep default page/document runtime caching and only override what we need.
-  extendDefaultRuntimeCaching: true,
+  extendDefaultRuntimeCaching: false,
   workboxOptions: {
     disableDevLogs: true,
     runtimeCaching: [
+      {
+        // Protected HTML must redirect to /login as soon as the auth cookie expires.
+        urlPattern: ({ request }) => request.mode === 'navigate',
+        handler: 'NetworkOnly',
+      },
       {
         // API calls: never cache — always fresh chat data
         urlPattern: /^https?:\/\/.*\/api\//,
