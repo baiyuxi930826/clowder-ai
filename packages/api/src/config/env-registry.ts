@@ -701,10 +701,13 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'CLI_RAW_ARCHIVE_DIR',
-    defaultValue: './data/cli-raw-archive',
+    // Keep this literal for scripts/gen-env-reference.mjs; the registry test
+    // pins it to the runtime constant used by the writer and env-summary.
+    defaultValue: './data/logs/cli-raw-archive',
     description: 'CLI 原始日志归档目录',
     category: 'cli',
     sensitive: false,
+    runtimeEditable: false,
   },
   {
     name: 'AUDIT_LOG_INCLUDE_PROMPT_SNIPPETS',

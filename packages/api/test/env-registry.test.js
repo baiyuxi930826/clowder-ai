@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, isAbsolute, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
+import { DEFAULT_CLI_RAW_ARCHIVE_DIR } from '../dist/config/cli-raw-archive-path.js';
 import {
   buildEnvSummary,
   ENV_CATEGORIES,
@@ -91,6 +92,13 @@ describe('env-registry', () => {
     const names = ENV_VARS.map((v) => v.name);
     const unique = new Set(names);
     assert.equal(unique.size, names.length, `Duplicate names found: ${names.filter((n, i) => names.indexOf(n) !== i)}`);
+  });
+
+  it('publishes the persistent CLI raw archive default', () => {
+    const archiveDir = ENV_VARS.find((v) => v.name === 'CLI_RAW_ARCHIVE_DIR');
+    assert.ok(archiveDir, 'CLI_RAW_ARCHIVE_DIR should be in registry');
+    assert.equal(archiveDir.defaultValue, DEFAULT_CLI_RAW_ARCHIVE_DIR);
+    assert.equal(archiveDir.runtimeEditable, false, 'archive writer captures this path during service bootstrap');
   });
 
   it('every env var has a valid category', () => {
@@ -276,6 +284,42 @@ describe('buildEnvSummary', () => {
 });
 
 describe('GET /api/config/env-summary (route)', () => {
+  it('reports the persistent CLI raw archive default when no override is configured', async () => {
+    const { configRoutes } = await import('../dist/routes/config.js');
+    setEnv('CLI_RAW_ARCHIVE_DIR', undefined);
+    const app = Fastify({ logger: false });
+    try {
+      await configRoutes(app);
+      await app.ready();
+
+      const res = await app.inject({ method: 'GET', url: '/api/config/env-summary' });
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.paths.dataDirs.cliArchive, resolve(process.cwd(), './data/logs/cli-raw-archive'));
+    } finally {
+      await app.close();
+      restoreEnv();
+    }
+  });
+
+  it('reports the persistent default for a blank CLI raw archive override', async () => {
+    const { configRoutes } = await import('../dist/routes/config.js');
+    setEnv('CLI_RAW_ARCHIVE_DIR', '   ');
+    const app = Fastify({ logger: false });
+    try {
+      await configRoutes(app);
+      await app.ready();
+
+      const res = await app.inject({ method: 'GET', url: '/api/config/env-summary' });
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.paths.dataDirs.cliArchive, resolve(process.cwd(), './data/logs/cli-raw-archive'));
+    } finally {
+      await app.close();
+      restoreEnv();
+    }
+  });
+
   it('projectRoot follows AGENT_TEMPLATE_PATH directory when set', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
     const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-summary-'));

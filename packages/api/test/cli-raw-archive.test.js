@@ -29,6 +29,62 @@ describe('CliRawArchive', () => {
     }
   });
 
+  test('defaults inside the persistent runtime logs boundary', () => {
+    const previousArchiveDir = process.env.CLI_RAW_ARCHIVE_DIR;
+    delete process.env.CLI_RAW_ARCHIVE_DIR;
+
+    try {
+      const archive = new CliRawArchive();
+      assert.equal(
+        archive.getPath('inv-default'),
+        join('./data/logs/cli-raw-archive', formatToday(), 'inv-default.ndjson'),
+      );
+    } finally {
+      if (previousArchiveDir === undefined) {
+        delete process.env.CLI_RAW_ARCHIVE_DIR;
+      } else {
+        process.env.CLI_RAW_ARCHIVE_DIR = previousArchiveDir;
+      }
+    }
+  });
+
+  test('treats blank environment overrides as unset', () => {
+    const previousArchiveDir = process.env.CLI_RAW_ARCHIVE_DIR;
+
+    try {
+      for (const value of ['', '   ']) {
+        process.env.CLI_RAW_ARCHIVE_DIR = value;
+        const archive = new CliRawArchive();
+        assert.equal(
+          archive.getPath('inv-blank'),
+          join('./data/logs/cli-raw-archive', formatToday(), 'inv-blank.ndjson'),
+        );
+      }
+    } finally {
+      if (previousArchiveDir === undefined) {
+        delete process.env.CLI_RAW_ARCHIVE_DIR;
+      } else {
+        process.env.CLI_RAW_ARCHIVE_DIR = previousArchiveDir;
+      }
+    }
+  });
+
+  test('keeps a non-blank environment override', () => {
+    const previousArchiveDir = process.env.CLI_RAW_ARCHIVE_DIR;
+    process.env.CLI_RAW_ARCHIVE_DIR = './custom-cli-archive';
+
+    try {
+      const archive = new CliRawArchive();
+      assert.equal(archive.getPath('inv-custom'), join('./custom-cli-archive', formatToday(), 'inv-custom.ndjson'));
+    } finally {
+      if (previousArchiveDir === undefined) {
+        delete process.env.CLI_RAW_ARCHIVE_DIR;
+      } else {
+        process.env.CLI_RAW_ARCHIVE_DIR = previousArchiveDir;
+      }
+    }
+  });
+
   test('appends entries to the same invocation file in order', async () => {
     const archive = new CliRawArchive({ archiveDir: TEST_ARCHIVE_DIR });
 
