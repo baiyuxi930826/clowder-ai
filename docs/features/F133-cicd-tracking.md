@@ -68,6 +68,7 @@ GitHub API 轮询 → CiCdCheckPoller (新)
 - 一次请求同时拿到 `headSha`、PR 生命周期状态、聚合 CI 结果
 - 需要发通知时再补一跳 `gh pr checks --required --json name,bucket,link,workflow,description` 拉失败详情
 - `required` 为空时 fallback 到 all checks（未配 branch protection 的仓库）
+- 若宿主机旧版 `gh pr checks` 不支持 `--json`，仅在明确返回 `unknown flag: --json` 时回退复用 `statusCheckRollup` 的名称、结果、工作流与详情链接；鉴权、网络等真实失败仍告警
 
 **KD-3: 只 track 已注册 PR，零噪音**
 

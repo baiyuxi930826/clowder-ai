@@ -8,6 +8,9 @@ import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import {
   computeAggregateBucket,
+  fetchPrCiStatus,
+  isUnsupportedGhChecksJsonError,
+  mapRollupToCheckDetails,
   normalizeBucket,
   normalizePrState,
 } from '../dist/infrastructure/email/ci-status-fetcher.js';
@@ -99,6 +102,11 @@ describe('computeAggregateBucket', () => {
     assert.strictEqual(computeAggregateBucket(rollup), 'pending');
   });
 
+  it('handles the state field emitted for StatusContext items', () => {
+    const rollup = [{ state: 'FAILURE', __typename: 'StatusContext' }];
+    assert.strictEqual(computeAggregateBucket(rollup), 'fail');
+  });
+
   it('timed_out conclusion counts as failure', () => {
     const rollup = [{ status: 'COMPLETED', conclusion: 'timed_out', __typename: 'CheckRun' }];
     assert.strictEqual(computeAggregateBucket(rollup), 'fail');
@@ -135,5 +143,235 @@ describe('computeAggregateBucket', () => {
       { status: 'COMPLETED', conclusion: 'failure', __typename: 'CheckRun' },
     ];
     assert.strictEqual(computeAggregateBucket(rollup), 'fail');
+  });
+});
+
+describe('gh pr checks compatibility', () => {
+  const failedRollup = [
+    {
+      __typename: 'CheckRun',
+      name: 'Lint',
+      status: 'COMPLETED',
+      conclusion: 'FAILURE',
+      detailsUrl: 'https://github.com/example/repo/actions/runs/1/job/2',
+      workflowName: 'CI',
+    },
+  ];
+
+  it('recognizes only the old-gh unsupported --json failure', () => {
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('unknown flag: --json')), true);
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('unknown flag: --json-output')), false);
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('unknown flag: --jsonish')), false);
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('HTTP 401: Bad credentials')), false);
+  });
+
+  it('maps statusCheckRollup fields into notification check details', () => {
+    assert.deepStrictEqual(mapRollupToCheckDetails(failedRollup), [
+      {
+        name: 'Lint',
+        bucket: 'fail',
+        link: 'https://github.com/example/repo/actions/runs/1/job/2',
+        workflow: 'CI',
+        description: undefined,
+      },
+    ]);
+  });
+
+  it('falls back to statusCheckRollup when old gh rejects pr checks --json', async () => {
+    const calls = [];
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      7,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          calls.push(args);
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'abc123',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          throw new Error('unknown flag: --json');
+        },
+      },
+    );
+
+    assert.strictEqual(calls.length, 2);
+    assert.deepStrictEqual(warnings, []);
+    assert.strictEqual(result?.aggregateBucket, 'fail');
+    assert.deepStrictEqual(result?.checks, mapRollupToCheckDetails(failedRollup));
+  });
+
+  it('keeps warning on real gh failures instead of silently falling back', async () => {
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      8,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'def456',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          throw new Error('HTTP 401: Bad credentials');
+        },
+      },
+    );
+
+    assert.strictEqual(result?.aggregateBucket, 'fail');
+    assert.deepStrictEqual(result?.checks, []);
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /Bad credentials/);
+  });
+
+  it('warns when the required-check request has a real transient failure even if all-checks succeeds', async () => {
+    const warnings = [];
+    let checksCalls = 0;
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      9,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'ghi789',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          checksCalls += 1;
+          if (args.includes('--required')) throw new Error('HTTP 401: Bad credentials');
+          return {
+            stdout: JSON.stringify([
+              {
+                name: 'Lint',
+                bucket: 'fail',
+                link: 'https://github.com/example/repo/actions/runs/1/job/2',
+                workflow: 'CI',
+              },
+            ]),
+          };
+        },
+      },
+    );
+
+    assert.strictEqual(checksCalls, 2);
+    assert.strictEqual(result?.checks[0]?.name, 'Lint');
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /Bad credentials/);
+  });
+
+  it('uses JSON details returned with a nonzero failed-check exit without warning', async () => {
+    const warnings = [];
+    let checksCalls = 0;
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      10,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'jkl012',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          checksCalls += 1;
+          const error = new Error('Command failed with exit code 1');
+          error.stdout = JSON.stringify([{ name: 'Lint', bucket: 'fail', workflow: 'CI' }]);
+          throw error;
+        },
+      },
+    );
+
+    assert.strictEqual(checksCalls, 1);
+    assert.strictEqual(result?.checks[0]?.bucket, 'fail');
+    assert.deepStrictEqual(warnings, []);
+  });
+
+  it('does not treat an empty JSON error payload as recovered transport details', async () => {
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      11,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'mno345',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          if (args.includes('--required')) {
+            const error = new Error('ECONNRESET');
+            error.stdout = '[]';
+            throw error;
+          }
+          return { stdout: JSON.stringify([{ name: 'Lint', bucket: 'fail' }]) };
+        },
+      },
+    );
+
+    assert.strictEqual(result?.checks[0]?.name, 'Lint');
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /ECONNRESET/);
+  });
+
+  it('treats an empty required-check set as expected and falls back without warning', async () => {
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      11,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'mno345',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          if (args.includes('--required')) {
+            const error = new Error("no required checks reported on the 'feature' branch");
+            error.stdout = '[]';
+            throw error;
+          }
+          return { stdout: JSON.stringify([{ name: 'Lint', bucket: 'fail' }]) };
+        },
+      },
+    );
+
+    assert.strictEqual(result?.checks[0]?.name, 'Lint');
+    assert.deepStrictEqual(warnings, []);
   });
 });

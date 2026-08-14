@@ -10,8 +10,38 @@ import type { CiBucket, CiCheckDetail, CiPollResult } from './CiCdRouter.js';
 const execFileAsync = promisify(execFile);
 const GH_TIMEOUT_MS = 15_000;
 
+interface GhCommandOptions {
+  readonly timeout: number;
+  readonly env: NodeJS.ProcessEnv;
+}
+
+export type GhCommandRunner = (
+  args: readonly string[],
+  options: GhCommandOptions,
+) => Promise<{ readonly stdout: string }>;
+
+const defaultExecGh: GhCommandRunner = async (args, options) => {
+  const { stdout } = await execFileAsync('gh', [...args], options);
+  return { stdout: String(stdout) };
+};
+
 export interface FetchPrCiStatusOptions {
   readonly ghToken?: string;
+  /** Test seam and alternate gh transport; production defaults to the local gh binary. */
+  readonly execGh?: GhCommandRunner;
+}
+
+export interface GitHubStatusRollupItem {
+  readonly __typename: string;
+  readonly name?: string;
+  readonly context?: string;
+  readonly status?: string;
+  readonly state?: string;
+  readonly conclusion?: string;
+  readonly detailsUrl?: string;
+  readonly targetUrl?: string;
+  readonly workflowName?: string;
+  readonly description?: string;
 }
 
 type MinimalLog = {
@@ -25,10 +55,10 @@ export async function fetchPrCiStatus(
   log: MinimalLog,
   options: FetchPrCiStatusOptions = {},
 ): Promise<CiPollResult | null> {
+  const execGh = options.execGh ?? defaultExecGh;
   let prViewJson: string;
   try {
-    const { stdout } = await execFileAsync(
-      'gh',
+    const { stdout } = await execGh(
       ['pr', 'view', String(prNumber), '-R', repoFullName, '--json', 'headRefOid,state,mergedAt,statusCheckRollup'],
       { timeout: GH_TIMEOUT_MS, env: buildGhCliEnv({ token: options.ghToken }) },
     );
@@ -42,7 +72,7 @@ export async function fetchPrCiStatus(
     headRefOid: string;
     state: string;
     mergedAt: string | null;
-    statusCheckRollup: Array<{ name: string; status: string; conclusion: string; __typename: string }>;
+    statusCheckRollup: GitHubStatusRollupItem[];
   };
   try {
     prView = JSON.parse(prViewJson);
@@ -61,7 +91,7 @@ export async function fetchPrCiStatus(
 
   let checks: CiCheckDetail[] = [];
   if (aggregateBucket !== 'pending') {
-    checks = await fetchCheckDetails(repoFullName, prNumber, log, options);
+    checks = await fetchCheckDetails(repoFullName, prNumber, rollup, log, options, execGh);
   }
 
   return { repoFullName, prNumber, headSha: prView.headRefOid, prState, aggregateBucket, checks };
@@ -70,9 +100,12 @@ export async function fetchPrCiStatus(
 async function fetchCheckDetails(
   repoFullName: string,
   prNumber: number,
+  rollup: readonly GitHubStatusRollupItem[],
   log: MinimalLog,
   options: FetchPrCiStatusOptions,
+  execGh: GhCommandRunner,
 ): Promise<CiCheckDetail[]> {
+  let priorFailureWarned = false;
   for (const requiredFlag of ['--required', '']) {
     try {
       const args = [
@@ -86,21 +119,13 @@ async function fetchCheckDetails(
       ];
       if (requiredFlag) args.push(requiredFlag);
 
-      const { stdout } = await execFileAsync('gh', args, {
+      const { stdout } = await execGh(args, {
         timeout: GH_TIMEOUT_MS,
         env: buildGhCliEnv({ token: options.ghToken }),
       });
-      const parsed: Array<{ name: string; bucket: string; link?: string; workflow?: string; description?: string }> =
-        JSON.parse(stdout);
+      const mapped = parseGhChecksJson(stdout);
 
-      if (parsed.length > 0) {
-        const mapped = parsed.map((c) => ({
-          name: c.name,
-          bucket: normalizeBucket(c.bucket),
-          link: c.link,
-          workflow: c.workflow,
-          description: c.description,
-        }));
+      if (mapped.length > 0) {
         if (requiredFlag && !mapped.some((c) => c.bucket === 'fail')) {
           continue;
         }
@@ -108,21 +133,80 @@ async function fetchCheckDetails(
       }
 
       if (!requiredFlag) {
-        return parsed.map((c) => ({
-          name: c.name,
-          bucket: normalizeBucket(c.bucket),
-          link: c.link,
-          workflow: c.workflow,
-          description: c.description,
-        }));
+        return mapped;
       }
     } catch (err) {
-      if (requiredFlag) continue;
-      log.warn(`[ci-status] gh pr checks failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+      if (isUnsupportedGhChecksJsonError(err)) {
+        log.debug?.(
+          `[ci-status] gh pr checks --json unsupported for ${repoFullName}#${prNumber}; using statusCheckRollup details`,
+        );
+        return mapRollupToCheckDetails(rollup);
+      }
+
+      const errorDetails = parseGhChecksErrorDetails(err);
+      if (errorDetails) {
+        if (requiredFlag && !errorDetails.some((c) => c.bucket === 'fail')) continue;
+        return errorDetails;
+      }
+
+      if (requiredFlag) {
+        if (!isNoRequiredChecksError(err)) {
+          log.warn(`[ci-status] gh pr checks --required failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+          priorFailureWarned = true;
+        }
+        continue;
+      }
+      if (!priorFailureWarned) {
+        log.warn(`[ci-status] gh pr checks failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+      }
       return [];
     }
   }
   return [];
+}
+
+export function isUnsupportedGhChecksJsonError(err: unknown): boolean {
+  return /unknown flag:\s*--json(?=\s|$)/i.test(String(err));
+}
+
+function isNoRequiredChecksError(err: unknown): boolean {
+  return /no required checks reported\b/i.test(String(err));
+}
+
+function parseGhChecksErrorDetails(err: unknown): CiCheckDetail[] | null {
+  if (!err || typeof err !== 'object' || !('stdout' in err)) return null;
+  const stdout = (err as { stdout?: unknown }).stdout;
+  const text = typeof stdout === 'string' ? stdout : Buffer.isBuffer(stdout) ? stdout.toString('utf8') : '';
+  if (!text.trim()) return null;
+  try {
+    const details = parseGhChecksJson(text);
+    return details.length > 0 ? details : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseGhChecksJson(stdout: string): CiCheckDetail[] {
+  const parsed: Array<{ name: string; bucket: string; link?: string; workflow?: string; description?: string }> =
+    JSON.parse(stdout);
+  if (!Array.isArray(parsed)) throw new TypeError('gh pr checks JSON output must be an array');
+  return parsed.map((check) => ({
+    name: check.name,
+    bucket: normalizeBucket(check.bucket),
+    link: check.link,
+    workflow: check.workflow,
+    description: check.description,
+  }));
+}
+
+export function mapRollupToCheckDetails(rollup: readonly GitHubStatusRollupItem[]): CiCheckDetail[] {
+  return rollup.map((item) => ({
+    name: item.name ?? item.context ?? 'Unknown check',
+    bucket: computeAggregateBucket([item]),
+    link: item.detailsUrl ?? item.targetUrl,
+    workflow: item.workflowName,
+    description: item.description,
+  }));
 }
 
 export function normalizePrState(state: string, mergedAt: string | null): 'open' | 'merged' | 'closed' {
@@ -139,7 +223,12 @@ export function normalizeBucket(bucket: string): CiBucket {
 }
 
 export function computeAggregateBucket(
-  rollup: Array<{ status: string; conclusion: string; __typename: string }>,
+  rollup: ReadonlyArray<{
+    status?: string;
+    state?: string;
+    conclusion?: string;
+    __typename: string;
+  }>,
 ): CiBucket {
   if (rollup.length === 0) return 'pending';
   let hasFailure = false;
@@ -147,7 +236,7 @@ export function computeAggregateBucket(
   let hasSuccess = false; // at least one REAL positive result (success/skipped/neutral)
   for (const item of rollup) {
     if (item.__typename === 'StatusContext') {
-      const state = item.status?.toLowerCase();
+      const state = (item.status ?? item.state)?.toLowerCase();
       if (state === 'failure' || state === 'error') hasFailure = true;
       else if (state === 'success') hasSuccess = true;
       else hasPending = true; // pending / expected
