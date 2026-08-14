@@ -20,9 +20,11 @@ created: 2026-08-14
 
 ## Fix
 
-- Define the default once as `./data/logs/cli-raw-archive`.
-- Reuse that source from the archive writer, environment registry, and
-  environment-summary route.
+- Define the runtime default once as `./data/logs/cli-raw-archive` and reuse it
+  from the archive writer and environment-summary route.
+- Keep the same literal in the environment registry because the generated
+  operator reference intentionally parses literal defaults; a regression test
+  pins the registry value to the runtime default.
 - Treat blank overrides as unset and keep `CLI_RAW_ARCHIVE_DIR` as an explicit
   startup-only override for non-production setups.
 - Point the log-health forensic layer at the same persistent directory and

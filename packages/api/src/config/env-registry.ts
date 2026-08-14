@@ -13,7 +13,6 @@
  */
 
 import { DEFAULT_CLI_TIMEOUT_LABEL } from '../utils/cli-timeout.js';
-import { DEFAULT_CLI_RAW_ARCHIVE_DIR } from './cli-raw-archive-path.js';
 
 export type EnvCategory =
   | 'server'
@@ -702,7 +701,9 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'CLI_RAW_ARCHIVE_DIR',
-    defaultValue: DEFAULT_CLI_RAW_ARCHIVE_DIR,
+    // Keep this literal for scripts/gen-env-reference.mjs; the registry test
+    // pins it to the runtime constant used by the writer and env-summary.
+    defaultValue: './data/logs/cli-raw-archive',
     description: 'CLI 原始日志归档目录',
     category: 'cli',
     sensitive: false,

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, isAbsolute, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
+import { DEFAULT_CLI_RAW_ARCHIVE_DIR } from '../dist/config/cli-raw-archive-path.js';
 import {
   buildEnvSummary,
   ENV_CATEGORIES,
@@ -96,7 +97,7 @@ describe('env-registry', () => {
   it('publishes the persistent CLI raw archive default', () => {
     const archiveDir = ENV_VARS.find((v) => v.name === 'CLI_RAW_ARCHIVE_DIR');
     assert.ok(archiveDir, 'CLI_RAW_ARCHIVE_DIR should be in registry');
-    assert.equal(archiveDir.defaultValue, './data/logs/cli-raw-archive');
+    assert.equal(archiveDir.defaultValue, DEFAULT_CLI_RAW_ARCHIVE_DIR);
     assert.equal(archiveDir.runtimeEditable, false, 'archive writer captures this path during service bootstrap');
   });
 
