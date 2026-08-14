@@ -8,6 +8,9 @@ import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import {
   computeAggregateBucket,
+  fetchPrCiStatus,
+  isUnsupportedGhChecksJsonError,
+  mapRollupToCheckDetails,
   normalizeBucket,
   normalizePrState,
 } from '../dist/infrastructure/email/ci-status-fetcher.js';
@@ -99,6 +102,11 @@ describe('computeAggregateBucket', () => {
     assert.strictEqual(computeAggregateBucket(rollup), 'pending');
   });
 
+  it('handles the state field emitted for StatusContext items', () => {
+    const rollup = [{ state: 'FAILURE', __typename: 'StatusContext' }];
+    assert.strictEqual(computeAggregateBucket(rollup), 'fail');
+  });
+
   it('timed_out conclusion counts as failure', () => {
     const rollup = [{ status: 'COMPLETED', conclusion: 'timed_out', __typename: 'CheckRun' }];
     assert.strictEqual(computeAggregateBucket(rollup), 'fail');
@@ -135,5 +143,95 @@ describe('computeAggregateBucket', () => {
       { status: 'COMPLETED', conclusion: 'failure', __typename: 'CheckRun' },
     ];
     assert.strictEqual(computeAggregateBucket(rollup), 'fail');
+  });
+});
+
+describe('gh pr checks compatibility', () => {
+  const failedRollup = [
+    {
+      __typename: 'CheckRun',
+      name: 'Lint',
+      status: 'COMPLETED',
+      conclusion: 'FAILURE',
+      detailsUrl: 'https://github.com/example/repo/actions/runs/1/job/2',
+      workflowName: 'CI',
+    },
+  ];
+
+  it('recognizes only the old-gh unsupported --json failure', () => {
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('unknown flag: --json')), true);
+    assert.strictEqual(isUnsupportedGhChecksJsonError(new Error('HTTP 401: Bad credentials')), false);
+  });
+
+  it('maps statusCheckRollup fields into notification check details', () => {
+    assert.deepStrictEqual(mapRollupToCheckDetails(failedRollup), [
+      {
+        name: 'Lint',
+        bucket: 'fail',
+        link: 'https://github.com/example/repo/actions/runs/1/job/2',
+        workflow: 'CI',
+        description: undefined,
+      },
+    ]);
+  });
+
+  it('falls back to statusCheckRollup when old gh rejects pr checks --json', async () => {
+    const calls = [];
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      7,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          calls.push(args);
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'abc123',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          throw new Error('unknown flag: --json');
+        },
+      },
+    );
+
+    assert.strictEqual(calls.length, 2);
+    assert.deepStrictEqual(warnings, []);
+    assert.strictEqual(result?.aggregateBucket, 'fail');
+    assert.deepStrictEqual(result?.checks, mapRollupToCheckDetails(failedRollup));
+  });
+
+  it('keeps warning on real gh failures instead of silently falling back', async () => {
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      8,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'def456',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          throw new Error('HTTP 401: Bad credentials');
+        },
+      },
+    );
+
+    assert.strictEqual(result?.aggregateBucket, 'fail');
+    assert.deepStrictEqual(result?.checks, []);
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /Bad credentials/);
   });
 });
