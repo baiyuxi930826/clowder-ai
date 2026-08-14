@@ -179,7 +179,8 @@ function parseGhChecksErrorDetails(err: unknown): CiCheckDetail[] | null {
   const text = typeof stdout === 'string' ? stdout : Buffer.isBuffer(stdout) ? stdout.toString('utf8') : '';
   if (!text.trim()) return null;
   try {
-    return parseGhChecksJson(text);
+    const details = parseGhChecksJson(text);
+    return details.length > 0 ? details : null;
   } catch {
     return null;
   }

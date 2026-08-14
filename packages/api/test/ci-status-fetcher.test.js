@@ -310,6 +310,39 @@ describe('gh pr checks compatibility', () => {
     assert.deepStrictEqual(warnings, []);
   });
 
+  it('does not treat an empty JSON error payload as recovered transport details', async () => {
+    const warnings = [];
+    const result = await fetchPrCiStatus(
+      'example/repo',
+      11,
+      { warn: (message) => warnings.push(String(message)) },
+      {
+        execGh: async (args) => {
+          if (args[1] === 'view') {
+            return {
+              stdout: JSON.stringify({
+                headRefOid: 'mno345',
+                state: 'OPEN',
+                mergedAt: null,
+                statusCheckRollup: failedRollup,
+              }),
+            };
+          }
+          if (args.includes('--required')) {
+            const error = new Error('ECONNRESET');
+            error.stdout = '[]';
+            throw error;
+          }
+          return { stdout: JSON.stringify([{ name: 'Lint', bucket: 'fail' }]) };
+        },
+      },
+    );
+
+    assert.strictEqual(result?.checks[0]?.name, 'Lint');
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /ECONNRESET/);
+  });
+
   it('treats an empty required-check set as expected and falls back without warning', async () => {
     const warnings = [];
     const result = await fetchPrCiStatus(
@@ -329,7 +362,9 @@ describe('gh pr checks compatibility', () => {
             };
           }
           if (args.includes('--required')) {
-            throw new Error("no required checks reported on the 'feature' branch");
+            const error = new Error("no required checks reported on the 'feature' branch");
+            error.stdout = '[]';
+            throw error;
           }
           return { stdout: JSON.stringify([{ name: 'Lint', bucket: 'fail' }]) };
         },
