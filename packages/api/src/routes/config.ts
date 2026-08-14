@@ -20,6 +20,7 @@ import {
 } from '../config/agent-config-loader.js';
 import { collectConfigSnapshot } from '../config/ConfigRegistry.js';
 import { configStore } from '../config/ConfigStore.js';
+import { getCliRawArchiveDir } from '../config/cli-raw-archive-path.js';
 import { configEventBus, createChangeSetId } from '../config/config-event-bus.js';
 import type { ConfigSnapshot } from '../config/config-snapshot.js';
 import {
@@ -283,7 +284,7 @@ export async function configRoutes(app: FastifyInstance, opts: ConfigRoutesOptio
           // AC-F5 hint would then point users to a directory that has no current logs.
           // Single source of truth = LOG_DIR_PATH.
           runtimeLogs: LOG_DIR_PATH,
-          cliArchive: resolve(apiCwd, process.env.CLI_RAW_ARCHIVE_DIR ?? './data/cli-raw-archive'),
+          cliArchive: resolve(apiCwd, getCliRawArchiveDir()),
           redisDevSandbox: resolve(home, '.agent-studio/redis-dev-sandbox'),
           uploads: getDefaultUploadDir(process.env.UPLOAD_DIR),
         },

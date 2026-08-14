@@ -13,7 +13,7 @@ PROJECT_DATA_DIR="${2:-data}"
 RUNTIME_LOG_DIR="$API_DATA_DIR/logs/api"
 PROCESS_LOG_DIR="$PROJECT_DATA_DIR/logs/process"
 AUDIT_LOG_DIR="$API_DATA_DIR/audit-logs"
-FORENSIC_DIR="$API_DATA_DIR/cli-raw-archive"
+FORENSIC_DIR="$API_DATA_DIR/logs/cli-raw-archive"
 
 WARN_DISK_MB=500          # warn if any layer exceeds this
 RUNTIME_RETENTION_DAYS=14

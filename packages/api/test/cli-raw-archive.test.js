@@ -29,6 +29,25 @@ describe('CliRawArchive', () => {
     }
   });
 
+  test('defaults inside the persistent runtime logs boundary', () => {
+    const previousArchiveDir = process.env.CLI_RAW_ARCHIVE_DIR;
+    delete process.env.CLI_RAW_ARCHIVE_DIR;
+
+    try {
+      const archive = new CliRawArchive();
+      assert.equal(
+        archive.getPath('inv-default'),
+        join('./data/logs/cli-raw-archive', formatToday(), 'inv-default.ndjson'),
+      );
+    } finally {
+      if (previousArchiveDir === undefined) {
+        delete process.env.CLI_RAW_ARCHIVE_DIR;
+      } else {
+        process.env.CLI_RAW_ARCHIVE_DIR = previousArchiveDir;
+      }
+    }
+  });
+
   test('appends entries to the same invocation file in order', async () => {
     const archive = new CliRawArchive({ archiveDir: TEST_ARCHIVE_DIR });
 

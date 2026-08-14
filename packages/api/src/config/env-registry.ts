@@ -13,6 +13,7 @@
  */
 
 import { DEFAULT_CLI_TIMEOUT_LABEL } from '../utils/cli-timeout.js';
+import { DEFAULT_CLI_RAW_ARCHIVE_DIR } from './cli-raw-archive-path.js';
 
 export type EnvCategory =
   | 'server'
@@ -701,7 +702,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'CLI_RAW_ARCHIVE_DIR',
-    defaultValue: './data/cli-raw-archive',
+    defaultValue: DEFAULT_CLI_RAW_ARCHIVE_DIR,
     description: 'CLI 原始日志归档目录',
     category: 'cli',
     sensitive: false,
