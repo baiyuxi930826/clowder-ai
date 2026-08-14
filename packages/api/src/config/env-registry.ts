@@ -706,6 +706,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'CLI 原始日志归档目录',
     category: 'cli',
     sensitive: false,
+    runtimeEditable: false,
   },
   {
     name: 'AUDIT_LOG_INCLUDE_PROMPT_SNIPPETS',

@@ -23,14 +23,16 @@ created: 2026-08-14
 - Define the default once as `./data/logs/cli-raw-archive`.
 - Reuse that source from the archive writer, environment registry, and
   environment-summary route.
-- Point the log-health forensic layer at the same persistent directory.
-- Keep `CLI_RAW_ARCHIVE_DIR` as an explicit override for non-production setups.
+- Treat blank overrides as unset and keep `CLI_RAW_ARCHIVE_DIR` as an explicit
+  startup-only override for non-production setups.
+- Point the log-health forensic layer at the same persistent directory and
+  mirror relative/absolute override resolution.
 
 ## Verification
 
 - Red/green focused tests for the writer, registry, and route.
 - API type/build validation and repository checks.
-- Local focused verification: 44 tests passed, API build passed, repository
+- Local focused verification: 50 tests passed, API build passed, repository
   lint passed, and `logs-health.sh` passed shell syntax validation.
 - The full Windows test/check baseline still contains unrelated failures from
   missing internal-only fixtures and MSYS path semantics; Linux CI is the

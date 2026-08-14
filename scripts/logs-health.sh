@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # F130 Phase C: Log health check — disk usage, retention, anomaly count.
-# Usage: pnpm logs:health
+# Usage: pnpm logs:health -- [api-data-dir] [project-data-dir] [forensics-dir]
 set -euo pipefail
 
 # ─── Config ──────────────────────────────────────────────────────────────────
@@ -13,7 +13,20 @@ PROJECT_DATA_DIR="${2:-data}"
 RUNTIME_LOG_DIR="$API_DATA_DIR/logs/api"
 PROCESS_LOG_DIR="$PROJECT_DATA_DIR/logs/process"
 AUDIT_LOG_DIR="$API_DATA_DIR/audit-logs"
-FORENSIC_DIR="$API_DATA_DIR/logs/cli-raw-archive"
+
+# CliRawArchive resolves relative overrides from the API working directory.
+# Mirror that behavior here so health output never reports a different layer.
+configured_forensic_dir=$(printf '%s' "${CLI_RAW_ARCHIVE_DIR:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+if [ -n "${3:-}" ]; then
+  FORENSIC_DIR="$3"
+elif [ -z "$configured_forensic_dir" ]; then
+  FORENSIC_DIR="$API_DATA_DIR/logs/cli-raw-archive"
+else
+  case "$configured_forensic_dir" in
+    /* | [A-Za-z]:/* | [A-Za-z]:\\*) FORENSIC_DIR="$configured_forensic_dir" ;;
+    *) FORENSIC_DIR="$(dirname "$API_DATA_DIR")/$configured_forensic_dir" ;;
+  esac
+fi
 
 WARN_DISK_MB=500          # warn if any layer exceeds this
 RUNTIME_RETENTION_DAYS=14
