@@ -105,6 +105,7 @@ async function fetchCheckDetails(
   options: FetchPrCiStatusOptions,
   execGh: GhCommandRunner,
 ): Promise<CiCheckDetail[]> {
+  let priorFailureWarned = false;
   for (const requiredFlag of ['--required', '']) {
     try {
       const args = [
@@ -122,17 +123,9 @@ async function fetchCheckDetails(
         timeout: GH_TIMEOUT_MS,
         env: buildGhCliEnv({ token: options.ghToken }),
       });
-      const parsed: Array<{ name: string; bucket: string; link?: string; workflow?: string; description?: string }> =
-        JSON.parse(stdout);
+      const mapped = parseGhChecksJson(stdout);
 
-      if (parsed.length > 0) {
-        const mapped = parsed.map((c) => ({
-          name: c.name,
-          bucket: normalizeBucket(c.bucket),
-          link: c.link,
-          workflow: c.workflow,
-          description: c.description,
-        }));
+      if (mapped.length > 0) {
         if (requiredFlag && !mapped.some((c) => c.bucket === 'fail')) {
           continue;
         }
@@ -140,13 +133,7 @@ async function fetchCheckDetails(
       }
 
       if (!requiredFlag) {
-        return parsed.map((c) => ({
-          name: c.name,
-          bucket: normalizeBucket(c.bucket),
-          link: c.link,
-          workflow: c.workflow,
-          description: c.description,
-        }));
+        return mapped;
       }
     } catch (err) {
       if (isUnsupportedGhChecksJsonError(err)) {
@@ -155,8 +142,23 @@ async function fetchCheckDetails(
         );
         return mapRollupToCheckDetails(rollup);
       }
-      if (requiredFlag) continue;
-      log.warn(`[ci-status] gh pr checks failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+
+      const errorDetails = parseGhChecksErrorDetails(err);
+      if (errorDetails) {
+        if (requiredFlag && !errorDetails.some((c) => c.bucket === 'fail')) continue;
+        return errorDetails;
+      }
+
+      if (requiredFlag) {
+        if (!isNoRequiredChecksError(err)) {
+          log.warn(`[ci-status] gh pr checks --required failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+          priorFailureWarned = true;
+        }
+        continue;
+      }
+      if (!priorFailureWarned) {
+        log.warn(`[ci-status] gh pr checks failed for ${repoFullName}#${prNumber}: ${String(err)}`);
+      }
       return [];
     }
   }
@@ -164,7 +166,36 @@ async function fetchCheckDetails(
 }
 
 export function isUnsupportedGhChecksJsonError(err: unknown): boolean {
-  return /unknown flag:\s*--json/i.test(String(err));
+  return /unknown flag:\s*--json(?=\s|$)/i.test(String(err));
+}
+
+function isNoRequiredChecksError(err: unknown): boolean {
+  return /no required checks reported\b/i.test(String(err));
+}
+
+function parseGhChecksErrorDetails(err: unknown): CiCheckDetail[] | null {
+  if (!err || typeof err !== 'object' || !('stdout' in err)) return null;
+  const stdout = (err as { stdout?: unknown }).stdout;
+  const text = typeof stdout === 'string' ? stdout : Buffer.isBuffer(stdout) ? stdout.toString('utf8') : '';
+  if (!text.trim()) return null;
+  try {
+    return parseGhChecksJson(text);
+  } catch {
+    return null;
+  }
+}
+
+function parseGhChecksJson(stdout: string): CiCheckDetail[] {
+  const parsed: Array<{ name: string; bucket: string; link?: string; workflow?: string; description?: string }> =
+    JSON.parse(stdout);
+  if (!Array.isArray(parsed)) throw new TypeError('gh pr checks JSON output must be an array');
+  return parsed.map((check) => ({
+    name: check.name,
+    bucket: normalizeBucket(check.bucket),
+    link: check.link,
+    workflow: check.workflow,
+    description: check.description,
+  }));
 }
 
 export function mapRollupToCheckDetails(rollup: readonly GitHubStatusRollupItem[]): CiCheckDetail[] {
