@@ -3,6 +3,7 @@
  * 后端 API 入口
  */
 
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   type AgentConfig,
@@ -2830,7 +2831,7 @@ async function main(): Promise<void> {
   await app.register(summariesRoutes, { summaryStore, socketManager });
   await app.register(projectsRoutes);
   await app.register(mkdirRoute);
-  await app.register(agentHooksRoutes);
+  await app.register(agentHooksRoutes, { targetRoot: homedir() });
   await app.register(governanceStatusRoute);
   await app.register(projectSetupRoute, {
     memoryBootstrapService: expeditionBootstrapService as { bootstrap: (p: string, o?: unknown) => Promise<unknown> },
